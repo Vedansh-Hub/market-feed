@@ -106,7 +106,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v11`) that never changes.
+Each version is saved as a branch (`v1` … `v12`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -121,6 +121,7 @@ Each version is saved as a branch (`v1` … `v11`) that never changes.
 | v9 | Refresh button with a blue "new version" dot; archive keeps 90 days; Financial Times India feed (32 feeds, 13 sources); figure-of-speech "war" no longer tagged Geopolitics; Peek tool for checking feeds |
 | v10 | Fonts served from mktflash.in (no Google, smaller, same look); people count only while Live ("–" until known); phone status row fits in every state (clock without "IST" on narrow phones) |
 | v11 | Heartbeat watchdog: backup check every 10 min instead of every minute (~10x fewer requests per reader); a silently dead connection is noticed and recovered within about a minute |
+| v12 | Launch version: X/WhatsApp preview card (og-image.png + sharing tags), "Not investment advice" line, "Made by VaR ↗" (logo-style, links to X), tighter laptop top bar |
 
 ## Adding or removing a feed
 
