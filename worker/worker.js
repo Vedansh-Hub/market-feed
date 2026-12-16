@@ -69,7 +69,8 @@ const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking
 // sites get 403. Requests without an Origin (scripts, our GitHub checks) are
 // allowed but still rate-limited. EXTRA_ORIGINS (a Worker variable) adds more,
 // e.g. http://localhost:8775 for local testing.
-const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io"];
+const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io",
+  "http://mktflash.in", "http://www.mktflash.in"]; // http: only until GitHub's HTTPS is enforced; remove then
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
 // Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 300/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 60 new connections/min).
@@ -245,8 +246,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16h (security limits)";
-const CODE_SEQ = 8; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16i (mktflash.in)";
+const CODE_SEQ = 9; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
