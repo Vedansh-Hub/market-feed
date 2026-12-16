@@ -436,7 +436,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <p id="stale" class="stale" hidden></p>
   <main id="feed"></main>
   <p class="foot" id="speed" hidden></p>
-  <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
+  <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
 </div>
 <div id="toast" role="status"></div>
 
@@ -556,7 +556,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Global (rose)
     ["US MARKETS", /\b(wall street|dow( jones)?|nasdaq|s&p 500|us (stocks?|markets?|stock market|equities|futures))\b/i, "glb"],
     ["CHINA", /\b(china|chinese|beijing|yuan)\b/i, "glb"],
-    ["GEOPOLITICS", /(?<!(price|trade|talent|bidding|turf) )\bwars?\b(?! of words)|\b(iran|israel|russia|ukraine|gaza|missiles?|sanctions?|ceasefire|middle east|west asia|red sea|hormuz|attacks? on)\b/i, "glb"],
+    ["GEOPOLITICS", /(?<!(price|trade|talent|bidding|turf|whisky|gender|culture|tariff|currency|tax|legal|boardroom|streaming|console|cola|patent|fare|subsidy|data|cloud|retail|sales|ad|media|delivery|chip|ratings?|pricing) )\bwars?\b(?! of words)|\b(iran|israel|russia|ukraine|gaza|missiles?|sanctions?|ceasefire|middle east|west asia|red sea|hormuz|attacks? on)\b/i, "glb"],
 
     // Commodities (amber): "COMMODITY - TYPE"
     ["COMMODITY - GOLD", /(?<!sky )\bgold\b(?!\s+loans?\b)/i, "com"],
@@ -1011,7 +1011,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const SOURCE_GROUPS = [
     ["Indian business news", ["CNBC-TV18", "Economic Times", "Livemint", "Business Standard", "Hindu BusinessLine", "The Hindu", "Business Today", "Times of India", "NDTV Profit"]],
     ["Regulators", ["RBI", "SEBI"]],
-    ["Global", ["CNBC (US)"]],
+    ["Global", ["CNBC (US)", "Financial Times"]],
   ];
   const SOURCE_COLOURS = ["#c0392f", "#2f5d9e", "#2f7637", "#8f5f17", "#69479e", "#1f7469", "#9c3a5a", "#4b5563"];
   const badgeColour = name => SOURCE_COLOURS[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % SOURCE_COLOURS.length];

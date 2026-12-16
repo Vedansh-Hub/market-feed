@@ -15,6 +15,10 @@ const cases = [
   ["Top 10@10: Stocks dip despite FII buying, SpiceJet loses SAT case, dairy shortage hits butter supply", ["FII / FPI", "COMMODITY - DAIRY", "AVIATION"]],
   ["Ektaa Kapoor Drops Hero Ki Horrorine Surprise As Sunita Ahuja Joins Yashvardhan’s Debut", []],
   ["India-US trade deal: Govt, Oppn in war of words over sensitive sectors", ["TRADE"]],
+  // FT India (16 Dec): "war" as a figure of speech is not geopolitics; a real war still is
+  ["India’s whisky war with the UK", []],
+  ["India’s gender wars will soon have economic consequences", []],
+  ["Russia-Ukraine war: fresh strikes on energy grid", ["GEOPOLITICS"]],
   ["Over 60% of CPI groups record higher retail inflation in rural areas", ["INFLATION"]],
   ["'Typing error' stalls production, sales at India's biggest power bank maker", []],
   ["Big Setback For India? Cricket, Hockey Miss IOC's First Brisbane 2032 Olympics List", []],

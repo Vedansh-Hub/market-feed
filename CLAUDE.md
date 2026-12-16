@@ -25,7 +25,7 @@ README.md describes the features; this file holds what the code doesn't say.
 ## How it fits together
 
 ```
-31 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+32 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: last 2000 headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -176,7 +176,7 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   forex must not clutter Markets) when a currency tag (RUPEE, FOREX) comes
   first; the ET Forex feed's section is Forex. "Sensex falls as rupee
   weakens" stays in Markets.
-- **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list):
+- **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
   and still pushes them; the page adds `seen: null` headlines quietly (not
   new, not late). Don't stop pushing them: the version code covers them, so

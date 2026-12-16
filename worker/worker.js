@@ -50,6 +50,8 @@ export const FEEDS = [
 
 
   { site: "CNBC (US)", section: "Markets", url: "https://www.cnbc.com/id/100003114/device/rss/rss.html", fast: true },
+  // Financial Times, India page (16 Dec, owner): ~1-2 stories a day, the FT's view of India; articles are mostly for FT subscribers.
+  { site: "Financial Times", section: "India", url: "https://www.ft.com/world/asia-pacific/india?format=rss" },
 
   { site: "NDTV Profit", section: "Latest", url: "https://feeds.feedburner.com/ndtvprofit-latest", fast: true },
 
@@ -245,8 +247,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16k (90-day archive)";
-const CODE_SEQ = 11; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16l (FT India)";
+const CODE_SEQ = 12; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
