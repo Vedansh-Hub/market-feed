@@ -287,6 +287,18 @@ branch `vN` at the current commit (and update the README first).
   publishes them (only 2026-12-25 is listed).
 - **Speed review**: after a trading day, ask the owner for the ⚡ speed
   summary (bottom of the page) to find slow/fast sources.
+- **Free and open for everyone (owner's decision, 16 Dec): no login, no paid
+  subscriptions.** Discussed and dropped: Cloudflare Access (email code /
+  Google login allow-list), shared password, Razorpay subscriptions (owner was
+  told publishers' RSS terms are usually personal/non-commercial, so charging
+  would need content rights first; and AI bullish/bearish insight could touch
+  SEBI advice rules).
+- **Domain mktflash.in** (bought 16 Dec at Hostinger, 3 years, auto-renew;
+  nameservers andy/colette.ns.cloudflare.com; DNS: 4 GitHub Pages A records on
+  @ + CNAME www → vedansh-hub.github.io, all "DNS only"). Waiting for Cloudflare
+  "active". Then: GitHub Pages custom domain (docs/CNAME) + HTTPS, Worker on
+  api.mktflash.in (Worker → Domains), LIVE_URL/WS_URL/archive API, manifest,
+  checks, guide. Don't add docs/CNAME before the domain resolves (site would go down).
 - **Live chat: planned, on hold (owner, 16 Dec: "plan this later").** Proposed
   defaults, not yet approved: 💬 bubble bottom-right (side panel on laptop,
   full-screen sheet on phone); nickname#tag on first send; pinned rule "Market
