@@ -120,9 +120,17 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
     Origins get 403; the entry stamps `Access-Control-Allow-Origin` with the
     asking site. Requests without Origin (scripts, GitHub checks) are allowed.
   - Per-IP rate limits ([[ratelimits]] in wrangler.toml, 60 s windows):
-    LIMIT_FEED 300, LIMIT_ARCHIVE 60, LIMIT_LIVE 60 new connections → 429.
+    LIMIT_FEED 1000, LIMIT_ARCHIVE 60, LIMIT_LIVE 300 new connections → 429 (raised 17 Dec).
     Generous because mobile carriers share one IP among many people.
-  - Live connections: max `MAX_LIVE_PER_IP` 40 per IP (sockets tagged by IP);
+  - **Ready for 10k concurrent readers (17 Dec, Worker code 15)**: people count
+    updated every 1 s (<200 online) / 5 s (<2,000) / 12 s, counted once per update
+    (`nViewers`); catch-up prepared once a second per `since` and shared
+    (`catchUp`, cleared in `push()` so nobody misses news); per-IP limits raised
+    (live 250, new connections 300/min, checks 1000/min). **Hub stress test**
+    workflow (local hub on GitHub, limits off in the test copy) measured at 10,000
+    joining in a rush: before 8,989 connected and headlines didn't reach everyone;
+    after: all 10,000 connected, catch-up ≤2.6 s, each headline to all in <1 s.
+  - Live connections: max `MAX_LIVE_PER_IP` 250 per IP (was 40; sockets tagged by IP);
     max 10 messages/min and 1000 bytes per message (pings are auto-answered and
     don't count) → closed with 1008/1009. Archive search capped at 100 chars.
   - Pages carry a Content-Security-Policy meta (own code only; connect only to
