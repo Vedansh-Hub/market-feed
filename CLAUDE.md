@@ -132,7 +132,15 @@ README.md describes the features; this file holds what the code doesn't say.
   - Divider and tray clear themselves once seen and scrolled past (`liveTidy`,
     `trayTidy`), never moving the page.
   (The tray was first called "Just in"; renamed "Arrived late" at the owner's
-  request.) Late arrivals go in the "Arrived late" tray at the top
+  request.)
+  **"Arrived late" rule (owner, final): a new headline is late only if it
+  lands below the top-most article — older than the newest headline already
+  on the feed (`newestOnFeed()`). Ones landing on top are never listed twice.**
+  The divider goes under the ones that landed on top (`liveMark`).
+  Many late ones: the tray shows 4 lines + "Show all N" (list scrolls inside
+  the box); tapping a line jumps to it and "↩ Back to Arrived late"
+  (`#trayBack`) returns to the same spot in the list (`trayVisit`).
+  Late arrivals go in the "Arrived late" tray at the top
   (`justIn`, `trayHtml`, inside `#feed` so place-keeping applies): tap →
   jump; lines dim when seen; closes itself when all seen and scrolled past
   (`trayTidy`). The away flush doesn't use the tray (the away card lists them).
