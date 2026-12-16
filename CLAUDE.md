@@ -154,6 +154,11 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   (only currency signs incl. ₹, cut with pyftsubset from Google's latin-ext,
   9 KB). @font-face is inline in the <head> of both pages; no Google requests;
   CSP font-src 'self'. Archivo was unused and dropped. Same rendering as before.
+- **Launch prep (16 Dec, before the owner's X post):** sharing card
+  docs/og-image.png (1200×630, rendered from HTML with Inter; redo it if
+  feed/source counts change) + og:/twitter: meta tags in index.html; footer
+  "Not investment advice…" line and "Made by VaR" (link https://x.com/Vedansh_Ag;
+  owner wants "VaR", not the handle, shown).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before

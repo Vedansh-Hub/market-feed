@@ -6,6 +6,21 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MKT Flash · India</title>
+<!-- How the link looks when shared on X, WhatsApp, LinkedIn… (og-image.png is 1200×630) -->
+<meta name="description" content="Live Indian market headlines from 32 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MKT Flash">
+<meta property="og:title" content="MKT Flash · Live Indian market headlines">
+<meta property="og:description" content="Live Indian market headlines from 32 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
+<meta property="og:url" content="https://mktflash.in/">
+<meta property="og:image" content="https://mktflash.in/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MKT FLASH: live Indian market headlines, seconds after they're published. mktflash.in">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MKT Flash · Live Indian market headlines">
+<meta name="twitter:description" content="Live Indian market headlines from 32 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
+<meta name="twitter:image" content="https://mktflash.in/og-image.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -70,6 +85,8 @@ button{font:inherit;color:inherit}
 .viewers svg{width:14px;height:14px;flex:none}
 .viewers[hidden]{display:none}
 .mshort{display:none}
+.foot+.foot{padding-top:0}
+.foot.made a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .vsep{width:1px;height:16px;background:var(--line);flex:none} /* the same thin line as between Live and the people count */
 /* Refresh button (after the people count); a blue dot = a newer version of the site is out */
 .refresh{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 0 -4px -5px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
@@ -466,6 +483,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <main id="feed"></main>
   <p class="foot" id="speed" hidden></p>
   <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
+  <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
+  <p class="foot made">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X">VaR</a></p>
 </div>
 <div id="toast" role="status"></div>
 
