@@ -1615,9 +1615,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   setTopH();
   if ("ResizeObserver" in window) new ResizeObserver(setTopH).observe($(".top"));
   $("#archiveBtn").addEventListener("click", e => {
-    // A new tab, frozen at this moment; the live feed here keeps running undisturbed.
+    // Frozen at this moment. On a laptop/desktop browser: a new tab, so the live feed keeps
+    // running undisturbed. On a phone or in the installed app: the same view (tabs are
+    // awkward to switch there); "← Live feed" or the back gesture returns.
     e.preventDefault();
-    window.open("archive.html?until=" + encodeURIComponent(new Date().toISOString()), "_blank", "noopener");
+    const url = "archive.html?until=" + encodeURIComponent(new Date().toISOString());
+    const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;
+    if (phoneOrApp) location.href = url;
+    else window.open(url, "_blank", "noopener");
   });
   $("#more").addEventListener("click", () => {
     reveal();
