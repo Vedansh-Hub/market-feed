@@ -1,0 +1,23 @@
+name: Peek at a URL
+
+# Run by hand: shows the start of a web address as GitHub's servers see it.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Web address"
+        required: true
+      chars:
+        description: "How many characters to show"
+        default: "3000"
+
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/peek-url.mjs "${{ inputs.url }}" "${{ inputs.chars }}"
