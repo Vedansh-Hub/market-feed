@@ -1010,18 +1010,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#more").setAttribute("aria-label", `${n} new headline${n === 1 ? "" : "s"}${hot ? `, ${hot} important` : ""}: show them`);
   }
 
-  // "Just in" tray: headlines that just arrived, listed at the top. The
+  // "Just in" tray: headlines that arrived LATE, listed at the top. The
   // timeline keeps strict publish-time order, so a late-arriving 15:25 story
-  // sits at 15:25 there; the tray shows it on top and jumps to it on tap.
+  // sits at 15:25 there, below newer ones you've seen; the tray shows it on
+  // top and jumps to it on tap. Arrivals that land at the top aren't listed.
   let justIn = [];
-  const JI_SHOW = 6, JI_LATE = 5 * 60e3;
+  const JI_SHOW = 6;
   function trayHtml(list) {
     const onPage = new Set(list);
     const rows = justIn.filter(it => onPage.has(it));
     if (!rows.length) return "";
     const line = it => `<li class="${it.hot ? "hot" : ""}${unread.has(it.id) ? "" : " seen"}" data-id="${esc(it.id)}"><button data-ji="go" data-id="${esc(it.id)}">` +
       `<time>${it.dateOnly ? "—" : esc(fTime.format(it.date).slice(0, 5))}</time><span class="ji-t">${esc(it.title)}</span>` +
-      `${it.lag > JI_LATE ? `<span class="ji-late" title="Published ${fmtLag(it.lag)} before it reached you (the site's feed was late)">⚡ ${fmtLag(it.lag)} late</span>` : ""}</button></li>`;
+      `${it.lag != null ? `<span class="ji-late" title="Published ${fmtLag(it.lag)} before it reached you (the site's feed was late)">⚡ ${fmtLag(it.lag)} late</span>` : ""}</button></li>`;
     return `<section class="justin" aria-label="Just in: headlines that just arrived"><div class="ji-head"><b>Just in</b><span class="ji-n">${rows.length}</span>` +
       `<button class="ji-x" data-ji="close" aria-label="Close the Just in list" title="Close">×</button></div>` +
       `<ul>${rows.slice(0, JI_SHOW).map(line).join("")}</ul>` +
@@ -1044,10 +1045,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   addEventListener("scroll", () => { if (justIn.length && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); }); } }, { passive: true });
 
   function showNew(list, toTray = true) {
+    // A new headline is "late" (buried) if something already on the feed was published after it.
+    let newestShown = 0;
+    for (const it of items) if (!it.dateOnly && it.date.getTime() > newestShown) newestShown = it.date.getTime();
     // New headlines stay marked (dot + tint) until each has been on screen for a moment.
     list.forEach(it => { it.fresh = true; if (it.group === it) unread.add(it.id); });
     if (toTray) {
-      const heads = list.filter(it => it.group === it);
+      // Only late arrivals go to the tray: ones landing at the top are already in plain sight.
+      const heads = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < newestShown);
       // Newest arrivals first; earlier ones not yet seen stay; seen ones make room.
       justIn = [...heads.sort((a, b) => b.date - a.date), ...justIn.filter(it => unread.has(it.id) && !heads.includes(it))];
     }

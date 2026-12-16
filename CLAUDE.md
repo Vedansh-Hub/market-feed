@@ -120,7 +120,9 @@ README.md describes the features; this file holds what the code doesn't say.
   the screen in place (`readingPos()`), e.g. when a copy adds "+1 more" above.
 - **Timeline = strict publish-time order (owner's rule: keep the cadence of
   time).** Never reorder by arrival and never stamp arrival time as the
-  headline's time. Newest *arrivals* go in the "Just in" tray at the top
+  headline's time. **Late** arrivals only (published before something already
+  on the feed — owner: "Just in is for headlines running late"; ones landing
+  at the top aren't listed twice) go in the "Just in" tray at the top
   (`justIn`, `trayHtml`, inside `#feed` so place-keeping applies): tap →
   jump; lines dim when seen; closes itself when all seen and scrolled past
   (`trayTidy`). The away flush doesn't use the tray (the away card lists them).
