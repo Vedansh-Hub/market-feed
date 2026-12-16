@@ -1409,20 +1409,29 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   // ---------- Live connection: the hub pushes new headlines instantly ----------
   // If it drops (some networks block it, phones sleep), the 3-second checks take
-  // over and it reconnects by itself; while it's open, a check runs once a minute.
+  // over and it reconnects by itself; while it's open, a heartbeat watches it and a check runs every 10 minutes.
   const WS_URL = LIVE_URL ? LIVE_URL.replace(/^http/, "ws") + "ws" : "";
-  const SAFETY_CHECK = 60e3;
-  let ws = null, wsTries = 0, wsRetry = 0, lastCheck = 0;
+  // Cost per person: almost nothing while connected. Pushed headlines are free;
+  // the heartbeat ("ping" every 30 s, answered "pong" by Cloudflare without
+  // waking the hub) shows the connection is alive. No answer by the next beat =
+  // a silently dead connection: drop it, reconnect and catch up at once.
+  // So the ordinary check only runs every 10 minutes, as a backstop (16 Dec;
+  // it was every minute: ~10x fewer requests per reader).
+  const SAFETY_CHECK = 10 * 60e3;
+  const HEARTBEAT = 30e3;
+  let ws = null, wsTries = 0, wsRetry = 0, lastCheck = 0, lastPing = 0, lastPong = 0;
   const pushing = () => ws && ws.readyState === 1;
   function connectLive() {
     if (!WS_URL || !("WebSocket" in window) || (ws && ws.readyState <= 1)) return;
     try { ws = new WebSocket(WS_URL); } catch { ws = null; return; }
     ws.onopen = () => {
       wsTries = 0;
+      lastPing = lastPong = Date.now();
       const n = newestTime();
       ws.send(JSON.stringify({ since: new Date((n || Date.now()) - OVERLAP).toISOString() }));
     };
     ws.onmessage = e => {
+      lastPong = Date.now(); // any message shows the connection is alive
       if (e.data === "pong") return;
       let d; try { d = JSON.parse(e.data); } catch { return; }
       if (d.type === "viewers") return showViewers(d.n);
@@ -1442,7 +1451,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     };
     ws.onerror = () => {};
   }
-  setInterval(() => { if (pushing()) ws.send("ping"); }, 30e3);
+  // Called from the steady beat below (a background Web Worker, so it isn't slowed in hidden tabs).
+  function heartbeat() {
+    if (!pushing() || Date.now() - lastPing < HEARTBEAT) return;
+    if (lastPong < lastPing) { // the last ping got no answer within 30 s: the connection is dead
+      const dead = ws;
+      ws = null;
+      dead.onclose = dead.onmessage = null;
+      try { dead.close(); } catch {}
+      showViewers(0);
+      lastCheck = 0; // catch up over HTTP right away
+      connectLive();
+      return;
+    }
+    lastPing = Date.now();
+    try { ws.send("ping"); } catch {}
+  }
 
   async function checkLive(quiet) {
     if (!LIVE_URL) return false;
@@ -1479,6 +1503,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // "Web Worker", so a tiny one keeps the beat.
   let checking = false;
   async function poll() {
+    heartbeat();
     if (checking) return;
     if (pushing() && Date.now() - lastCheck < SAFETY_CHECK) return; // the live connection brings them
     lastCheck = Date.now();

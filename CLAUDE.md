@@ -58,8 +58,13 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   before the hub/feed was first read) and **pushes** new headlines over
   WebSocket (`/ws`; the page sends `{"since": ISO}` on connect, then gets
   `{"type":"items",...}` messages; "ping" → "pong" auto-response). The page
-  keeps polling as a fallback but only once a minute while the socket is open
-  (`SAFETY_CHECK`), reconnects with back-off, and badges "Connected".
+  keeps polling as a fallback but only every 10 minutes while the socket is
+  open (`SAFETY_CHECK`; was 1 min until 16 Dec), reconnects with back-off, and
+  badges "Connected". **Heartbeat watchdog** (`heartbeat()`, run from the Web
+  Worker beat): ping every 30 s; any message counts as alive (`lastPong`); if a
+  ping got no answer by the next beat the socket is dropped, reconnected and
+  caught up over HTTP at once. Tested: healthy 130 s = 0 HTTP requests;
+  silent death detected and recovered in ~53 s with the missed headlines.
   ⚡ = `seen − published`. Feeds unchanged for 5 min are read less often
   (`QUIET_FAST` 10 s / `QUIET_SLOW` 60 s) until they change. `/tick` is the
   cron's entry (404 from outside). Local test: `wrangler dev --local --var
