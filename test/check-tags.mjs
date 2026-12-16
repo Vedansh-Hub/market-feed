@@ -44,6 +44,11 @@ const cases = [
   ["Sensex, Nifty end lower on weekly expiry", ["NIFTY", "SENSEX", "MARKET WRAP", "F&O"]],
   ["RBI keeps repo rate unchanged at 5.5%", ["RBI"]],
   ["Rupee hits two-week high as inflows blunt upbeat dollar", ["RUPEE"]],
+  // Currency (a currency tag first → the Forex section, see sectionsOf)
+  ["Rupee sheds 12 paise to settle at 92.11 against US dollar", ["RUPEE"]],
+  ["India's forex reserves rise $2.1 billion to $701 billion", ["FOREX"]],
+  ["Sensex falls 300 points as rupee weakens against dollar", ["SENSEX", "RUPEE"]],
+  ["Gold slips as dollar index firms; rupee steady", ["COMMODITY - GOLD", "RUPEE", "FOREX"]],
   ["Kalpataru Projects International bags new orders worth ₹2,534 crore, but stock falls", ["ORDER WIN"]],
   ["Patanjali Foods shares gain 5% ahead of December 16 board meet for share buyback", ["BUYBACK"]],
   ["Tech Mahindra shares hit 52-week high as stock extends rally", ["NEW HIGH / LOW", "IT"]],

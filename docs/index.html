@@ -558,6 +558,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
     // Money flows & currency (teal)
     ["RUPEE", /\brupee\b/i, "fx"],
+    ["FOREX", /\b(forex|fx reserves|foreign exchange reserves|currency markets?|dollar index|usd\/inr|inr\/usd|exchange rate)\b/i, "fx"],
     ["FII / FPI", /\b(fiis?|fpis?|foreign (institutional |portfolio )?investors)\b/i, "fx"],
     ["DII", /\b(diis?|domestic institutional)\b/i, "fx"],
     ["MUTUAL FUNDS", /\b(mutual funds?|mfs?|sips?|nfos?|amfi|amcs?|index funds?|etfs?)\b/i, "fx"],
@@ -619,7 +620,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let audio = null;
 
   // Section buttons, in this order (others go at the end).
-  const SECTION_ORDER = ["Markets", "Economy", "Commodities", "Business", "Tech", "India", "Regulators"];
+  const SECTION_ORDER = ["Markets", "Economy", "Commodities", "Forex", "Business", "Tech", "India", "Regulators"];
 
   // Commodity stories get their own section, and leave Markets and Economy
   // so those stay clean. A story counts as a commodity story when a
@@ -629,6 +630,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // section: "All" already lists every story, newest first.
   function sectionsOf(it) {
     const own = it.sources.filter(s => s !== "Latest");
+    // Currency stories get their own section the same way (owner: Forex must not clutter Markets).
+    if (it.isForex) return ["Forex", ...own.filter(s => s !== "Markets" && s !== "Economy" && s !== "Forex")];
     if (!it.isCommodity) return own;
     return ["Commodities", ...own.filter(s => s !== "Markets" && s !== "Economy")];
   }
@@ -642,15 +645,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const text = it.title;
     it.ownHot = importance(it.title, it.site).score >= IMPORTANT_AT;
     it.ownTags = [];
-    let firstCommodity = Infinity, firstOther = Infinity;
+    let firstCommodity = Infinity, firstCurrency = Infinity, firstOther = Infinity;
     for (const [label, re, kind] of TOPICS) {
       const m = re.exec(text);
       if (!m) continue;
       it.ownTags.push(label);
       if (kind === "com") firstCommodity = Math.min(firstCommodity, m.index);
+      else if (label === "RUPEE" || label === "FOREX") firstCurrency = Math.min(firstCurrency, m.index);
       else firstOther = Math.min(firstOther, m.index);
     }
-    it.isCommodity = firstCommodity !== Infinity && firstCommodity <= firstOther;
+    it.isCommodity = firstCommodity !== Infinity && firstCommodity <= Math.min(firstOther, firstCurrency);
+    // A currency story: a currency tag comes first in the headline ("Rupee falls…", "Forex reserves…").
+    it.isForex = !it.isCommodity && firstCurrency !== Infinity && firstCurrency <= firstOther;
     it.hot = it.ownHot;
     it.tags = it.ownTags;
     it.words = keyWords(it.title);
@@ -1234,7 +1240,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // and, while the Worker is still catching up after opening, anything stamped
     // before you opened (slow sites like SEBI/RBI finish a moment after the first answer).
     const warming = !workerSettled && Date.now() - openedAt < WARMUP_MAX;
-    const known = incoming.filter(it => !copies.includes(it) && ((prevSeen && prevSeen.has(it.id)) || (warming && !it.dateOnly && it.date.getTime() < openedAt)));
+    // Also quiet: headlines the hub says it didn't see arrive ("seen": null, e.g. a newly added feed's existing ones).
+    const known = incoming.filter(it => !copies.includes(it) && ((prevSeen && prevSeen.has(it.id)) || it.seen === null || (warming && !it.dateOnly && it.date.getTime() < openedAt)));
     const fresh = incoming.filter(it => !copies.includes(it) && !known.includes(it));
     if (copies.length || known.length) { items.push(...copies, ...known); renderFeed(); }
     if (warming && known.length) settleOpening(known);

@@ -173,7 +173,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <!-- ============ 1 ============ -->
 <h1><span class="num">1</span>What Market Flash does</h1>
 <p class="lead">Market Flash is a website (and an app you can install on your phone) that shows Indian market news headlines from 12 news sources, newest first, usually within seconds of the news site publishing them.</p>
-<p>It reads <b>29 news feeds</b> from these sources:</p>
+<p>It reads <b>31 news feeds</b> from these sources:</p>
 <table>
 <tr><th>Group</th><th>Sources</th></tr>
 <tr><td>Indian business news</td><td>CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, NDTV Profit, Business Today</td></tr>
@@ -183,7 +183,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 </table>
 <p>On top of showing headlines, the page does a lot of work for you:</p>
 <ul>
-<li><b>Sections</b> (Markets, Economy, Commodities, Business, Tech, India, Regulators) and <b>69 topic tags</b> in 7 colour groups (RBI, IPO, CRUDE OIL, FII / FPI…), read from the headline.</li>
+<li><b>Sections</b> (Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators) and <b>69 topic tags</b> in 7 colour groups (RBI, IPO, CRUDE OIL, FII / FPI…), read from the headline.</li>
 <li><b>Important only</b>: a points score that marks market-wide news in red (RBI/SEBI actions, data releases, big index moves, FII flows, trade deals, tariffs).</li>
 <li><b>Merged stories</b>: when five sites report the same news, you see it once with "+4 more".</li>
 <li><b>Alerts</b> (sound/notification for important news), <b>search with highlighting</b>, <b>source and topic pickers</b>, <b>four text sizes</b>, <b>light/dark theme</b>.</li>
@@ -280,7 +280,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <!-- news sites -->
   <rect x="10" y="30" width="150" height="200" rx="10" fill="#f6f7f9" stroke="#cfd4da"/>
   <text x="85" y="55" text-anchor="middle" font-weight="700" font-size="13">News sites</text>
-  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">12 sources · 29 RSS feeds</text>
+  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">12 sources · 31 RSS feeds</text>
   <g font-size="10.5"><text x="28" y="102">CNBC-TV18</text><text x="28" y="120">Economic Times</text><text x="28" y="138">Livemint</text><text x="28" y="156">Business Standard</text><text x="28" y="174">NDTV Profit …</text><text x="28" y="196" fill="#c0392f" font-weight="700">RBI · SEBI</text></g>
   <!-- worker -->
   <rect x="245" y="50" width="175" height="160" rx="10" fill="#fff4ec" stroke="#f0a868" stroke-width="1.5"/>
@@ -384,7 +384,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <h1><span class="num">7</span>The backend: the Cloudflare Worker</h1>
 <p class="lead">The Worker is one JavaScript file, <code>worker/worker.js</code> (about 350 lines). Cloudflare runs it on its servers. Each time your page sends a request, Cloudflare runs the Worker's <code>fetch</code> function, which must produce an answer.</p>
 <h2>7.1 The feed list: the single source of truth</h2>
-<p>At the top of the file is <code>FEEDS</code>, the list of all 29 feeds. Each entry looks like:</p>
+<p>At the top of the file is <code>FEEDS</code>, the list of all 31 feeds. Each entry looks like:</p>
 <pre>{ site: <span class="s">"Livemint"</span>, section: <span class="s">"Markets"</span>, url: <span class="s">"https://www.livemint.com/rss/markets"</span>, fast: <span class="k">true</span> },</pre>
 <p><code>fast: true</code> marks the 11 feeds where breaking stories appear first (each site's "latest" or "markets" feed). They're read every <b>5 seconds</b>; the rest every <b>20 seconds</b>. The history script reads this same list, so adding a source means editing one place.</p>
 <h2>7.2 What happens on every request</h2>
@@ -444,7 +444,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <p>The workflow <code>.github/workflows/update-feed.yml</code> tells GitHub: "every 30 minutes (and whenever someone presses the button), start a computer, run <code>scripts/fetch-feeds.mjs</code>, and if <code>feed.json</code> changed, commit it". The script:</p>
 <ol>
 <li>loads the existing 800 headlines;</li>
-<li>downloads all 29 feeds, using the <i>same</i> reader as the Worker (it imports <code>parseFeed</code> from <code>worker.js</code>);</li>
+<li>downloads all the feeds, using the <i>same</i> reader as the Worker (it imports <code>parseFeed</code> from <code>worker.js</code>);</li>
 <li>skips undated items, corrects times that changed (e.g. the RBI fix), adds new ones;</li>
 <li>sorts newest first, keeps 800, writes the file and prints e.g. <i>"Saved 800 items (1102 new, 27 times corrected)"</i>.</li>
 </ol>

@@ -1,6 +1,6 @@
 # Market Flash
 
-A live, flash-style news feed for Indian markets. Headlines from 29 RSS feeds
+A live, flash-style news feed for Indian markets. Headlines from 31 RSS feeds
 across 12 sources, newest first, with exact times in IST.
 
 **New to the project?** Read the beginner's guide:
@@ -13,7 +13,7 @@ across 12 sources, newest first, with exact times in IST.
 **Speed**
 - Headlines from CNBC-TV18, Economic Times, Livemint, Business Standard,
   Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US),
-  NDTV Profit, RBI and SEBI (29 RSS feeds)
+  NDTV Profit, RBI and SEBI (31 RSS feeds)
 - Each site's breaking feed is read every 5 seconds and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
@@ -39,7 +39,8 @@ across 12 sources, newest first, with exact times in IST.
 - 70+ topic tags from the headline, in 7 colour groups: company events,
   policy & economy, indices & market, global, commodities
   (**COMMODITY - GOLD**, **- OIL**…), money flows, sectors
-- Sections: Markets, Economy, Commodities, Business, Tech, India, Regulators
+- Sections: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators
+  (rupee/forex headlines have their own Forex section, like Commodities)
 - Topic and source pickers (coloured chips, several at once, search) and
   headline search
 - The same story from several sources is shown once, under the source that
@@ -64,7 +65,7 @@ across 12 sources, newest first, with exact times in IST.
 ## How it works
 
 ```
-  29 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
+  31 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
                     keeps the last 2,000 headlines in its own database,
                     reads fast feeds every 5 s (others 20 s), records when
                     each headline was first seen

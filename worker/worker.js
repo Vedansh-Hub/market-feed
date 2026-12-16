@@ -11,7 +11,7 @@
 // No add-ons needed: paste this whole file into the Cloudflare dashboard.
 
 // Sections shown as filter buttons, in this order.
-export const SECTIONS = ["Latest", "Markets", "Economy", "Business", "Tech", "India", "Regulators"];
+export const SECTIONS = ["Latest", "Markets", "Economy", "Forex", "Business", "Tech", "India", "Regulators"];
 
 // "fast: true" marks the feeds where new stories appear first (each site's
 // latest/markets feed): they are read every 5 seconds. Government sites
@@ -29,6 +29,8 @@ export const FEEDS = [
   { site: "Economic Times", section: "Markets", url: "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms", fast: true },
   { site: "Economic Times", section: "Economy", url: "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms" },
   { site: "Economic Times", section: "Markets", url: "https://economictimes.indiatimes.com/markets/ipos/fpos/rssfeeds/14655708.cms" },
+  { site: "Economic Times", section: "Forex", url: "https://economictimes.indiatimes.com/markets/forex/rssfeeds/1150221130.cms" },  // rupee & forex (suggested in PR #2): own section
+  { site: "Economic Times", section: "Business", url: "https://economictimes.indiatimes.com/industry/rssfeeds/13352306.cms" },       // industry (PR #2)
 
   { site: "Livemint", section: "Markets",  url: "https://www.livemint.com/rss/markets", fast: true },
   { site: "Livemint", section: "Economy",  url: "https://www.livemint.com/rss/economy" },
@@ -49,6 +51,7 @@ export const FEEDS = [
   { site: "Business Today", section: "Markets", url: "https://www.businesstoday.in/rssfeeds/?id=225346", fast: true },
 
   { site: "Times of India", section: "Business", url: "https://timesofindia.indiatimes.com/rssfeeds/1898055.cms" },
+
 
   { site: "CNBC (US)", section: "Markets", url: "https://www.cnbc.com/id/100003114/device/rss/rss.html", fast: true },
 
@@ -305,7 +308,7 @@ export class Hub {
       const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0))
         .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0)).slice(0, MAX_PARSES);
       const results = await Promise.allSettled(due.map(async f => [f, await download(f, this.feedState.get(f.url))]));
-      const fresh = [], changed = [];
+      const fresh = [], changed = [], quiet = [];
       for (const r of results) {
         if (r.status === "rejected") continue;
         const [f, d] = r.value;
@@ -332,22 +335,24 @@ export class Hub {
           it.seen = firstRead || this.items.size === 0 ? null : new Date(now).toISOString(); // first seen by Market Flash
           delete it.fast;
           this.items.set(it.id, it);
-          if (it.seen) fresh.push(it); else changed.push(it);
+          if (it.seen) fresh.push(it); else quiet.push(it); // a new feed's existing headlines: "seen": null, pages add them quietly
         }
       }
       for (const f of due) { // failed downloads: try again at the normal pace
         const r = results.find(x => x.status === "fulfilled" && x.value[0] === f);
         if (!r) { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
       }
-      if (!fresh.length && !changed.length) return [];
-      for (const it of [...fresh, ...changed])
+      if (!fresh.length && !changed.length && !quiet.length) return [];
+      for (const it of [...fresh, ...changed, ...quiet])
         this.sql.exec("INSERT OR REPLACE INTO items (id, published, json) VALUES (?, ?, ?)", it.id, it.published, JSON.stringify(it));
       if (this.items.size > KEEP) { // keep the newest KEEP
         const drop = this.sorted().slice(KEEP);
         for (const it of drop) { this.items.delete(it.id); this.sql.exec("DELETE FROM items WHERE id = ?", it.id); }
       }
       this.bump();
-      if (fresh.length || changed.length) this.push([...fresh, ...changed]);
+      // Send everything that changed, quiet ones included: the version code covers them all,
+      // so a page that missed them would otherwise think it's up to date.
+      this.push([...fresh, ...changed, ...quiet]);
       return fresh;
     })().finally(() => { this.running = null; });
     return this.running;

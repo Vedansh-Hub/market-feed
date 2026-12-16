@@ -22,7 +22,7 @@ README.md describes the features; this file holds what the code doesn't say.
 ## How it fits together
 
 ```
-29 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+31 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: last 2000 headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -105,6 +105,15 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
   "banking on", silver lining, film "debut").
 - A story is a **Commodity story** (Commodities section, not Markets/
   Economy) when a commodity tag matches *first* in the headline.
+- Likewise a **Forex story** (Forex section, not Markets/Economy; owner:
+  forex must not clutter Markets) when a currency tag (RUPEE, FOREX) comes
+  first; the ET Forex feed's section is Forex. "Sensex falls as rupee
+  weakens" stays in Markets.
+- **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list):
+  the hub stores a newly read feed's existing headlines with `seen: null`
+  and still pushes them; the page adds `seen: null` headlines quietly (not
+  new, not late). Don't stop pushing them: the version code covers them, so
+  a page that missed them would think it's up to date.
 - **Important only** is a points score (`importance()`, 3+ = red), not a
   word list. Only **market-wide** news counts: RBI/SEBI/government actions,
   official data, Sensex 500+ / Nifty 150+ pts or 1%+ moves, FII flows with
@@ -247,4 +256,6 @@ branch `vN` at the current commit (and update the README first).
 - Skipped feeds and why: Moneycontrol (stale since ~2024), Financial
   Express (403), Zee Business (404), NSE announcements (only 3 items),
   CNBC-TV18 web stories (slideshows), PIB (feed always Hindi whatever the
-  language setting, and no dates; owner: skip unless English is available).
+  language setting, and no dates; owner: skip unless English is available),
+  ET Commodities (rarely updated), ThePrint Economy (newest ~20 h old),
+  Indian Express (403), Hindustan Times (owner: skip).
