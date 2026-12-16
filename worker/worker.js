@@ -69,8 +69,7 @@ const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking
 // sites get 403. Requests without an Origin (scripts, our GitHub checks) are
 // allowed but still rate-limited. EXTRA_ORIGINS (a Worker variable) adds more,
 // e.g. http://localhost:8775 for local testing.
-const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io",
-  "http://mktflash.in", "http://www.mktflash.in"]; // http: only until GitHub's HTTPS is enforced; remove then
+const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io"];
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
 // Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 300/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 60 new connections/min).
@@ -246,8 +245,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16i (mktflash.in)";
-const CODE_SEQ = 9; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16j (api.mktflash.in, edge cache)";
+const CODE_SEQ = 10; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -579,12 +578,37 @@ function stamp(res, origin) {
   const r = new Response(res.body, res);
   r.headers.set("Access-Control-Allow-Origin", origin || SITES_ALLOWED[0]);
   r.headers.set("Vary", "Origin");
+  r.headers.set("Cache-Control", "no-store"); // browsers never keep news
   return r;
+}
+
+// Edge cache (works on api.mktflash.in; on workers.dev it does nothing): for
+// EDGE_CACHE seconds, Cloudflare answers identical questions itself, so a
+// flood of them costs one hub answer. Only two kinds are kept: the full list
+// (page opening) and "nothing new" answers for a given version code.
+const EDGE_CACHE = 2;
+async function viaEdgeCache(request, env, ctx, url) {
+  const v = url.searchParams.get("v"), since = url.searchParams.get("since");
+  const key = request.method !== "GET" || url.pathname !== "/" ? null
+    : v ? `https://edge-cache.mktflash.in/same?v=${encodeURIComponent(v)}`
+    : !since ? "https://edge-cache.mktflash.in/full" : null;
+  if (!key) return toHub(env, request);
+  const cache = caches.default;
+  const hit = await cache.match(key).catch(() => null);
+  if (hit) return hit;
+  const res = await toHub(env, request);
+  if (!res.ok) return res;
+  const body = await res.text();
+  if (!v || body.startsWith('{"same":true')) {
+    const copy = new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `max-age=${EDGE_CACHE}` } });
+    ctx.waitUntil(cache.put(key, copy).catch(() => {}));
+  }
+  return new Response(body, res);
 }
 const refuse = (status, text, origin) => stamp(new Response(text, { status, headers: { "Cache-Control": "no-store", "Retry-After": "60" } }), origin);
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
     const ok = !origin || allowedOrigins(env).includes(origin);
@@ -595,6 +619,7 @@ export default {
     const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
+    if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
     return stamp(await toHub(env, request), origin);
   },
   // Cloudflare's timer, every minute: keeps the list fresh even when nobody is

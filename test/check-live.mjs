@@ -91,5 +91,10 @@ if (parseInt(data.code) >= 8) {
   console.log(`Security: another website gets ${other.status} (want 403), our site is allowed: ${mine} → ${sec ? "ok" : "PROBLEM"}`);
   if (!sec) process.exit(1);
 }
+// The Worker's own address on our domain (until the page uses it, just report it).
+if (!url.includes("api.mktflash.in")) {
+  try { const r = await fetch("https://api.mktflash.in/?t=" + Date.now(), { headers: { Origin: "https://mktflash.in" } }); const d = await r.json(); console.log(`api.mktflash.in: HTTP ${r.status}, ${d.items?.length} headlines, hub ${d.code}`); }
+  catch (e) { console.log("api.mktflash.in: not reachable yet (" + e.message + ")"); }
+}
 console.log("Worker check passed");
 process.exit(0); // an open connection must never keep the check running
