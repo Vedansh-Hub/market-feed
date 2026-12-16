@@ -1,0 +1,46 @@
+name: Hub stress test
+
+# Run by hand. Starts the real Worker code LOCALLY on GitHub's machine (stand-in
+# news feeds, nothing touches the live site) and connects 1,000 / 5,000 /
+# 10,000 simulated readers in a rush, for each branch or version listed.
+# The per-address safety limits are switched off in the test copy only
+# (all simulated readers come from one machine).
+on:
+  workflow_dispatch:
+    inputs:
+      refs:
+        description: "Branches/versions to compare (space-separated)"
+        default: "v13 main"
+      sizes:
+        description: "Reader counts"
+        default: "1000 5000 10000"
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save wrangler@4
+      - name: Stress test
+        run: |
+          ulimit -n 65536
+          node test/load-mockfeeds.cjs > /tmp/mock.log 2>&1 &
+          for ref in ${{ inputs.refs }}; do
+            rm -rf /tmp/w && mkdir -p /tmp/w && git --work-tree=/tmp/w checkout "origin/$ref" -- worker wrangler.toml 2>/dev/null || git --work-tree=/tmp/w checkout "$ref" -- worker wrangler.toml
+            git checkout HEAD -- worker wrangler.toml
+            sed -i 's|^const MAX_LIVE_PER_IP = [0-9]*;|const MAX_LIVE_PER_IP = 1e9;|; s|  if (!binding) return false;.*|  return false;|' /tmp/w/worker/worker.js
+            (cd /tmp/w && npx --prefix "$GITHUB_WORKSPACE" wrangler dev --local --port 8787 --var MOCK_FEEDS:http://127.0.0.1:9100/ > /tmp/dev-$ref.log 2>&1 &)
+            for i in $(seq 1 30); do curl -s -o /dev/null localhost:8787/ && break; sleep 1; done
+            for n in ${{ inputs.sizes }}; do
+              echo "RESULT $ref $n $(timeout 300 node test/load-test.mjs $n 40 | tail -1)"
+              sleep 8
+            done
+            pkill -f "wrangler dev" || true; sleep 3
+          done
+          grep -h "Too many open files\|crashed" /tmp/dev-*.log | head -5 || true
