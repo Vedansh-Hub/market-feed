@@ -106,7 +106,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v7`) that never changes.
+Each version is saved as a branch (`v1` … `v8`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -117,6 +117,7 @@ Each version is saved as a branch (`v1` … `v7`) that never changes.
 | v5 | RBI time fix, Important only as a points score (incl. trade announcements), the guide |
 | v6 | Instant push from a shared hub (Workers Paid), first-seen clock; catch-up card, "Arrived late" tray, "new while you were reading" divider, page never jumps, restart detection, guide dark mode |
 | v7 | 30-day searchable archive, ET Forex + ET Industry feeds (31), Forex section, hub restarts itself on new code |
+| v8 | **MKT FLASH** on its own domain (mktflash.in, Worker at api.mktflash.in); live people count; security (only our site may use the feed, per-address limits, live-connection caps, page security rule, 2 s edge cache); saved copy on Cloudflare replaces GitHub's job; Compact by default; new-headlines pill beside search |
 
 ## Adding or removing a feed
 
