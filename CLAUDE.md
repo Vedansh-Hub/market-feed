@@ -121,7 +121,7 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
     max 10 messages/min and 1000 bytes per message (pings are auto-answered and
     don't count) → closed with 1008/1009. Archive search capped at 100 chars.
   - Pages carry a Content-Security-Policy meta (own code only; connect only to
-    the Worker addresses incl. api.mktflash.in; fonts from Google). When the
+    the Worker addresses incl. api.mktflash.in; fonts from our own site). When the
     Worker address changes, update connect-src in BOTH pages. For local tests,
     add http://localhost:8787 ws://localhost:8787 to connect-src in the copy.
   - Page audit: all feed text goes through esc()/hl(); links through safeUrl().
@@ -138,6 +138,11 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   service worker, reload. GitHub Pages sends max-age=600, so the dot appears
   within ~10-25 min of a page update. Worker-only changes need no refresh.
   Phone row was re-measured with all 5 status texts at 320/360/375/412.
+- **Fonts are self-hosted (16 Dec)**: docs/fonts/inter-latin.woff2 (Google's
+  Inter latin subset, variable 100-900, 48 KB, preloaded) + inter-extra.woff2
+  (only currency signs incl. ₹, cut with pyftsubset from Google's latin-ext,
+  9 KB). @font-face is inline in the <head> of both pages; no Google requests;
+  CSP font-src 'self'. Archivo was unused and dropped. Same rendering as before.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
