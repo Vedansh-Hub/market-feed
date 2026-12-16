@@ -234,6 +234,8 @@ export async function fetchFeed(f) {
 //   (nothing)      the newest FULL_LIST headlines
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
+// Which code is answering: change this with every Worker change (the checks print it).
+export const CODE = "2026-12-16c (31 feeds, Forex)";
 const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CPU limit; was 6 on the free plan)
 const KEEP = 2000;             // headlines kept in the hub's database
 const FULL_LIST = 800;         // headlines in an answer without ?since
@@ -390,7 +392,7 @@ export class Hub {
   answer(url) {
     const have = url.searchParams.get("v");
     if (have && have === this.v) return JSON.stringify({ same: true, v: this.v });
-    const base = { updated: new Date().toISOString(), sections: SECTIONS, sites: SITES, errors: this.errors() };
+    const base = { updated: new Date().toISOString(), code: CODE, feeds: this.feeds.length, sections: SECTIONS, sites: SITES, errors: this.errors() };
     const since = Date.parse(url.searchParams.get("since") || "");
     if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, items: this.sorted().slice(0, FULL_LIST) }));
     return JSON.stringify({ ...base, v: this.v, since: new Date(since).toISOString(), items: this.since(since) });

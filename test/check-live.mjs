@@ -15,6 +15,7 @@ const newest = data.items?.[0];
 const ageMin = newest ? Math.round((Date.now() - Date.parse(newest.published)) / 60000) : null;
 
 console.log(`Worker: ${url}`);
+console.log(`Hub code: ${data.code || "(older, no label)"}, feeds read: ${data.feeds ?? "?"}`);
 console.log(`HTTP ${res.status} in ${ms} ms, CORS: ${cors}`);
 console.log(`Items: ${data.items?.length}, sections: ${data.sections?.join(", ")}, feed errors: ${JSON.stringify(data.errors)}`);
 console.log(`Newest: "${newest?.title}" (${ageMin} min old)`);
