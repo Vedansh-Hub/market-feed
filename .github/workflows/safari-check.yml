@@ -5,6 +5,9 @@ name: Safari check
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write   # to save the screenshots on the side branch "safari-shots" (not the site)
+
 jobs:
   safari:
     runs-on: ubuntu-latest
@@ -21,3 +24,12 @@ jobs:
         with:
           name: safari-screenshots
           path: safari-shots/
+      - name: Save screenshots on the side branch "safari-shots"
+        if: always()
+        run: |
+          cd safari-shots
+          git init -q -b safari-shots
+          git config user.name "safari-check"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Safari check screenshots"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" safari-shots
