@@ -75,7 +75,7 @@ const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https:
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
 // Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 300/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 60 new connections/min).
-const MAX_LIVE_PER_IP = 40;    // open live connections from one address
+const MAX_LIVE_PER_IP = 250;   // open live connections from one address (mobile networks share addresses; 40 until 17 Dec)
 const MAX_MSGS_PER_MIN = 10;   // messages one live connection may send a minute (a page sends 1; pings don't count)
 const MAX_MSG_BYTES = 1000;    // a page's message is ~60 bytes
 const MAX_QUERY = 100;         // archive search: characters
@@ -247,8 +247,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-17b (keeps earliest time)";
-const CODE_SEQ = 14; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-17c (ready for 10k readers)";
+const CODE_SEQ = 15; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -438,18 +438,26 @@ export class Hub {
   // How many pages are connected live right now (shown on the page as a
   // person icon + count). Sent to everyone ~1 s after anyone joins or leaves,
   // so a burst of arrivals sends one message, not one each.
-  viewers() { return this.state.getWebSockets().filter(w => w.readyState === 1).length; }
+  // Counting walks every connection, so it's done once per update, not per joiner (17 Dec).
+  viewers() { return this.nViewers ??= this.state.getWebSockets().filter(w => w.readyState === 1).length; }
   viewersSoon() {
     if (this.viewersTimer) return;
+    // The bigger the crowd, the calmer the updates: every 1 s (<200 online), 5 s (<2,000), else 12 s.
+    // With 10,000 online, joins and leaves never stop; updating everyone each second would keep
+    // the hub busy sending 10,000 count messages a second (17 Dec).
+    const n = this.nViewers || 0;
     this.viewersTimer = setTimeout(() => {
       this.viewersTimer = null;
-      const msg = JSON.stringify({ type: "viewers", n: this.viewers() });
-      for (const ws of this.state.getWebSockets()) { try { ws.send(msg); } catch {} }
-    }, 1000);
+      const socks = this.state.getWebSockets();
+      this.nViewers = socks.filter(w => w.readyState === 1).length;
+      const msg = JSON.stringify({ type: "viewers", n: this.nViewers });
+      for (const ws of socks) { try { ws.send(msg); } catch {} }
+    }, n < 200 ? 1000 : n < 2000 ? 5000 : 12000);
   }
 
   // New and updated headlines to every live connection.
   push(list) {
+    this.catchUp?.clear(); // a shared catch-up made before this news would miss it
     const sockets = this.state.getWebSockets();
     if (!sockets.length) return;
     const msg = JSON.stringify({ type: "items", v: this.v, sections: SECTIONS, sites: SITES, errors: this.errors(), items: list });
@@ -530,8 +538,19 @@ export class Hub {
     if (a.n > MAX_MSGS_PER_MIN) { try { ws.close(1008, "too many messages"); } catch {} return; }
     let since = NaN;
     try { since = Date.parse(JSON.parse(msg).since); } catch {}
-    const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
-    ws.send(JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), viewers: this.viewers(), items })); // code: pages show the refresh dot when it rises
+    // Catch-up, prepared once a second per starting point and shared: in a rush, thousands of
+    // pages ask for the same thing (they all hold the same newest headline), so the list isn't
+    // re-sorted and re-packed for each of them (17 Dec).
+    const key = `${isNaN(since) ? "full" : since}|${this.v}`, now = Date.now();
+    this.catchUp ??= new Map();
+    let hit = this.catchUp.get(key);
+    if (!hit || now - hit.at > 1000) {
+      const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
+      hit = { at: now, json: JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), viewers: this.viewers(), items }) }; // code: pages show the refresh dot when it rises
+      if (this.catchUp.size > 50) this.catchUp.clear();
+      this.catchUp.set(key, hit);
+    }
+    ws.send(hit.json);
   }
   webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} this.viewersSoon(); }
   webSocketError() { this.viewersSoon(); }

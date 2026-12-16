@@ -32,7 +32,7 @@ new_sqlite_classes = ["Saved"]
 [[ratelimits]]
 name = "LIMIT_FEED"      # the live list, "anything new?" checks, the saved copy
 namespace_id = "1001"
-simple = { limit = 300, period = 60 }
+simple = { limit = 1000, period = 60 }
 
 [[ratelimits]]
 name = "LIMIT_ARCHIVE"   # archive pages and searches
@@ -42,7 +42,7 @@ simple = { limit = 60, period = 60 }
 [[ratelimits]]
 name = "LIMIT_LIVE"      # new live connections
 namespace_id = "1003"
-simple = { limit = 60, period = 60 }
+simple = { limit = 300, period = 60 }
 
 # Cloudflare's timer: reads the feeds every minute even when nobody is connected
 # (and every 10 minutes refreshes the saved copy).
