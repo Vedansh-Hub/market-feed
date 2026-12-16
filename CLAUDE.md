@@ -337,7 +337,7 @@ branch `vN` at the current commit (and update the README first).
 - Ideas the owner liked but hasn't scheduled: watchlist, AI bullish/bearish
   insight (headline first, insight after), installable phone app (PWA),
   alerts with the tab closed, Telegram alerts.
-- Skipped feeds and why: Moneycontrol (stale since ~2024), Financial
+- Skipped feeds and why: Moneycontrol (all 18 RSS feeds frozen at Apr 2024 or older, re-checked 16 Dec, list in test/candidate-feeds-moneycontrol.json; its news sitemap /news/news-sitemap.xml IS live, headlines + exact times, no summaries, 865 KB, mixed topics; owner: leave it), Financial
   Express (403), Zee Business (404), NSE announcements (only 3 items),
   CNBC-TV18 web stories (slideshows), PIB (feed always Hindi whatever the
   language setting, and no dates; owner: skip unless English is available),
