@@ -1,7 +1,7 @@
 // Checks that the live site is installable as an app (PWA) in Chrome.
 //   node test/check-app.mjs   (needs playwright + chromium)
 import { chromium } from "playwright";
-const SITE = "https://vedansh-hub.github.io/market-feed/";
+const SITE = "https://mktflash.in/";
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
 const page = await ctx.newPage();

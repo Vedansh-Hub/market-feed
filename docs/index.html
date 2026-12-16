@@ -443,7 +443,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script>
 {
   // ---------- Settings you can edit ----------
-  const LIVE_URL = "https://market-flash.vedanshinfomarket.workers.dev/"; // the Cloudflare Worker (worker/worker.js)
+  const LIVE_URL = "https://api.mktflash.in/"; // the Cloudflare Worker (worker/worker.js)
   const FEED_URL = LIVE_URL ? LIVE_URL + "saved" : "feed.json"; // fallback: the Worker's saved copy (refreshed every 10 minutes)
   const LIVE_EVERY = 3 * 1000;           // ask the Worker every 3 seconds (a "same" answer is 32 bytes)
   const HISTORY_EVERY = 10 * 60 * 1000;  // while the hub is unreachable, re-read the saved copy every 10 minutes

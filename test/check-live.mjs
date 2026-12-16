@@ -6,8 +6,16 @@ const html = await readFile("docs/index.html", "utf8");
 const url = /const LIVE_URL = "([^"]*)"/.exec(html)?.[1];
 if (!url) { console.log("LIVE_URL is empty: nothing to check."); process.exit(0); }
 
-const t0 = Date.now();
-const res = await fetch(url, { headers: { Origin: "https://vedansh-hub.github.io" } });
+// Right after a deploy, Cloudflare can answer with an error page for a few
+// seconds while it swaps versions: try up to 4 times, 5 s apart.
+let res, t0;
+for (let i = 1; i <= 4; i++) {
+  t0 = Date.now();
+  res = await fetch(url, { headers: { Origin: "https://mktflash.in" } });
+  if ((res.headers.get("content-type") || "").includes("json")) break;
+  console.log(`(attempt ${i}: HTTP ${res.status}, not the feed yet; waiting for the new version)`);
+  await new Promise(r => setTimeout(r, 5000));
+}
 const ms = Date.now() - t0;
 const cors = res.headers.get("access-control-allow-origin");
 const data = await res.json();
@@ -23,7 +31,7 @@ const perSection = {};
 for (const it of data.items || []) for (const sec of it.sources || []) perSection[sec] = (perSection[sec] || 0) + 1;
 console.log(`Headlines per feed section: ${Object.entries(perSection).map(([k, n]) => `${k} ${n}`).join(", ")}`);
 
-let ok = res.ok && (cors === "*" || cors === "https://vedansh-hub.github.io") && data.items?.length > 0;
+let ok = res.ok && (cors === "*" || cors === "https://mktflash.in") && data.items?.length > 0;
 
 // Newer Workers: version codes and "only what's new".
 if (data.v) {
@@ -87,7 +95,7 @@ if (isHub) {
 if (parseInt(data.code) >= 8) {
   const other = await fetch(url, { headers: { Origin: "https://some-other-site.example" } });
   const mine = res.headers.get("access-control-allow-origin");
-  const sec = other.status === 403 && mine === "https://vedansh-hub.github.io";
+  const sec = other.status === 403 && mine === "https://mktflash.in";
   console.log(`Security: another website gets ${other.status} (want 403), our site is allowed: ${mine} → ${sec ? "ok" : "PROBLEM"}`);
   if (!sec) process.exit(1);
 }

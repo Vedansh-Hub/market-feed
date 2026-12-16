@@ -2,7 +2,7 @@
 // every request to the Worker and every change of the Live/Delayed badge.
 //   node test/page-startup.mjs   (needs: npm i playwright && npx playwright install chromium)
 import { chromium } from "playwright";
-const SITE = "https://vedansh-hub.github.io/market-feed/";
+const SITE = "https://mktflash.in/";
 const browser = await chromium.launch();
 for (let run = 1; run <= 3; run++) {
   const page = await browser.newPage();
