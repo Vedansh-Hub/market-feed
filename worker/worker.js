@@ -235,7 +235,12 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-export const CODE = "2026-12-16c (31 feeds, Forex)";
+const CODE = "2026-12-16d (31 feeds, Forex, self-restart)";
+const CODE_SEQ = 4; // raise by 1 with every Worker change: a hub on a lower number restarts
+// The hub's name. A busy hub never gets swapped for new code by itself, so:
+// bump HUB_GEN only if a hub ever gets stuck on old code that predates the
+// self-restart below (that starts a fresh, empty hub; it refills in a minute).
+const HUB_GEN = 2;
 const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CPU limit; was 6 on the free plan)
 const KEEP = 2000;             // headlines kept in the hub's database
 const FULL_LIST = 800;         // headlines in an answer without ?since
@@ -392,13 +397,20 @@ export class Hub {
   answer(url) {
     const have = url.searchParams.get("v");
     if (have && have === this.v) return JSON.stringify({ same: true, v: this.v });
-    const base = { updated: new Date().toISOString(), code: CODE, feeds: this.feeds.length, sections: SECTIONS, sites: SITES, errors: this.errors() };
+    const base = { updated: new Date().toISOString(), code: `${CODE_SEQ} · ${CODE}`, feeds: this.feeds.length, sections: SECTIONS, sites: SITES, errors: this.errors() };
     const since = Date.parse(url.searchParams.get("since") || "");
     if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, items: this.sorted().slice(0, FULL_LIST) }));
     return JSON.stringify({ ...base, v: this.v, since: new Date(since).toISOString(), items: this.since(since) });
   }
 
   async fetch(request) {
+    // Every request carries the Worker's code label. A hub still running older
+    // code (it stays alive while busy) restarts itself, so new code takes over.
+    const want = +request.headers.get("X-Hub-Seq") || 0;
+    if (want > CODE_SEQ) { // only ever towards newer code (never flip back during a deploy)
+      try { this.state.abort("new code deployed"); } catch {}
+      return new Response("restarting for new code, try again", { status: 503, headers: { ...CORS, "Retry-After": "1" } });
+    }
     const url = new URL(request.url);
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); return new Response("ok"); }
     if (url.pathname === "/ws") {
@@ -430,17 +442,27 @@ export class Hub {
 }
 
 // The hub lives in the Asia-Pacific region, near the owner.
-const hub = env => env.HUB.get(env.HUB.idFromName("main"), { locationHint: "apac" });
+const hub = env => env.HUB.get(env.HUB.idFromName(HUB_GEN === 1 ? "main" : `main-${HUB_GEN}`), { locationHint: "apac" });
+// Forward a request to the hub with our code label; if the hub was restarting for new code, retry once.
+async function toHub(env, request) {
+  const send = () => { const r = new Request(request); r.headers.set("X-Hub-Seq", String(CODE_SEQ)); return hub(env).fetch(r); };
+  try {
+    const res = await send();
+    if (res.status !== 503) return res;
+  } catch {}
+  await new Promise(r => setTimeout(r, 300));
+  return send();
+}
 
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: { ...CORS, "Access-Control-Allow-Headers": "*" } });
     const url = new URL(request.url);
     if (url.pathname === "/tick") return new Response("not here", { status: 404 }); // only the timer may trigger a read
-    return hub(env).fetch(request);
+    return toHub(env, request);
   },
   // Cloudflare's timer, every minute: keeps the list fresh even when nobody is connected.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(hub(env).fetch("https://hub/tick"));
+    ctx.waitUntil(toHub(env, new Request("https://hub/tick")));
   },
 };

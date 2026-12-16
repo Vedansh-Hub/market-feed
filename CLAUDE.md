@@ -61,6 +61,17 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
   (`QUIET_FAST` 10 s / `QUIET_SLOW` 60 s) until they change. `/tick` is the
   cron's entry (404 from outside). Local test: `wrangler dev --local --var
   MOCK_FEEDS:<url>` with a stand-in RSS server (`feedsFor(env)`).
+- **Deploying hub changes (lessons of 16 Dec):** (1) A busy hub is never
+  swapped for new code by itself (cron + live connections keep it alive).
+  Every request carries the Worker's `CODE_SEQ`; a hub on a lower number
+  restarts itself (`state.abort`). **Raise `CODE_SEQ` (and the `CODE` label)
+  with every Worker change.** `HUB_GEN` names the hub (`main-2`); bump it only
+  if a hub is stuck on code older than the self-restart (fresh empty hub,
+  refills in a minute, first-seen times restart). (2) **Never `export` a
+  plain string/number from worker/worker.js**: Cloudflare treats exports as
+  handlers, the new version fails to start, and the upload still "succeeds"
+  while the OLD code keeps running. After a deploy, the Worker check prints
+  `Hub code:`; confirm it shows the new label.
 - Opening: the page asks the hub without `since` (newest 800); GitHub's
   `feed.json` is fetched only if the hub can't be reached (and then labelled).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
