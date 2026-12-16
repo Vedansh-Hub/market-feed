@@ -233,6 +233,11 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   ~3% of headlines. Change a rule → update `test/check-important.mjs`.
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
+- **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
+  (CNBC US especially) re-stamp a story with a later time when they update it;
+  the hub used to follow that and old stories jumped back to the top. Now a
+  later time is ignored (an earlier one = correction, still applied), and on
+  load any stored time later than `seen` is pulled back to `seen`.
 - Headlines without a readable date are **skipped**, never stamped "now"
   (Livemint once served an undated feed; old stories showed as new).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.

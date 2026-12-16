@@ -247,8 +247,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-17a (tells pages its version)";
-const CODE_SEQ = 13; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-17b (keeps earliest time)";
+const CODE_SEQ = 14; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -313,7 +313,10 @@ export class Hub {
     // Only the last few days in memory (the live list); the 30-day archive stays in the database.
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
-      const it = JSON.parse(r.json); this.items.set(it.id, it);
+      const it = JSON.parse(r.json);
+      // A story can't be published after we first saw it: undo re-stamps stored before 17 Dec.
+      if (it.seen && it.published > it.seen) it.published = it.seen;
+      this.items.set(it.id, it);
     }
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
@@ -402,7 +405,10 @@ export class Hub {
           if (had) {
             let touched = false;
             for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
-            if (had.published !== it.published) { had.published = it.published; touched = true; } // e.g. a corrected time
+            // Keep the EARLIEST time seen. Sites (e.g. CNBC) re-stamp a story with a later time when they
+            // update it; following that would push old stories back to the top (owner's rule: strict
+            // publish-time order). A correction to an earlier time (e.g. a time-zone fix) still applies.
+            if (it.published < had.published) { had.published = it.published; touched = true; }
             if (touched) { sortSections(had.sources); changed.push(had); }
             continue;
           }
