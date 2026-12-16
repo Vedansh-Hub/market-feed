@@ -58,7 +58,12 @@ if (isHub && typeof WebSocket !== "undefined") {
     try {
       ws = new WebSocket(url.replace(/^http/, "ws") + "ws");
       ws.onopen = () => ws.send(JSON.stringify({ since: new Date(Date.now() - 3600e3).toISOString() }));
-      ws.onmessage = e => { clearTimeout(t); const m = JSON.parse(e.data); ws.close(); resolve(m.type === "items" ? `ok, ${m.items.length} headlines from the last hour, first seen: ${m.items.filter(i => i.seen).length}` : "unexpected message"); };
+      ws.onmessage = e => {
+        const m = JSON.parse(e.data);
+        if (m.type === "viewers") return; // the live count; wait for the headlines
+        clearTimeout(t); ws.close();
+        resolve(m.type === "items" ? `ok, ${m.items.length} headlines from the last hour, first seen: ${m.items.filter(i => i.seen).length}, people live now: ${m.viewers ?? "?"}` : "unexpected message");
+      };
       ws.onerror = () => { clearTimeout(t); resolve("connection failed"); };
     } catch (e) { clearTimeout(t); resolve("error " + e.message); }
   });

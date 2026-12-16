@@ -59,6 +59,10 @@ button{font:inherit;color:inherit}
 .livetag.down{color:var(--grey);background:var(--chip)}
 .livetag.down::before{animation:none}
 .livetag[hidden]{display:none}
+.viewers{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--grey);white-space:nowrap;font-variant-numeric:tabular-nums}
+.viewers svg{width:14px;height:14px;flex:none}
+.viewers[hidden]{display:none}
+.mshort{display:none}
 @keyframes pulse{50%{opacity:.3}}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .switch{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--grey);white-space:nowrap;padding:6px 4px}
@@ -278,6 +282,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   #clock{font-size:12px}
   .cdate,.csec{display:none}
   .mkt,.livetag{font-size:11px;padding:2px 8px;white-space:nowrap}
+  .viewers{font-size:11px;gap:3px}
+  .mlong{display:none}
+  .mshort{display:inline}
+  .viewers svg{width:12px;height:12px}
   .search{order:4;width:100%;flex:none;margin:2px 0 0}
   .search #q{max-width:none;min-height:36px}
   .archbtn{min-height:36px;padding:5px 12px}
@@ -379,6 +387,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span id="clock">IST</span>
       <span id="mkt" class="mkt"></span>
       <span id="live" class="livetag" hidden>Live</span>
+      <span id="viewers" class="viewers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span></span></span>
     </div>
     <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive.html" target="_blank" rel="noopener" title="Search the last 30 days (opens in a new tab, frozen at this moment)">Archive</a></div>
     <div class="tools">
@@ -1286,6 +1295,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // check only every 30 seconds, so as not to download it every 10.
   let oldWorker = false, lastFull = 0;
 
+  // People with MKT Flash open right now (pages connected live to the hub,
+  // so one person with two tabs counts twice). Hidden while not connected.
+  function showViewers(n) {
+    const el = $("#viewers");
+    el.hidden = !(n > 0);
+    el.lastElementChild.textContent = n;
+    el.title = `${n} ${n === 1 ? "person has" : "people have"} MKT Flash open right now (each open tab or app counts once)`;
+    el.setAttribute("aria-label", el.title);
+  }
+
   // Badge: true = Live, false = Delayed, null = Connecting… (while starting)
   function setLive(ok) {
     liveOk = ok;
@@ -1296,7 +1315,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     t.setAttribute("aria-label", t.textContent);
     if (typeof renderStale === "function" && $("#stale")) renderStale();
     t.title = ok === true ? (pushing() ? "Connected: new headlines arrive the moment MKT Flash sees them" : "Checking for news every 3 seconds")
-      : ok === false ? "Live updates unavailable: showing headlines saved every ~30 minutes" : "Connecting to live updates…";
+      : ok === false ? "Live updates unavailable: showing headlines saved every 10 minutes" : "Connecting to live updates…";
   }
 
   // ---------- Speed: how long after its publish time each live headline reached us ----------
@@ -1366,7 +1385,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     ws.onmessage = e => {
       if (e.data === "pong") return;
       let d; try { d = JSON.parse(e.data); } catch { return; }
+      if (d.type === "viewers") return showViewers(d.n);
       if (d.type !== "items") return;
+      if (d.viewers) showViewers(d.viewers);
       workerSettled = true; // the hub's list is complete
       if (d.v) liveVersion = d.v;
       newArrivals(ingest(d));
@@ -1374,6 +1395,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     };
     ws.onclose = () => {
       ws = null;
+      showViewers(0); // the count is only known while connected
       clearTimeout(wsRetry);
       wsRetry = setTimeout(connectLive, Math.min(30e3, 2000 * 2 ** wsTries++));
       if (liveOk) setLive(true); // the badge text changes back to "checking every 3 s"
@@ -1693,8 +1715,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     lastMkt = kind + text;
     const el = $("#mkt");
     el.className = "mkt " + kind;
-    el.textContent = text;
-    el.title = "NSE and BSE equity market hours, in Indian time";
+    // Phones drop "Indian markets" ("Closed · open tomorrow 9:15 AM") so the clock,
+    // status, Live and the viewer count fit on one line.
+    const short = text.replace(/^Indian markets (\w)/, (m, c) => c.toUpperCase());
+    el.innerHTML = `<span class="mlong">${text}</span><span class="mshort">${short}</span>`;
+    el.title = `${text} (NSE and BSE equity market hours, in Indian time)`;
   }
 
   const tick = () => { const d = new Date(); const hms = fTime.format(d); $("#clock").innerHTML = `<span class="cdate">${fClock.format(d)} · </span>${hms.slice(0, 5)}<span class="csec">${hms.slice(5)}</span> IST`; renderMarket(d); };

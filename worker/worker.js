@@ -231,8 +231,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16f (saved copy)";
-const CODE_SEQ = 6; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16g (live viewers)";
+const CODE_SEQ = 7; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -413,6 +413,19 @@ export class Hub {
     return this.running;
   }
 
+  // How many pages are connected live right now (shown on the page as a
+  // person icon + count). Sent to everyone ~1 s after anyone joins or leaves,
+  // so a burst of arrivals sends one message, not one each.
+  viewers() { return this.state.getWebSockets().filter(w => w.readyState === 1).length; }
+  viewersSoon() {
+    if (this.viewersTimer) return;
+    this.viewersTimer = setTimeout(() => {
+      this.viewersTimer = null;
+      const msg = JSON.stringify({ type: "viewers", n: this.viewers() });
+      for (const ws of this.state.getWebSockets()) { try { ws.send(msg); } catch {} }
+    }, 1000);
+  }
+
   // New and updated headlines to every live connection.
   push(list) {
     const sockets = this.state.getWebSockets();
@@ -466,6 +479,7 @@ export class Hub {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
       const pair = new WebSocketPair();
       this.state.acceptWebSocket(pair[1]);
+      this.viewersSoon();
       if (!this.items.size) await Promise.race([this.refresh(), new Promise(r => setTimeout(r, 3000))]);
       else this.refresh();
       await this.keepAwake();
@@ -484,10 +498,10 @@ export class Hub {
     let since = NaN;
     try { since = Date.parse(JSON.parse(msg).since); } catch {}
     const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
-    ws.send(JSON.stringify({ type: "items", initial: true, v: this.v, sections: SECTIONS, sites: SITES, errors: this.errors(), items }));
+    ws.send(JSON.stringify({ type: "items", initial: true, v: this.v, sections: SECTIONS, sites: SITES, errors: this.errors(), viewers: this.viewers(), items }));
   }
-  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
-  webSocketError() {}
+  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} this.viewersSoon(); }
+  webSocketError() { this.viewersSoon(); }
 }
 
 // ---------- Saved copy (the fallback when the hub can't answer) ----------

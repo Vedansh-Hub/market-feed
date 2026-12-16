@@ -437,6 +437,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <p>The Worker keeps everything in memory (variables like <code>seen</code> and <code>cache</code>). Cloudflare runs copies of it in many cities and sometimes restarts them. A freshly started copy remembers nothing, so its first answer takes longer (~60–70 ms of computing) while it reads all the feeds. That's why the page retries its first request up to 3 times before showing "Delayed". When the Worker can't be reached at all, the page falls back to the history file.</p>
 
 <!-- ============ 8 ============ -->
+<h2>7.7 The live viewer count</h2>
+<p>Next to <b>Live</b> the page shows a small person icon and a number: how many pages are connected to the hub <i>right now</i>. The hub already holds every live connection, so counting them costs nothing (<code>viewers()</code>). About one second after anyone joins or leaves, it sends the new number to every page (<code>{"type":"viewers","n":3}</code>); waiting that second means ten people opening at once cause one message, not ten. Two tabs on one laptop count as two. While your page isn't connected, the count is hidden, because it would be out of date. To make room on phones, the market status there reads "Closed · open tomorrow 9:15 AM" instead of "Indian markets closed · …".</p>
+
 <h1><span class="num">8</span>The saved copy (and the retired GitHub robot)</h1>
 <h2>8.1 Why a saved copy?</h2>
 <p>The hub (chapter 7) keeps the list and answers the page. If the hub ever can't answer (stuck, crashing, restarting for new code), the page still needs something to show. That's the <b>saved copy</b>: the newest <b>800 headlines</b> exactly as the hub last gave them.</p>

@@ -97,6 +97,14 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   multiple of `SAVE_EVERY` (10). It never reads feeds, so a stuck/crashing hub
   can't take it down. 404 until the first save after a deploy. (Local
   `wrangler dev` ignores `/__scheduled?time=`: force the condition to test.)
+- **Live viewer count (16 Dec, owner's idea)**: the hub counts open WebSocket
+  connections (`viewers()`, readyState 1) and sends `{"type":"viewers","n"}`
+  to everyone ~1 s after anyone joins/leaves (`viewersSoon`); the first
+  "items" message also carries `viewers`. Page: person icon + number next to
+  Live (`#viewers`, `showViewers`), hidden while not connected. One person with
+  two tabs counts twice; pages that fell back to polling aren't counted.
+  To fit the phone status row, phones show "Closed · open tomorrow 9:15 AM"
+  (`.mshort`) instead of "Indian markets closed · …" (`.mlong`).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
