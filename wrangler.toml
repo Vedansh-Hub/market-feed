@@ -2,7 +2,7 @@
 name = "market-flash"            # keeps the address market-flash.<account>.workers.dev
 main = "worker/worker.js"
 compatibility_date = "2026-06-01"
-workers_dev = true               # the old address; to be switched off once pages use api.mktflash.in
+workers_dev = false              # the old market-flash.…workers.dev address is closed (16 Dec): only api.mktflash.in
 # The Worker's own address on our domain (Cloudflare creates the DNS record).
 routes = [{ pattern = "api.mktflash.in", custom_domain = true }]
 

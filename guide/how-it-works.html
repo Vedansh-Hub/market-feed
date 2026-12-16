@@ -207,10 +207,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 </div>
 <h2>2.2 URLs: addresses on the internet</h2>
 <p>A <b>URL</b> is the address of something on the internet. Take this one from the project:</p>
-<pre>https://market-flash.vedanshinfomarket.workers.dev/?since=2026-12-16T05:00:00Z</pre>
+<pre>https://api.mktflash.in/?since=2026-12-16T05:00:00Z</pre>
 <ul>
 <li><code>https://</code> — the <b>protocol</b>: the language used to talk. The "s" means the conversation is encrypted (secure).</li>
-<li><code>market-flash.vedanshinfomarket.workers.dev</code> — the <b>domain</b>: which server to talk to.</li>
+<li><code>api.mktflash.in</code> — the <b>domain</b>: which server to talk to.</li>
 <li><code>/</code> — the <b>path</b>: which page or file on that server.</li>
 <li><code>?since=…</code> — the <b>query parameters</b>: extra instructions. Here it means "only send me headlines published after this time".</li>
 </ul>
@@ -735,8 +735,8 @@ item.site                              <span class="c">// reading a property →
 </ul>
 <h2>16.3 Try it yourself</h2>
 <div class="box tip"><h4>watch the heartbeat</h4><p>On a laptop, open the site in Chrome, press <b>F12</b> (Developer Tools) and open the <b>Network</b> tab. Every 3 seconds you'll see a request to <code>market-flash…workers.dev</code>. Click one: most answers are the 32-byte <code>{"same":true,…}</code>. That's the protocol from chapter 7, live.</p></div>
-<div class="box tip"><h4>ask the Worker yourself</h4><p>Open <span class="mono">market-flash.vedanshinfomarket.workers.dev</span> in a browser tab. You'll see the raw JSON the page receives: every headline with its site, sections and UTC time. Chrome's "pretty print" makes it readable.</p></div>
-<div class="box tip"><h4>read the saved copy</h4><p>Open <span class="mono">market-flash.vedanshinfomarket.workers.dev/saved</span>. It's the 800 headlines the page would show if the hub couldn't answer.</p></div>
+<div class="box tip"><h4>ask the Worker yourself</h4><p>Open <span class="mono">api.mktflash.in</span> in a browser tab. You'll see the raw JSON the page receives: every headline with its site, sections and UTC time. Chrome's "pretty print" makes it readable.</p></div>
+<div class="box tip"><h4>read the saved copy</h4><p>Open <span class="mono">api.mktflash.in/saved</span>. It's the 800 headlines the page would show if the hub couldn't answer.</p></div>
 <div class="box tip"><h4>read the code on GitHub</h4><p>On <span class="mono">github.com/Vedansh-Hub/market-feed</span>, open <code>worker/worker.js</code> and read just the comments (lines starting with <code>//</code>). They're written in plain English and tell the story of the file. Then search <code>docs/index.html</code> for <code>const HOLIDAYS</code> and see how a holiday is listed.</p></div>
 <div class="box tip"><h4>see the robots at work</h4><p>On GitHub, click the <b>Actions</b> tab. Each push shows green ticks or red crosses. Click a run, then a step, to read exactly what the tests printed.</p></div>
 <h2>16.4 What to learn next, in order</h2>

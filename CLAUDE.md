@@ -4,7 +4,7 @@ Brand: the logo, tab titles and app name say **MKT FLASH** (owner, 16 Dec);
 "Market Flash" in prose and code comments is fine.
 
 A live, flash-style news feed for Indian markets, built for **speed**.
-Live site: https://vedansh-hub.github.io/market-feed/ · Worker: https://market-flash.vedanshinfomarket.workers.dev/
+Live site: https://mktflash.in/ (GitHub Pages, docs/CNAME; old github.io address forwards) · Worker: https://api.mktflash.in/ (custom domain in wrangler.toml; workers.dev closed)
 README.md describes the features; this file holds what the code doesn't say.
 
 ## The owner's priorities (follow these)
@@ -125,8 +125,11 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
     Worker address changes, update connect-src in BOTH pages. For local tests,
     add http://localhost:8787 ws://localhost:8787 to connect-src in the copy.
   - Page audit: all feed text goes through esc()/hl(); links through safeUrl().
-  - Still to do once mktflash.in is live: Cloudflare WAF rate-limit rule,
-    workers_dev = false, edge caching, owner's billing notification.
+  - Done 16 Dec: Worker on api.mktflash.in, workers_dev = false, 2 s edge
+    cache (`viaEdgeCache`: full list + "same" answers; browsers get no-store).
+    Owner to do in the dashboard: WAF rate-limiting rule, billing notification.
+  - Local tests: sed LIVE_URL "https://api.mktflash.in/" → localhost, and add
+    localhost to CSP connect-src in the copy; `--var EXTRA_ORIGINS:<page origin>`.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
@@ -315,10 +318,9 @@ branch `vN` at the current commit (and update the README first).
   SEBI advice rules).
 - **Domain mktflash.in** (bought 16 Dec at Hostinger, 3 years, auto-renew;
   nameservers andy/colette.ns.cloudflare.com; DNS: 4 GitHub Pages A records on
-  @ + CNAME www → vedansh-hub.github.io, all "DNS only"). Waiting for Cloudflare
-  "active". Then: GitHub Pages custom domain (docs/CNAME) + HTTPS, Worker on
-  api.mktflash.in (Worker → Domains), LIVE_URL/WS_URL/archive API, manifest,
-  checks, guide. Don't add docs/CNAME before the domain resolves (site would go down).
+  @ + CNAME www → vedansh-hub.github.io, all "DNS only"). Live since 16 Dec:
+  docs/CNAME + HTTPS enforced (owner ticked it); Worker custom domain
+  api.mktflash.in (proxied, created by wrangler deploy); workers.dev closed.
 - **Live chat: planned, on hold (owner, 16 Dec: "plan this later").** Proposed
   defaults, not yet approved: 💬 bubble bottom-right (side panel on laptop,
   full-screen sheet on phone); nickname#tag on first send; pinned rule "Market
