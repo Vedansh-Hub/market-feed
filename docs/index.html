@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Flash · India</title>
+<title>MKT Flash · India</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Market Flash">
+<meta name="apple-mobile-web-app-title" content="MKT Flash">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
   const v = localStorage.getItem("view"); if (["large", "compact", "headlines"].includes(v)) document.documentElement.dataset.view = v; } catch {}</script>
@@ -373,7 +373,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <body>
 <div class="wrap">
   <header class="top">
-    <h1 class="brand" aria-label="Market Flash">Market<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></h1>
+    <h1 class="brand" aria-label="MKT Flash">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></h1>
     <div class="status">
       <span id="clock">IST</span>
       <span id="mkt" class="mkt"></span>
@@ -425,10 +425,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script>
 {
   // ---------- Settings you can edit ----------
-  const FEED_URL = "feed.json";        // history, saved by GitHub every ~30 minutes
   const LIVE_URL = "https://market-flash.vedanshinfomarket.workers.dev/"; // the Cloudflare Worker (worker/worker.js)
+  const FEED_URL = LIVE_URL ? LIVE_URL + "saved" : "feed.json"; // fallback: the Worker's saved copy (refreshed every 10 minutes)
   const LIVE_EVERY = 3 * 1000;           // ask the Worker every 3 seconds (a "same" answer is 32 bytes)
-  const HISTORY_EVERY = 30 * 60 * 1000;  // re-read the history every 30 minutes (when GitHub updates it)
+  const HISTORY_EVERY = 10 * 60 * 1000;  // while the hub is unreachable, re-read the saved copy every 10 minutes
   const OVERLAP = 2 * 60 * 60 * 1000;    // ask for 2 hours before our newest headline: sites sometimes add stories late
 
   // A headline counts as "important" if it matches any of these.
@@ -1278,7 +1278,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     t.textContent = ok === true ? "Live" : ok === false ? "Delayed" : "Connecting…";
     t.setAttribute("aria-label", t.textContent);
     if (typeof renderStale === "function" && $("#stale")) renderStale();
-    t.title = ok === true ? (pushing() ? "Connected: new headlines arrive the moment Market Flash sees them" : "Checking for news every 3 seconds")
+    t.title = ok === true ? (pushing() ? "Connected: new headlines arrive the moment MKT Flash sees them" : "Checking for news every 3 seconds")
       : ok === false ? "Live updates unavailable: showing headlines saved every ~30 minutes" : "Connecting to live updates…";
   }
 
@@ -1445,7 +1445,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   async function start() {
     if (LIVE_URL) setLive(null); // Connecting…
     renderSpeed();
-    // GitHub's saved history is only a fallback now: the hub keeps the list itself.
+    // The saved copy is only a fallback: the hub keeps the list itself.
     let historyP = null;
     const history = () => (historyP ||= getJSON(FEED_URL).catch(() => null));
     const addHistory = async (label) => {
@@ -1710,7 +1710,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const iosSteps = `tap ${SHARE_ICON} <b>Share</b>, then <b>Add to Home Screen</b>`;
   function installLine() {
     if (inApp) return "";
-    if (installPrompt) return `<div class="vinstall">Use Market Flash like an app<button data-i="install">Install</button></div>`;
+    if (installPrompt) return `<div class="vinstall">Use MKT Flash like an app<button data-i="install">Install</button></div>`;
     if (isIOS) return `<div class="vinstall">Get the app: ${iosSteps}</div>`;
     return "";
   }
@@ -1718,7 +1718,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (inApp || store("installDismissed") === "1") return;
     const el = $("#install");
     el.innerHTML = installPrompt
-      ? `<span>📲 <b>Install Market Flash</b> as an app: an icon on your home screen, full screen</span><button data-i="install">Install</button><button data-i="close">Not now</button>`
+      ? `<span>📲 <b>Install MKT Flash</b> as an app: an icon on your home screen, full screen</span><button data-i="install">Install</button><button data-i="close">Not now</button>`
       : `<span>📲 <b>Get the app:</b> ${iosSteps}</span><button data-i="close">Not now</button>`;
     el.hidden = false;
   }

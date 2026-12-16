@@ -10,10 +10,21 @@ workers_dev = true
 name = "HUB"
 class_name = "Hub"
 
+# The saved copy of the newest 800 headlines: the page's fallback if the hub
+# can't answer (refreshed every 10 minutes by the timer below).
+[[durable_objects.bindings]]
+name = "SAVED"
+class_name = "Saved"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
 
-# Cloudflare's timer: reads the feeds every minute even when nobody is connected.
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Saved"]
+
+# Cloudflare's timer: reads the feeds every minute even when nobody is connected
+# (and every 10 minutes refreshes the saved copy).
 [triggers]
 crons = ["* * * * *"]

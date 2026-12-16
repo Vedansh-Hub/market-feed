@@ -133,7 +133,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <!-- ============ COVER ============ -->
 <section class="cover">
   <div>
-    <div class="brand">Market<em>⚡ FLASH</em></div>
+    <div class="brand">MKT<em>⚡ FLASH</em></div>
     <h2>How your project works</h2>
     <p class="sub">A beginner's guide to the live Indian-market news app you built: what each piece does, which tools are involved, how a headline travels from a news site to your phone in seconds, and how the code is organised.</p>
   </div>
@@ -154,7 +154,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <div><b>5</b> The journey of one headline</div>
   <div><b>6</b> RSS: where the news comes from</div>
   <div><b>7</b> The backend: the Cloudflare Worker</div>
-  <div><b>8</b> The history file and the GitHub robot</div>
+  <div><b>8</b> The saved copy (and the retired GitHub robot)</div>
   <div><b>9</b> The frontend: the web page</div>
   <div><b>10</b> The installable app (PWA)</div>
   <div><b>11</b> Map of the code base</div>
@@ -257,10 +257,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <tr><td><b>Git</b></td><td>A program that records every change to a set of files as a numbered snapshot (a <b>commit</b>), so you can see history and go back.</td><td>Every change ever made is a commit: about 80 so far, each with a message saying what changed.</td></tr>
 <tr><td><b>GitHub</b></td><td>A website that stores Git projects (<b>repositories</b>, "repos") online.</td><td>Holds the code: <span class="mono">github.com/Vedansh-Hub/market-feed</span>. The single source of truth.</td></tr>
 <tr><td><b>GitHub Pages</b></td><td>Free hosting: GitHub serves the files of a folder as a website.</td><td>Serves the <code>docs/</code> folder as <span class="mono">vedansh-hub.github.io/market-feed</span>.</td></tr>
-<tr><td><b>GitHub Actions</b></td><td>Robots that run small programs on GitHub's computers when something happens (a push, a schedule, a button).</td><td>Runs the tests, deploys the Worker and saves the news history. Six "workflows" (chapter 12).</td></tr>
+<tr><td><b>GitHub Actions</b></td><td>Robots that run small programs on GitHub's computers when something happens (a push, a schedule, a button).</td><td>Runs the tests and deploys the Worker. Five "workflows" (chapter 12).</td></tr>
 <tr><td><b>Cloudflare Workers</b></td><td>Run a small program on Cloudflare's servers in 300+ cities. "Serverless": no machine to manage; it starts when a request arrives.</td><td>The backend: collects news from 29 feeds and answers the page every 3 seconds.</td></tr>
 <tr><td><b>Wrangler</b></td><td>Cloudflare's command-line tool for uploading Workers.</td><td>Used by the "Deploy worker" robot to publish <code>worker/worker.js</code>.</td></tr>
-<tr><td><b>Node.js</b></td><td>Lets JavaScript run outside a browser, on any computer.</td><td>Runs the tests and the history-saving script.</td></tr>
+<tr><td><b>Node.js</b></td><td>Lets JavaScript run outside a browser, on any computer.</td><td>Runs the tests.</td></tr>
 <tr><td><b>Playwright + Chromium</b></td><td>A robot-controlled browser.</td><td>Opens the page at phone and desktop sizes to check layout, clicks buttons and takes screenshots.</td></tr>
 <tr><td><b>RSS feeds</b></td><td>Lists of latest articles that news sites publish for reader apps.</td><td>The raw material: 29 of them (chapter 6).</td></tr>
 <tr><td><b>Claude Code</b></td><td>An AI coding assistant running in a cloud computer (a "container"), with access to the repo.</td><td>Wrote, tested and pushed the code, following your decisions. Notes for future sessions are in <code>CLAUDE.md</code>.</td></tr>
@@ -272,7 +272,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 
 <!-- ============ 4 ============ -->
 <h1><span class="num">4</span>The big picture: one diagram</h1>
-<p class="lead">Everything in Market Flash fits in one picture. There are three main pieces: the news sites, the Worker in the middle and your browser. A fourth piece, the GitHub robot, keeps a saved history on the side.</p>
+<p class="lead">Everything in Market Flash fits in one picture. There are three main pieces: the news sites, the Worker in the middle and your browser. A fourth piece, the saved copy, keeps the newest headlines on the side in case the hub can't answer.</p>
 
 <svg width="660" height="400" viewBox="0 0 660 400">
   <defs><marker id="a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#5b6470"/></marker>
@@ -301,30 +301,28 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <text x="462" y="166" text-anchor="middle" font-size="9.5" fill="#5b6470">JSON</text>
   <!-- github robot -->
   <rect x="160" y="290" width="215" height="90" rx="10" fill="#eef6ef" stroke="#9cc79f" stroke-width="1.5"/>
-  <text x="267" y="314" text-anchor="middle" font-weight="700" font-size="12.5">GitHub robot (Action)</text>
-  <text x="267" y="332" text-anchor="middle" font-size="10" fill="#5b6470">scripts/fetch-feeds.mjs</text>
-  <text x="267" y="350" text-anchor="middle" font-size="10">reads all feeds, keeps the latest 800</text>
-  <text x="267" y="366" text-anchor="middle" font-size="10" fill="#5b6470">(run by hand for now, see 8.3)</text>
+  <text x="267" y="314" text-anchor="middle" font-weight="700" font-size="12.5">Saved copy (Cloudflare)</text>
+  <text x="267" y="332" text-anchor="middle" font-size="10" fill="#5b6470">Saved, in worker.js · GET /saved</text>
+  <text x="267" y="350" text-anchor="middle" font-size="10">the newest 800, every 10 minutes</text>
+  <text x="267" y="366" text-anchor="middle" font-size="10" fill="#5b6470">used only if the hub can't answer</text>
   <rect x="440" y="290" width="210" height="90" rx="10" fill="#f6f7f9" stroke="#cfd4da"/>
   <text x="545" y="314" text-anchor="middle" font-weight="700" font-size="12.5">GitHub Pages</text>
   <text x="545" y="333" text-anchor="middle" font-size="10">serves the page (index.html)</text>
-  <text x="545" y="350" text-anchor="middle" font-size="10">and the history (feed.json)</text>
-  <path d="M85,232 L85,335 L157,335" fill="none" stroke="#5b6470" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#a)"/>
-  <line x1="377" y1="335" x2="437" y2="335" stroke="#5b6470" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="407" y="327" text-anchor="middle" font-size="9" fill="#5b6470">saves</text>
+  <text x="545" y="350" text-anchor="middle" font-size="10">and the archive page</text>
+  <path d="M300,213 L300,287" fill="none" stroke="#5b6470" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#a)"/>
   <line x1="577" y1="287" x2="577" y2="233" stroke="#5b6470" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="583" y="265" font-size="9" fill="#5b6470">page + history</text>
+  <text x="583" y="265" font-size="9" fill="#5b6470">the page</text>
   <text x="583" y="277" font-size="9" fill="#5b6470">when you open it</text>
 </svg>
-<p class="figcap">Figure 1 — The whole system. Red arrow: the page's question every 3 seconds. Dashed: the robot reading the same feeds.</p>
+<p class="figcap">Figure 1 — The whole system. Red arrow: the page's question every 3 seconds. Dashed: the timer saving a copy of the hub's list.</p>
 
 <h2>Who does what, in one sentence each</h2>
 <ul>
 <li><b>News sites</b> publish their latest headlines as RSS feeds. We don't control them; we only read them.</li>
 <li><b>The Worker</b> is the collector. It keeps checking the feeds and keeps a tidy, merged list of the latest headlines in memory, ready to hand out.</li>
 <li><b>Your browser</b> is the brain of the product. It asks the Worker "anything new?" every 3 seconds and does all the clever work: tags, importance, merging, filters.</li>
-<li><b>The GitHub robot</b> saves a history file (the latest 800 headlines), so the page has something to show the instant it opens, and a fallback if the Worker is unreachable.</li>
-<li><b>GitHub Pages</b> serves the page itself and that history file.</li>
+<li><b>The saved copy</b> holds the newest 800 headlines, refreshed every 10 minutes, so the page still has something to show (clearly labelled) if the hub can't answer.</li>
+<li><b>GitHub Pages</b> serves the page itself and the archive page.</li>
 </ul>
 <div class="box why">
   <h4>why not just let the page read the news sites directly?</h4>
@@ -430,7 +428,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <ul>
 <li><b>Push instead of asking.</b> Your page keeps a <b>live connection</b> (a WebSocket) open to the hub. When the hub sees a new headline it sends it to every open page at once. Your page no longer asks every 3 seconds; it double-checks once a minute and falls back to 3-second checks only if the connection drops (then it reconnects by itself). The badge says "Connected" when headlines are being pushed.</li>
 <li><b>One shared clock.</b> The hub records when Market Flash <b>first saw</b> each headline. The ⚡ figure is now publish time → first seen, identical on every device, and "arrived late while you were away" uses it too.</li>
-<li><b>Its own timer.</b> While anyone is connected, the hub reads fast feeds every 5 seconds and the rest every 20; when nobody is, Cloudflare's timer still wakes it every minute, so the list is always fresh. GitHub's history file is now only a fallback for when the Worker can't be reached.</li>
+<li><b>Its own timer.</b> While anyone is connected, the hub reads fast feeds every 5 seconds and the rest every 20; when nobody is, Cloudflare's timer still wakes it every minute, so the list is always fresh. The saved copy (chapter 8) is only a fallback for when the hub can't answer.</li>
 <li><b>Smarter reading.</b> A feed that hasn't changed for 5 minutes is read less often (10 s or 60 s), and goes back to full speed the moment it changes.</li>
 </ul>
 <h2>7.5 The archive</h2>
@@ -439,20 +437,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <p>The Worker keeps everything in memory (variables like <code>seen</code> and <code>cache</code>). Cloudflare runs copies of it in many cities and sometimes restarts them. A freshly started copy remembers nothing, so its first answer takes longer (~60–70 ms of computing) while it reads all the feeds. That's why the page retries its first request up to 3 times before showing "Delayed". When the Worker can't be reached at all, the page falls back to the history file.</p>
 
 <!-- ============ 8 ============ -->
-<h1><span class="num">8</span>The history file and the GitHub robot</h1>
-<h2>8.1 Why a history file?</h2>
-<p>The Worker only keeps the latest ~60 items per feed in memory and forgets them when it restarts. The page needs something to show the instant it opens, and a fallback if the Worker is down. That's <code>docs/feed.json</code>: the latest <b>800 headlines</b> (~650 KB), saved in the repo and served by GitHub Pages like any file.</p>
-<h2>8.2 The robot that writes it</h2>
-<p>The workflow <code>.github/workflows/update-feed.yml</code> tells GitHub: "every 30 minutes (and whenever someone presses the button), start a computer, run <code>scripts/fetch-feeds.mjs</code>, and if <code>feed.json</code> changed, commit it". The script:</p>
-<ol>
-<li>loads the existing 800 headlines;</li>
-<li>downloads all the feeds, using the <i>same</i> reader as the Worker (it imports <code>parseFeed</code> from <code>worker.js</code>);</li>
-<li>skips undated items, corrects times that changed (e.g. the RBI fix), adds new ones;</li>
-<li>sorts newest first, keeps 800, writes the file and prints e.g. <i>"Saved 800 items (1102 new, 27 times corrected)"</i>.</li>
-</ol>
-<h2>8.3 An open problem: GitHub's schedule hasn't run</h2>
-<p>For its first ~13 hours GitHub did not run this job on schedule at all; every run was started by hand. The first scheduled run came on 16 Dec at 15:06 IST. GitHub only promises "best effort" for schedules, and new repos are often delayed. Live news doesn't depend on it (that comes from the Worker). But if history falls behind, opening the page shows older headlines for a moment until the Worker fills the gap. The page asks the Worker for at least the last 12 hours on start (<code>START_WINDOW</code>), which covers most gaps.</p>
-<p>The reliable fix would be a <b>Cloudflare Cron Trigger</b> (a free timer on Cloudflare) running the update instead. You decided "not now", and that decision is recorded in the project notes.</p>
+<h1><span class="num">8</span>The saved copy (and the retired GitHub robot)</h1>
+<h2>8.1 Why a saved copy?</h2>
+<p>The hub (chapter 7) keeps the list and answers the page. If the hub ever can't answer (stuck, crashing, restarting for new code), the page still needs something to show. That's the <b>saved copy</b>: the newest <b>800 headlines</b> exactly as the hub last gave them.</p>
+<h2>8.2 How it's kept up to date</h2>
+<p>In <code>worker.js</code> there is a second, tiny Durable Object called <code>Saved</code>. It does one thing: hold one value. Cloudflare's timer, which already wakes the hub every minute, also asks the hub for its list <b>every 10 minutes</b> (<code>SAVE_EVERY</code>) and stores it in <code>Saved</code>. It never reads the news sites itself, so a hub problem can't take it down too.</p>
+<p>The page asks for it (<code>GET /saved</code>) <b>only</b> when the hub doesn't answer, and labels it: <i>"Showing saved headlines from 19:08 · live updates delayed, retrying"</i>, with the badge on <b>Delayed</b>. When the hub is fine, the saved copy is never downloaded, so it costs you nothing.</p>
+<h2>8.3 What it replaced</h2>
+<p>Until 16 December a GitHub robot (<code>update-feed.yml</code> running <code>scripts/fetch-feeds.mjs</code>) did this job every 30 minutes, writing <code>docs/feed.json</code>. GitHub only promises "best effort" for schedules, and in practice it skipped them: in its whole life it ran on schedule <b>once</b>. Now that the hub keeps the list itself, the robot was retired and the saved copy moved to Cloudflare, whose timer runs reliably. (A frozen sample of the old file lives on as <code>test/sample-feed.json</code>, for testing the page offline.)</p>
 
 <!-- ============ 9 ============ -->
 <h1><span class="num">9</span>The frontend: the web page</h1>
@@ -460,8 +452,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <h2>9.1 Start-up</h2>
 <ol class="steps">
 <li><b>Before anything is drawn</b>, a tiny script in the <code>&lt;head&gt;</code> applies your saved theme and text size, so the page never flashes white before turning dark.</li>
-<li><b>Ask the Worker and load the history at the same time.</b> The Worker sends everything from the last 12 hours; those fresh headlines are drawn first. The history (<code>feed.json</code>) then adds older headlines underneath. "Quietly": no alerts, sounds or ⚡ labels for these, because they aren't new arrivals. The badge goes from <i>Connecting…</i> to <i>Live</i> (or <i>Delayed</i> after 3 failed tries).</li>
-<li><b>If the Worker is slow</b> (no answer after 1.5 seconds), the history is shown meanwhile, with a label: <i>"Showing saved headlines from 15:06 · fetching the latest…"</i>. You once saw 4-hour-old headlines flash on every refresh because the history was stale; now old news is never shown as if it were current.</li>
+<li><b>Ask the hub for the newest 800 headlines.</b> They're drawn "quietly": no alerts, sounds or ⚡ labels, because they aren't new arrivals. The badge goes from <i>Connecting…</i> to <i>Live</i> (or <i>Delayed</i> after 3 failed tries).</li>
+<li><b>If the hub is slow or down</b> (no answer after 1.5 seconds), the saved copy (chapter 8) is shown meanwhile, with a label: <i>"Showing saved headlines from 15:06 · fetching the latest…"</i>. You once saw 4-hour-old headlines flash on every refresh; now old news is never shown as if it were current.</li>
 <li><b>Start the heartbeat</b>: ask the Worker every 3 seconds from then on.</li>
 </ol>
 <h2>9.2 The heartbeat, even in a background tab</h2>
@@ -534,14 +526,11 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 <div class="tree"><b>market-feed/</b>
 ├── <b>docs/</b>                      <i>← everything here is the public website</i>
 │   ├── index.html       1,281   <i>THE app: HTML + CSS + JavaScript</i>
-│   ├── feed.json      ~10,400   <i>saved history, 800 headlines (written by the robot)</i>
 │   ├── manifest.json       20   <i>installable-app ID card</i>
 │   ├── sw.js               33   <i>service worker (offline support)</i>
 │   └── icon-*.png, favicon…     <i>app icons</i>
 ├── <b>worker/</b>
 │   └── worker.js          351   <i>the backend: feed list, RSS reader, answers</i>
-├── <b>scripts/</b>
-│   └── fetch-feeds.mjs     65   <i>robot script that updates feed.json</i>
 ├── <b>test/</b>                      <i>checks run before/after every change</i>
 │   ├── check-page.mjs           <i>page script has no syntax errors</i>
 │   ├── test-parser.mjs          <i>RSS reader: 24 checks incl. dates</i>
@@ -552,7 +541,7 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 │   ├── worker-timing.mjs, page-startup.mjs, check-app.mjs
 │   └── candidate-feeds*.json, sample-rss*.xml   <i>test data</i>
 ├── <b>.github/workflows/</b>        <i>the robots (chapter 12)</i>
-│   ├── check-worker.yml   deploy-worker.yml   update-feed.yml
+│   ├── check-worker.yml   deploy-worker.yml
 │   └── probe-feeds.yml    worker-timing.yml   page-startup.yml
 ├── wrangler.toml            <i>Cloudflare settings: Worker name and file</i>
 ├── package.json             <i>tells Node.js this is a JavaScript project</i>
@@ -607,12 +596,11 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
   <rect x="403" y="160" width="250" height="50" rx="8" fill="#fff" stroke="#cfd4da"/><text x="528" y="180" text-anchor="middle" font-size="10">✔ green tick or ✘ red cross on GitHub</text><text x="528" y="196" text-anchor="middle" font-size="10">(checked before saying "it's live")</text>
 </svg>
 <p class="figcap">Figure 2 — One push, three robots.</p>
-<h2>12.3 The six workflows</h2>
+<h2>12.3 The five workflows</h2>
 <table>
 <tr><th>Workflow</th><th>When it runs</th><th>What it does</th></tr>
 <tr><td><b>Check worker</b></td><td>every push</td><td>page script, tags, importance, reader tests, downloads all 29 real feeds, tests the deployed Worker and its answer size</td></tr>
 <tr><td><b>Deploy worker</b></td><td>push that changes <code>worker/</code></td><td>tests, then uploads the Worker to Cloudflare with the secret token, then checks it answers</td></tr>
-<tr><td><b>Update feed</b></td><td>every 30 min (supposedly) + button</td><td>refreshes <code>docs/feed.json</code></td></tr>
 <tr><td><b>Probe feeds</b></td><td>button only</td><td>tests a list of candidate feeds (how PIB was checked)</td></tr>
 <tr><td><b>Worker timing</b></td><td>button only</td><td>measures how fast the Worker answers</td></tr>
 <tr><td><b>Page startup</b></td><td>button only</td><td>opens the live site in a real browser, records how it starts and checks it is installable</td></tr>
@@ -745,7 +733,7 @@ item.site                              <span class="c">// reading a property →
 <h2>16.3 Try it yourself</h2>
 <div class="box tip"><h4>watch the heartbeat</h4><p>On a laptop, open the site in Chrome, press <b>F12</b> (Developer Tools) and open the <b>Network</b> tab. Every 3 seconds you'll see a request to <code>market-flash…workers.dev</code>. Click one: most answers are the 32-byte <code>{"same":true,…}</code>. That's the protocol from chapter 7, live.</p></div>
 <div class="box tip"><h4>ask the Worker yourself</h4><p>Open <span class="mono">market-flash.vedanshinfomarket.workers.dev</span> in a browser tab. You'll see the raw JSON the page receives: every headline with its site, sections and UTC time. Chrome's "pretty print" makes it readable.</p></div>
-<div class="box tip"><h4>read the history file</h4><p>Open <span class="mono">vedansh-hub.github.io/market-feed/feed.json</span>. It's the 800 saved headlines the page shows first.</p></div>
+<div class="box tip"><h4>read the saved copy</h4><p>Open <span class="mono">market-flash.vedanshinfomarket.workers.dev/saved</span>. It's the 800 headlines the page would show if the hub couldn't answer.</p></div>
 <div class="box tip"><h4>read the code on GitHub</h4><p>On <span class="mono">github.com/Vedansh-Hub/market-feed</span>, open <code>worker/worker.js</code> and read just the comments (lines starting with <code>//</code>). They're written in plain English and tell the story of the file. Then search <code>docs/index.html</code> for <code>const HOLIDAYS</code> and see how a holiday is listed.</p></div>
 <div class="box tip"><h4>see the robots at work</h4><p>On GitHub, click the <b>Actions</b> tab. Each push shows green ticks or red crosses. Click a run, then a step, to read exactly what the tests printed.</p></div>
 <h2>16.4 What to learn next, in order</h2>

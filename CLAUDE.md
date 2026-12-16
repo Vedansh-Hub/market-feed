@@ -1,4 +1,7 @@
-# Market Flash — notes for Claude
+# MKT Flash (Market Flash) — notes for Claude
+
+Brand: the logo, tab titles and app name say **MKT FLASH** (owner, 16 Dec);
+"Market Flash" in prose and code comments is fine.
 
 A live, flash-style news feed for Indian markets, built for **speed**.
 Live site: https://vedansh-hub.github.io/market-feed/ · Worker: https://market-flash.vedanshinfomarket.workers.dev/
@@ -29,13 +32,13 @@ README.md describes the features; this file holds what the code doesn't say.
                         │ WebSocket push (instant)   │ HTTP ?v= / ?since= (fallback)
                         ▼                            ▼
                          page (docs/index.html)
-GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
-   = fallback only, used when the hub can't be reached (labelled with its age)
+Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
+   = fallback only, used when the hub can't answer (labelled with its age)
 ```
 
 - **worker/worker.js** is the single source of truth for the **feed list**
   (`FEEDS`, `fast: true` = breaking feed) and the **RSS reader**
-  (`parseFeed`). `scripts/fetch-feeds.mjs` imports both. To add a feed:
+  (`parseFeed`). To add a feed:
   edit `FEEDS`, probe it first (below), push.
 - **docs/index.html** is the whole page (HTML + CSS + JS in one file):
   tags (`TOPICS`), important score (`SCORE_RULES`, `importance()`), sections, pickers, views,
@@ -84,8 +87,16 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
   the address). On laptop/desktop browsers it opens in a **new tab** (owner: never disturb
   the live tab); on phones / the installed app (touch or standalone) in the same
   view (owner: tabs are hard to switch there). sw.js caches the archive under its own URL, never as "./".
-- Opening: the page asks the hub without `since` (newest 800); GitHub's
-  `feed.json` is fetched only if the hub can't be reached (and then labelled).
+- Opening: the page asks the hub without `since` (newest 800); the saved copy
+  (`FEED_URL` = LIVE_URL + "saved") is fetched only if the hub can't answer
+  (and then labelled "Showing saved headlines from …").
+- **Saved copy (16 Dec, replaces GitHub's 30-minute job + docs/feed.json,
+  retired because GitHub kept skipping the schedule)**: a second tiny Durable
+  Object `Saved` (binding `SAVED`, migration v2) holds one value, the hub's
+  newest-800 answer. `scheduled()` refreshes it when the UTC minute is a
+  multiple of `SAVE_EVERY` (10). It never reads feeds, so a stuck/crashing hub
+  can't take it down. 404 until the first save after a deploy. (Local
+  `wrangler dev` ignores `/__scheduled?time=`: force the condition to test.)
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
@@ -102,8 +113,8 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
 
 ## Page behaviour worth knowing
 
-- Start-up: the Worker (`?since=` the last 12 h, `START_WINDOW`) and the
-  history (`feed.json`) load **at the same time**. The Worker's fresh
+- Start-up (written before the hub; the fallback is now the saved copy): the Worker and the
+  history load **at the same time**. The Worker's fresh
   headlines are shown first; the history only fills in older ones underneath.
   If the Worker hasn't answered after 1.5 s (`HISTORY_AFTER`), the history is
   shown **with a label** ("Showing saved headlines from 15:06 · fetching the
@@ -222,8 +233,9 @@ node test/test-parser.mjs     # RSS reader
 node test/check-tags.mjs      # 37 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not
 ```
-- For UI: serve `docs/` locally (`python3 -m http.server`) with `LIVE_URL`
-  set to "" in a copy, and check with Playwright at 360/412/1280 px.
+- For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
+  `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
+  (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
   **Check worker** (runs on push: page, tags, reader, all 20 real feeds,
@@ -256,15 +268,6 @@ This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 
 ## Open items
-
-- **History schedule**: GitHub ran the 30-minute job on schedule for the
-  first time on 16 Dec 15:06 IST (~13 h after the repo was created; before
-  that only manual runs). Check it keeps running:
-  `gh api repos/Vedansh-Hub/market-feed/actions/workflows/update-feed.yml/runs?event=schedule`.
-  If it stalls again, the reliable fix is a Cloudflare Cron Trigger (free)
-  that runs the update — needs the owner's OK. **Check this at the start of
-  each session and tell the owner proactively if the timer is needed**
-  (they asked to be told; don't set it up without their go-ahead).
 
 - **Future: move to a proper database and website** (owner's plan). The
   Worker wake-up wait ("Connecting…" for a few seconds after a quiet spell)

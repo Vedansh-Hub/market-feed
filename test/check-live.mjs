@@ -67,5 +67,16 @@ if (isHub && typeof WebSocket !== "undefined") {
   ok = ok && wsOk.startsWith("ok");
 }
 if (!ok) { console.error("Worker check FAILED"); process.exit(1); }
+// The saved copy (the page's fallback if the hub can't answer): refreshed every 10 minutes by the timer.
+if (isHub) {
+  const r = await fetch(`${url}saved?t=${Date.now()}`);
+  if (r.status === 404) console.log("Saved copy: none yet (the timer writes it within 10 minutes of a deploy)");
+  else {
+    const s = await r.json();
+    const age = Math.round((Date.now() - Date.parse(s.updated)) / 60000);
+    console.log(`Saved copy: ${s.items?.length} headlines, saved list from ${age} min ago`);
+    if (!s.items?.length) { console.log("PROBLEM: saved copy is empty"); process.exit(1); }
+  }
+}
 console.log("Worker check passed");
 process.exit(0); // an open connection must never keep the check running

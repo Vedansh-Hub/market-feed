@@ -10,10 +10,6 @@ for (let i = 1; i <= 12; i++) {
   const full = i === 1 || i === 7;             // two "page opens", the rest like normal checks
   // A page opening asks for the last 12 hours (START_WINDOW), like docs/index.html's start().
   const q = full ? `?since=${new Date(Date.now() - 12 * 3600e3).toISOString()}&t=${Date.now()}` : `?v=${v}&t=${Date.now()}`;
-  if (full) { // the history file loads at the same time
-    const h0 = Date.now();
-    fetch("https://vedansh-hub.github.io/market-feed/feed.json?t=" + h0).then(r => r.text()).then(b => console.log(`   (history in parallel: ${Date.now() - h0} ms, ${b.length} B)`)).catch(e => console.log("   history failed", e.message));
-  }
   const t0 = Date.now();
   try {
     const res = await fetch(url + q);

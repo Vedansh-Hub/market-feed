@@ -1,4 +1,4 @@
-# Market Flash
+# MKT Flash (Market Flash)
 
 A live, flash-style news feed for Indian markets. Headlines from 31 RSS feeds
 across 12 sources, newest first, with exact times in IST.
@@ -78,8 +78,8 @@ across 12 sources, newest first, with exact times in IST.
                         ▼
                     Web page (docs/)   ── if the connection drops: checks every 3 s
 
-  docs/feed.json ◀── GitHub Actions every ~30 min: a fallback copy, used only
-                     if the Worker can't be reached
+  saved copy (GET /saved) ◀── the Worker's timer every 10 min: the newest 800
+                     headlines, used only if the hub can't answer
 ```
 
 - **`worker/worker.js`**: the feed list and the RSS reader. Runs on
@@ -89,9 +89,11 @@ across 12 sources, newest first, with exact times in IST.
   limits. Each answer carries a short version code: the page sends it back
   (`?v=`) and gets `{"same":true}` if nothing changed, or asks only for
   headlines after a time (`?since=`).
-- **`scripts/fetch-feeds.mjs`**: runs every ~30 minutes and uses the same feed list and reader to keep
-  a history of the last 800 headlines in `docs/feed.json`. If the Worker is
-  unreachable, the page falls back to this and shows **Delayed**.
+- **Saved copy** (`Saved` in worker/worker.js, `GET /saved`): every 10 minutes
+  Cloudflare's timer stores the newest 800 headlines in a separate small store.
+  If the hub can't answer, the page shows these, labelled with their age, and
+  **Delayed**. (Until 16 Dec this was GitHub's 30-minute job writing
+  `docs/feed.json`; GitHub kept skipping its schedule, so it was retired.)
 - **`docs/index.html`**: the whole web page, served by GitHub Pages.
 
 ## The guide
@@ -149,8 +151,9 @@ node test/check-page.mjs         # page script syntax
 node test/test-parser.mjs        # reader tests
 node test/check-tags.mjs         # topic tags on real headlines
 node test/check-important.mjs    # Important only score
-node scripts/fetch-feeds.mjs     # update docs/feed.json
 npx serve docs                   # open the page at http://localhost:3000
+# offline test: copy docs/ elsewhere, set LIVE_URL = "" in index.html and
+# copy test/sample-feed.json in as feed.json
 ```
 
 ## Content

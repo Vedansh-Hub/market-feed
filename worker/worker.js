@@ -1,14 +1,10 @@
 // Market Flash: live headlines from Indian market news RSS feeds.
 //
 // A Cloudflare Worker. The web page asks it for news every 3 seconds; it
-// reads the feeds, turns them into the same JSON as docs/feed.json, and
-// answers. It reuses its answer for 2 seconds, reads the "fast" feeds every
-// 5 seconds and the others every 20 seconds.
+// reads the feeds (inside the shared "Hub" below) and answers. The feed list
+// below is the ONLY place to add or remove feeds.
 //
-// This file is also used by the GitHub fetcher (scripts/fetch-feeds.mjs),
-// so the feed list below is the ONLY place to add or remove feeds.
-//
-// No add-ons needed: paste this whole file into the Cloudflare dashboard.
+// Deployed by the "Deploy worker" GitHub workflow (see wrangler.toml).
 
 // Sections shown as filter buttons, in this order.
 export const SECTIONS = ["Latest", "Markets", "Economy", "Forex", "Business", "Tech", "India", "Regulators"];
@@ -235,8 +231,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16e (30-day archive)";
-const CODE_SEQ = 5; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16f (saved copy)";
+const CODE_SEQ = 6; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -494,6 +490,31 @@ export class Hub {
   webSocketError() {}
 }
 
+// ---------- Saved copy (the fallback when the hub can't answer) ----------
+// A second, tiny Durable Object that only holds one thing: the newest 800
+// headlines as the hub last gave them. Cloudflare's timer refreshes it every
+// SAVE_EVERY minutes. The page reads it (GET /saved) only if the hub doesn't
+// answer, and labels it with its age. It never reads feeds itself, so a hub
+// that is stuck, crashing or restarting can't take it down too.
+// (Replaces GitHub's 30-minute job and docs/feed.json, retired 16 Dec.)
+const SAVE_EVERY = 10;
+export class Saved {
+  constructor(state) { this.state = state; }
+  async fetch(request) {
+    const s = this.state.storage;
+    if (request.method === "PUT") { await s.put("feed", await request.text()); return new Response("saved"); }
+    const body = await s.get("feed");
+    return body ? json(body) : new Response("nothing saved yet", { status: 404, headers: CORS });
+  }
+}
+const saved = env => env.SAVED.get(env.SAVED.idFromName("feed"), { locationHint: "apac" });
+async function saveCopy(env) {
+  const res = await toHub(env, new Request("https://hub/"));
+  if (!res.ok) return;
+  const body = await res.text();
+  if (JSON.parse(body).items?.length) await saved(env).fetch("https://saved/", { method: "PUT", body });
+}
+
 // The hub lives in the Asia-Pacific region, near the owner.
 const hub = env => env.HUB.get(env.HUB.idFromName(HUB_GEN === 1 ? "main" : `main-${HUB_GEN}`), { locationHint: "apac" });
 // Forward a request to the hub with our code label; if the hub was restarting for new code, retry once.
@@ -512,10 +533,13 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: { ...CORS, "Access-Control-Allow-Headers": "*" } });
     const url = new URL(request.url);
     if (url.pathname === "/tick") return new Response("not here", { status: 404 }); // only the timer may trigger a read
+    if (url.pathname === "/saved") return saved(env).fetch("https://saved/");
     return toHub(env, request);
   },
-  // Cloudflare's timer, every minute: keeps the list fresh even when nobody is connected.
+  // Cloudflare's timer, every minute: keeps the list fresh even when nobody is
+  // connected, and every SAVE_EVERY minutes refreshes the saved copy.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(toHub(env, new Request("https://hub/tick")));
+    if (new Date(event.scheduledTime).getUTCMinutes() % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
   },
 };
