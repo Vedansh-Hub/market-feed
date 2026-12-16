@@ -51,11 +51,14 @@ README.md describes the features; this file holds what the code doesn't say.
 - No parameters → the full list (only when the history failed to load).
 - The Worker waits at most 0.7 s for downloads (`WAIT_FOR_FEEDS`); slow
   sites (SEBI ~2 s, RBI ~1 s) finish in the background via `ctx.waitUntil`.
-- It reads at most 6 changed feeds per request (`MAX_PARSES`) and reuses its
-  answer while no feed changed: Cloudflare's free plan allows ~10 ms CPU per
-  request. A freshly started Worker costs ~60–70 ms once (warm-up); the page
+- **Cloudflare Workers Paid plan since 16 Dec 2026** ($5/month, owner's
+  account): up to 30 s CPU per request, 10M requests/month included. So the
+  Worker reads every changed feed in one request (`MAX_PARSES` = 100; it was
+  6 on the free plan's ~10 ms CPU, which made a waking Worker's first answers
+  partial and caused a burst of fake "late" headlines). It still reuses its
+  answer while no feed changed. A freshly started Worker costs ~60–70 ms once (warm-up); the page
   retries its first request 3× before showing "Delayed".
-- Cloudflare free plan: 100k requests/day ≈ 3 devices open all day at 3 s.
+- Capacity: 10M requests/month ≈ 100+ devices open all day at 3 s.
 
 ## Page behaviour worth knowing
 
@@ -144,6 +147,12 @@ README.md describes the features; this file holds what the code doesn't say.
   (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
   that trickle in from a waking Worker are added quietly (not new, not late).
   First visit (no list) flags nothing.
+  **Opening load / warm-up guard**: until the Worker first answers "same"
+  (`workerSettled`, max 60 s), arrivals stamped before the page opened are
+  part of the opening load (slow sites like SEBI/RBI finish after the 0.7 s
+  wait): added quietly, no ⚡ figure, no speed record; `settleOpening()` still
+  sorts them against the saved list (late → tray "while away"; published
+  after you left → the away card).
   **Closing the tray (×) = acknowledged**: its headlines lose the blue tint.
   The divider goes under the ones that landed on top (`liveMark`).
   Many late ones: the tray shows 4 lines + "Show all N" (list scrolls inside

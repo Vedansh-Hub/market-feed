@@ -251,7 +251,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 
 <!-- ============ 3 ============ -->
 <h1><span class="num">3</span>The tools and services used</h1>
-<p>Market Flash costs <b>₹0 a month</b>. Every service below has a free plan large enough for it.</p>
+<p>Market Flash costs <b>$5 a month</b> (Cloudflare Workers Paid, since 16 Dec 2026); every other service below is on a free plan.</p>
 <table style="font-size:8.9pt">
 <tr><th style="width:24%">Tool / service</th><th>What it is</th><th style="width:34%">Its job in Market Flash</th></tr>
 <tr><td><b>Git</b></td><td>A program that records every change to a set of files as a numbered snapshot (a <b>commit</b>), so you can see history and go back.</td><td>Every change ever made is a commit: about 80 so far, each with a message saying what changed.</td></tr>
@@ -399,7 +399,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <li><b>Which feeds are due?</b> Each feed has a "next check" time. Fast feeds come first.</li>
 <li><b>Ask each site "changed since?".</b> The Worker remembers each feed's <b>ETag</b> or <b>Last-Modified</b> (labels the site attached last time) and sends them back. If nothing changed the site answers <b>304</b> with no content, which costs almost nothing.</li>
 <li><b>Fingerprint the bytes.</b> Some sites always send the full feed. The Worker computes a <b>SHA-1 hash</b>, a short fingerprint of the content. Same fingerprint as last time means the same content, so it skips reading it.</li>
-<li><b>Read at most 6 changed feeds per request</b> (<code>MAX_PARSES</code>). Reading XML is the expensive part, and Cloudflare's free plan allows only about <b>10 milliseconds of computing</b> per request. Any extra feeds wait for the next request, 3 seconds later.</li>
+<li><b>Read every changed feed</b> (<code>MAX_PARSES</code>). Reading XML is the expensive part. On Cloudflare's free plan (about <b>10 milliseconds of computing</b> per request) the Worker could only read 6 per request, so a freshly woken Worker's first answers were incomplete, and the missing headlines trickled in afterwards looking "late". Since 16 Dec 2026 the project is on the <b>Workers Paid plan</b> ($5/month: up to 30 seconds of computing per request), so it reads them all at once.</li>
 <li><b>Wait at most 0.7 seconds</b> (<code>WAIT_FOR_FEEDS</code>). Slow sites (SEBI takes ~2 s) keep downloading in the background (<code>ctx.waitUntil</code>), and their news arrives with the next answer instead of making everyone wait.</li>
 <li><b>Merge</b> all feeds' items into one list, newest first. A story listed in two feeds of the same site is kept once, with both sections.</li>
 <li><b>Save the result</b> with a short <b>version code</b> (<code>v</code>), a fingerprint of the current state.</li>
@@ -636,15 +636,15 @@ node test/check-important.mjs   <span class="c"># 45 headlines are / aren't impo
 <h1><span class="num">14</span>Limits, numbers and costs</h1>
 <table>
 <tr><th style="width:38%">Thing</th><th>Number</th><th>Why it matters</th></tr>
-<tr><td>Cloudflare free plan requests</td><td>100,000 / day</td><td>One open device asking every 3 s uses ~28,800/day, so about 3 devices open all day. You said you'd take the $5 plan if it's ever hit.</td></tr>
-<tr><td>Cloudflare free plan computing</td><td>~10 ms per request</td><td>Why the Worker reads at most 6 changed feeds per request and reuses its answer.</td></tr>
+<tr><td>Cloudflare Workers Paid plan requests</td><td>10 million / month</td><td>One open device asking every 3 s uses ~28,800/day (~870,000/month), so 100+ devices open all day fit.</td></tr>
+<tr><td>Cloudflare Workers Paid plan computing</td><td>up to 30 s per request</td><td>Why a waking Worker can read all 29 feeds in its first answer (the free plan allowed ~10 ms, i.e. 6 feeds).</td></tr>
 <tr><td>Page asks the Worker</td><td>every 3 s</td><td>Fast, and cheap when nothing changed (32 bytes).</td></tr>
 <tr><td>Fast / other feeds read</td><td>every 5 s / 20 s</td><td>11 fast feeds, 18 others.</td></tr>
 <tr><td>Worker waits for slow sites</td><td>max 0.7 s</td><td>Slow sites never delay everyone's answer.</td></tr>
 <tr><td>History size</td><td>800 headlines, ~650 KB</td><td>Downloaded once when the page opens.</td></tr>
 <tr><td>Phone data use</td><td>~5–15 MB/day if left open all day</td><td>Mostly the tiny "same" answers plus their HTTP labels; well within your 40–50 MB/day limit.</td></tr>
 <tr><td>Headlines per day (all sources)</td><td>~800–1,000</td><td>About 3% are "important".</td></tr>
-<tr><td>Monthly cost</td><td><b>₹0</b></td><td>All free plans. (A future AI summary on Haiku: ~$1.50–2/month for every headline, a few cents for important ones only.)</td></tr>
+<tr><td>Monthly cost</td><td><b>$5 (~₹430)</b></td><td>Cloudflare Workers Paid; everything else is free. (A future AI summary on Haiku: ~$1.50–2/month for every headline, a few cents for important ones only.)</td></tr>
 </table>
 
 <!-- ============ 15 ============ -->

@@ -720,14 +720,31 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) { prevSeen = new Set(ids); prevFrom = +store("seenFrom") || 0; } } catch {}
   // On opening: headlines that weren't on the feed when you left, but are stamped
   // before you left (and within the stretch your feed held) arrived late meanwhile.
+  let openT = 0; // when you last left, as known at opening
   function flagLateOnOpen(T) {
-    if (!prevSeen || !T) return;
-    const late = [...byId.values()].filter(it => it.group === it && !it.dateOnly && !prevSeen.has(it.id)
-      && it.date.getTime() < T && it.date.getTime() >= prevFrom);
+    openT = T;
+    flagLateFrom([...byId.values()]);
+  }
+  // Headlines that complete the opening load (a waking Worker, slow sites): late
+  // ones go to "Arrived late"; ones published after you left join the away card.
+  function settleOpening(list) {
+    flagLateFrom(list);
+    if (!openT || Date.now() - openT <= AWAY_MIN) return;
+    const awayNewOnes = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() > openT && !(prevSeen && prevSeen.has(it.id)));
+    if (!awayNewOnes.length) return;
+    if (awayMark === openT) { for (const it of awayNewOnes) unread.add(it.id); awayBack = Math.max(awayBack, Date.now()); renderAway(); renderFeed(); }
+    else showAway(openT);
+  }
+  // Of these, the ones not on your feed when you left but stamped before you left
+  // (within the stretch your feed held) arrived late while you were away.
+  function flagLateFrom(list) {
+    if (!prevSeen || !openT) return;
+    const late = list.filter(it => it.group === it && !it.dateOnly && !prevSeen.has(it.id) && !justIn.includes(it)
+      && it.date.getTime() < openT && it.date.getTime() >= prevFrom);
     if (!late.length) return;
     for (const it of late) { unread.add(it.id); it.whileAway = true; }
-    justIn = late.sort((a, b) => b.date - a.date);
-    awayLate = late.length;
+    justIn = [...justIn, ...late].sort((a, b) => b.date - a.date);
+    awayLate += late.length;
     renderFeed();
   }
   const fWday = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" });
@@ -1199,11 +1216,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Another source's copy of a story we already show isn't new: it just
     // joins that story ("+1 more").
     const copies = incoming.filter(it => it.group !== it && byId.has(it.group.id) && items.includes(it.group));
-    // Headlines you already had before closing (they can trickle in while a
-    // waking Worker catches up) are added quietly: not new, not late.
-    const known = incoming.filter(it => !copies.includes(it) && prevSeen && prevSeen.has(it.id));
+    // Added quietly (not new, not late): headlines you already had before closing,
+    // and, while the Worker is still catching up after opening, anything stamped
+    // before you opened (slow sites like SEBI/RBI finish a moment after the first answer).
+    const warming = !workerSettled && Date.now() - openedAt < WARMUP_MAX;
+    const known = incoming.filter(it => !copies.includes(it) && ((prevSeen && prevSeen.has(it.id)) || (warming && !it.dateOnly && it.date.getTime() < openedAt)));
     const fresh = incoming.filter(it => !copies.includes(it) && !known.includes(it));
     if (copies.length || known.length) { items.push(...copies, ...known); renderFeed(); }
+    if (warming && known.length) settleOpening(known);
     if (!fresh.length) return;
     alertFor(fresh.filter(it => it.group === it));
     if (document.hidden) {
@@ -1216,6 +1236,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else showNew(fresh);
   }
 
+  const openedAt = Date.now(), WARMUP_MAX = 60e3;
+  let workerSettled = !LIVE_URL; // true at the first "nothing changed" answer: the opening load is complete
   let liveVersion = "", liveOk = null;
   const BASE_TITLE = document.title;
   let hiddenHot = 0; // important headlines that came in while the tab was hidden
@@ -1285,6 +1307,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       else if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
       liveVersion = data.v || "";
+      if (data.same) workerSettled = true;
       oldWorker = !data.v;
       if (oldWorker) lastFull = Date.now();
       if (!data.same) {
@@ -1292,7 +1315,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         if (quiet) { items.push(...incoming); renderFilters(); renderFeed(); }
         else {
           const now = Date.now();
-          for (const it of incoming) if (!it.dateOnly) it.lag = now - it.date.getTime();
+          // No ⚡ figure for the opening load completing (a waking Worker, slow sites):
+          // that delay is ours, not the site's, and would distort the speed summary.
+          const warming = !workerSettled && now - openedAt < WARMUP_MAX;
+          for (const it of incoming) if (!it.dateOnly && !(warming && it.date.getTime() < openedAt)) it.lag = now - it.date.getTime();
           recordSpeed(incoming);
           arrived(incoming);
         }

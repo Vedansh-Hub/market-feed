@@ -224,7 +224,10 @@ export async function fetchFeed(f) {
 // body), and otherwise compare a fingerprint of the bytes before doing the
 // costly work of turning them into text and reading the items.
 const seen = new Map(); // url -> { etag, modified, hash, items, next, failed }
-const MAX_PARSES = 6;   // feeds read (parsed) per request at most; the rest wait for the next one
+// Feeds read (parsed) per request at most. Workers Paid plan (since 16 Dec 2026):
+// up to 30 s CPU per request, so a waking Worker reads every changed feed at once
+// and its first answer is complete. (On the free plan, ~10 ms CPU, this was 6.)
+const MAX_PARSES = 100;
 
 // Downloads one feed if it's due. Asks the site "changed since?" (304 = no
 // body) and fingerprints the bytes, so unchanged feeds cost almost nothing.

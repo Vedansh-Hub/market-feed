@@ -23,6 +23,8 @@ across 12 sources, newest first, with exact times in IST.
 - **⚡ Speed labels**: each live headline shows how long after its publish
   time it reached you, with a per-source speed summary at the bottom
 - Light on data: a check with nothing new is 32 bytes
+- Cloudflare Workers Paid plan: the Worker reads every feed in one go, so
+  even a freshly woken Worker answers with the complete list
 - Reading undisturbed: scrolled down, new headlines wait behind a blue
   "↑ 3 new headlines" pill (tap it or scroll up); the page never jumps
 - "Arrived late" tray: headlines that arrive late (landing below ones you have
