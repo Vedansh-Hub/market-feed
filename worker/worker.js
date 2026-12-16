@@ -62,9 +62,23 @@ const FRESH_FOR = 2 * 1000;    // reuse the whole answer for 2 seconds
 const FAST_EVERY = 5 * 1000;   // read "fast" feeds every 5 seconds
 const SLOW_EVERY = 20 * 1000;  // read the other feeds every 20 seconds
 const PER_FEED = 60;           // the Worker reads only the newest items of each feed
-const ALLOW_ORIGIN = "*";      // which websites may read this; "*" = any
+const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking site, if it's ours)
 
-// ---------- RSS reading (shared with scripts/fetch-feeds.mjs) ----------
+// ---------- Security limits (16 Dec) ----------
+// Only these websites may use the feed in a visitor's browser (CORS). Other
+// sites get 403. Requests without an Origin (scripts, our GitHub checks) are
+// allowed but still rate-limited. EXTRA_ORIGINS (a Worker variable) adds more,
+// e.g. http://localhost:8775 for local testing.
+const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io"];
+// Per internet address (IP). Generous on purpose: mobile networks put many
+// people behind one address. A normal reader uses ~1 request a minute.
+// Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 300/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 60 new connections/min).
+const MAX_LIVE_PER_IP = 40;    // open live connections from one address
+const MAX_MSGS_PER_MIN = 10;   // messages one live connection may send a minute (a page sends 1; pings don't count)
+const MAX_MSG_BYTES = 1000;    // a page's message is ~60 bytes
+const MAX_QUERY = 100;         // archive search: characters
+
+// ---------- RSS reading (also used by the tests) ----------
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const ENTITY_RE = /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi;
@@ -231,8 +245,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16g (live viewers)";
-const CODE_SEQ = 7; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16h (security limits)";
+const CODE_SEQ = 8; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -323,7 +337,7 @@ export class Hub {
   archive(url) {
     const p = url.searchParams;
     const until = isNaN(Date.parse(p.get("until"))) ? new Date().toISOString() : new Date(p.get("until")).toISOString();
-    const words = (p.get("q") || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+    const words = (p.get("q") || "").slice(0, MAX_QUERY).toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
     let curPub = until, curId = "\uffff";
     try { const c = JSON.parse(p.get("after") || "null"); if (c && c.p && c.i) { curPub = c.p; curId = c.i; } } catch {}
     const like = w => "%" + w.replace(/[\\%_]/g, m => "\\" + m) + "%";
@@ -477,8 +491,12 @@ export class Hub {
     if (url.pathname === "/archive") return json(this.archive(url));
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
+      // One address may hold at most MAX_LIVE_PER_IP live connections (tagged by address).
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (this.state.getWebSockets(ip).length >= MAX_LIVE_PER_IP) return new Response("too many live connections from this address", { status: 429, headers: CORS });
       const pair = new WebSocketPair();
-      this.state.acceptWebSocket(pair[1]);
+      this.state.acceptWebSocket(pair[1], [ip]);
+      pair[1].serializeAttachment({ t: Date.now(), n: 0 });
       this.viewersSoon();
       if (!this.items.size) await Promise.race([this.refresh(), new Promise(r => setTimeout(r, 3000))]);
       else this.refresh();
@@ -495,6 +513,13 @@ export class Hub {
 
   // A page says {"since": "<ISO time>"} when it connects: send what it's missing.
   async webSocketMessage(ws, msg) {
+    // Limits: small messages only, and only a few a minute (a page sends one when it connects).
+    if (typeof msg !== "string" || msg.length > MAX_MSG_BYTES) { try { ws.close(1009, "message too big"); } catch {} return; }
+    const a = ws.deserializeAttachment() || { t: Date.now(), n: 0 };
+    if (Date.now() - a.t > 60e3) { a.t = Date.now(); a.n = 0; }
+    a.n++;
+    ws.serializeAttachment(a);
+    if (a.n > MAX_MSGS_PER_MIN) { try { ws.close(1008, "too many messages"); } catch {} return; }
     let since = NaN;
     try { since = Date.parse(JSON.parse(msg).since); } catch {}
     const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
@@ -542,13 +567,34 @@ async function toHub(env, request) {
   return send();
 }
 
+// The front door: which websites may ask, and how often one address may ask.
+const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").split(/[\s,]+/).filter(Boolean));
+async function overLimit(binding, ip) {
+  if (!binding) return false; // no limiter configured (e.g. some local tests)
+  try { return !(await binding.limit({ key: ip })).success; } catch { return false; }
+}
+function stamp(res, origin) {
+  if (res.status === 101) return res; // live connections: nothing to add
+  const r = new Response(res.body, res);
+  r.headers.set("Access-Control-Allow-Origin", origin || SITES_ALLOWED[0]);
+  r.headers.set("Vary", "Origin");
+  return r;
+}
+const refuse = (status, text, origin) => stamp(new Response(text, { status, headers: { "Cache-Control": "no-store", "Retry-After": "60" } }), origin);
+
 export default {
   async fetch(request, env) {
-    if (request.method === "OPTIONS") return new Response(null, { headers: { ...CORS, "Access-Control-Allow-Headers": "*" } });
     const url = new URL(request.url);
+    const origin = request.headers.get("Origin");
+    const ok = !origin || allowedOrigins(env).includes(origin);
+    if (!ok) return new Response("This feed is for MKT Flash's own website.", { status: 403 });
+    if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*" } }), origin);
     if (url.pathname === "/tick") return new Response("not here", { status: 404 }); // only the timer may trigger a read
-    if (url.pathname === "/saved") return saved(env).fetch("https://saved/");
-    return toHub(env, request);
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : env.LIMIT_FEED;
+    if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
+    if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
+    return stamp(await toHub(env, request), origin);
   },
   // Cloudflare's timer, every minute: keeps the list fresh even when nobody is
   // connected, and every SAVE_EVERY minutes refreshes the saved copy.

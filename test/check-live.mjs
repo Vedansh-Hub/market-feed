@@ -83,5 +83,13 @@ if (isHub) {
     if (!s.items?.length) { console.log("PROBLEM: saved copy is empty"); process.exit(1); }
   }
 }
+// Security (Worker code 8+): other websites are refused; ours gets its own address back.
+if (parseInt(data.code) >= 8) {
+  const other = await fetch(url, { headers: { Origin: "https://some-other-site.example" } });
+  const mine = res.headers.get("access-control-allow-origin");
+  const sec = other.status === 403 && mine === "https://vedansh-hub.github.io";
+  console.log(`Security: another website gets ${other.status} (want 403), our site is allowed: ${mine} → ${sec ? "ok" : "PROBLEM"}`);
+  if (!sec) process.exit(1);
+}
 console.log("Worker check passed");
 process.exit(0); // an open connection must never keep the check running

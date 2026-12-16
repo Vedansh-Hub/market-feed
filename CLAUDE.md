@@ -108,6 +108,25 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   status (3rd value of `marketStatus()`, `.mshort`: "Closed · opens tmrw 9:15")
   instead of "Indian markets closed · …" (`.mlong`). Check all five status
   texts fit at 320/360 px after any change to that row.
+- **Security limits (16 Dec, Worker code 8)**, all in the entry `fetch` and the
+  hub; tested locally with real floods:
+  - Only our sites may use the feed (`SITES_ALLOWED`: mktflash.in, www,
+    vedansh-hub.github.io, + `EXTRA_ORIGINS` var for local tests): other
+    Origins get 403; the entry stamps `Access-Control-Allow-Origin` with the
+    asking site. Requests without Origin (scripts, GitHub checks) are allowed.
+  - Per-IP rate limits ([[ratelimits]] in wrangler.toml, 60 s windows):
+    LIMIT_FEED 300, LIMIT_ARCHIVE 60, LIMIT_LIVE 60 new connections → 429.
+    Generous because mobile carriers share one IP among many people.
+  - Live connections: max `MAX_LIVE_PER_IP` 40 per IP (sockets tagged by IP);
+    max 10 messages/min and 1000 bytes per message (pings are auto-answered and
+    don't count) → closed with 1008/1009. Archive search capped at 100 chars.
+  - Pages carry a Content-Security-Policy meta (own code only; connect only to
+    the Worker addresses incl. api.mktflash.in; fonts from Google). When the
+    Worker address changes, update connect-src in BOTH pages. For local tests,
+    add http://localhost:8787 ws://localhost:8787 to connect-src in the copy.
+  - Page audit: all feed text goes through esc()/hl(); links through safeUrl().
+  - Still to do once mktflash.in is live: Cloudflare WAF rate-limit rule,
+    workers_dev = false, edge caching, owner's billing notification.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
