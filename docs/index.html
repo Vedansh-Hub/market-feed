@@ -1462,6 +1462,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (d.type === "viewers") return showViewers(d.n);
       if (d.type !== "items") return;
       if (d.viewers) showViewers(d.viewers);
+      if (d.code) noteWorkerCode(d.code);
       workerSettled = true; // the hub's list is complete
       if (d.v) liveVersion = d.v;
       newArrivals(ingest(d));
@@ -1503,6 +1504,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
       liveVersion = data.v || "";
+      noteWorkerCode(parseInt(data.code));
       if (data.same) workerSettled = true;
       oldWorker = !data.v;
       if (oldWorker) lastFull = Date.now();
@@ -1907,6 +1909,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     } catch { return null; }
   }
   let pagePrint = null;
+  // The Worker's version number (feeds, archive…): the first one this page saw
+  // is remembered; a higher one later (after an update the hub restarts and
+  // every page reconnects within seconds) also shows the blue dot (owner, 17 Dec).
+  var workerCode = 0; // var: may be read before this line runs
+  function noteWorkerCode(n) {
+    if (!(n > 0)) return;
+    if (!workerCode) { workerCode = n; return; }
+    if (n > workerCode) showUpdateDot();
+  }
+  function showUpdateDot() {
+    const b = $("#refreshBtn");
+    b.classList.add("has-update");
+    b.querySelector(".upd").hidden = false;
+    b.title = "A newer version of MKT Flash is ready: tap to refresh";
+    b.setAttribute("aria-label", b.title);
+  }
   async function checkForUpdate() {
     lastUpdateCheck = Date.now();
     const v = await pageVersion();
@@ -1916,13 +1934,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     pageTag = v;
     const print = await pageFingerprint();
     if (!print || !pagePrint) return;
-    if (print !== pagePrint) {
-      const b = $("#refreshBtn");
-      b.classList.add("has-update");
-      b.querySelector(".upd").hidden = false;
-      b.title = "A newer version of MKT Flash is ready: tap to refresh";
-      b.setAttribute("aria-label", b.title);
-    }
+    if (print !== pagePrint) showUpdateDot();
   }
   setTimeout(checkForUpdate, 5000); // after the headlines have loaded
   setInterval(checkForUpdate, UPDATE_EVERY);

@@ -142,7 +142,12 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   EVERY file on ANY push (notes, tests…), so a new tag only triggers one GET of
   the page and a content fingerprint (`pageFingerprint`, FNV-1a + length); the
   blue dot (`.upd`) shows only if the content really changed (fixed 17 Dec after
-  the owner saw the dot keep coming back). Tap = fetch "./" with cache:"reload", update the
+  the owner saw the dot keep coming back). **Worker updates also show the
+  dot (owner, 17 Dec: "feed changes are real changes")**: the WS initial
+  message and HTTP answers carry the Worker's `code` (CODE_SEQ); the page
+  remembers the first one (`workerCode`, `noteWorkerCode`) and shows the dot
+  when a higher one arrives (the hub restarts on deploy, pages reconnect within
+  ~1 min). So raising CODE_SEQ = every reader gets the dot. Tap = fetch "./" with cache:"reload", update the
   service worker, reload. GitHub Pages sends max-age=600, so the dot appears
   within ~10-25 min of a page update. Worker-only changes need no refresh.
   Phone row was re-measured with all 5 status texts at 320/360/375/412.

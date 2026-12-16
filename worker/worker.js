@@ -247,8 +247,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16l (FT India)";
-const CODE_SEQ = 12; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-17a (tells pages its version)";
+const CODE_SEQ = 13; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -525,7 +525,7 @@ export class Hub {
     let since = NaN;
     try { since = Date.parse(JSON.parse(msg).since); } catch {}
     const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
-    ws.send(JSON.stringify({ type: "items", initial: true, v: this.v, sections: SECTIONS, sites: SITES, errors: this.errors(), viewers: this.viewers(), items }));
+    ws.send(JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), viewers: this.viewers(), items })); // code: pages show the refresh dot when it rises
   }
   webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} this.viewersSoon(); }
   webSocketError() { this.viewersSoon(); }
