@@ -157,8 +157,9 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
 - **Launch prep (16 Dec, before the owner's X post):** sharing card
   docs/og-image.png (1200×630, rendered from HTML with Inter; redo it if
   feed/source counts change) + og:/twitter: meta tags in index.html; footer
-  "Not investment advice…" line and "Made by VaR" (link https://x.com/Vedansh_Ag;
-  owner wants "VaR", not the handle, shown).
+  "Not investment advice…" line; "Made by VaR" (link https://x.com/Vedansh_Ag;
+  owner wants "VaR", not the handle, shown) is a small line under the search
+  bar (`.madeby`, owner: the footer is too far down to be seen).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before

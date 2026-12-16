@@ -86,7 +86,10 @@ button{font:inherit;color:inherit}
 .viewers[hidden]{display:none}
 .mshort{display:none}
 .foot+.foot{padding-top:0}
-.foot.made a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+/* "Made by VaR" (owner, 16 Dec): a small line under the search bar */
+.madeby{order:11;flex:1 0 100%;margin:-8px 0 -4px;text-align:center;font-size:11.5px;line-height:14px;color:var(--grey)}
+.madeby a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.madeby a:hover{color:var(--ink)}
 .vsep{width:1px;height:16px;background:var(--line);flex:none} /* the same thin line as between Live and the people count */
 /* Refresh button (after the people count); a blue dot = a newer version of the site is out */
 .refresh{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 0 -4px -5px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
@@ -327,6 +330,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .mshort{display:inline}
   .viewers svg{width:12px;height:12px}
   .search{order:4;width:100%;flex:none;margin:2px 0 0}
+  .madeby{order:5;margin:-2px 0 -2px;font-size:11px}
   .search #q{max-width:none;min-height:36px}
   .archbtn{min-height:36px;padding:5px 12px}
   /* Sections get a full-width swipeable row; Topics and Sources share the row below */
@@ -444,6 +448,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <button id="refreshBtn" class="refresh" type="button" title="Refresh MKT Flash" aria-label="Refresh MKT Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i class="upd" hidden></i></button>
     </div>
     <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive.html" target="_blank" rel="noopener" title="Search the last 90 days (opens in a new tab, frozen at this moment)">Archive</a></div>
+    <div class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X">VaR</a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <label class="switch" title="Show only important news">
@@ -484,7 +489,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <p class="foot" id="speed" hidden></p>
   <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
-  <p class="foot made">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X">VaR</a></p>
 </div>
 <div id="toast" role="status"></div>
 
