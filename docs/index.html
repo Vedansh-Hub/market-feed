@@ -214,6 +214,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 #more svg{width:16px;height:16px;flex:none}
 #more .imp{padding:1px 8px;border-radius:10px;background:#fff;color:var(--red);font-size:12px;font-weight:700}
 #more[hidden]{display:none}
+#more.beside{left:var(--more-x);top:var(--more-y)}
 @keyframes pillIn{from{opacity:0;transform:translate(-50%,-8px)}}
 @media(prefers-reduced-motion:reduce){#more{animation:none}}
 .day{margin:0;padding:12px 20px;color:var(--grey);font-size:14px;font-weight:500;border-bottom:1px solid var(--line)}
@@ -1092,7 +1093,23 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#more").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>` +
       `<span>${n} new headline${n === 1 ? "" : "s"}</span>${hot ? `<span class="imp">${hot} important</span>` : ""}`;
     $("#more").setAttribute("aria-label", `${n} new headline${n === 1 ? "" : "s"}${hot ? `, ${hot} important` : ""}: show them`);
+    placeMore();
   }
+  // Wide screens: the pill sits in the empty space left of the search box, on
+  // the same row (owner, 16 Dec), so it covers nothing. Phones (no room there):
+  // just under the top bar, centred (the CSS default).
+  function placeMore() {
+    const el = $("#more");
+    el.classList.remove("beside");
+    if (el.hidden) return;
+    const q = $("#q").getBoundingClientRect(), bar = $(".top").getBoundingClientRect();
+    const from = bar.left + 20, to = q.left - 12;
+    if (innerWidth <= 720 || to - from < el.offsetWidth) return;
+    el.classList.add("beside");
+    el.style.setProperty("--more-x", (from + to) / 2 + "px");
+    el.style.setProperty("--more-y", q.top + q.height / 2 - el.offsetHeight / 2 + "px");
+  }
+  addEventListener("resize", placeMore);
 
   // "Arrived late" tray: headlines that arrived LATE, listed at the top. The
   // timeline keeps strict publish-time order, so a late-arriving 15:25 story
@@ -1611,7 +1628,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
   // The pill sits just under the sticky top bar, whatever its height (phone or desktop).
-  const setTopH = () => document.documentElement.style.setProperty("--toph", $(".top").offsetHeight + "px");
+  const setTopH = () => { document.documentElement.style.setProperty("--toph", $(".top").offsetHeight + "px"); placeMore(); };
   setTopH();
   if ("ResizeObserver" in window) new ResizeObserver(setTopH).observe($(".top"));
   $("#archiveBtn").addEventListener("click", e => {
