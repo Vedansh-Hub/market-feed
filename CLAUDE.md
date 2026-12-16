@@ -103,8 +103,11 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   "items" message also carries `viewers`. Page: person icon + number next to
   Live (`#viewers`, `showViewers`), hidden while not connected. One person with
   two tabs counts twice; pages that fell back to polling aren't counted.
-  To fit the phone status row, phones show "Closed · open tomorrow 9:15 AM"
-  (`.mshort`) instead of "Indian markets closed · …" (`.mlong`).
+  A thin line separates it from Live (owner: dot and person were confusable);
+  phones show the word "Live" too. To fit, phones show the short market
+  status (3rd value of `marketStatus()`, `.mshort`: "Closed · opens tmrw 9:15")
+  instead of "Indian markets closed · …" (`.mlong`). Check all five status
+  texts fit at 320/360 px after any change to that row.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before

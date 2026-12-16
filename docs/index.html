@@ -59,7 +59,8 @@ button{font:inherit;color:inherit}
 .livetag.down{color:var(--grey);background:var(--chip)}
 .livetag.down::before{animation:none}
 .livetag[hidden]{display:none}
-.viewers{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--grey);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* The people count, set apart from Live by a thin line so the two are not read as one */
+.viewers{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--grey);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px;border-left:1px solid var(--line);line-height:16px}
 .viewers svg{width:14px;height:14px;flex:none}
 .viewers[hidden]{display:none}
 .mshort{display:none}
@@ -282,7 +283,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   #clock{font-size:12px}
   .cdate,.csec{display:none}
   .mkt,.livetag{font-size:11px;padding:2px 8px;white-space:nowrap}
-  .viewers{font-size:11px;gap:3px}
+  .viewers{font-size:11px;gap:3px;padding-left:6px}
   .mlong{display:none}
   .mshort{display:inline}
   .viewers svg{width:12px;height:12px}
@@ -302,9 +303,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .day{padding:10px 12px}
   .acts{opacity:1;flex-direction:column}
 }
-@media(max-width:400px){
-  /* Narrow phones: "Live" shows as its dot only (green = live, grey = delayed; the word is in the tooltip) */
-  .livetag{font-size:0;gap:0;padding:6px}
+@media(max-width:340px){
+  /* Very small phones: tighter status row so clock, market status, Live and the people count fit */
+  .status{gap:4px}
+  #clock{font-size:11px}
+  .mkt,.livetag{font-size:10.5px;padding:2px 6px}
+  .mkt::before,.livetag::before{width:6px;height:6px}
+  .viewers{font-size:10.5px;padding-left:4px}
 }
 @media(max-width:400px){
   /* Narrow phones: a slightly smaller name and icons so the top row fits */
@@ -1696,28 +1701,29 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const dur = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
   function marketStatus(now) {
     const t = istNow(now);
+    // [kind, full text (laptops), short text (phones, so the status row fits next to Live and the people count)]
     if (tradingDay(t)) {
-      if (t.min < 540) return ["closed", `Indian markets closed · open in ${dur(555 - t.min)}`];
-      if (t.min < 555) return ["pre", `Indian markets pre-open · open in ${dur(555 - t.min)}`];
-      if (t.min < 930) return ["open", `Indian markets open · close in ${dur(930 - t.min)}`];
-      if (t.min < 960) return ["post", "Indian markets closing session · till 4:00 PM"];
+      if (t.min < 540) return ["closed", `Indian markets closed · open in ${dur(555 - t.min)}`, `Closed · opens in ${dur(555 - t.min)}`];
+      if (t.min < 555) return ["pre", `Indian markets pre-open · open in ${dur(555 - t.min)}`, `Pre-open · opens in ${dur(555 - t.min)}`];
+      if (t.min < 930) return ["open", `Indian markets open · close in ${dur(930 - t.min)}`, `Open · closes in ${dur(930 - t.min)}`];
+      if (t.min < 960) return ["post", "Indian markets closing session · till 4:00 PM", "Closing session · till 4 PM"];
     }
     for (let i = 1; i <= 14; i++) {
       const n = istNow(new Date(now.getTime() + i * 864e5));
-      if (tradingDay(n)) return ["closed", `Indian markets closed${HOLIDAYS.includes(t.date) ? " (holiday)" : ""} · open ${i === 1 ? "tomorrow" : n.wd} 9:15 AM`];
+      if (tradingDay(n)) return ["closed", `Indian markets closed${HOLIDAYS.includes(t.date) ? " (holiday)" : ""} · open ${i === 1 ? "tomorrow" : n.wd} 9:15 AM`,
+        `${HOLIDAYS.includes(t.date) ? "Holiday" : "Closed"} · opens ${i === 1 ? "tmrw" : n.wd} 9:15`];
     }
-    return ["closed", "Indian markets closed"];
+    return ["closed", "Indian markets closed", "Closed"];
   }
   let lastMkt = "";
   function renderMarket(d) {
-    const [kind, text] = marketStatus(d);
+    const [kind, text, short] = marketStatus(d);
     if (kind + text === lastMkt) return;
     lastMkt = kind + text;
     const el = $("#mkt");
     el.className = "mkt " + kind;
-    // Phones drop "Indian markets" ("Closed · open tomorrow 9:15 AM") so the clock,
+    // Phones show the short text ("Closed · opens tmrw 9:15") so the clock,
     // status, Live and the viewer count fit on one line.
-    const short = text.replace(/^Indian markets (\w)/, (m, c) => c.toUpperCase());
     el.innerHTML = `<span class="mlong">${text}</span><span class="mshort">${short}</span>`;
     el.title = `${text} (NSE and BSE equity market hours, in Indian time)`;
   }
