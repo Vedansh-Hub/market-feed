@@ -23,4 +23,16 @@ for (let run = 1; run <= 3; run++) {
   }
   await page.close();
 }
+// The archive page (opened from the Archive button): loads headlines and searches.
+{
+  const page = await browser.newPage();
+  const errs = []; page.on("pageerror", e => errs.push(e.message));
+  const t0 = Date.now();
+  await page.goto(SITE + "archive.html");
+  await page.waitForSelector("#list .item", { timeout: 15000 }).catch(() => {});
+  console.log(`\n=== Archive page: ${await page.locator("#list .item").count()} headlines after ${Date.now() - t0} ms | ${await page.textContent("#when")}`);
+  await page.fill("#q", "rupee"); await page.waitForTimeout(2500);
+  console.log(`    search "rupee": ${await page.textContent("#status")} | page errors: ${JSON.stringify(errs)}`);
+  await page.close();
+}
 await browser.close();
