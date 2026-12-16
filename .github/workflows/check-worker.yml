@@ -23,6 +23,8 @@ jobs:
       - name: Important-only score on real headlines
         if: always()   # run even if an earlier step failed
         run: node test/check-important.mjs
+      - name: Wire summaries
+        run: node test/check-summaries.mjs
       - name: Reader tests
         if: always()   # run even if an earlier step failed
         run: node test/test-parser.mjs

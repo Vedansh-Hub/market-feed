@@ -711,9 +711,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return ["Commodities", ...own.filter(s => s !== "Markets" && s !== "Economy")];
   }
 
+  // Wire summaries (mostly Livemint) that only repeat the headline behind an agency code, e.g.
+  // "GLOBAL-FOREX:Dollar scales…" or "USA-STOCKS/ (UPDATE 5, GRAPHIC):US STOCKS-…": hidden (17 Dec review).
+  const WIRE_CODE = /^[A-Z0-9][A-Z0-9/&.-]*(\s*\([^)]*\))?\s*:\s*([A-Z][A-Z0-9 &.]{1,24}-(?=\S))?/;
+  const plain = t => String(t || "").toLowerCase().replace(/&#?\w+;/g, " ").replace(/[^a-z0-9₹$%]+/g, " ").trim();
+  function repeatsHeadline(title, summary) {
+    if (!WIRE_CODE.test(summary || "")) return false;
+    const a = plain(title), b = plain(summary.replace(WIRE_CODE, ""));
+    return !!a && !!b && (a === b || a.startsWith(b) || (b.startsWith(a) && b.length - a.length < 12));
+  }
   function enrich(it) {
     // Headlines saved before more sites were added are all CNBC-TV18.
     it.site ||= "CNBC-TV18";
+    if (repeatsHeadline(it.title, it.summary)) it.summary = "";
     it.sources = (it.sources || []).map(s => s === "Market" ? "Markets" : s);
     // Tags come from the headline only: summaries mention many things in
     // passing (a "Sky Gold" stock, "earnings growth"), which gave wrong tags.
