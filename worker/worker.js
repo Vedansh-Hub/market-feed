@@ -245,14 +245,14 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16j (api.mktflash.in, edge cache)";
-const CODE_SEQ = 10; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16k (90-day archive)";
+const CODE_SEQ = 11; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
 const HUB_GEN = 2;
 const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CPU limit; was 6 on the free plan)
-const KEEP_DAYS = 30;          // the archive: headlines kept in the hub's database
+const KEEP_DAYS = 90;          // the archive: headlines kept in the hub's database
 const MEM_DAYS = 3, MEM_MAX = 4000; // the live list works from the last few days, kept in memory
 const ARCHIVE_PAGE = 100;      // headlines per archive page
 const FULL_LIST = 800;         // headlines in an answer without ?since

@@ -45,7 +45,7 @@ if (data.v) {
 } else {
   console.log("This Worker is the older version (no version codes).");
 }
-// The archive (30 days, frozen at a moment): a first page, newest first, nothing after the snapshot.
+// The archive (90 days, frozen at a moment): a first page, newest first, nothing after the snapshot.
 if (data.code) {
   const until = new Date().toISOString();
   const a = await (await fetch(`${url}archive?until=${encodeURIComponent(until)}`)).json();

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* The archive: a calm, searchable list of the last 30 days, frozen at the moment it was opened. */
+/* The archive: a calm, searchable list of the last 90 days, frozen at the moment it was opened. */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;
@@ -146,7 +146,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     } finally { if (mine === run) loading = false; }
   }
 
-  $("#when").textContent = `Headlines up to ${fWhen.format(new Date(until))} IST · the last 30 days · no live updates`;
+  $("#when").textContent = `Headlines up to ${fWhen.format(new Date(until))} IST · the last 90 days · no live updates`;
   // Search as you type (after a short pause); the address keeps the search too.
   let typing = 0;
   $("#q").addEventListener("input", () => {

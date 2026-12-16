@@ -75,7 +75,7 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   handlers, the new version fails to start, and the upload still "succeeds"
   while the OLD code keeps running. After a deploy, the Worker check prints
   `Hub code:`; confirm it shows the new label.
-- **Archive (16 Dec)**: the hub's database keeps **30 days** (`KEEP_DAYS`,
+- **Archive (16 Dec)**: the hub's database keeps **90 days** (30 until 16 Dec evening; owner chose 90) (`KEEP_DAYS`,
   pruned hourly from `/tick`); only the last `MEM_DAYS` (3) are in memory for
   the live list. A feed headline not in memory but already in the database is
   NOT new (checked before stamping `seen`). `GET /archive?until=<ISO>&q=<words>

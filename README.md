@@ -53,7 +53,7 @@ across 12 sources, newest first, with exact times in IST.
 
 **Archive**
 - An **Archive** button next to the search box opens a separate, simpler
-  page: the last 30 days of headlines up to the moment you tapped it, with a
+  page: the last 90 days of headlines up to the moment you tapped it, with a
   big search box (searches the whole archive), newest first, no live updates
 
 **Comfort**
