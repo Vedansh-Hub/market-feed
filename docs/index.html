@@ -730,17 +730,23 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return out.slice(-2);
   }
   const awayNew = () => [...byId.values()].filter(it => it.group === it && !it.dateOnly && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
+  // Back after a break. T = when you left: what arrived meanwhile stamped after T
+  // is in the card (and on top of the feed); stamped before T (a late feed) goes
+  // to "Just in".
+  let awayLate = 0;
   function showAway(since) {
+    const p = pending; pending = []; renderMore();
+    awayLate = p.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < since).length;
+    if (p.length) showNew(p, since);
     const prev = [awayMark, awayBack];
     awayMark = since;
     awayBack = Date.now();
     const fresh = awayNew();
-    if (!fresh.length) { [awayMark, awayBack] = prev; return; } // nothing new: keep the earlier marker
+    if (!fresh.length) { [awayMark, awayBack] = prev; return; } // nothing new after you left: keep the earlier marker
     for (const it of fresh) unread.add(it.id);
     awayImp = false;
     renderAway();
-    if (pending.length) { const p = pending; pending = []; renderMore(); showNew(p, false); }
-    else renderFeed();
+    renderFeed();
   }
   function renderAway() {
     const el = $("#away");
@@ -759,7 +765,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `<div class="aw-row"><b class="aw-title">While you were away</b>` +
       `<span class="aw-time">Away ${awayFor(awayBack - awayMark)} · since ${esc(whenLabel(awayMark))}</span>` +
       `<span class="aw-sum"><b>${plural(fresh.length, "new headline")}</b>${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
-      `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}</span>` +
+      `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}` +
+      `${awayLate && justIn.length ? ` · ${awayLate} arrived late (in Just in)` : ""}</span>` +
       `<span class="aw-acts"><button data-away="jump">↓ Where I left off</button>` +
       (hot.length ? `<button data-away="imp" class="${awayImp ? "on" : ""}" aria-pressed="${awayImp}">${awayImp ? "Show all headlines" : hot.length > 4 ? `All ${hot.length} important` : "Only important"}</button>` : "") +
       `</span><button class="aw-x" data-away="close" aria-label="Close this summary" title="Close (your place stays marked)">×</button></div>` +
@@ -776,7 +783,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const el = e.target;
       if (e.isIntersecting) {
         if (!seenTimers.has(el)) seenTimers.set(el, setTimeout(() => {
-          seenTimers.delete(el); unread.delete(el.dataset.id); el.classList.remove("unread"); seenWatch.unobserve(el); traySeen(el.dataset.id);
+          seenTimers.delete(el); unread.delete(el.dataset.id); el.classList.remove("unread"); seenWatch.unobserve(el); traySeen(el.dataset.id); liveTidy();
         }, 1200));
       } else if (seenTimers.has(el)) { clearTimeout(seenTimers.get(el)); seenTimers.delete(el); }
     }
@@ -838,12 +845,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const keep = readingPos();
     const list = shown();
     let last = "", marked = awayImp || !awayMark || !list.length || list[0].date.getTime() <= awayMark;
+    let liveMarked = awayImp || !liveMark || !list.length || list[0].date.getTime() < liveMark;
+    const liveAbove = liveMark ? list.filter(it => it.date.getTime() >= liveMark).length : 0;
     const above = awayMark ? list.filter(it => it.date.getTime() > awayMark).length : 0;
     const note = awayImp ? `<p class="awayfilter">Important while you were away · ${list.length} headline${list.length === 1 ? "" : "s"} <button data-away="imp">Show all</button></p>` : "";
     $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? list.map(it => {
       const k = fDayKey.format(it.date);
       let head = k !== last ? `<h2 class="day">${esc(dayLabel(it.date))}</h2>` : "";
       last = k;
+      if (!liveMarked && it.date.getTime() < liveMark) {
+        liveMarked = true;
+        head = `<p class="since" id="readHere">▲ ${liveAbove} new while you were reading · since ${esc(whenLabel(liveMark))}</p>` + head;
+      }
       if (!marked && it.date.getTime() <= awayMark) {
         marked = true;
         head = `<p class="since" id="leftHere">▲ ${above} new above · you left here at ${esc(whenLabel(awayMark))}</p>` + head;
@@ -1041,16 +1054,39 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     justIn = [];
     renderFeed(); // the reader's place is kept
   }
+  // Live reading: T = when you scrolled down from the top (scrollT). New headlines
+  // stamped after T go to the top with a divider below them (liveMark).
+  let scrollT = 0, liveMark = 0;
+  function reveal() {
+    if (!pending.length) return;
+    const p = pending; pending = []; renderMore();
+    const T = scrollT || undefined;
+    if (T && p.some(it => it.group === it && !it.dateOnly && it.date.getTime() >= T)) liveMark = T;
+    showNew(p, T);
+  }
+  // Divider: gone once its headlines are seen and you've scrolled past it.
+  function liveTidy() {
+    if (!liveMark) return;
+    if (items.some(it => it.group === it && it.date.getTime() >= liveMark && unread.has(it.id))) return;
+    const d = $("#readHere");
+    if (d && d.getBoundingClientRect().bottom > $(".top").getBoundingClientRect().bottom) return;
+    liveMark = 0;
+    renderFeed();
+  }
   let tidyQueued = false;
-  addEventListener("scroll", () => { if (justIn.length && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); }); } }, { passive: true });
+  addEventListener("scroll", () => {
+    if (window.scrollY >= 200 && !scrollT) scrollT = Date.now(); // you started reading down the page
+    if ((justIn.length || liveMark) && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); liveTidy(); }); }
+  }, { passive: true });
 
-  function showNew(list, toTray = true) {
-    // A new headline is "late" (buried) if something already on the feed was published after it.
-    let newestShown = 0;
-    for (const it of items) if (!it.dateOnly && it.date.getTime() > newestShown) newestShown = it.date.getTime();
+  function showNew(list, T) {
+    // T: the cut-off. Stamped before T = running late → "Just in". Default: the newest
+    // headline already on the feed (anything older would land below what you've seen).
+    if (T == null) { T = 0; for (const it of items) if (!it.dateOnly && it.date.getTime() > T) T = it.date.getTime(); }
+    const newestShown = T;
     // New headlines stay marked (dot + tint) until each has been on screen for a moment.
     list.forEach(it => { it.fresh = true; if (it.group === it) unread.add(it.id); });
-    if (toTray) {
+    {
       // Only late arrivals go to the tray: ones landing at the top are already in plain sight.
       const heads = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < newestShown);
       // Newest arrivals first; earlier ones not yet seen stay; seen ones make room.
@@ -1124,9 +1160,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       hiddenHot += fresh.filter(it => it.group === it && it.hot).length;
       if (hiddenHot) document.title = `(${hiddenHot}) ${BASE_TITLE}`;
     }
-    // At the top of the page: slide new headlines straight in. Scrolled down: offer a button.
-    if (window.scrollY < 200) showNew(fresh);
-    else { pending.push(...fresh); renderMore(); }
+    // Tab hidden: hold them; on return they're sorted by the time you left.
+    // At the top: slide straight in. Scrolled down: wait behind the pill.
+    if (document.hidden || window.scrollY >= 200) { pending.push(...fresh); renderMore(); }
+    else showNew(fresh);
   }
 
   let liveVersion = "", liveOk = null;
@@ -1244,6 +1281,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (hiddenHot) { hiddenHot = 0; document.title = BASE_TITLE; }
     poll(); // back on the tab: check right away
     if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) setTimeout(() => showAway(hiddenAt), 1500); // after that check lands
+    else if (window.scrollY < 200) reveal(); // a short break at the top: just show what came in
   });
   window.addEventListener("pagehide", leaving);
 
@@ -1402,7 +1440,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else goTo(j.dataset.id);
   });
   $("#toTop").addEventListener("click", () => {
-    if (pending.length) { const p = pending; pending = []; renderMore(); showNew(p); }
+    reveal();
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
   // The pill sits just under the sticky top bar, whatever its height (phone or desktop).
@@ -1410,11 +1448,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   setTopH();
   if ("ResizeObserver" in window) new ResizeObserver(setTopH).observe($(".top"));
   $("#more").addEventListener("click", () => {
-    const p = pending; pending = []; renderMore(); showNew(p);
+    reveal();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   window.addEventListener("scroll", () => {
-    if (window.scrollY < 50 && pending.length) { const p = pending; pending = []; renderMore(); showNew(p); }
+    if (window.scrollY < 50) { reveal(); scrollT = 0; } // back at the top: show them, and reading starts afresh
   }, { passive: true });
 
   $("#feed").addEventListener("click", async e => {
