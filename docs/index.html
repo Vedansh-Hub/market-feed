@@ -325,6 +325,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .day{padding:10px 12px}
   .acts{opacity:1;flex-direction:column}
 }
+@media(max-width:400px){
+  /* Narrow phones: clock without " IST" (every time here is IST; see its tooltip and the footer), slimmer badges */
+  .cist{display:none}
+  .mkt,.livetag{padding:2px 6px}
+}
 @media(max-width:340px){
   /* Very small phones: tighter status row so clock, market status, Live and the people count fit */
   .status{gap:4px}
@@ -414,10 +419,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <header class="top">
     <h1 class="brand" aria-label="MKT Flash">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></h1>
     <div class="status">
-      <span id="clock">IST</span>
+      <span id="clock" title="Indian Standard Time (IST)">IST</span>
       <span id="mkt" class="mkt"></span>
       <span id="live" class="livetag" hidden>Live</span>
-      <span id="viewers" class="viewers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span></span></span>
+      <span id="viewers" class="viewers" title="Counting people online…" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>–</span></span>
       <span class="vsep" aria-hidden="true"></span>
       <button id="refreshBtn" class="refresh" type="button" title="Refresh MKT Flash" aria-label="Refresh MKT Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i class="upd" hidden></i></button>
     </div>
@@ -1328,12 +1333,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let oldWorker = false, lastFull = 0;
 
   // People with MKT Flash open right now (pages connected live to the hub,
-  // so one person with two tabs counts twice). Hidden while not connected.
+  // so one person with two tabs counts twice). Shown only while Live (owner, 16 Dec):
+  // "–" until the hub sends the number, never a wrong number.
   function showViewers(n) {
     const el = $("#viewers");
-    el.hidden = !(n > 0);
-    el.lastElementChild.textContent = n;
-    el.title = `${n} ${n === 1 ? "person has" : "people have"} MKT Flash open right now (each open tab or app counts once)`;
+    const known = n > 0;
+    el.lastElementChild.textContent = known ? n : "–";
+    el.title = known ? `${n} ${n === 1 ? "person has" : "people have"} MKT Flash open right now (each open tab or app counts once)` : "Counting people online…";
     el.setAttribute("aria-label", el.title);
   }
 
@@ -1344,6 +1350,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     t.hidden = !LIVE_URL;
     t.classList.toggle("down", ok !== true);
     t.textContent = ok === true ? "Live" : ok === false ? "Delayed" : "Connecting…";
+    // The people count only shows while Live ("–" until the hub tells us the number).
+    $("#viewers").hidden = ok !== true;
     t.setAttribute("aria-label", t.textContent);
     if (typeof renderStale === "function" && $("#stale")) renderStale();
     t.title = ok === true ? (pushing() ? "Connected: new headlines arrive the moment MKT Flash sees them" : "Checking for news every 3 seconds")
@@ -1733,7 +1741,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (t.min < 540) return ["closed", `Indian markets closed · open in ${dur(555 - t.min)}`, `Closed · opens in ${dur(555 - t.min)}`];
       if (t.min < 555) return ["pre", `Indian markets pre-open · open in ${dur(555 - t.min)}`, `Pre-open · opens in ${dur(555 - t.min)}`];
       if (t.min < 930) return ["open", `Indian markets open · close in ${dur(930 - t.min)}`, `Open · closes in ${dur(930 - t.min)}`];
-      if (t.min < 960) return ["post", "Indian markets closing session · till 4:00 PM", "Closing session · till 4 PM"];
+      if (t.min < 960) return ["post", "Indian markets closing session · till 4:00 PM", "Closing · till 4 PM"];
     }
     for (let i = 1; i <= 14; i++) {
       const n = istNow(new Date(now.getTime() + i * 864e5));
@@ -1755,7 +1763,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     el.title = `${text} (NSE and BSE equity market hours, in Indian time)`;
   }
 
-  const tick = () => { const d = new Date(); const hms = fTime.format(d); $("#clock").innerHTML = `<span class="cdate">${fClock.format(d)} · </span>${hms.slice(0, 5)}<span class="csec">${hms.slice(5)}</span> IST`; renderMarket(d); };
+  const tick = () => { const d = new Date(); const hms = fTime.format(d); $("#clock").innerHTML = `<span class="cdate">${fClock.format(d)} · </span>${hms.slice(0, 5)}<span class="csec">${hms.slice(5)}</span><span class="cist"> IST</span>`; renderMarket(d); };
 
   // ---------- Light / dark mode: follows the device until you choose ----------
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");

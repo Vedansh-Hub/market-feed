@@ -138,6 +138,12 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   service worker, reload. GitHub Pages sends max-age=600, so the dot appears
   within ~10-25 min of a page update. Worker-only changes need no refresh.
   Phone row was re-measured with all 5 status texts at 320/360/375/412.
+- **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
+  sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
+  Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"
+  (`.cist`, tooltip says IST), badges are slimmer, and the closing-session
+  status reads "Closing · till 4 PM". Re-measure every badge × status × "99"
+  combination at 320/360/375/412 after any change to that row.
 - **Fonts are self-hosted (16 Dec)**: docs/fonts/inter-latin.woff2 (Google's
   Inter latin subset, variable 100-900, 48 KB, preloaded) + inter-extra.woff2
   (only currency signs incl. ₹, cut with pyftsubset from Google's latin-ext,
