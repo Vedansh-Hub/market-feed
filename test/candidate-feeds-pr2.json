@@ -1,0 +1,10 @@
+{
+  "feeds": [
+    { "site": "Economic Times", "name": "Commodities", "url": "https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms" },
+    { "site": "Economic Times", "name": "Forex", "url": "https://economictimes.indiatimes.com/markets/forex/rssfeeds/1150221130.cms" },
+    { "site": "Economic Times", "name": "Industry", "url": "https://economictimes.indiatimes.com/industry/rssfeeds/13352306.cms" },
+    { "site": "Indian Express", "name": "Business", "url": "https://indianexpress.com/section/business/feed/" },
+    { "site": "Hindustan Times", "name": "Business", "url": "https://www.hindustantimes.com/feeds/rss/business/rssfeed.xml" },
+    { "site": "ThePrint", "name": "Economy", "url": "https://theprint.in/category/economy/feed/" }
+  ]
+}
