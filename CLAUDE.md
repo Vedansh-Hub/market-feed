@@ -130,6 +130,14 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
     Owner to do in the dashboard: WAF rate-limiting rule, billing notification.
   - Local tests: sed LIVE_URL "https://api.mktflash.in/" → localhost, and add
     localhost to CSP connect-src in the copy; `--var EXTRA_ORIGINS:<page origin>`.
+- **Refresh button + new-version dot (16 Dec, owner)**: after the people count,
+  separated by a thin line (`.vsep`). Every 15 min and on returning to the tab
+  (max every 2 min) the page sends a HEAD request for "./" (no-store) and
+  compares the ETag/Last-Modified with the first one it saw; if different, a
+  blue dot (`.upd`) shows. Tap = fetch "./" with cache:"reload", update the
+  service worker, reload. GitHub Pages sends max-age=600, so the dot appears
+  within ~10-25 min of a page update. Worker-only changes need no refresh.
+  Phone row was re-measured with all 5 status texts at 320/360/375/412.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before

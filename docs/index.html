@@ -67,6 +67,17 @@ button{font:inherit;color:inherit}
 .viewers svg{width:14px;height:14px;flex:none}
 .viewers[hidden]{display:none}
 .mshort{display:none}
+.vsep{width:1px;height:16px;background:var(--line);flex:none} /* the same thin line as between Live and the people count */
+/* Refresh button (after the people count); a blue dot = a newer version of the site is out */
+.refresh{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px 0 -4px -5px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
+.refresh:hover{background:var(--chip);color:var(--ink)}
+.refresh:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:1px}
+.refresh svg{width:15px;height:15px}
+.refresh .upd{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6);box-shadow:0 0 0 2px var(--panel)}
+.refresh .upd[hidden]{display:none}
+.refresh.has-update{color:light-dark(#1f6feb,#3b82f6)}
+.refresh.spin svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{opacity:.3}}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .switch{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--grey);white-space:nowrap;padding:6px 4px}
@@ -287,6 +298,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .cdate,.csec{display:none}
   .mkt,.livetag{font-size:11px;padding:2px 8px;white-space:nowrap}
   .viewers{font-size:11px;gap:3px;padding-left:6px}
+  .refresh{width:22px;height:22px;margin:-3px -3px -3px -3px}
+  .vsep{height:14px;margin-left:1px}
+  .refresh svg{width:14px;height:14px}
+  .refresh .upd{top:1px;right:1px;width:7px;height:7px}
+  .status{gap:5px}
   .mlong{display:none}
   .mshort{display:inline}
   .viewers svg{width:12px;height:12px}
@@ -313,6 +329,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .mkt,.livetag{font-size:10.5px;padding:2px 6px}
   .mkt::before,.livetag::before{width:6px;height:6px}
   .viewers{font-size:10.5px;padding-left:4px}
+  .status{gap:3px}
+  .mkt::before{display:none}
+  .mkt{padding:2px 5px}
 }
 @media(max-width:400px){
   /* Narrow phones: a slightly smaller name and icons so the top row fits */
@@ -396,6 +415,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span id="mkt" class="mkt"></span>
       <span id="live" class="livetag" hidden>Live</span>
       <span id="viewers" class="viewers" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span></span></span>
+      <span class="vsep" aria-hidden="true"></span>
+      <button id="refreshBtn" class="refresh" type="button" title="Refresh MKT Flash" aria-label="Refresh MKT Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i class="upd" hidden></i></button>
     </div>
     <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive.html" target="_blank" rel="noopener" title="Search the last 90 days (opens in a new tab, frozen at this moment)">Archive</a></div>
     <div class="tools">
@@ -1795,6 +1816,48 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
   start();
+
+  // ---------- Refresh button + "new version" dot ----------
+  // Every 15 minutes (and when you come back to the tab) the page asks the
+  // website, with a tiny HEAD request, whether index.html has changed since it
+  // was loaded (its ETag / Last-Modified). If so, a blue dot appears on the
+  // refresh button. Tapping it always fetches the newest page and reloads.
+  const UPDATE_EVERY = 15 * 60e3, UPDATE_ON_RETURN = 2 * 60e3;
+  const pageUrl = new URL("./", location.href).href;
+  let pageTag = null, lastUpdateCheck = 0;
+  async function pageVersion() {
+    try {
+      const res = await fetch(pageUrl, { method: "HEAD", cache: "no-store" });
+      return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified")) : null;
+    } catch { return null; }
+  }
+  async function checkForUpdate() {
+    lastUpdateCheck = Date.now();
+    const v = await pageVersion();
+    if (!v) return;
+    if (!pageTag) { pageTag = v; return; } // first check: remember the version we're running
+    if (v !== pageTag) {
+      const b = $("#refreshBtn");
+      b.classList.add("has-update");
+      b.querySelector(".upd").hidden = false;
+      b.title = "A newer version of MKT Flash is ready: tap to refresh";
+      b.setAttribute("aria-label", b.title);
+    }
+  }
+  setTimeout(checkForUpdate, 5000); // after the headlines have loaded
+  setInterval(checkForUpdate, UPDATE_EVERY);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastUpdateCheck > UPDATE_ON_RETURN) checkForUpdate(); });
+  $("#refreshBtn").addEventListener("click", async () => {
+    const b = $("#refreshBtn");
+    b.classList.add("spin");
+    saveSeen(); // keep "while you were away" / "arrived late" working across the reload
+    try {
+      await fetch(pageUrl, { cache: "reload" }); // replace the browser's saved copy of the page
+      const reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+    } catch {}
+    location.reload();
+  });
 }
 </script>
 </body>
