@@ -706,7 +706,30 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const AWAY_MIN = 60 * 1000;
   let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false;
   const unread = new Set();
-  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); }
+  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; saveSeen(); }
+  // Which headlines were on the feed (IDs), so that after closing and reopening
+  // we know exactly which ones are new. Saved on this device only.
+  function saveSeen() {
+    if (!byId.size) return;
+    let oldest = Infinity;
+    for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < oldest) oldest = it.date.getTime();
+    store("seenIds", JSON.stringify([...byId.keys()]));
+    store("seenFrom", String(oldest));
+  }
+  let prevSeen = null, prevFrom = 0;
+  try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) { prevSeen = new Set(ids); prevFrom = +store("seenFrom") || 0; } } catch {}
+  // On opening: headlines that weren't on the feed when you left, but are stamped
+  // before you left (and within the stretch your feed held) arrived late meanwhile.
+  function flagLateOnOpen(T) {
+    if (!prevSeen || !T) return;
+    const late = [...byId.values()].filter(it => it.group === it && !it.dateOnly && !prevSeen.has(it.id)
+      && it.date.getTime() < T && it.date.getTime() >= prevFrom);
+    if (!late.length) return;
+    for (const it of late) { unread.add(it.id); it.whileAway = true; }
+    justIn = late.sort((a, b) => b.date - a.date);
+    awayLate = late.length;
+    renderFeed();
+  }
   const fWday = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" });
   // "08:09", "yesterday 21:30" or "Mon 21:30"
   function whenLabel(t, withTime = true) {
@@ -743,9 +766,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let awayLate = 0;
   function showAway(since) {
     const p = pending; pending = []; renderMore();
-    const top = newestOnFeed();
-    awayLate = p.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < top).length;
-    if (p.length) showNew(p, since);
+    if (p.length) { showNew(p, since); awayLate = justIn.filter(it => p.includes(it)).length; }
     const prev = [awayMark, awayBack];
     awayMark = since;
     awayBack = Date.now();
@@ -1047,6 +1068,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!rows.length) return "";
     const line = it => `<li class="${it.hot ? "hot" : ""}${unread.has(it.id) ? "" : " seen"}${trayVisit && trayVisit.id === it.id ? " visited" : ""}" data-id="${esc(it.id)}"><button data-ji="go" data-id="${esc(it.id)}">` +
       `<time>${it.dateOnly ? "—" : esc(fTime.format(it.date).slice(0, 5))}</time><span class="ji-t">${esc(it.title)}</span>` +
+      `${it.lag == null && it.whileAway ? `<span class="ji-late" title="Not on your feed when you left, though stamped earlier: it reached us while you were away">while away</span>` : ""}` +
       `${it.lag != null ? `<span class="ji-late" title="Published ${fmtLag(it.lag)} before it reached you (the site's feed was late)">⚡ ${fmtLag(it.lag)} late</span>` : ""}</button></li>`;
     return `<section class="justin" aria-label="Arrived late: headlines that reached us after newer ones"><div class="ji-head"><b>Arrived late</b><span class="ji-n">${rows.length}</span>` +
       `<button class="ji-x" data-ji="close" aria-label="Close the Arrived late list" title="Close">×</button></div>` +
@@ -1098,6 +1120,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if ((justIn.length || liveMark || !$("#trayBack").hidden) && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); liveTidy(); }); }
   }, { passive: true });
 
+  const TOP_VISIBLE = 3; // late headlines landing in the top 3 aren't listed: they're in plain sight
   function newestOnFeed() {
     let n = 0;
     for (const it of items) if (!it.dateOnly && it.date.getTime() > n) n = it.date.getTime();
@@ -1110,13 +1133,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const newestShown = newestOnFeed();
     // New headlines stay marked (dot + tint) until each has been on screen for a moment.
     list.forEach(it => { it.fresh = true; if (it.group === it) unread.add(it.id); });
-    {
-      // Only late arrivals go to the tray: ones landing at the top are already in plain sight.
-      const heads = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < newestShown);
-      // Newest arrivals first; earlier ones not yet seen stay; seen ones make room.
-      justIn = [...heads.sort((a, b) => b.date - a.date), ...justIn.filter(it => unread.has(it.id) && !heads.includes(it))];
-    }
     items.push(...list);
+    // Late (older than the top-most article) AND landing outside the top 3 of the
+    // feed → "Arrived late". In the top 3 it's already in front of your eyes.
+    const top3 = new Set(shown().slice(0, TOP_VISIBLE));
+    const heads = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < newestShown && !top3.has(it));
+    // Newest arrivals first; earlier ones not yet seen stay; seen ones make room.
+    justIn = [...heads.sort((a, b) => b.date - a.date), ...justIn.filter(it => unread.has(it.id) && !heads.includes(it))];
     renderFilters();
     renderFeed();
   }
@@ -1176,8 +1199,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Another source's copy of a story we already show isn't new: it just
     // joins that story ("+1 more").
     const copies = incoming.filter(it => it.group !== it && byId.has(it.group.id) && items.includes(it.group));
-    const fresh = incoming.filter(it => !copies.includes(it));
-    if (copies.length) { items.push(...copies); renderFeed(); }
+    // Headlines you already had before closing (they can trickle in while a
+    // waking Worker catches up) are added quietly: not new, not late.
+    const known = incoming.filter(it => !copies.includes(it) && prevSeen && prevSeen.has(it.id));
+    const fresh = incoming.filter(it => !copies.includes(it) && !known.includes(it));
+    if (copies.length || known.length) { items.push(...copies, ...known); renderFeed(); }
     if (!fresh.length) return;
     alertFor(fresh.filter(it => it.group === it));
     if (document.hidden) {
@@ -1353,7 +1379,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderStale();
     if (!items.length) $("#feed").innerHTML = `<p class="none">Can't load headlines right now. Retrying…</p>`;
     const lastSeen = +store("lastSeen") || 0;
+    flagLateOnOpen(lastSeen);
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
+    saveSeen();
+    setInterval(saveSeen, 60e3); // phones may close the app without warning
     scheduleLive();
     setInterval(checkHistory, HISTORY_EVERY);
   }
@@ -1461,7 +1490,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const j = e.target.closest("[data-ji]");
     if (!j) return;
     const what = j.dataset.ji;
-    if (what === "close") { justIn = []; trayOpen = false; trayVisit = null; $("#trayBack").hidden = true; renderFeed(); }
+    if (what === "close") { // closing = acknowledged: their blue tint goes too
+      for (const it of justIn) unread.delete(it.id);
+      justIn = []; trayOpen = false; trayVisit = null; $("#trayBack").hidden = true; renderFeed();
+    }
     else if (what === "more") { trayOpen = !trayOpen; renderFeed(); }
     else { // jump to the article; "Back" returns to the same place in the list
       trayVisit = { id: j.dataset.id, listTop: $(".justin ul")?.scrollTop || 0 };

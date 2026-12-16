@@ -135,7 +135,16 @@ README.md describes the features; this file holds what the code doesn't say.
   request.)
   **"Arrived late" rule (owner, final): a new headline is late only if it
   lands below the top-most article — older than the newest headline already
-  on the feed (`newestOnFeed()`). Ones landing on top are never listed twice.**
+  on the feed (`newestOnFeed()`) — AND, live, outside the top 3 of the feed
+  (`TOP_VISIBLE`: those are in front of your eyes). Never listed twice.**
+  **Restart / refresh**: the IDs of every headline on the feed are saved
+  (`seenIds`, `seenFrom` = oldest time they cover; on leaving and every
+  minute). On opening, headlines NOT in that list stamped before you left
+  (and after `seenFrom`) → "Arrived late", labelled "while away"
+  (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
+  that trickle in from a waking Worker are added quietly (not new, not late).
+  First visit (no list) flags nothing.
+  **Closing the tray (×) = acknowledged**: its headlines lose the blue tint.
   The divider goes under the ones that landed on top (`liveMark`).
   Many late ones: the tray shows 4 lines + "Show all N" (list scrolls inside
   the box); tapping a line jumps to it and "↩ Back to Arrived late"
