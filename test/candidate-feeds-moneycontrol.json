@@ -1,0 +1,94 @@
+{
+  "feeds": [
+    {
+      "site": "Moneycontrol",
+      "name": "MCtopnews",
+      "url": "https://www.moneycontrol.com/rss/MCtopnews.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "latestnews",
+      "url": "https://www.moneycontrol.com/rss/latestnews.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "mostpopular",
+      "url": "https://www.moneycontrol.com/rss/mostpopular.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "business",
+      "url": "https://www.moneycontrol.com/rss/business.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "marketreports",
+      "url": "https://www.moneycontrol.com/rss/marketreports.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "internationalmarkets",
+      "url": "https://www.moneycontrol.com/rss/internationalmarkets.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "marketedge",
+      "url": "https://www.moneycontrol.com/rss/marketedge.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "marketoutlook",
+      "url": "https://www.moneycontrol.com/rss/marketoutlook.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "technicals",
+      "url": "https://www.moneycontrol.com/rss/technicals.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "commodities",
+      "url": "https://www.moneycontrol.com/rss/commodities.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "economy",
+      "url": "https://www.moneycontrol.com/rss/economy.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "brokeragerecos",
+      "url": "https://www.moneycontrol.com/rss/brokeragerecos.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "results",
+      "url": "https://www.moneycontrol.com/rss/results.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "buzzingstocks",
+      "url": "https://www.moneycontrol.com/rss/buzzingstocks.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "iponews",
+      "url": "https://www.moneycontrol.com/rss/iponews.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "mfnews",
+      "url": "https://www.moneycontrol.com/rss/mfnews.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "personalfinance",
+      "url": "https://www.moneycontrol.com/rss/personalfinance.xml"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "technology",
+      "url": "https://www.moneycontrol.com/rss/technology.xml"
+    }
+  ]
+}
