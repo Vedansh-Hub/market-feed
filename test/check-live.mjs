@@ -34,18 +34,25 @@ if (data.v) {
   console.log("This Worker is the older version (no version codes).");
 }
 // The live connection (hub pushes headlines): connect, ask for the last hour, expect an answer.
-if (data.v && typeof WebSocket !== "undefined") {
+// Only the hub has it (its headlines carry "seen"). An older Worker can still be
+// answering while a new one deploys: then this part is skipped, not failed.
+const isHub = data.items?.some(i => "seen" in i);
+if (!isHub) console.log("Live connection: skipped (this is the older Worker; a deploy may be in progress)");
+if (isHub && typeof WebSocket !== "undefined") {
+  let ws;
   const wsOk = await new Promise(resolve => {
     const t = setTimeout(() => resolve("no answer within 8 s"), 8000);
     try {
-      const ws = new WebSocket(url.replace(/^http/, "ws") + "ws");
+      ws = new WebSocket(url.replace(/^http/, "ws") + "ws");
       ws.onopen = () => ws.send(JSON.stringify({ since: new Date(Date.now() - 3600e3).toISOString() }));
       ws.onmessage = e => { clearTimeout(t); const m = JSON.parse(e.data); ws.close(); resolve(m.type === "items" ? `ok, ${m.items.length} headlines from the last hour, first seen: ${m.items.filter(i => i.seen).length}` : "unexpected message"); };
       ws.onerror = () => { clearTimeout(t); resolve("connection failed"); };
     } catch (e) { clearTimeout(t); resolve("error " + e.message); }
   });
+  try { ws?.close(); } catch {}
   console.log(`Live connection: ${wsOk}`);
   ok = ok && wsOk.startsWith("ok");
 }
 if (!ok) { console.error("Worker check FAILED"); process.exit(1); }
 console.log("Worker check passed");
+process.exit(0); // an open connection must never keep the check running
