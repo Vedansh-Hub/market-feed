@@ -6,7 +6,7 @@ across 13 sources, newest first, with exact times in IST.
 **New to the project?** Read the beginner's guide:
 [guide/Market-Flash-How-It-Works.pdf](guide/Market-Flash-How-It-Works.pdf).
 
-**Live site:** https://vedansh-hub.github.io/market-feed/
+**Live site:** https://mktflash.in/ (news feed served by the Worker at https://api.mktflash.in/)
 
 ## Features
 
@@ -143,10 +143,17 @@ GitHub runs these automatically:
 
 | Workflow | When | What |
 |---|---|---|
-| Update feed | every ~30 min | Saves new headlines to the history |
-| Check worker | every code change | Page script, reader tests, every real feed, the deployed Worker |
-| Deploy worker | Worker code changes | Tests, then deploys `worker/worker.js` to Cloudflare |
+| Check worker | every code change | Page script, tag / importance / summary / reader tests, every real feed, the deployed Worker (incl. security) |
+| Deploy worker | Worker code changes | Tests, then deploys `worker/worker.js` to Cloudflare and checks it |
+| Page startup | by hand | Opens mktflash.in in a real browser: start-up timing, archive, installable |
+| Safari check | by hand | WebKit (Safari's engine) as iPhone 13, iPhone SE and desktop Safari; screenshots on branch `safari-shots` |
+| Hub stress test | by hand | Real Worker code on GitHub's machine with 1,000–10,000 simulated readers |
+| Merge check | by hand | Lists every company-deal merge on real archive headlines, for review |
 | Probe feeds | by hand | Tests a list of candidate feeds |
+| Peek at a URL | by hand | Shows a page / headers / feed titles as GitHub's servers see them |
+| Worker timing | by hand | Measures how fast the Worker answers |
+
+(The old "Update feed" job, which saved a history file every 30 minutes, was retired on 16 Dec: the Worker's "saved copy" does that now.)
 
 A failed check emails the repository owner. A feed that fails only from
 GitHub's servers (while the live Worker reads it fine) is shown as a warning.

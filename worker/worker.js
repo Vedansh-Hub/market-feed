@@ -74,7 +74,7 @@ const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking
 const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io"];
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
-// Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 300/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 60 new connections/min).
+// Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 1000/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 300 new connections/min).
 const MAX_LIVE_PER_IP = 250;   // open live connections from one address (mobile networks share addresses; 40 until 17 Dec)
 const MAX_MSGS_PER_MIN = 10;   // messages one live connection may send a minute (a page sends 1; pings don't count)
 const MAX_MSG_BYTES = 1000;    // a page's message is ~60 bytes
@@ -247,8 +247,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-17c (ready for 10k readers)";
-const CODE_SEQ = 15; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-17d (review fixes)";
+const CODE_SEQ = 16; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -310,7 +310,7 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT, json TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS feeds (url TEXT PRIMARY KEY, etag TEXT, modified TEXT, hash TEXT)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS items_published ON items (published, id)");
-    // Only the last few days in memory (the live list); the 30-day archive stays in the database.
+    // Only the last few days in memory (the live list); the archive (KEEP_DAYS, 90 days) stays in the database.
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
       const it = JSON.parse(r.json);

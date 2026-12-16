@@ -241,6 +241,15 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   ~3% of headlines. Change a rule → update `test/check-important.mjs`.
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
+- **Review fixes (17 Dec):** "Powell" = US FED only with Fed context; "healthcare"
+  in a job title isn't PHARMA; wire summaries that only repeat the headline
+  behind an agency code are hidden (`repeatsHeadline`); a narrow **company-deal
+  merge rule** in `regroup` (both headlines have a company-deal word, not plain
+  "deal": "trade deal" stories merged wrongly in testing; ≥4 shared distinctive
+  words; overlap ≥0.25). The **Merge check** workflow lists every deal merge on
+  the live archive: on 1,565 headlines it made exactly one (the right one).
+  Re-run it when the archive holds a few weeks of data. Off-topic hiding by
+  link path (/make-it/, /sports/, /photos/) was proposed and left out (owner).
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a
@@ -317,8 +326,9 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
 ```bash
 node test/check-page.mjs      # page + archive page scripts have no syntax errors
 node test/test-parser.mjs     # RSS reader
-node test/check-tags.mjs      # 37 real headlines → expected tags
+node test/check-tags.mjs      # 50 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not
+node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
