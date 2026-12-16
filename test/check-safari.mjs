@@ -1,0 +1,61 @@
+// Opens the live site in WebKit (Safari's engine, used by every iPhone browser)
+// as an iPhone and as desktop Safari, and checks the things that matter.
+//   node test/check-safari.mjs   (needs: npm i playwright && npx playwright install --with-deps webkit)
+import { webkit, devices } from "playwright";
+import { mkdir } from "node:fs/promises";
+const SITE = "https://mktflash.in/";
+await mkdir("safari-shots", { recursive: true });
+const browser = await webkit.launch();
+let problems = 0;
+const ok = (cond, label) => { console.log(`  ${cond ? "ok  " : "FAIL"} ${label}`); if (!cond) problems++; };
+
+for (const [name, opts] of [
+  ["iPhone 13 (Safari)", { ...devices["iPhone 13"] }],
+  ["iPhone SE (small screen)", { ...devices["iPhone SE"] }],
+  ["Desktop Safari", { ...devices["Desktop Safari"], viewport: { width: 1280, height: 800 } }],
+]) {
+  console.log(`\n=== ${name}`);
+  const ctx = await browser.newContext(opts);
+  const page = await ctx.newPage();
+  const errors = [], sockets = [];
+  page.on("pageerror", e => errors.push("page error: " + e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text().slice(0, 160)); });
+  page.on("websocket", ws => sockets.push(ws.url()));
+  const t0 = Date.now();
+  await page.goto(SITE + "?safari-check");
+  const loaded = await page.waitForSelector("article.item", { timeout: 15000 }).then(() => true, () => false);
+  ok(loaded, `headlines shown (${await page.locator("article.item").count()}) after ${Date.now() - t0} ms`);
+  const live = await page.waitForFunction(() => document.querySelector("#live")?.textContent === "Live", null, { timeout: 15000 }).then(() => true, () => false);
+  ok(live, `badge turns Live after ${Date.now() - t0} ms`);
+  const count = await page.waitForFunction(() => /\d/.test(document.querySelector("#viewers")?.textContent || "") && !document.querySelector("#viewers").hidden, null, { timeout: 15000 }).then(() => true, () => false);
+  ok(count && sockets.some(u => u.includes("/ws")), `live connection open, people count shows "${(await page.textContent("#viewers")).trim()}"`);
+  const fonts = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(f => f.family.replace(/"/g, "") === "Inter" && f.status === "loaded"); });
+  ok(fonts, "Inter font loaded from mktflash.in");
+  const rows = await page.evaluate(() => {
+    const fits = sel => { const el = document.querySelector(sel); if (!el) return true; const kids = [...el.children].filter(k => k.offsetParent); return kids.every(k => k.scrollWidth <= k.clientWidth + 1) && new Set(kids.map(k => Math.round(k.getBoundingClientRect().top + k.getBoundingClientRect().height / 2))).size <= 1; };
+    return { status: fits(".status"), overflow: document.documentElement.scrollWidth > innerWidth };
+  });
+  ok(rows.status && !rows.overflow, `status row on one line, no sideways scrolling`);
+  await page.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-top.png` });
+  await page.click("#viewBtn").catch(() => {});
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => !document.querySelector("#viewPanel").hidden), "Aa menu opens");
+  await page.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-aa.png` });
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.mouse.click(5, 300).catch(() => {});
+  const sw = await page.evaluate(async () => !!(await navigator.serviceWorker?.getRegistration()));
+  ok(sw, "app helper (service worker) registered");
+  // Archive: phones open it in the same view, desktop in a new tab
+  const [popup] = await Promise.all([page.waitForEvent("popup", { timeout: 4000 }).catch(() => null), page.click("#archiveBtn")]);
+  const ap = popup || page;
+  const arch = await ap.waitForSelector("#list .item", { timeout: 15000 }).then(() => true, () => false);
+  ok(arch, `Archive opens (${popup ? "new tab" : "same view"}) with ${await ap.locator("#list .item").count()} headlines`);
+  await ap.fill("#q", "rupee"); await ap.waitForTimeout(2500);
+  ok(/\d/.test(await ap.textContent("#status")), `Archive search works: ${await ap.textContent("#status")}`);
+  await ap.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-archive.png` });
+  ok(errors.length === 0, `no errors${errors.length ? ": " + errors.join(" | ") : ""}`);
+  await ctx.close();
+}
+await browser.close();
+console.log(problems ? `\n${problems} problem(s) found` : "\nSafari check passed");
+process.exit(problems ? 1 : 0);
