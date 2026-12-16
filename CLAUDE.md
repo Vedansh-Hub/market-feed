@@ -72,6 +72,16 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
   handlers, the new version fails to start, and the upload still "succeeds"
   while the OLD code keeps running. After a deploy, the Worker check prints
   `Hub code:`; confirm it shows the new label.
+- **Archive (16 Dec)**: the hub's database keeps **30 days** (`KEEP_DAYS`,
+  pruned hourly from `/tick`); only the last `MEM_DAYS` (3) are in memory for
+  the live list. A feed headline not in memory but already in the database is
+  NOT new (checked before stamping `seen`). `GET /archive?until=<ISO>&q=<words>
+  &after=<cursor>` → 100 newest-first headlines published ≤ until (search =
+  every word in headline/summary), `after` = cursor for the next page, `oldest`
+  = how far back it goes. Page: docs/archive.html (owner's design: separate,
+  simpler page, big centred search, no live updates, frozen at the moment the
+  "Archive" button next to the main search box was tapped; `until` stays in
+  the address). sw.js caches the archive under its own URL, never as "./".
 - Opening: the page asks the hub without `since` (newest 800); GitHub's
   `feed.json` is fetched only if the hub can't be reached (and then labelled).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
@@ -205,7 +215,7 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
 ## Testing (do this before every push)
 
 ```bash
-node test/check-page.mjs      # page script has no syntax errors
+node test/check-page.mjs      # page + archive page scripts have no syntax errors
 node test/test-parser.mjs     # RSS reader
 node test/check-tags.mjs      # 37 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not

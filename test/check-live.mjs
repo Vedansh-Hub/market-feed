@@ -37,6 +37,15 @@ if (data.v) {
 } else {
   console.log("This Worker is the older version (no version codes).");
 }
+// The archive (30 days, frozen at a moment): a first page, newest first, nothing after the snapshot.
+if (data.code) {
+  const until = new Date().toISOString();
+  const a = await (await fetch(`${url}archive?until=${encodeURIComponent(until)}`)).json();
+  const okA = Array.isArray(a.items) && a.items.length > 0 && a.items.every((it, i) => it.published <= until && (!i || a.items[i - 1].published >= it.published));
+  console.log(`Archive: ${a.items?.length} headlines on the first page, goes back to ${a.oldest}, more: ${!!a.after} → ${okA ? "ok" : "PROBLEM"}`);
+  ok = ok && okA;
+}
+
 // The live connection (hub pushes headlines): connect, ask for the last hour, expect an answer.
 // Only the hub has it (its headlines carry "seen"). An older Worker can still be
 // answering while a new one deploys: then this part is skipped, not failed.

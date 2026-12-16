@@ -235,14 +235,16 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-16d (31 feeds, Forex, self-restart)";
-const CODE_SEQ = 4; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-16e (30-day archive)";
+const CODE_SEQ = 5; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
 const HUB_GEN = 2;
 const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CPU limit; was 6 on the free plan)
-const KEEP = 2000;             // headlines kept in the hub's database
+const KEEP_DAYS = 30;          // the archive: headlines kept in the hub's database
+const MEM_DAYS = 3, MEM_MAX = 4000; // the live list works from the last few days, kept in memory
+const ARCHIVE_PAGE = 100;      // headlines per archive page
 const FULL_LIST = 800;         // headlines in an answer without ?since
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
 const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
@@ -295,10 +297,61 @@ export class Hub {
   load() {
     this.sql.exec("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT, json TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS feeds (url TEXT PRIMARY KEY, etag TEXT, modified TEXT, hash TEXT)");
-    for (const r of this.sql.exec("SELECT json FROM items")) { const it = JSON.parse(r.json); this.items.set(it.id, it); }
+    this.sql.exec("CREATE INDEX IF NOT EXISTS items_published ON items (published, id)");
+    // Only the last few days in memory (the live list); the 30-day archive stays in the database.
+    const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
+    for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
+      const it = JSON.parse(r.json); this.items.set(it.id, it);
+    }
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
     this.bump();
+  }
+
+  // The live list keeps the last MEM_DAYS (at most MEM_MAX) in memory.
+  trimMemory() {
+    const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
+    for (const [id, it] of this.items) if (it.published < from) this.items.delete(id);
+    if (this.items.size > MEM_MAX) for (const it of this.sorted().slice(MEM_MAX)) this.items.delete(it.id);
+  }
+  // The archive keeps KEEP_DAYS; older headlines are deleted (about once an hour).
+  prune() {
+    if (Date.now() - (this.lastPrune || 0) < 3600e3) return;
+    this.lastPrune = Date.now();
+    this.sql.exec("DELETE FROM items WHERE published < ?", new Date(Date.now() - (KEEP_DAYS + 1) * 864e5).toISOString());
+  }
+
+  // The archive page: headlines published up to `until` (when the archive was
+  // opened), newest first, ARCHIVE_PAGE at a time (`after` = where the last page
+  // ended), optionally only those whose headline or summary contains every word of `q`.
+  archive(url) {
+    const p = url.searchParams;
+    const until = isNaN(Date.parse(p.get("until"))) ? new Date().toISOString() : new Date(p.get("until")).toISOString();
+    const words = (p.get("q") || "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+    let curPub = until, curId = "\uffff";
+    try { const c = JSON.parse(p.get("after") || "null"); if (c && c.p && c.i) { curPub = c.p; curId = c.i; } } catch {}
+    const like = w => "%" + w.replace(/[\\%_]/g, m => "\\" + m) + "%";
+    const items = [];
+    let more = false;
+    // Scan in batches; word matches are checked on the headline and summary only.
+    for (let round = 0; round < 20 && items.length < ARCHIVE_PAGE; round++) {
+      const rows = this.sql.exec(
+        `SELECT id, published, json FROM items WHERE published <= ? AND (published < ? OR (published = ? AND id < ?))` +
+        words.map(() => " AND json LIKE ? ESCAPE '\\'").join("") + " ORDER BY published DESC, id DESC LIMIT 300",
+        until, curPub, curPub, curId, ...words.map(like)).toArray();
+      for (const r of rows) {
+        curPub = r.published; curId = r.id;
+        const it = JSON.parse(r.json);
+        const text = (it.title + " " + (it.summary || "")).toLowerCase();
+        if (words.every(w => text.includes(w))) { items.push(it); if (items.length >= ARCHIVE_PAGE) break; }
+      }
+      if (items.length >= ARCHIVE_PAGE) { more = true; break; }
+      if (rows.length < 300) break;   // reached the oldest
+      more = true;                    // a full batch: there may be more further back
+    }
+    const oldest = this.sql.exec("SELECT MIN(published) AS m FROM items").toArray()[0]?.m || null;
+    return JSON.stringify({ until, q: words.join(" "), oldest, code: `${CODE_SEQ} · ${CODE}`, sections: SECTIONS, sites: SITES,
+      items, after: more ? { p: curPub, i: curId } : null });
   }
 
   bump() { this.v = Date.now().toString(36) + this.items.size.toString(36); this.full = null; }
@@ -332,6 +385,8 @@ export class Hub {
         for (const it of parseFeed(new TextDecoder().decode(d.bytes), f, PER_FEED)) {
           if (!it.published) continue; // undated: skipped, never stamped "now"
           const had = this.items.get(it.id);
+          // Older than the live list but already in the archive: not new (don't stamp it "seen now").
+          if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
           if (had) {
             let touched = false;
             for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
@@ -352,10 +407,7 @@ export class Hub {
       if (!fresh.length && !changed.length && !quiet.length) return [];
       for (const it of [...fresh, ...changed, ...quiet])
         this.sql.exec("INSERT OR REPLACE INTO items (id, published, json) VALUES (?, ?, ?)", it.id, it.published, JSON.stringify(it));
-      if (this.items.size > KEEP) { // keep the newest KEEP
-        const drop = this.sorted().slice(KEEP);
-        for (const it of drop) { this.items.delete(it.id); this.sql.exec("DELETE FROM items WHERE id = ?", it.id); }
-      }
+      this.trimMemory(); // the database keeps them for the archive
       this.bump();
       // Send everything that changed, quiet ones included: the version code covers them all,
       // so a page that missed them would otherwise think it's up to date.
@@ -412,7 +464,8 @@ export class Hub {
       return new Response("restarting for new code, try again", { status: 503, headers: { ...CORS, "Retry-After": "1" } });
     }
     const url = new URL(request.url);
-    if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); return new Response("ok"); }
+    if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
+    if (url.pathname === "/archive") return json(this.archive(url));
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
       const pair = new WebSocketPair();

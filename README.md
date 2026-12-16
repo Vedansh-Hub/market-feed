@@ -51,6 +51,11 @@ across 12 sources, newest first, with exact times in IST.
   title counts new important headlines while you are on another tab
 - Bell: a sound and desktop alert for new important news while the page is open
 
+**Archive**
+- An **Archive** button next to the search box opens a separate, simpler
+  page: the last 30 days of headlines up to the moment you tapped it, with a
+  big search box (searches the whole archive), newest first, no live updates
+
 **Comfort**
 - Market status in IST ("Indian markets open · close in 2h 15m", holidays)
 - **Aa**: Large, Normal, Compact or Headlines only (up to ~10 headlines per

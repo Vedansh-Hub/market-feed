@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archive · Market Flash</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" id="themeColor" content="#171a1e">
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* The archive: a calm, searchable list of the last 30 days, frozen at the moment it was opened. */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
+  --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
+  --red:light-dark(#b83a34,#e07a72)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;letter-spacing:-.2px}
+.brand em{font-style:normal;color:#fff;background:var(--red);border-radius:5px;padding:1px 7px;margin-left:4px;font-size:15px}
+.tag{font-size:13px;font-weight:600;color:var(--grey);border:1px solid var(--line);border-radius:12px;padding:1px 9px}
+.back{margin-left:auto;min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.back:hover{background:var(--chip)}
+.hero{padding:36px 20px 18px;text-align:center}
+.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}
+.when{margin:0 0 18px;color:var(--grey);font-size:14px}
+#q{width:100%;max-width:640px;min-height:52px;padding:10px 20px 10px 50px;border:1.5px solid var(--line);border-radius:26px;font:inherit;font-size:17px;color:var(--ink);
+  background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 18px center/20px}
+#q:focus{border-color:var(--ink);outline:none}
+.status{margin:12px 0 0;color:var(--grey);font-size:13px;min-height:20px}
+.day{margin:0;padding:12px 20px;color:var(--grey);font-size:14px;font-weight:500;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:1}
+.item{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.t{color:var(--grey);font-variant-numeric:tabular-nums;font-size:14px;padding-top:1px}
+.item h3{margin:0;font-size:16px;font-weight:600;line-height:1.45}
+.item h3 a{color:inherit;text-decoration:none}
+.item h3 a:hover{text-decoration:underline}
+.item p{margin:5px 0 0;color:var(--grey);line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+.meta{margin-top:6px;font-size:13px;color:var(--grey)}
+.meta b{color:var(--ink);font-weight:600}
+mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
+.more{display:block;margin:18px auto 28px;min-height:42px;padding:8px 22px;border:1px solid var(--line);border-radius:21px;background:var(--panel);font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.more:hover{background:var(--chip)}
+.end{padding:22px 20px 32px;text-align:center;color:var(--grey);font-size:13px}
+@media(max-width:600px){
+  header{padding:12px 12px}
+  .tag{display:none}
+  .hero{padding:24px 12px 12px}
+  .hero h1{font-size:22px}
+  #q{min-height:48px;font-size:16px}
+  .day{padding:10px 12px}
+  .item{grid-template-columns:minmax(0,1fr);gap:2px;padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./">Market<em>⚡ FLASH</em></a>
+    <span class="tag">Archive</span>
+    <a class="back" href="./">← Live feed</a>
+  </header>
+  <section class="hero">
+    <h1>Archive</h1>
+    <p class="when" id="when">Loading…</p>
+    <input id="q" type="search" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off">
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+  <main id="list"></main>
+  <div id="foot"></div>
+</div>
+<script>
+{
+  const API = "https://market-flash.vedanshinfomarket.workers.dev/archive"; // the hub's archive (worker/worker.js)
+  const TZ = "Asia/Kolkata";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
+  const fTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+  const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const fKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+  const fWhen = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
+  // The snapshot time: when the archive was opened (kept in the address, so a refresh shows the same snapshot).
+  const params = new URLSearchParams(location.search);
+  let until = Date.parse(params.get("until"));
+  if (isNaN(until)) { until = Date.now(); params.set("until", new Date(until).toISOString()); history.replaceState(null, "", "?" + params); }
+  let q = params.get("q") || "";
+  $("#q").value = q;
+
+  let after = null, loading = false, run = 0, shownDay = "", count = 0, oldest = null;
+
+  function hl(text) {
+    const words = q.trim().split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!words.length) return esc(text);
+    const re = new RegExp(`(${words.join("|")})`, "gi");
+    return String(text).split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
+  }
+  function itemHtml(it) {
+    const d = new Date(it.published);
+    const key = fKey.format(d);
+    const head = key !== shownDay ? `<h2 class="day">${esc(fDay.format(d))}</h2>` : "";
+    shownDay = key;
+    const secs = (it.sources || []).filter(s => s !== "Latest");
+    return head + `<article class="item"><time class="t" datetime="${esc(it.published)}">${it.dateOnly ? "—" : esc(fTime.format(d))}</time><div>` +
+      `<h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>` +
+      (it.summary ? `<p>${hl(it.summary)}</p>` : "") +
+      `<div class="meta"><b>${esc(it.site)}</b>${secs.length ? " · " + esc(secs.join(" · ")) : ""}</div></div></article>`;
+  }
+  function renderFoot() {
+    $("#foot").innerHTML = after ? `<button class="more" id="more">Load more</button>`
+      : count ? `<p class="end">${q ? "That's every match" : "That's the start of the archive"}${oldest ? ` (it goes back to ${esc(fWhen.format(new Date(oldest)))})` : ""}.</p>` : "";
+  }
+  async function load(reset) {
+    if (loading && !reset) return;
+    const mine = reset ? ++run : run;
+    if (reset) { after = null; shownDay = ""; count = 0; $("#list").innerHTML = ""; $("#foot").innerHTML = ""; }
+    loading = true;
+    $("#status").textContent = reset ? (q ? "Searching…" : "Loading…") : "";
+    try {
+      const u = new URLSearchParams({ until: new Date(until).toISOString() });
+      if (q.trim()) u.set("q", q.trim());
+      if (after) u.set("after", JSON.stringify(after));
+      const res = await fetch(`${API}?${u}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      if (mine !== run) return; // a newer search started meanwhile
+      oldest = d.oldest;
+      after = d.after;
+      count += d.items.length;
+      $("#list").insertAdjacentHTML("beforeend", d.items.map(itemHtml).join(""));
+      $("#status").textContent = count ? (q ? `${count}${after ? "+" : ""} headline${count === 1 ? "" : "s"} matching “${q.trim()}”` : "")
+        : (q ? `No headlines matching “${q.trim()}”.` : "The archive is empty for now.");
+      renderFoot();
+    } catch {
+      if (mine === run) { $("#status").textContent = "Couldn't reach the archive. Check your connection and try again."; renderFoot(); }
+    } finally { if (mine === run) loading = false; }
+  }
+
+  $("#when").textContent = `Headlines up to ${fWhen.format(new Date(until))} IST · the last 30 days · no live updates`;
+  // Search as you type (after a short pause); the address keeps the search too.
+  let typing = 0;
+  $("#q").addEventListener("input", () => {
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      q = $("#q").value;
+      if (q.trim()) params.set("q", q.trim()); else params.delete("q");
+      history.replaceState(null, "", "?" + params);
+      load(true);
+    }, 350);
+  });
+  $("#foot").addEventListener("click", e => { if (e.target.closest("#more")) load(false); });
+  // Load the next page by itself when the end comes near.
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => {
+    if (es.some(e => e.isIntersecting) && after && !loading) load(false);
+  }, { rootMargin: "800px" }).observe($("#foot"));
+  load(true);
+}
+</script>
+</body>
+</html>
