@@ -1,0 +1,44 @@
+{
+  "feeds": [
+    {
+      "site": "Financial Times",
+      "name": "Home",
+      "url": "https://www.ft.com/rss/home"
+    },
+    {
+      "site": "Financial Times",
+      "name": "Home (international)",
+      "url": "https://www.ft.com/rss/home/international"
+    },
+    {
+      "site": "Financial Times",
+      "name": "Markets",
+      "url": "https://www.ft.com/markets?format=rss"
+    },
+    {
+      "site": "Financial Times",
+      "name": "World",
+      "url": "https://www.ft.com/world?format=rss"
+    },
+    {
+      "site": "Financial Times",
+      "name": "Global economy",
+      "url": "https://www.ft.com/global-economy?format=rss"
+    },
+    {
+      "site": "Financial Times",
+      "name": "Companies",
+      "url": "https://www.ft.com/companies?format=rss"
+    },
+    {
+      "site": "Financial Times",
+      "name": "India",
+      "url": "https://www.ft.com/world/asia-pacific/india?format=rss"
+    },
+    {
+      "site": "Financial Times",
+      "name": "Asia-Pacific",
+      "url": "https://www.ft.com/world/asia-pacific?format=rss"
+    }
+  ]
+}
