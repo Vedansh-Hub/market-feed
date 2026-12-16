@@ -254,6 +254,7 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   (`trayTidy`). The away flush doesn't use the tray (the away card lists them).
 - Settings kept in the browser (`localStorage`): theme, view, impOnly,
   alerts, lastSeen, speed, installDismissed. Theme and view are applied in `<head>` (no flash).
+  **Default view = Compact** (owner, 16 Dec) when the reader never picked one; a saved choice wins.
 
 ## Testing (do this before every push)
 
