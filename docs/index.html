@@ -89,7 +89,8 @@ button{font:inherit;color:inherit}
 /* "Made by VaR" at the end of the page (owner, 16 Dec); VaR styled like FLASH in the logo */
 .madeby{display:flex;align-items:center;gap:7px;padding:4px 20px 28px;font-size:13px;font-weight:800;letter-spacing:-.02em} /* "Made by" like MKT in the logo */
 .madeby a{display:inline-flex;align-items:center;background:#c0392f;color:#fff;border-radius:6px;padding:3px 8px;font-weight:800;font-size:13px;letter-spacing:.03em;line-height:1.2;text-decoration:none}
-.madeby a:hover{filter:brightness(1.1)}
+.madeby a svg{width:11px;height:11px;margin-left:4px;flex:none}
+.madeby a:hover{filter:brightness(1.12);cursor:pointer}
 .madeby a:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
 .vsep{width:1px;height:16px;background:var(--line);flex:none} /* the same thin line as between Live and the people count */
 /* Refresh button (after the people count); a blue dot = a newer version of the site is out */
@@ -488,7 +489,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <p class="foot" id="speed" hidden></p>
   <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
-  <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR</a></p>
+  <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>
 </div>
 <div id="toast" role="status"></div>
 
