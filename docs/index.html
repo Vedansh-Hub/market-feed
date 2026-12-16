@@ -589,7 +589,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Policy & economy (violet)
     ["RBI", /\b(rbi|reserve bank|repo rate|mpc|monetary policy)\b/i, "pol"],
     ["SEBI", /\bsebi\b/i, "pol"],
-    ["US FED", /\b(fed|federal reserve|fomc|powell)\b/i, "pol"],
+    ["US FED", /\b(fed|federal reserve|fomc|jerome powell|fed chair(man)? powell)\b|\bpowell\b(?=.*\b(rates?|rate cuts?|rate hikes?|inflation|monetary)\b)|\b(rates?|rate cuts?|rate hikes?|inflation|monetary)\b.*\bpowell\b/i, "pol"], // "Powell" only with Fed context (17 Dec: "Healthcare VP Powell" was tagged)
     ["INFLATION", /\b(inflation|cpi|wpi|retail prices|price index)\b/i, "pol"],
     ["GDP & DATA", /\b(gdp|iip|industrial (output|production)|pmi|core sector|economic growth|growth (forecast|outlook|rate)|fiscal deficit|current account)\b/i, "pol"],
     ["BONDS", /\b(bonds?|bond yields?|g-?secs?|government securities|treasury|10-year|t-?bills?|sdls?|state government securities)\b|(?<!dividend )\byields?\b/i, "pol"],
@@ -645,7 +645,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     ["IT", /\b(it (stocks?|services|sector|companies|firms?|majors?|index|shares?|giants?)|nifty it|infosys|tcs|wipro|hcl ?tech|tech mahindra|ltimindtree|coforge|mphasis)\b/i, "sec"],
     ["TECH & AI", /\b(ai|artificial intelligence|openai|nvidia|semiconductors?|chips?|chipmakers?|cybersecurity|cloud|data cent(er|re)s?|startups?|unicorns?)\b/i, "sec"],
     ["AUTO", /\b(autos?|automobiles?|automakers?|carmakers?|cars?|two-?wheelers?|evs?|electric vehicles?|maruti|tata motors|bajaj auto|hero motocorp|tvs motor|eicher|ola electric|nifty auto)\b/i, "sec"],
-    ["PHARMA & HEALTH", /\b(pharma(ceuticals?)?|drugs?|drugmakers?|usfda|healthcare|hospitals?|diagnostics?|sun pharma|cipla|dr\.? reddy'?s|lupin|biocon|zydus|nifty pharma)\b/i, "sec"],
+    ["PHARMA & HEALTH", /\b(pharma(ceuticals?)?|drugs?|drugmakers?|usfda|healthcare(?!\s+(vp|vice president|head|chief|executive|lead|unit|division|business))|hospitals?|diagnostics?|sun pharma|cipla|dr\.? reddy'?s|lupin|biocon|zydus|nifty pharma)\b/i, "sec"],
     ["FMCG & RETAIL", /\b(fmcg|consumer (goods|durables|staples)|hul|hindustan unilever|itc|nestle|britannia|dabur|marico|retail(ers?)?(?! (inflation|investors?|traders?|participation|prices?|loans?))|e-?commerce|quick commerce|nykaa|dmart|zomato|swiggy|eternal)\b/i, "sec"],
     ["METALS & MINING", /\b(steel|metal stocks?|metals|tata steel|jsw steel|hindalco|vedanta|sail|nmdc|coal india|mining|miners?|nifty metal)\b/i, "sec"],
     ["ENERGY & POWER", /\b(oil (and|&) gas|ongc|reliance industries|bpcl|hpcl|indian ?oil|gail|petronet|power (sector|stocks?|demand|tariffs?|generation|plants?|projects?|utilit(y|ies)|companies|transmission|purchase|supply|shortage|minister|ministry|producers?)|renewables?|renewable energy|solar|wind (energy|power)|green energy|green hydrogen|ntpc|power ?grid|tata power|adani green|electricity|ppa)\b/i, "sec"],

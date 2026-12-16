@@ -15,6 +15,13 @@ const cases = [
   ["Top 10@10: Stocks dip despite FII buying, SpiceJet loses SAT case, dairy shortage hits butter supply", ["FII / FPI", "COMMODITY - DAIRY", "AVIATION"]],
   ["Ektaa Kapoor Drops Hero Ki Horrorine Surprise As Sunita Ahuja Joins Yashvardhan’s Debut", []],
   ["India-US trade deal: Govt, Oppn in war of words over sensitive sectors", ["TRADE"]],
+  // "Powell" alone is not the Fed chair; "Healthcare VP" is a job title (17 Dec review)
+  ["Nvidia shifts some of Healthcare VP Powell's duties after CEO Huang affair", ["TECH & AI"]],
+  ["Colin Powell memoir review", []],
+  ["Jerome Powell testifies before Congress", ["US FED"]],
+  ["Powell signals rate cuts are coming", ["US FED"]],
+  ["Fed chair Powell signals pause", ["US FED"]],
+  ["Healthcare stocks rally as hospitals report strong demand", ["PHARMA & HEALTH"]],
   // FT India (16 Dec): "war" as a figure of speech is not geopolitics; a real war still is
   ["India’s whisky war with the UK", []],
   ["India’s gender wars will soon have economic consequences", []],
