@@ -81,7 +81,7 @@ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
   = how far back it goes. Page: docs/archive.html (owner's design: separate,
   simpler page, big centred search, no live updates, frozen at the moment the
   "Archive" button next to the main search box was tapped; `until` stays in
-  the address). sw.js caches the archive under its own URL, never as "./".
+  the address). It opens in a **new tab** (owner: never disturb the live tab). sw.js caches the archive under its own URL, never as "./".
 - Opening: the page asks the hub without `since` (newest 800); GitHub's
   `feed.json` is fetched only if the hub can't be reached (and then labelled).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.

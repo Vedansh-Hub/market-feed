@@ -379,7 +379,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span id="mkt" class="mkt"></span>
       <span id="live" class="livetag" hidden>Live</span>
     </div>
-    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive.html" title="Search the last 30 days (opens the archive, frozen at this moment)">Archive</a></div>
+    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive.html" target="_blank" rel="noopener" title="Search the last 30 days (opens in a new tab, frozen at this moment)">Archive</a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <label class="switch" title="Show only important news">
@@ -1615,8 +1615,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   setTopH();
   if ("ResizeObserver" in window) new ResizeObserver(setTopH).observe($(".top"));
   $("#archiveBtn").addEventListener("click", e => {
+    // A new tab, frozen at this moment; the live feed here keeps running undisturbed.
     e.preventDefault();
-    location.href = "archive.html?until=" + encodeURIComponent(new Date().toISOString());
+    window.open("archive.html?until=" + encodeURIComponent(new Date().toISOString()), "_blank", "noopener");
   });
   $("#more").addEventListener("click", () => {
     reveal();
