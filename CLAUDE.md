@@ -251,7 +251,7 @@ slug + base_version from get_artifact), so the link always shows the latest.
 
 ## Saved versions
 
-Branches `v1` … `v6` are frozen snapshots — never commit to them.
+Branches `v1` … `v7` are frozen snapshots — never commit to them.
 This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 
