@@ -306,7 +306,13 @@ node test/check-important.mjs # 45 headlines → important or not
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
   **Check worker** (runs on push: page, tags, reader, all 20 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
-  **Worker timing**, **Page startup** (real browser on the live site).
+  **Worker timing**, **Page startup** (real browser on the live site),
+  **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the
+  live site: 10 checks each + screenshots pushed to the side branch
+  `safari-shots`; read them with `git clone -b safari-shots`; artifact
+  downloads are blocked from this container), **Peek at a URL** (raw page /
+  headers / all feed titles, optional user agent e.g. Twitterbot/1.0).
+  The owner can't test on an iPhone: run the Safari check after UI changes.
 - A feed failing only from GitHub while the Worker reads it fine is a
   WARN, not a failure (RBI sometimes blocks GitHub's servers).
 - New wrong tag reported? Fix the pattern **and** add the headline to
