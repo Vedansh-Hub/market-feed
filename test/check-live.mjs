@@ -18,6 +18,9 @@ console.log(`Worker: ${url}`);
 console.log(`HTTP ${res.status} in ${ms} ms, CORS: ${cors}`);
 console.log(`Items: ${data.items?.length}, sections: ${data.sections?.join(", ")}, feed errors: ${JSON.stringify(data.errors)}`);
 console.log(`Newest: "${newest?.title}" (${ageMin} min old)`);
+const perSection = {};
+for (const it of data.items || []) for (const sec of it.sources || []) perSection[sec] = (perSection[sec] || 0) + 1;
+console.log(`Headlines per feed section: ${Object.entries(perSection).map(([k, n]) => `${k} ${n}`).join(", ")}`);
 
 let ok = res.ok && (cors === "*" || cors === "https://vedansh-hub.github.io") && data.items?.length > 0;
 
