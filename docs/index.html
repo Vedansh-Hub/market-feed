@@ -1880,9 +1880,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   // ---------- Refresh button + "new version" dot ----------
   // Every 15 minutes (and when you come back to the tab) the page asks the
-  // website, with a tiny HEAD request, whether index.html has changed since it
-  // was loaded (its ETag / Last-Modified). If so, a blue dot appears on the
-  // refresh button. Tapping it always fetches the newest page and reloads.
+  // website, with a tiny HEAD request, whether anything was published (ETag /
+  // Last-Modified). Only if so, it fetches the page once and compares the
+  // content; a real change shows a blue dot on the refresh button. Tapping
+  // it always fetches the newest page and reloads.
   const UPDATE_EVERY = 15 * 60e3, UPDATE_ON_RETURN = 2 * 60e3;
   const pageUrl = new URL("./", location.href).href;
   let pageTag = null, lastUpdateCheck = 0;
@@ -1892,12 +1893,30 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified")) : null;
     } catch { return null; }
   }
+  // GitHub gives every file a new tag whenever ANYTHING is published to the
+  // repository (notes, tests…), so a new tag alone doesn't mean a new page.
+  // When the tag changes, fetch the page once and compare its actual content.
+  async function pageFingerprint() {
+    try {
+      const res = await fetch(pageUrl, { cache: "no-store" });
+      if (!res.ok) return null;
+      const text = await res.text();
+      let h = 2166136261; // FNV-1a: a quick fingerprint of the text
+      for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+      return `${text.length}-${h >>> 0}`;
+    } catch { return null; }
+  }
+  let pagePrint = null;
   async function checkForUpdate() {
     lastUpdateCheck = Date.now();
     const v = await pageVersion();
     if (!v) return;
-    if (!pageTag) { pageTag = v; return; } // first check: remember the version we're running
-    if (v !== pageTag) {
+    if (!pageTag) { pageTag = v; pagePrint = await pageFingerprint(); return; } // first check: remember what we're running
+    if (v === pageTag) return; // nothing published since the last look
+    pageTag = v;
+    const print = await pageFingerprint();
+    if (!print || !pagePrint) return;
+    if (print !== pagePrint) {
       const b = $("#refreshBtn");
       b.classList.add("has-update");
       b.querySelector(".upd").hidden = false;

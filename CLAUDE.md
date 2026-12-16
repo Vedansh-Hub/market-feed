@@ -138,8 +138,11 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
 - **Refresh button + new-version dot (16 Dec, owner)**: after the people count,
   separated by a thin line (`.vsep`). Every 15 min and on returning to the tab
   (max every 2 min) the page sends a HEAD request for "./" (no-store) and
-  compares the ETag/Last-Modified with the first one it saw; if different, a
-  blue dot (`.upd`) shows. Tap = fetch "./" with cache:"reload", update the
+  compares the ETag/Last-Modified with the last one it saw. GitHub re-tags
+  EVERY file on ANY push (notes, tests…), so a new tag only triggers one GET of
+  the page and a content fingerprint (`pageFingerprint`, FNV-1a + length); the
+  blue dot (`.upd`) shows only if the content really changed (fixed 17 Dec after
+  the owner saw the dot keep coming back). Tap = fetch "./" with cache:"reload", update the
   service worker, reload. GitHub Pages sends max-age=600, so the dot appears
   within ~10-25 min of a page update. Worker-only changes need no refresh.
   Phone row was re-measured with all 5 status texts at 320/360/375/412.
