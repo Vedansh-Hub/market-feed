@@ -1,0 +1,204 @@
+{
+  "feeds": [
+    {
+      "site": "Financial Express",
+      "name": "Markets",
+      "url": "https://www.financialexpress.com/market/feed/"
+    },
+    {
+      "site": "Financial Express",
+      "name": "Economy",
+      "url": "https://www.financialexpress.com/economy/feed/"
+    },
+    {
+      "site": "Zee Business",
+      "name": "Latest",
+      "url": "https://www.zeebiz.com/latest.xml/feed"
+    },
+    {
+      "site": "Zee Business",
+      "name": "Markets",
+      "url": "https://www.zeebiz.com/market-news.xml/feed"
+    },
+    {
+      "site": "News18",
+      "name": "Business",
+      "url": "https://www.news18.com/commonfeeds/v1/eng/rss/business.xml"
+    },
+    {
+      "site": "News18",
+      "name": "Markets",
+      "url": "https://www.news18.com/commonfeeds/v1/eng/rss/markets.xml"
+    },
+    {
+      "site": "Firstpost",
+      "name": "Business",
+      "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/business.xml"
+    },
+    {
+      "site": "India Today",
+      "name": "Business",
+      "url": "https://www.indiatoday.in/rss/1206513"
+    },
+    {
+      "site": "Business Today",
+      "name": "Latest",
+      "url": "https://www.businesstoday.in/rssfeeds/?id=home"
+    },
+    {
+      "site": "Business Today",
+      "name": "Economy",
+      "url": "https://www.businesstoday.in/rssfeeds/?id=225363"
+    },
+    {
+      "site": "Deccan Herald",
+      "name": "Business",
+      "url": "https://www.deccanherald.com/business/rss.xml"
+    },
+    {
+      "site": "Outlook Business",
+      "name": "Latest",
+      "url": "https://www.outlookbusiness.com/rss/latest"
+    },
+    {
+      "site": "Fortune India",
+      "name": "Latest",
+      "url": "https://www.fortuneindia.com/rss"
+    },
+    {
+      "site": "Times Now",
+      "name": "Business",
+      "url": "https://www.timesnownews.com/business-economy/feeds/gns-en-business-economy.xml"
+    },
+    {
+      "site": "Economic Times",
+      "name": "Latest",
+      "url": "https://economictimes.indiatimes.com/rssfeedstopstories.cms"
+    },
+    {
+      "site": "Economic Times",
+      "name": "Markets: commodities",
+      "url": "https://economictimes.indiatimes.com/markets/commodities/rssfeeds/1808152121.cms"
+    },
+    {
+      "site": "Economic Times",
+      "name": "Wealth",
+      "url": "https://economictimes.indiatimes.com/wealth/rssfeeds/837555174.cms"
+    },
+    {
+      "site": "Livemint",
+      "name": "Latest",
+      "url": "https://www.livemint.com/rss/news"
+    },
+    {
+      "site": "Livemint",
+      "name": "Money",
+      "url": "https://www.livemint.com/rss/money"
+    },
+    {
+      "site": "Business Standard",
+      "name": "Latest",
+      "url": "https://www.business-standard.com/rss/latest.rss"
+    },
+    {
+      "site": "Business Standard",
+      "name": "Finance",
+      "url": "https://www.business-standard.com/rss/finance-103.rss"
+    },
+    {
+      "site": "NDTV Profit",
+      "name": "Markets",
+      "url": "https://feeds.feedburner.com/ndtvprofit-markets"
+    },
+    {
+      "site": "CNBC-TV18",
+      "name": "IPO",
+      "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/ipo.xml"
+    },
+    {
+      "site": "CNBC-TV18",
+      "name": "Personal finance",
+      "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/personal-finance.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Announcements",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Financial results",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Board meetings",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Circulars",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Circulars.xml"
+    },
+    {
+      "site": "Inc42",
+      "name": "Startups",
+      "url": "https://inc42.com/feed/"
+    },
+    {
+      "site": "YourStory",
+      "name": "Startups",
+      "url": "https://yourstory.com/feed"
+    },
+    {
+      "site": "Entrackr",
+      "name": "Startups",
+      "url": "https://entrackr.com/feed/"
+    },
+    {
+      "site": "CNBC (US)",
+      "name": "World economy",
+      "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html"
+    },
+    {
+      "site": "CNBC (US)",
+      "name": "Top news",
+      "url": "https://www.cnbc.com/id/100727362/device/rss/rss.html"
+    },
+    {
+      "site": "MarketWatch",
+      "name": "Top stories",
+      "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+    },
+    {
+      "site": "WSJ",
+      "name": "Markets",
+      "url": "https://feeds.a.dj.com/rss/RSSMarketsMain.xml"
+    },
+    {
+      "site": "Yahoo Finance",
+      "name": "Top",
+      "url": "https://finance.yahoo.com/news/rssindex"
+    },
+    {
+      "site": "Investing.com India",
+      "name": "News",
+      "url": "https://in.investing.com/rss/news.rss"
+    },
+    {
+      "site": "BBC",
+      "name": "Business",
+      "url": "https://feeds.bbci.co.uk/news/business/rss.xml"
+    },
+    {
+      "site": "Al Jazeera",
+      "name": "Economy",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    {
+      "site": "Ministry of Finance (PIB)",
+      "name": "English",
+      "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3"
+    }
+  ]
+}
