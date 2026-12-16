@@ -169,7 +169,13 @@ button{font:inherit;color:inherit}
 .ji-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ji-late{color:var(--grey);font-size:12px;font-weight:500;white-space:nowrap}
 .ji-more{margin:2px 6px 2px;color:var(--grey);font-size:13px}
-@media(max-width:720px){.justin{margin:10px 12px 4px;padding:6px 8px 8px 10px}.justin li button{grid-template-columns:40px minmax(0,1fr);padding:5px 4px}.ji-late{grid-column:2}}
+.justin ul.all{max-height:min(55vh,480px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+.ji-toggle{margin:6px 0 2px 4px;min-height:34px;padding:4px 14px;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
+.justin li.visited button{box-shadow:inset 3px 0 0 light-dark(#1f6feb,#3b82f6)}
+#trayBack{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 18px;border:0;border-radius:22px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#trayBack[hidden]{display:none}
+#trayBack:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:2px}
+@media(max-width:720px){.justin{margin:10px 12px 4px;padding:6px 8px 8px 10px}.justin li button{grid-template-columns:40px minmax(0,1fr) auto;padding:5px 4px}.justin ul:not(.all) .ji-t{-webkit-line-clamp:1}.justin ul.all{max-height:45vh}.ji-late{font-size:11px}}
 /* Unread (new while you read, or while you were away): a blue dot and a soft blue tint, both fading once seen */
 .item{transition:background-color .8s}
 .item::after{content:"";position:absolute;left:5px;top:23px;width:8px;height:8px;border-radius:50%;background:light-dark(#2f6fd6,#6ea0f0);opacity:0;transition:opacity .8s;pointer-events:none}
@@ -404,6 +410,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <div id="install" hidden></div>
   <div id="away" hidden></div>
   <button id="more" hidden></button>
+  <button id="trayBack" type="button" hidden>↩ Back to Arrived late</button>
   <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="dot" hidden></span></button>
   <p id="stale" class="stale" hidden></p>
   <main id="feed"></main>
@@ -736,7 +743,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let awayLate = 0;
   function showAway(since) {
     const p = pending; pending = []; renderMore();
-    awayLate = p.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < since).length;
+    const top = newestOnFeed();
+    awayLate = p.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < top).length;
     if (p.length) showNew(p, since);
     const prev = [awayMark, awayBack];
     awayMark = since;
@@ -843,6 +851,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   function renderFeed() {
     const keep = readingPos();
+    const trayScroll = $(".justin ul.all")?.scrollTop || 0;
     const list = shown();
     let last = "", marked = awayImp || !awayMark || !list.length || list[0].date.getTime() <= awayMark;
     let liveMarked = awayImp || !liveMark || !list.length || list[0].date.getTime() < liveMark;
@@ -879,6 +888,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`);
     items.forEach(it => it.fresh = false);
     watchUnread();
+    if (trayScroll && $(".justin ul.all")) $(".justin ul.all").scrollTop = trayScroll;
     if (keep) { // put the headline you were reading back exactly where it was
       const el = [...document.querySelectorAll("#feed .item")].find(e => e.dataset.id === keep.id);
       const d = el ? el.getBoundingClientRect().top - keep.top : 0;
@@ -1028,18 +1038,20 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // sits at 15:25 there, below newer ones you've seen; the tray shows it on
   // top and jumps to it on tap. Arrivals that land at the top aren't listed.
   let justIn = [];
-  const JI_SHOW = 6;
+  const JI_SHOW = 4;        // lines shown before "Show all"
+  let trayOpen = false;     // full list open (scrolls inside the box)
+  let trayVisit = null;     // { id, listTop }: the line you jumped from, for "Back"
   function trayHtml(list) {
     const onPage = new Set(list);
     const rows = justIn.filter(it => onPage.has(it));
     if (!rows.length) return "";
-    const line = it => `<li class="${it.hot ? "hot" : ""}${unread.has(it.id) ? "" : " seen"}" data-id="${esc(it.id)}"><button data-ji="go" data-id="${esc(it.id)}">` +
+    const line = it => `<li class="${it.hot ? "hot" : ""}${unread.has(it.id) ? "" : " seen"}${trayVisit && trayVisit.id === it.id ? " visited" : ""}" data-id="${esc(it.id)}"><button data-ji="go" data-id="${esc(it.id)}">` +
       `<time>${it.dateOnly ? "—" : esc(fTime.format(it.date).slice(0, 5))}</time><span class="ji-t">${esc(it.title)}</span>` +
       `${it.lag != null ? `<span class="ji-late" title="Published ${fmtLag(it.lag)} before it reached you (the site's feed was late)">⚡ ${fmtLag(it.lag)} late</span>` : ""}</button></li>`;
     return `<section class="justin" aria-label="Arrived late: headlines that reached us after newer ones"><div class="ji-head"><b>Arrived late</b><span class="ji-n">${rows.length}</span>` +
       `<button class="ji-x" data-ji="close" aria-label="Close the Arrived late list" title="Close">×</button></div>` +
-      `<ul>${rows.slice(0, JI_SHOW).map(line).join("")}</ul>` +
-      (rows.length > JI_SHOW ? `<p class="ji-more">+${rows.length - JI_SHOW} more, marked blue in the feed</p>` : "") + `</section>`;
+      `<ul${trayOpen ? ' class="all"' : ""}>${(trayOpen ? rows : rows.slice(0, JI_SHOW)).map(line).join("")}</ul>` +
+      (rows.length > JI_SHOW ? `<button class="ji-toggle" data-ji="more" aria-expanded="${trayOpen}">${trayOpen ? "Show fewer ▴" : `Show all ${rows.length} ▾`}</button>` : "") + `</section>`;
   }
   // Seen in the timeline → dim its tray line; all seen and scrolled past → close the tray.
   function traySeen(id) {
@@ -1048,10 +1060,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     trayTidy();
   }
   function trayTidy() {
+    if (!$("#trayBack").hidden) { // on a trip from the tray: hide "Back" once the tray is in view again
+      const t = $(".justin");
+      if (!t) $("#trayBack").hidden = true;
+      else { const r = t.getBoundingClientRect(); if (r.bottom > $(".top").getBoundingClientRect().bottom && r.top < innerHeight) $("#trayBack").hidden = true; }
+      return;
+    }
     if (!justIn.length || justIn.some(it => unread.has(it.id))) return;
     const t = $(".justin");
     if (t && t.getBoundingClientRect().bottom > $(".top").getBoundingClientRect().bottom) return; // still on screen
-    justIn = [];
+    justIn = []; trayOpen = false; trayVisit = null;
     renderFeed(); // the reader's place is kept
   }
   // Live reading: T = when you scrolled down from the top (scrollT). New headlines
@@ -1060,9 +1078,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function reveal() {
     if (!pending.length) return;
     const p = pending; pending = []; renderMore();
-    const T = scrollT || undefined;
-    if (T && p.some(it => it.group === it && !it.dateOnly && it.date.getTime() >= T)) liveMark = T;
-    showNew(p, T);
+    // The divider sits under the ones that land on top: newer than anything you'd seen.
+    const onFeed = newestOnFeed();
+    if (scrollT && p.some(it => it.group === it && !it.dateOnly && it.date.getTime() > onFeed)) liveMark = onFeed + 1;
+    showNew(p, scrollT || undefined);
   }
   // Divider: gone once its headlines are seen and you've scrolled past it.
   function liveTidy() {
@@ -1076,14 +1095,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let tidyQueued = false;
   addEventListener("scroll", () => {
     if (window.scrollY >= 200 && !scrollT) scrollT = Date.now(); // you started reading down the page
-    if ((justIn.length || liveMark) && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); liveTidy(); }); }
+    if ((justIn.length || liveMark || !$("#trayBack").hidden) && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); liveTidy(); }); }
   }, { passive: true });
 
+  function newestOnFeed() {
+    let n = 0;
+    for (const it of items) if (!it.dateOnly && it.date.getTime() > n) n = it.date.getTime();
+    return n;
+  }
   function showNew(list, T) {
-    // T: the cut-off. Stamped before T = running late → "Arrived late". Default: the newest
-    // headline already on the feed (anything older would land below what you've seen).
-    if (T == null) { T = 0; for (const it of items) if (!it.dateOnly && it.date.getTime() > T) T = it.date.getTime(); }
-    const newestShown = T;
+    // "Arrived late" = lands below the top-most article: older than the newest
+    // headline already on the feed (owner's rule). Ones landing on top are in
+    // plain sight and never go in the tray. (T is kept for callers; unused here.)
+    const newestShown = newestOnFeed();
     // New headlines stay marked (dot + tint) until each has been on screen for a moment.
     list.forEach(it => { it.fresh = true; if (it.group === it) unread.add(it.id); });
     {
@@ -1436,8 +1460,26 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (e.target.closest(".awayfilter")) return awayClick(e);
     const j = e.target.closest("[data-ji]");
     if (!j) return;
-    if (j.dataset.ji === "close") { justIn = []; renderFeed(); }
-    else goTo(j.dataset.id);
+    const what = j.dataset.ji;
+    if (what === "close") { justIn = []; trayOpen = false; trayVisit = null; $("#trayBack").hidden = true; renderFeed(); }
+    else if (what === "more") { trayOpen = !trayOpen; renderFeed(); }
+    else { // jump to the article; "Back" returns to the same place in the list
+      trayVisit = { id: j.dataset.id, listTop: $(".justin ul")?.scrollTop || 0 };
+      document.querySelectorAll(".justin li.visited").forEach(l => l.classList.remove("visited"));
+      j.closest("li")?.classList.add("visited");
+      goTo(j.dataset.id);
+      $("#trayBack").hidden = false;
+    }
+  });
+  $("#trayBack").addEventListener("click", () => {
+    $("#trayBack").hidden = true;
+    const t = $(".justin");
+    if (!t) return;
+    const y = t.getBoundingClientRect().top + window.scrollY - $(".top").offsetHeight - 8;
+    window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+    const ul = t.querySelector("ul");
+    if (ul && trayVisit) ul.scrollTop = trayVisit.listTop;
+    [...t.querySelectorAll("li")].find(l => trayVisit && l.dataset.id === trayVisit.id)?.querySelector("button")?.focus({ preventScroll: true });
   });
   $("#toTop").addEventListener("click", () => {
     reveal();
