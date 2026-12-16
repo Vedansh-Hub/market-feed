@@ -367,6 +367,9 @@ noticeable bundle of changes has built up or before something risky.
 - **Future: move to a proper database and website** (owner's plan). The
   Worker wake-up wait ("Connecting…" for a few seconds after a quiet spell)
   is deferred until then — don't work on it before, unless the owner asks.
+- **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
+  cheap-phone smoothness (the ~1.7 s redraw of ~800 headlines); keep testing at
+  360/412/1280 px for layout as usual.
 - **NSE holidays 2027**: add to `HOLIDAYS` in docs/index.html once NSE
   publishes them (only 2026-12-25 is listed).
 - **Speed review**: after a trading day, ask the owner for the ⚡ speed
