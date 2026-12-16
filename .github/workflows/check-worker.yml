@@ -24,6 +24,7 @@ jobs:
         if: always()   # run even if an earlier step failed
         run: node test/check-important.mjs
       - name: Wire summaries
+        if: always()   # run even if an earlier step failed
         run: node test/check-summaries.mjs
       - name: Reader tests
         if: always()   # run even if an earlier step failed

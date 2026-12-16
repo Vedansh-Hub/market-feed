@@ -1,0 +1,21 @@
+name: Merge check
+
+# Run by hand: lists every merge the company-deal rule would make on real
+# headlines from the live archive, for review.
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Archive pages to read (100 headlines each)"
+        default: "60"
+
+jobs:
+  merges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/check-merges.mjs "${{ inputs.pages }}"
