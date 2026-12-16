@@ -287,6 +287,19 @@ branch `vN` at the current commit (and update the README first).
   publishes them (only 2026-12-25 is listed).
 - **Speed review**: after a trading day, ask the owner for the ⚡ speed
   summary (bottom of the page) to find slow/fast sources.
+- **Live chat: planned, on hold (owner, 16 Dec: "plan this later").** Proposed
+  defaults, not yet approved: 💬 bubble bottom-right (side panel on laptop,
+  full-screen sheet on phone); nickname#tag on first send; pinned rule "Market
+  talk only, no buy/sell tips, not investment advice"; "Discuss" quotes a
+  headline; text only, 280 chars, links blocked; slow mode 1 msg/10 s; auto-block
+  phone numbers, Telegram/WhatsApp invites, "target ₹", "sure-shot/multibagger",
+  bad words (EN + Hindi/Hinglish); report button (3 reports = hidden for
+  review); last 200 messages kept 3 days; private admin link (secret key as a
+  Cloudflare secret): delete, block device, slow mode, reports, master off
+  switch. Separate "Chat" Durable Object (never touch the headline hub),
+  connected only after headlines load. Owner was told: per-device blocking can
+  be dodged; sign-in later if it grows; the owner must remove unlawful content
+  when told (India IT rules). The alternative offered: headline reactions only.
 - Ideas the owner liked but hasn't scheduled: watchlist, AI bullish/bearish
   insight (headline first, insight after), installable phone app (PWA),
   alerts with the tab closed, Telegram alerts.
