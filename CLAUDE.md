@@ -159,7 +159,7 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   feed/source counts change) + og:/twitter: meta tags in index.html; footer
   "Not investment advice…" line; "Made by VaR" (link https://x.com/Vedansh_Ag;
   owner wants "VaR", not the handle, shown) is the last line of the page
-  (`.madeby`), VaR styled like FLASH in the logo (Inter 800, white on #c0392f).
+  (`.madeby`): "Made by" styled like MKT (Inter 800, ink colour), VaR like FLASH in the logo (Inter 800, white on #c0392f).
   Tried under the search bar; owner: the pinned top bar already takes ~25% of
   the screen, so keep it at the end.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
