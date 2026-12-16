@@ -10,6 +10,9 @@ on:
       chars:
         description: "How many characters to show"
         default: "3000"
+      ua:
+        description: "Browser identity to use (optional, e.g. Twitterbot/1.0)"
+        default: ""
 
 jobs:
   peek:
@@ -21,3 +24,5 @@ jobs:
         with:
           node-version: 22
       - run: node test/peek-url.mjs "${{ inputs.url }}" "${{ inputs.chars }}"
+        env:
+          PEEK_UA: ${{ inputs.ua }}

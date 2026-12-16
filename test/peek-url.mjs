@@ -7,7 +7,7 @@ import { parseFeed } from "../worker/worker.js";
 const urls = process.argv[2].split(/\s+/).filter(Boolean), mode = process.argv[3] || "3000";
 const ist = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 for (const url of urls) {
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" } });
+  const res = await fetch(url, { headers: { "User-Agent": process.env.PEEK_UA || "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" } });
   const text = await res.text();
   console.log(`\n=== ${url}\nHTTP ${res.status} · ${res.headers.get("content-type")} · ${text.length} chars · etag ${res.headers.get("etag")} · last-modified ${res.headers.get("last-modified")} · cache ${res.headers.get("cache-control")}`);
   if (url.endsWith("robots.txt")) console.log(text.split("\n").filter(l => /sitemap/i.test(l)).join("\n"));
