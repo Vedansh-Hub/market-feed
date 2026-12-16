@@ -158,8 +158,10 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   docs/og-image.png (1200×630, rendered from HTML with Inter; redo it if
   feed/source counts change) + og:/twitter: meta tags in index.html; footer
   "Not investment advice…" line; "Made by VaR" (link https://x.com/Vedansh_Ag;
-  owner wants "VaR", not the handle, shown) is a small line under the search
-  bar (`.madeby`, owner: the footer is too far down to be seen).
+  owner wants "VaR", not the handle, shown) is the last line of the page
+  (`.madeby`), VaR styled like FLASH in the logo (Inter 800, white on #c0392f).
+  Tried under the search bar; owner: the pinned top bar already takes ~25% of
+  the screen, so keep it at the end.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
