@@ -426,7 +426,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const LIVE_URL = "https://market-flash.vedanshinfomarket.workers.dev/"; // the Cloudflare Worker (worker/worker.js)
   const LIVE_EVERY = 3 * 1000;           // ask the Worker every 3 seconds (a "same" answer is 32 bytes)
   const HISTORY_EVERY = 30 * 60 * 1000;  // re-read the history every 30 minutes (when GitHub updates it)
-  const START_WINDOW = 12 * 60 * 60 * 1000; // on opening, ask the Worker for the last 12 hours
   const OVERLAP = 2 * 60 * 60 * 1000;    // ask for 2 hours before our newest headline: sites sometimes add stories late
 
   // A headline counts as "important" if it matches any of these.
@@ -738,9 +737,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Of these, the ones not on your feed when you left but stamped before you left
   // (within the stretch your feed held) arrived late while you were away.
   function flagLateFrom(list) {
-    if (!prevSeen || !openT) return;
-    const late = list.filter(it => it.group === it && !it.dateOnly && !prevSeen.has(it.id) && !justIn.includes(it)
-      && it.date.getTime() < openT && it.date.getTime() >= prevFrom);
+    if (!openT) return;
+    // Late while away = stamped before you left but first seen after. The hub's
+    // first-seen time says so exactly; without it, the saved list of IDs decides.
+    const late = list.filter(it => it.group === it && !it.dateOnly && !justIn.includes(it) && it.date.getTime() < openT
+      && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !prevSeen.has(it.id) && it.date.getTime() >= prevFrom));
     if (!late.length) return;
     for (const it of late) { unread.add(it.id); it.whileAway = true; }
     justIn = [...justIn, ...late].sort((a, b) => b.date - a.date);
@@ -798,7 +799,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const el = $("#away");
     const fresh = awayNew();
     if (!awayMark || !fresh.length) { el.hidden = true; return; }
-    const hot = fresh.filter(it => it.hot).sort((a, b) => b.date - a.date);
+    // Count what your current view shows, and say how many there are in all.
+    const mine = fresh.filter(inView);
+    const hot = mine.filter(it => it.hot).sort((a, b) => b.date - a.date);
+    const lateMine = justIn.filter(inView).length;
     // Topics covered by the most stories while away (3+ stories)
     const counts = {};
     for (const it of fresh) for (const t of it.tags) counts[t] = (counts[t] || 0) + 1;
@@ -810,9 +814,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       // One row: title · time away · counts · buttons · close. Lists below only when there is something to list.
       `<div class="aw-row"><b class="aw-title">While you were away</b>` +
       `<span class="aw-time">Away ${awayFor(awayBack - awayMark)} · since ${esc(whenLabel(awayMark))}</span>` +
-      `<span class="aw-sum"><b>${plural(fresh.length, "new headline")}</b>${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
+      `<span class="aw-sum"><b>${filtered() ? `${plural(mine.length, "new headline")} ${viewName()}` : plural(fresh.length, "new headline")}</b>` +
+      `${filtered() && mine.length !== fresh.length ? ` (${fresh.length} in all)` : ""}${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
       `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}` +
-      `${awayLate && justIn.length ? ` · ${awayLate} arrived late (see below)` : ""}</span>` +
+      `${lateMine ? ` · ${lateMine} arrived late (see below)` : ""}` +
+      `${awayLate > lateMine ? ` · ${awayLate - lateMine} arrived late ${lateMine ? "outside" : "but not"} ${viewName()}` : ""}</span>` +
       `<span class="aw-acts"><button data-away="jump">↓ Where I left off</button>` +
       (hot.length ? `<button data-away="imp" class="${awayImp ? "on" : ""}" aria-pressed="${awayImp}">${awayImp ? "Show all headlines" : hot.length > 4 ? `All ${hot.length} important` : "Only important"}</button>` : "") +
       `</span><button class="aw-x" data-away="close" aria-label="Close this summary" title="Close (your place stays marked)">×</button></div>` +
@@ -853,13 +859,20 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh");
   }
 
-  function shown() {
+  // Your current view: section, sources, topics, Important only, search.
+  function inView(it) {
     const s = q.trim().toLowerCase();
-    const pass = it =>
-      (sel === "All" || sectionsOf(it).includes(sel)) &&
+    return (sel === "All" || sectionsOf(it).includes(sel)) &&
       (!sites.size || sites.has(it.site)) &&
       (!topics.size || it.tags.some(t => topics.has(t))) &&
       (!impOnly || it.hot) &&
+      (!s || (it.title + " " + it.summary).toLowerCase().includes(s));
+  }
+  const filtered = () => sel !== "All" || sites.size || topics.size || impOnly || q.trim();
+  const viewName = () => sel !== "All" && !sites.size && !topics.size && !impOnly && !q.trim() ? `in ${sel}` : "in your view";
+  function shown() {
+    const s = q.trim().toLowerCase();
+    const pass = it => inView(it) &&
       (!awayImp || (it.hot && !it.dateOnly && it.date.getTime() > awayMark && it.date.getTime() <= awayBack)) &&
       (!s || (it.title + " " + it.summary).toLowerCase().includes(s));
     const onPage = new Set(items);
@@ -926,6 +939,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`);
     items.forEach(it => it.fresh = false);
     watchUnread();
+    if (awayMark && !$("#away").hidden) renderAway();
     if (trayScroll && $(".justin ul.all")) $(".justin ul.all").scrollTop = trayScroll;
     if (keep) { // put the headline you were reading back exactly where it was
       const el = [...document.querySelectorAll("#feed .item")].find(e => e.dataset.id === keep.id);
@@ -1254,7 +1268,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     t.textContent = ok === true ? "Live" : ok === false ? "Delayed" : "Connecting…";
     t.setAttribute("aria-label", t.textContent);
     if (typeof renderStale === "function" && $("#stale")) renderStale();
-    t.title = ok === true ? "Checking for news every 3 seconds"
+    t.title = ok === true ? (pushing() ? "Connected: new headlines arrive the moment Market Flash sees them" : "Checking for news every 3 seconds")
       : ok === false ? "Live updates unavailable: showing headlines saved every ~30 minutes" : "Connecting to live updates…";
   }
 
@@ -1295,16 +1309,60 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // nothing changed, otherwise just the headlines after `since`.
   // `quiet` (while starting): headlines are added without alerts, ⚡ labels
   // or highlights, since they weren't watched arriving. Returns true if OK.
+  // ⚡ figure: from publish time to when Market Flash FIRST SAW it (the hub's
+  // clock, the same on every device); older hubs without it: when it reached you.
+  function newArrivals(incoming) {
+    const now = Date.now();
+    // No ⚡ figure for the opening load completing (slow sites): that delay is ours, not the site's.
+    const warming = !workerSettled && now - openedAt < WARMUP_MAX;
+    for (const it of incoming) if (!it.dateOnly && !(warming && it.date.getTime() < openedAt))
+      it.lag = (it.seen ? Date.parse(it.seen) : now) - it.date.getTime();
+    recordSpeed(incoming);
+    arrived(incoming);
+  }
+
+  // ---------- Live connection: the hub pushes new headlines instantly ----------
+  // If it drops (some networks block it, phones sleep), the 3-second checks take
+  // over and it reconnects by itself; while it's open, a check runs once a minute.
+  const WS_URL = LIVE_URL ? LIVE_URL.replace(/^http/, "ws") + "ws" : "";
+  const SAFETY_CHECK = 60e3;
+  let ws = null, wsTries = 0, wsRetry = 0, lastCheck = 0;
+  const pushing = () => ws && ws.readyState === 1;
+  function connectLive() {
+    if (!WS_URL || !("WebSocket" in window) || (ws && ws.readyState <= 1)) return;
+    try { ws = new WebSocket(WS_URL); } catch { ws = null; return; }
+    ws.onopen = () => {
+      wsTries = 0;
+      const n = newestTime();
+      ws.send(JSON.stringify({ since: new Date((n || Date.now()) - OVERLAP).toISOString() }));
+    };
+    ws.onmessage = e => {
+      if (e.data === "pong") return;
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      if (d.type !== "items") return;
+      workerSettled = true; // the hub's list is complete
+      if (d.v) liveVersion = d.v;
+      newArrivals(ingest(d));
+      setLive(true);
+    };
+    ws.onclose = () => {
+      ws = null;
+      clearTimeout(wsRetry);
+      wsRetry = setTimeout(connectLive, Math.min(30e3, 2000 * 2 ** wsTries++));
+      if (liveOk) setLive(true); // the badge text changes back to "checking every 3 s"
+    };
+    ws.onerror = () => {};
+  }
+  setInterval(() => { if (pushing()) ws.send("ping"); }, 30e3);
+
   async function checkLive(quiet) {
     if (!LIVE_URL) return false;
     try {
       const params = new URLSearchParams();
       if (liveVersion) params.set("v", liveVersion);
       const newest = newestTime();
-      // While starting, cover at least the last 12 hours: fills any gap in the
-      // saved history (e.g. a newly added source, or a late history update).
-      if (quiet) params.set("since", new Date(Math.min(newest ? newest - OVERLAP : Infinity, Date.now() - START_WINDOW)).toISOString());
-      else if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
+      // Opening with nothing on screen: no "since" = the hub's newest 800 headlines.
+      if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
       liveVersion = data.v || "";
       if (data.same) workerSettled = true;
@@ -1314,13 +1372,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         const incoming = ingest(data);
         if (quiet) { items.push(...incoming); renderFilters(); renderFeed(); }
         else {
-          const now = Date.now();
-          // No ⚡ figure for the opening load completing (a waking Worker, slow sites):
-          // that delay is ours, not the site's, and would distort the speed summary.
-          const warming = !workerSettled && now - openedAt < WARMUP_MAX;
-          for (const it of incoming) if (!it.dateOnly && !(warming && it.date.getTime() < openedAt)) it.lag = now - it.date.getTime();
-          recordSpeed(incoming);
-          arrived(incoming);
+          newArrivals(incoming);
         }
       }
       setLive(true);
@@ -1339,6 +1391,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let checking = false;
   async function poll() {
     if (checking) return;
+    if (pushing() && Date.now() - lastCheck < SAFETY_CHECK) return; // the live connection brings them
+    lastCheck = Date.now();
     if (oldWorker && Date.now() - lastFull < 29000) return; // older Worker: every 30 s // the previous check is still running
     checking = true;
     try { await checkLive(); } finally { checking = false; }
@@ -1356,6 +1410,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (document.hidden) return leaving();
     if (hiddenHot) { hiddenHot = 0; document.title = BASE_TITLE; }
     poll(); // back on the tab: check right away
+    connectLive(); // and reconnect if the phone closed the live connection
     if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) setTimeout(() => showAway(hiddenAt), 1500); // after that check lands
     else if (window.scrollY < 200) reveal(); // a short break at the top: just show what came in
   });
@@ -1380,9 +1435,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   async function start() {
     if (LIVE_URL) setLive(null); // Connecting…
     renderSpeed();
-    const history = getJSON(FEED_URL).catch(() => null);
+    // GitHub's saved history is only a fallback now: the hub keeps the list itself.
+    let historyP = null;
+    const history = () => (historyP ||= getJSON(FEED_URL).catch(() => null));
     const addHistory = async (label) => {
-      const d = await history;
+      const d = await history();
       if (!d) return;
       const older = ingest(d);
       if (!older.length) return;
@@ -1400,8 +1457,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
     clearTimeout(fallback);
     if (LIVE_URL && !ok) setLive(false);
-    // Older headlines (beyond the Worker's last 12 hours) come from the history, quietly underneath.
-    await addHistory(!ok);
+    if (!ok || !LIVE_URL) await addHistory(true); // hub unreachable: the saved history, labelled with its age
     renderStale();
     if (!items.length) $("#feed").innerHTML = `<p class="none">Can't load headlines right now. Retrying…</p>`;
     const lastSeen = +store("lastSeen") || 0;
@@ -1410,7 +1466,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     saveSeen();
     setInterval(saveSeen, 60e3); // phones may close the app without warning
     scheduleLive();
-    setInterval(checkHistory, HISTORY_EVERY);
+    connectLive();
+    setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
   }
 
   // ---------- Events ----------

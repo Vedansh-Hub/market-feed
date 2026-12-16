@@ -64,14 +64,16 @@ across 12 sources, newest first, with exact times in IST.
 ## How it works
 
 ```
-                   every 3 s                        fast feeds every 5 s
-  Web page  ───────────────────▶  Cloudflare Worker  ──▶  29 RSS feeds
- (docs/)    ◀── only what's new ──  (worker/worker.js)     others every 20 s
-     │
-     │ on load, then every 30 min
-     ▼
- docs/feed.json  ◀── GitHub Actions, every ~30 min: scripts/fetch-feeds.mjs
- (history, last 800 headlines)
+  29 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
+                    keeps the last 2,000 headlines in its own database,
+                    reads fast feeds every 5 s (others 20 s), records when
+                    each headline was first seen
+                        │  pushes new headlines instantly (live connection)
+                        ▼
+                    Web page (docs/)   ── if the connection drops: checks every 3 s
+
+  docs/feed.json ◀── GitHub Actions every ~30 min: a fallback copy, used only
+                     if the Worker can't be reached
 ```
 
 - **`worker/worker.js`**: the feed list and the RSS reader. Runs on

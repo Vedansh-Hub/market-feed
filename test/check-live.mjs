@@ -33,5 +33,19 @@ if (data.v) {
 } else {
   console.log("This Worker is the older version (no version codes).");
 }
+// The live connection (hub pushes headlines): connect, ask for the last hour, expect an answer.
+if (data.v && typeof WebSocket !== "undefined") {
+  const wsOk = await new Promise(resolve => {
+    const t = setTimeout(() => resolve("no answer within 8 s"), 8000);
+    try {
+      const ws = new WebSocket(url.replace(/^http/, "ws") + "ws");
+      ws.onopen = () => ws.send(JSON.stringify({ since: new Date(Date.now() - 3600e3).toISOString() }));
+      ws.onmessage = e => { clearTimeout(t); const m = JSON.parse(e.data); ws.close(); resolve(m.type === "items" ? `ok, ${m.items.length} headlines from the last hour, first seen: ${m.items.filter(i => i.seen).length}` : "unexpected message"); };
+      ws.onerror = () => { clearTimeout(t); resolve("connection failed"); };
+    } catch (e) { clearTimeout(t); resolve("error " + e.message); }
+  });
+  console.log(`Live connection: ${wsOk}`);
+  ok = ok && wsOk.startsWith("ok");
+}
 if (!ok) { console.error("Worker check FAILED"); process.exit(1); }
 console.log("Worker check passed");

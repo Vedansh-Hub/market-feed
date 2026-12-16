@@ -218,26 +218,37 @@ export async function fetchFeed(f) {
 }
 
 // ---------- The Worker ----------
+//
+// One shared "hub" (a Cloudflare Durable Object) keeps the headline list for
+// everyone, in its own small database, so it survives restarts and answers
+// at once. It reads the feeds on a timer (an "alarm": fast feeds every 5 s,
+// others every 20 s, while anyone is connected; a Cloudflare timer wakes it
+// every minute otherwise), records when Market Flash FIRST SAW each headline
+// (`seen`), and PUSHES new headlines to open pages over a live connection
+// (WebSocket). Pages that can't keep a live connection ask over HTTP as before:
+//   ?v=<code>      "I already have this version" -> {"same":true,"v":…}
+//   ?since=<time>  only headlines published after that time (+ recent date-only ones)
+//   (nothing)      the newest FULL_LIST headlines
+// Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
-// What we last got from each feed. Unchanged feeds are not read again:
-// we ask the site "changed since?" (it answers 304 Not Modified with no
-// body), and otherwise compare a fingerprint of the bytes before doing the
-// costly work of turning them into text and reading the items.
-const seen = new Map(); // url -> { etag, modified, hash, items, next, failed }
-// Feeds read (parsed) per request at most. Workers Paid plan (since 16 Dec 2026):
-// up to 30 s CPU per request, so a waking Worker reads every changed feed at once
-// and its first answer is complete. (On the free plan, ~10 ms CPU, this was 6.)
-const MAX_PARSES = 100;
+const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CPU limit; was 6 on the free plan)
+const KEEP = 2000;             // headlines kept in the hub's database
+const FULL_LIST = 800;         // headlines in an answer without ?since
+const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
+const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
+// Smarter reading: a feed that hasn't changed for a while is read less often,
+// and goes back to full speed the moment it changes.
+const QUIET_AFTER = 5 * 60 * 1000;
+const QUIET_FAST = 10 * 1000, QUIET_SLOW = 60 * 1000;
 
-// Downloads one feed if it's due. Asks the site "changed since?" (304 = no
-// body) and fingerprints the bytes, so unchanged feeds cost almost nothing.
-async function download(f) {
-  const prev = seen.get(f.url);
+// Local tests only: MOCK_FEEDS points every feed at a test server.
+const feedsFor = env => env?.MOCK_FEEDS ? FEEDS.map(f => ({ ...f, url: `${env.MOCK_FEEDS}?u=${encodeURIComponent(f.url)}` })) : FEEDS;
+
+async function download(f, prev) {
   const headers = { "User-Agent": "Mozilla/5.0 (personal RSS reader)" };
   if (prev?.etag) headers["If-None-Match"] = prev.etag;
   if (prev?.modified) headers["If-Modified-Since"] = prev.modified;
-  // "no-store": no cache in between (Cloudflare's included) may hand us an
-  // older copy. Older Workers that don't know this option skip it.
+  // "no-store": no cache in between (Cloudflare's included) may hand us an older copy.
   let res;
   try { res = await fetch(f.url, { headers, cache: "no-store" }); }
   catch (e) { if (!/cache/i.test(e.message)) throw e; res = await fetch(f.url, { headers }); }
@@ -248,107 +259,181 @@ async function download(f) {
   return { bytes, hash, etag: res.headers.get("etag"), modified: res.headers.get("last-modified") };
 }
 
-// Brings every due feed up to date. Downloads run in parallel (waiting
-// costs no computing time), each one read as soon as it arrives, at most
-// MAX_PARSES per request. The answer waits at most WAIT_FOR_FEEDS for them:
-// a slow site keeps downloading in the background and its news comes with
-// the next answer, instead of delaying everyone's.
-const WAIT_FOR_FEEDS = 700;
-const inflight = new Map(); // url -> download in progress
+const CORS = {
+  "Access-Control-Allow-Origin": ALLOW_ORIGIN,
+  "Cache-Control": "no-store",
+};
+const json = body => new Response(body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
 
-function refreshFeed(f, budget) {
-  if (inflight.has(f.url)) return inflight.get(f.url);
-  const job = (async () => {
-    const prev = seen.get(f.url);
-    let d;
-    try { d = await download(f); }
-    catch { seen.set(f.url, { ...(prev || { items: [] }), failed: true, next: Date.now() + (f.fast ? FAST_EVERY : SLOW_EVERY) }); return; }
-    const next = Date.now() + (f.fast ? FAST_EVERY : SLOW_EVERY);
-    if (d.notModified || prev?.hash === d.hash) { seen.set(f.url, { ...prev, failed: false, next }); return; }
-    if (budget.left <= 0) return; // still due: read on the next request
-    budget.left--;
-    seen.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, items: parseFeed(new TextDecoder().decode(d.bytes), f, PER_FEED), failed: false, next });
-  })().finally(() => inflight.delete(f.url));
-  inflight.set(f.url, job);
-  return job;
-}
-
-async function updateFeeds(ctx) {
-  const now = Date.now();
-  const budget = { left: MAX_PARSES };
-  // Breaking feeds first, so they get the reading budget on a fresh start.
-  const due = FEEDS.filter(f => !inflight.has(f.url) && (!seen.has(f.url) || now >= seen.get(f.url).next))
-    .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0));
-  for (const f of due) refreshFeed(f, budget);
-  const all = Promise.allSettled([...inflight.values()]);
-  ctx?.waitUntil?.(all); // let slow downloads finish after we answer
-  await Promise.race([all, new Promise(r => setTimeout(r, WAIT_FOR_FEEDS))]);
-}
-
-// Merges all feeds' items into one list.
-function merged() {
-  const byId = new Map();
-  for (const f of FEEDS) {
-    const e = seen.get(f.url);
-    if (e) mergeInto(byId, e.items.map(x => ({ ...x, sources: [...x.sources] })));
+export class Hub {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    this.sql = state.storage.sql;
+    this.feeds = feedsFor(env);
+    this.feedState = new Map(); // url -> { etag, modified, hash, next, quietSince, failed, known }
+    this.items = new Map();     // id -> headline (with `seen`)
+    this.v = "";                // version code of the list
+    this.full = null;           // cached full answer (text)
+    this.running = null;        // the refresh in progress
+    this.lastAsk = 0;           // last HTTP request
+    // Answer "ping" without waking the hub (keeps live connections open cheaply).
+    try { state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch {}
+    state.blockConcurrencyWhile(async () => this.load());
   }
-  const items = [...byId.values()].filter(x => x.published)
-    .sort((a, b) => b.published.localeCompare(a.published));
-  for (const it of items) sortSections(it.sources);
-  return items;
+
+  load() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT, json TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS feeds (url TEXT PRIMARY KEY, etag TEXT, modified TEXT, hash TEXT)");
+    for (const r of this.sql.exec("SELECT json FROM items")) { const it = JSON.parse(r.json); this.items.set(it.id, it); }
+    for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
+      this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
+    this.bump();
+  }
+
+  bump() { this.v = Date.now().toString(36) + this.items.size.toString(36); this.full = null; }
+
+  sorted() { return [...this.items.values()].sort((a, b) => b.published.localeCompare(a.published)); }
+
+  errors() { return this.feeds.filter(f => this.feedState.get(f.url)?.failed).map(f => `${f.site} ${f.section}`); }
+
+  // Reads every feed that is due; merges, stores and pushes what's new.
+  refresh() {
+    if (this.running) return this.running;
+    this.running = (async () => {
+      const now = Date.now();
+      const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0))
+        .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0)).slice(0, MAX_PARSES);
+      const results = await Promise.allSettled(due.map(async f => [f, await download(f, this.feedState.get(f.url))]));
+      const fresh = [], changed = [];
+      for (const r of results) {
+        if (r.status === "rejected") continue;
+        const [f, d] = r.value;
+        const prev = this.feedState.get(f.url) || { quietSince: now };
+        const firstRead = !prev.known; // a feed read for the first time: its old headlines aren't "new"
+        const base = f.fast ? FAST_EVERY : SLOW_EVERY;
+        if (d.notModified || prev.hash === d.hash) {
+          const quiet = now - (prev.quietSince || now) > QUIET_AFTER;
+          this.feedState.set(f.url, { ...prev, failed: false, next: now + (quiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
+          continue;
+        }
+        this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
+        this.sql.exec("INSERT OR REPLACE INTO feeds (url, etag, modified, hash) VALUES (?, ?, ?, ?)", f.url, d.etag || "", d.modified || "", d.hash);
+        for (const it of parseFeed(new TextDecoder().decode(d.bytes), f, PER_FEED)) {
+          if (!it.published) continue; // undated: skipped, never stamped "now"
+          const had = this.items.get(it.id);
+          if (had) {
+            let touched = false;
+            for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
+            if (had.published !== it.published) { had.published = it.published; touched = true; } // e.g. a corrected time
+            if (touched) { sortSections(had.sources); changed.push(had); }
+            continue;
+          }
+          it.seen = firstRead || this.items.size === 0 ? null : new Date(now).toISOString(); // first seen by Market Flash
+          delete it.fast;
+          this.items.set(it.id, it);
+          if (it.seen) fresh.push(it); else changed.push(it);
+        }
+      }
+      for (const f of due) { // failed downloads: try again at the normal pace
+        const r = results.find(x => x.status === "fulfilled" && x.value[0] === f);
+        if (!r) { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
+      }
+      if (!fresh.length && !changed.length) return [];
+      for (const it of [...fresh, ...changed])
+        this.sql.exec("INSERT OR REPLACE INTO items (id, published, json) VALUES (?, ?, ?)", it.id, it.published, JSON.stringify(it));
+      if (this.items.size > KEEP) { // keep the newest KEEP
+        const drop = this.sorted().slice(KEEP);
+        for (const it of drop) { this.items.delete(it.id); this.sql.exec("DELETE FROM items WHERE id = ?", it.id); }
+      }
+      this.bump();
+      if (fresh.length || changed.length) this.push([...fresh, ...changed]);
+      return fresh;
+    })().finally(() => { this.running = null; });
+    return this.running;
+  }
+
+  // New and updated headlines to every live connection.
+  push(list) {
+    const sockets = this.state.getWebSockets();
+    if (!sockets.length) return;
+    const msg = JSON.stringify({ type: "items", v: this.v, sections: SECTIONS, sites: SITES, errors: this.errors(), items: list });
+    for (const ws of sockets) { try { ws.send(msg); } catch {} }
+  }
+
+  // Keep reading every few seconds while anyone is connected or asking.
+  async keepAwake() {
+    const busy = this.state.getWebSockets().length > 0 || Date.now() - this.lastAsk < IDLE_AFTER;
+    if (!busy) return;
+    let next = Infinity;
+    for (const f of this.feeds) next = Math.min(next, this.feedState.get(f.url)?.next || Date.now());
+    const at = Math.max(Date.now() + 1000, Math.min(next, Date.now() + FAST_EVERY));
+    const cur = await this.state.storage.getAlarm();
+    if (!cur || cur > at) await this.state.storage.setAlarm(at);
+  }
+
+  async alarm() {
+    await this.refresh();
+    await this.keepAwake();
+  }
+
+  since(t) {
+    const recent = Date.now() - DATE_ONLY_DAYS * 864e5;
+    return this.sorted().filter(it => { const p = Date.parse(it.published); return it.dateOnly ? p > recent : p > t; });
+  }
+
+  answer(url) {
+    const have = url.searchParams.get("v");
+    if (have && have === this.v) return JSON.stringify({ same: true, v: this.v });
+    const base = { updated: new Date().toISOString(), sections: SECTIONS, sites: SITES, errors: this.errors() };
+    const since = Date.parse(url.searchParams.get("since") || "");
+    if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, items: this.sorted().slice(0, FULL_LIST) }));
+    return JSON.stringify({ ...base, v: this.v, since: new Date(since).toISOString(), items: this.since(since) });
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); return new Response("ok"); }
+    if (url.pathname === "/ws") {
+      if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
+      const pair = new WebSocketPair();
+      this.state.acceptWebSocket(pair[1]);
+      if (!this.items.size) await Promise.race([this.refresh(), new Promise(r => setTimeout(r, 3000))]);
+      else this.refresh();
+      await this.keepAwake();
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    this.lastAsk = Date.now();
+    // Answer at once from what we have; read the feeds in the background.
+    if (!this.items.size) await Promise.race([this.refresh(), new Promise(r => setTimeout(r, 3000))]);
+    else if (!this.running && Date.now() - (this.lastRefresh || 0) > FRESH_FOR) { this.lastRefresh = Date.now(); this.refresh(); }
+    await this.keepAwake();
+    return json(this.answer(url));
+  }
+
+  // A page says {"since": "<ISO time>"} when it connects: send what it's missing.
+  async webSocketMessage(ws, msg) {
+    let since = NaN;
+    try { since = Date.parse(JSON.parse(msg).since); } catch {}
+    const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
+    ws.send(JSON.stringify({ type: "items", initial: true, v: this.v, sections: SECTIONS, sites: SITES, errors: this.errors(), items }));
+  }
+  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
+  webSocketError() {}
 }
 
-export async function build() {
-  await updateFeeds();
-  const errors = FEEDS.filter(f => seen.get(f.url)?.failed).map(f => `${f.site} ${f.section}`);
-  return { updated: new Date().toISOString(), sections: SECTIONS, sites: SITES, errors, items: merged() };
-}
-
-// The latest result: { at, key, data, v, full }. `key` sums up every feed's
-// state: while it is unchanged, the previous answer is reused as it is.
-// `v` is a short version code for the page; `full` is the whole answer as text.
-let cache = null;
-const DATE_ONLY_DAYS = 2; // date-only items (SEBI) are always sent if this recent
-
-async function refresh(ctx) {
-  await updateFeeds(ctx);
-  const key = FEEDS.map(f => { const e = seen.get(f.url); return e ? `${e.hash || ""}${e.failed ? "!" : ""}` : "-"; }).join("|");
-  if (cache && cache.key === key) { cache.at = Date.now(); return; } // nothing changed: no rebuilding
-  const items = merged();
-  if (!items.length && cache) { cache.at = Date.now(); return; } // keep the old answer if everything failed
-  const errors = FEEDS.filter(f => seen.get(f.url)?.failed).map(f => `${f.site} ${f.section}`);
-  const data = { updated: new Date().toISOString(), sections: SECTIONS, sites: SITES, errors, items };
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(key)));
-  const v = [...hash.slice(0, 6)].map(b => b.toString(16).padStart(2, "0")).join("");
-  cache = { at: Date.now(), key, data, v, full: null };
-}
-
-// The page can ask for less:
-//   ?v=<code>      "I already have this version"  -> {"same":true,"v":…} (a few bytes)
-//   ?since=<time>  only headlines published after that time (plus recent date-only ones)
-function answer(url) {
-  const { data, v } = cache;
-  const have = url.searchParams.get("v");
-  if (have && have === v) return JSON.stringify({ same: true, v });
-  const since = Date.parse(url.searchParams.get("since") || "");
-  if (isNaN(since)) return (cache.full ||= JSON.stringify({ ...data, v }));
-  const recent = Date.now() - DATE_ONLY_DAYS * 864e5;
-  const items = data.items.filter(it => {
-    const t = Date.parse(it.published);
-    return it.dateOnly ? t > recent : t > since;
-  });
-  return JSON.stringify({ ...data, items, v, since: new Date(since).toISOString() });
-}
+// The hub lives in the Asia-Pacific region, near the owner.
+const hub = env => env.HUB.get(env.HUB.idFromName("main"), { locationHint: "apac" });
 
 export default {
-  async fetch(request, env, ctx) {
-    const headers = {
-      "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": ALLOW_ORIGIN,
-      "Cache-Control": "no-store",
-    };
-    if (request.method === "OPTIONS") return new Response(null, { headers });
-    if (!cache || Date.now() - cache.at > FRESH_FOR) await refresh(ctx);
-    return new Response(answer(new URL(request.url)), { headers });
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null, { headers: { ...CORS, "Access-Control-Allow-Headers": "*" } });
+    const url = new URL(request.url);
+    if (url.pathname === "/tick") return new Response("not here", { status: 404 }); // only the timer may trigger a read
+    return hub(env).fetch(request);
+  },
+  // Cloudflare's timer, every minute: keeps the list fresh even when nobody is connected.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(hub(env).fetch("https://hub/tick"));
   },
 };

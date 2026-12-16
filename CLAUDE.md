@@ -22,11 +22,15 @@ README.md describes the features; this file holds what the code doesn't say.
 ## How it fits together
 
 ```
-29 RSS feeds ──▶ Cloudflare Worker (worker/worker.js) ◀── page asks every 3 s
-     │              fast feeds every 5 s, others 20 s          (docs/index.html)
-     │                                                              ▲
-     └──▶ GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
-                                                                  (history, 800 items)
+29 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+                   own SQLite store: last 2000 headlines + `seen` (first seen)
+                   alarm: fast feeds 5 s / others 20 s while anyone is connected,
+                   Cloudflare cron every minute otherwise
+                        │ WebSocket push (instant)   │ HTTP ?v= / ?since= (fallback)
+                        ▼                            ▼
+                         page (docs/index.html)
+GitHub Action every ~30 min (scripts/fetch-feeds.mjs) ──▶ docs/feed.json
+   = fallback only, used when the hub can't be reached (labelled with its age)
 ```
 
 - **worker/worker.js** is the single source of truth for the **feed list**
@@ -44,13 +48,26 @@ README.md describes the features; this file holds what the code doesn't say.
 
 ## Worker protocol (page ⇄ Worker)
 
+- **Since 16 Dec 2026 (efficiency items 1–4)**: one shared hub (Durable
+  Object `Hub`, `env.HUB`, `idFromName("main")`, `locationHint: "apac"`)
+  keeps the list in its SQLite storage, answers from memory, records `seen`
+  (first time Market Flash saw a headline; null for headlines that existed
+  before the hub/feed was first read) and **pushes** new headlines over
+  WebSocket (`/ws`; the page sends `{"since": ISO}` on connect, then gets
+  `{"type":"items",...}` messages; "ping" → "pong" auto-response). The page
+  keeps polling as a fallback but only once a minute while the socket is open
+  (`SAFETY_CHECK`), reconnects with back-off, and badges "Connected".
+  ⚡ = `seen − published`. Feeds unchanged for 5 min are read less often
+  (`QUIET_FAST` 10 s / `QUIET_SLOW` 60 s) until they change. `/tick` is the
+  cron's entry (404 from outside). Local test: `wrangler dev --local --var
+  MOCK_FEEDS:<url>` with a stand-in RSS server (`feedsFor(env)`).
+- Opening: the page asks the hub without `since` (newest 800); GitHub's
+  `feed.json` is fetched only if the hub can't be reached (and then labelled).
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
   its newest headline (`OVERLAP`) because sites add stories late.
-- No parameters → the full list (only when the history failed to load).
-- The Worker waits at most 0.7 s for downloads (`WAIT_FOR_FEEDS`); slow
-  sites (SEBI ~2 s, RBI ~1 s) finish in the background via `ctx.waitUntil`.
+- No parameters → the newest 800 headlines (what the page asks on opening).
 - **Cloudflare Workers Paid plan since 16 Dec 2026** ($5/month, owner's
   account): up to 30 s CPU per request, 10M requests/month included. So the
   Worker reads every changed feed in one request (`MAX_PARSES` = 100; it was

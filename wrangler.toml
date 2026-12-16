@@ -3,3 +3,17 @@ name = "market-flash"            # keeps the address market-flash.<account>.work
 main = "worker/worker.js"
 compatibility_date = "2026-06-01"
 workers_dev = true
+
+# The shared hub (a Durable Object with its own small database). Needs the
+# Workers Paid plan.
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+# Cloudflare's timer: reads the feeds every minute even when nobody is connected.
+[triggers]
+crons = ["* * * * *"]
