@@ -745,6 +745,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     it.hot = it.ownHot;
     it.tags = it.ownTags;
     it.words = keyWords(it.title);
+    it.deal = DEAL_WORDS.test(it.title);
     it.date = new Date(it.published);
     return it;
   }
@@ -762,6 +763,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       .map(w => w.replace(/^\.+|\.+$/g, "")).filter(w => w.length > 1 && !STOP.has(w)))];
   }
   const SAME_WINDOW = 6 * 3600e3, SAME_MIN_WORDS = 3, SAME_OVERLAP = 0.5;
+  // Company deals are worded very differently by each site ("to buy 63.7% stake in Go Zero at
+  // ₹600 crore valuation" vs "to acquire 'wellness' ice-cream brand Go Zero for ₹430 crore"), so
+  // a narrower second rule (17 Dec review): both headlines are about a company deal (plain
+  // "deal" doesn't count: "trade deal" stories merged wrongly in testing), they share at least
+  // 4 distinctive words (names, not "crore"/"stake"/numbers) and overlap at least 0.25.
+  const DEAL_WORDS = /\b(acquires?|acquired|acquiring|acquisitions?|buys?|bought|buying|stakes?|mergers?|merges?|merging|takeovers?|takes? over)\b/i;
+  const DEAL_GENERIC = new Set(("crore cr lakh billion million bn mn stake stakes deal deals buy buys bought acquire acquires acquisition acquired " +
+    "shares share company companies firm firms brand brands unit business valuation worth rs percent per cent group ltd limited co inc plc corp " +
+    "report reports sources talks plans plan announces bid us trade exports export imports sector sectors market markets stock stocks govt government global").split(" "));
+  const DEAL_MIN_WORDS = 4, DEAL_OVERLAP = 0.25;
+  const distinctWords = ws => ws.filter(w => !DEAL_GENERIC.has(w) && !/^[₹$]?[\d.,%]+(cr|crore|bn|mn)?%?$/.test(w));
   function regroup() {
     const all = [...byId.values()].sort((a, b) => a.date - b.date);
     const firsts = [];
@@ -776,6 +788,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         const shared = it.words.filter(w => fw.has(w)).length;
         const score = shared / (it.words.length + f.words.length - shared);
         if (shared >= SAME_MIN_WORDS && score >= SAME_OVERLAP && score > bestScore) { best = f; bestScore = score; }
+      }
+      if (!best && !it.dateOnly && it.deal) for (let i = firsts.length - 1; i >= 0; i--) {
+        const f = firsts[i];
+        if (it.date - f.date > SAME_WINDOW) break;
+        if (f.dateOnly || !f.deal || f.siteSet.has(it.site)) continue;
+        const fw = new Set(f.words);
+        const sharedW = it.words.filter(w => fw.has(w));
+        const score = sharedW.length / (it.words.length + f.words.length - sharedW.length);
+        if (distinctWords(sharedW).length >= DEAL_MIN_WORDS && score >= DEAL_OVERLAP && score > bestScore) { best = f; bestScore = score; }
       }
       if (best) { it.group = best; best.dups.push(it); best.siteSet.add(it.site); }
       else { it.siteSet = new Set([it.site]); firsts.push(it); }
