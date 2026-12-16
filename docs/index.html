@@ -153,7 +153,7 @@ button{font:inherit;color:inherit}
 .aw-acts button.on{background:var(--red);border-color:var(--red);color:#fff}
 .awayfilter{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin:0;padding:10px 20px;font-size:13px;font-weight:600;color:var(--red);background:var(--hot);border-bottom:1px solid var(--line)}
 .awayfilter button{min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer}
-/* "Just in" tray: new arrivals listed at the top; the timeline itself stays in publish-time order */
+/* "Arrived late" tray: new arrivals listed at the top; the timeline itself stays in publish-time order */
 .justin{margin:12px 20px 4px;padding:8px 10px 8px 14px;border-radius:12px;background:light-dark(#f0f5fe,#162131);border:1px solid light-dark(#d5e1f3,#26354a);font-size:14px}
 .ji-head{display:flex;align-items:center;gap:8px;min-height:32px}
 .ji-head b{font-size:14px}
@@ -732,7 +732,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const awayNew = () => [...byId.values()].filter(it => it.group === it && !it.dateOnly && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
   // Back after a break. T = when you left: what arrived meanwhile stamped after T
   // is in the card (and on top of the feed); stamped before T (a late feed) goes
-  // to "Just in".
+  // to "Arrived late".
   let awayLate = 0;
   function showAway(since) {
     const p = pending; pending = []; renderMore();
@@ -766,7 +766,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `<span class="aw-time">Away ${awayFor(awayBack - awayMark)} · since ${esc(whenLabel(awayMark))}</span>` +
       `<span class="aw-sum"><b>${plural(fresh.length, "new headline")}</b>${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
       `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}` +
-      `${awayLate && justIn.length ? ` · ${awayLate} arrived late (in Just in)` : ""}</span>` +
+      `${awayLate && justIn.length ? ` · ${awayLate} arrived late (see below)` : ""}</span>` +
       `<span class="aw-acts"><button data-away="jump">↓ Where I left off</button>` +
       (hot.length ? `<button data-away="imp" class="${awayImp ? "on" : ""}" aria-pressed="${awayImp}">${awayImp ? "Show all headlines" : hot.length > 4 ? `All ${hot.length} important` : "Only important"}</button>` : "") +
       `</span><button class="aw-x" data-away="close" aria-label="Close this summary" title="Close (your place stays marked)">×</button></div>` +
@@ -1023,7 +1023,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#more").setAttribute("aria-label", `${n} new headline${n === 1 ? "" : "s"}${hot ? `, ${hot} important` : ""}: show them`);
   }
 
-  // "Just in" tray: headlines that arrived LATE, listed at the top. The
+  // "Arrived late" tray: headlines that arrived LATE, listed at the top. The
   // timeline keeps strict publish-time order, so a late-arriving 15:25 story
   // sits at 15:25 there, below newer ones you've seen; the tray shows it on
   // top and jumps to it on tap. Arrivals that land at the top aren't listed.
@@ -1036,8 +1036,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const line = it => `<li class="${it.hot ? "hot" : ""}${unread.has(it.id) ? "" : " seen"}" data-id="${esc(it.id)}"><button data-ji="go" data-id="${esc(it.id)}">` +
       `<time>${it.dateOnly ? "—" : esc(fTime.format(it.date).slice(0, 5))}</time><span class="ji-t">${esc(it.title)}</span>` +
       `${it.lag != null ? `<span class="ji-late" title="Published ${fmtLag(it.lag)} before it reached you (the site's feed was late)">⚡ ${fmtLag(it.lag)} late</span>` : ""}</button></li>`;
-    return `<section class="justin" aria-label="Just in: headlines that just arrived"><div class="ji-head"><b>Just in</b><span class="ji-n">${rows.length}</span>` +
-      `<button class="ji-x" data-ji="close" aria-label="Close the Just in list" title="Close">×</button></div>` +
+    return `<section class="justin" aria-label="Arrived late: headlines that reached us after newer ones"><div class="ji-head"><b>Arrived late</b><span class="ji-n">${rows.length}</span>` +
+      `<button class="ji-x" data-ji="close" aria-label="Close the Arrived late list" title="Close">×</button></div>` +
       `<ul>${rows.slice(0, JI_SHOW).map(line).join("")}</ul>` +
       (rows.length > JI_SHOW ? `<p class="ji-more">+${rows.length - JI_SHOW} more, marked blue in the feed</p>` : "") + `</section>`;
   }
@@ -1080,7 +1080,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }, { passive: true });
 
   function showNew(list, T) {
-    // T: the cut-off. Stamped before T = running late → "Just in". Default: the newest
+    // T: the cut-off. Stamped before T = running late → "Arrived late". Default: the newest
     // headline already on the feed (anything older would land below what you've seen).
     if (T == null) { T = 0; for (const it of items) if (!it.dateOnly && it.date.getTime() > T) T = it.date.getTime(); }
     const newestShown = T;

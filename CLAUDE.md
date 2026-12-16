@@ -123,15 +123,16 @@ README.md describes the features; this file holds what the code doesn't say.
   headline's time. **The owner's schema — one cut-off time T:**
   - *Away and back*: T = when you left (`hiddenAt`/`lastSeen`). Arrivals while
     hidden are held in `pending`; on return `showAway` sorts them: stamped
-    ≥ T → the card (+ top of feed, tinted); stamped < T → "Just in". The card
-    says "N arrived late (in Just in)".
+    ≥ T → the card (+ top of feed, tinted); stamped < T → "Arrived late". The card
+    says "N arrived late (see below)".
   - *Live reading*: T = when you scrolled down from the top (`scrollT`).
     Revealed (`reveal()`) arrivals stamped ≥ T go on top, tinted, with a
     divider "▲ N new while you were reading" (`liveMark`, `#readHere`);
-    stamped < T → "Just in". At the very top, T = newest headline shown.
+    stamped < T → "Arrived late". At the very top, T = newest headline shown.
   - Divider and tray clear themselves once seen and scrolled past (`liveTidy`,
     `trayTidy`), never moving the page.
-  Late arrivals go in the "Just in" tray at the top
+  (The tray was first called "Just in"; renamed "Arrived late" at the owner's
+  request.) Late arrivals go in the "Arrived late" tray at the top
   (`justIn`, `trayHtml`, inside `#feed` so place-keeping applies): tap →
   jump; lines dim when seen; closes itself when all seen and scrolled past
   (`trayTidy`). The away flush doesn't use the tray (the away card lists them).
