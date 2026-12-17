@@ -247,8 +247,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-17d (review fixes)";
-const CODE_SEQ = 16; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18a (feed timing stats)";
+const CODE_SEQ = 17; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -382,7 +382,14 @@ export class Hub {
       const now = Date.now();
       const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0))
         .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0)).slice(0, MAX_PARSES);
-      const results = await Promise.allSettled(due.map(async f => [f, await download(f, this.feedState.get(f.url))]));
+      // Timing (review 2.1, measuring first): how long each feed took, and how long the fast
+      // feeds' news waited for the slowest feed in the same round.
+      const t0 = Date.now(), took = new Map();
+      const results = await Promise.allSettled(due.map(async f => {
+        try { return [f, await download(f, this.feedState.get(f.url))]; }
+        finally { took.set(f, Date.now() - t0); }
+      }));
+      this.noteTiming(due, took, results);
       const fresh = [], changed = [], quiet = [];
       for (const r of results) {
         if (r.status === "rejected") continue;
@@ -433,6 +440,36 @@ export class Hub {
       return fresh;
     })().finally(() => { this.running = null; });
     return this.running;
+  }
+
+  // Feed timing statistics (in memory, last ~2,000 rounds), shown at GET /stats.
+  noteTiming(due, took, results) {
+    const st = this.stats ??= { since: new Date().toISOString(), rounds: [], feeds: new Map() };
+    const fast = due.filter(f => f.fast).map(f => took.get(f));
+    const all = due.map(f => took.get(f));
+    if (!all.length) return;
+    const round = Math.max(...all), fastDone = fast.length ? Math.max(...fast) : round;
+    st.rounds.push({ at: Date.now(), n: due.length, round, waited: round - fastDone,
+      slowest: due[all.indexOf(round)].site + " " + due[all.indexOf(round)].section });
+    if (st.rounds.length > 2000) st.rounds.splice(0, st.rounds.length - 2000);
+    due.forEach((f, i) => {
+      const k = `${f.site} ${f.section}${f.fast ? " (fast)" : ""}`, ms = all[i], failed = results[i].status === "rejected";
+      const e = st.feeds.get(k) || { reads: 0, failed: 0, totalMs: 0, maxMs: 0, over3s: 0 };
+      e.reads++; e.totalMs += ms; e.maxMs = Math.max(e.maxMs, ms); if (ms > 3000) e.over3s++; if (failed) e.failed++;
+      st.feeds.set(k, e);
+    });
+  }
+  statsAnswer() {
+    const st = this.stats; if (!st) return JSON.stringify({ note: "no reading rounds yet" });
+    const R = st.rounds, pct = n => R.length ? +(100 * n / R.length).toFixed(1) : 0;
+    const w = R.map(r => r.waited).sort((a, b) => a - b), q = p => w.length ? w[Math.min(w.length - 1, Math.floor(p * w.length))] : 0;
+    return JSON.stringify({
+      code: `${CODE_SEQ} · ${CODE}`, collectingSince: st.since, rounds: R.length,
+      fastNewsWaited_ms: { median: q(0.5), p90: q(0.9), p99: q(0.99), max: w.at(-1) || 0 },
+      roundsWhereFastNewsWaited: { over1s: pct(R.filter(r => r.waited > 1000).length), over3s: pct(R.filter(r => r.waited > 3000).length), over10s: pct(R.filter(r => r.waited > 10000).length) },
+      slowestFeedsCausingWaits: Object.entries(R.filter(r => r.waited > 1000).reduce((a, r) => (a[r.slowest] = (a[r.slowest] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).slice(0, 8),
+      feeds: [...st.feeds.entries()].map(([k, e]) => ({ feed: k, reads: e.reads, avgMs: Math.round(e.totalMs / e.reads), maxMs: e.maxMs, over3s: e.over3s, failed: e.failed })).sort((a, b) => b.avgMs - a.avgMs),
+    }, null, 1);
   }
 
   // How many pages are connected live right now (shown on the page as a
@@ -505,6 +542,7 @@ export class Hub {
     const url = new URL(request.url);
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
     if (url.pathname === "/archive") return json(this.archive(url));
+    if (url.pathname === "/stats") return json(this.statsAnswer());
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
       // One address may hold at most MAX_LIVE_PER_IP live connections (tagged by address).
