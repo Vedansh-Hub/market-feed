@@ -63,7 +63,8 @@ export const FEEDS = [
 const FRESH_FOR = 2 * 1000;    // reuse the whole answer for 2 seconds
 const FAST_EVERY = 5 * 1000;   // read "fast" feeds every 5 seconds
 const SLOW_EVERY = 20 * 1000;  // read the other feeds every 20 seconds
-const PER_FEED = 60;           // the Worker reads only the newest items of each feed
+const PER_FEED = 60;
+const FEED_TIMEOUT = 8000;     // ms: a feed slower than this is skipped for the round (review 2.1)           // the Worker reads only the newest items of each feed
 const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking site, if it's ours)
 
 // ---------- Security limits (16 Dec) ----------
@@ -247,8 +248,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18a (feed timing stats)";
-const CODE_SEQ = 17; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18b (feeds processed as they arrive, 8 s limit)";
+const CODE_SEQ = 18; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -273,12 +274,15 @@ async function download(f, prev) {
   if (prev?.etag) headers["If-None-Match"] = prev.etag;
   if (prev?.modified) headers["If-Modified-Since"] = prev.modified;
   // "no-store": no cache in between (Cloudflare's included) may hand us an older copy.
+  // A time limit per feed (review 2.1): a slow or stuck site can't hold up the hub; it's
+  // skipped this round and tried again at its normal pace.
+  const signal = AbortSignal.timeout(FEED_TIMEOUT);
   let res;
-  try { res = await fetch(f.url, { headers, cache: "no-store" }); }
-  catch (e) { if (!/cache/i.test(e.message)) throw e; res = await fetch(f.url, { headers }); }
+  try { res = await fetch(f.url, { headers, cache: "no-store", signal }); }
+  catch (e) { if (!/cache/i.test(e.message)) throw e; res = await fetch(f.url, { headers, signal }); }
   if (res.status === 304 && prev) return { notModified: true };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+  const bytes = await res.arrayBuffer(); // the body is covered by the same time limit
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).join(",");
   return { bytes, hash, etag: res.headers.get("etag"), modified: res.headers.get("last-modified") };
 }
@@ -382,28 +386,37 @@ export class Hub {
       const now = Date.now();
       const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0))
         .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0)).slice(0, MAX_PARSES);
-      // Timing (review 2.1, measuring first): how long each feed took, and how long the fast
-      // feeds' news waited for the slowest feed in the same round.
-      const t0 = Date.now(), took = new Map();
-      const results = await Promise.allSettled(due.map(async f => {
-        try { return [f, await download(f, this.feedState.get(f.url))]; }
-        finally { took.set(f, Date.now() - t0); }
-      }));
-      this.noteTiming(due, took, results);
-      const fresh = [], changed = [], quiet = [];
-      for (const r of results) {
-        if (r.status === "rejected") continue;
-        const [f, d] = r.value;
+      // Timing statistics (/stats): how long each feed took. Since code 18 each feed's news is
+      // stored and pushed as soon as that feed arrives, so nothing waits for the slowest feed.
+      const t0 = Date.now(), took = new Map(), results = new Array(due.length);
+      const fresh = [], changed = [], quiet = [];        // everything this round (returned)
+      let outFresh = [], outChanged = [], outQuiet = [], flushTimer = null;
+      // Store and push what one or more feeds brought. Called as feeds arrive (bundled over
+      // 50 ms), so a fast feed's news never waits for a slow one (review 2.1).
+      const flush = () => {
+        clearTimeout(flushTimer); flushTimer = null;
+        const list = [...outFresh, ...outChanged, ...outQuiet];
+        outFresh = []; outChanged = []; outQuiet = [];
+        if (!list.length) return;
+        for (const it of list) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json) VALUES (?, ?, ?)", it.id, it.published, JSON.stringify(it));
+        this.trimMemory(); // the database keeps them for the archive
+        this.bump();
+        // Send everything that changed, quiet ones included: the version code covers them all,
+        // so a page that missed them would otherwise think it's up to date.
+        this.push(list);
+      };
+      const handle = (f, d) => {
         const prev = this.feedState.get(f.url) || { quietSince: now };
         const firstRead = !prev.known; // a feed read for the first time: its old headlines aren't "new"
         const base = f.fast ? FAST_EVERY : SLOW_EVERY;
         if (d.notModified || prev.hash === d.hash) {
-          const quiet = now - (prev.quietSince || now) > QUIET_AFTER;
-          this.feedState.set(f.url, { ...prev, failed: false, next: now + (quiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
-          continue;
+          const isQuiet = now - (prev.quietSince || now) > QUIET_AFTER;
+          this.feedState.set(f.url, { ...prev, failed: false, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
+          return;
         }
         this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
         this.sql.exec("INSERT OR REPLACE INTO feeds (url, etag, modified, hash) VALUES (?, ?, ?, ?)", f.url, d.etag || "", d.modified || "", d.hash);
+        const seenAt = new Date(Date.now()).toISOString(); // when THIS feed's news arrived
         for (const it of parseFeed(new TextDecoder().decode(d.bytes), f, PER_FEED)) {
           if (!it.published) continue; // undated: skipped, never stamped "now"
           const had = this.items.get(it.id);
@@ -416,27 +429,26 @@ export class Hub {
             // update it; following that would push old stories back to the top (owner's rule: strict
             // publish-time order). A correction to an earlier time (e.g. a time-zone fix) still applies.
             if (it.published < had.published) { had.published = it.published; touched = true; }
-            if (touched) { sortSections(had.sources); changed.push(had); }
+            if (touched) { sortSections(had.sources); changed.push(had); if (!outChanged.includes(had)) outChanged.push(had); }
             continue;
           }
-          it.seen = firstRead || this.items.size === 0 ? null : new Date(now).toISOString(); // first seen by Market Flash
+          it.seen = firstRead || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
           delete it.fast;
           this.items.set(it.id, it);
-          if (it.seen) fresh.push(it); else quiet.push(it); // a new feed's existing headlines: "seen": null, pages add them quietly
+          if (it.seen) { fresh.push(it); outFresh.push(it); } else { quiet.push(it); outQuiet.push(it); } // new feed's old headlines: "seen": null, added quietly
         }
+        if (outFresh.length || outChanged.length || outQuiet.length) flushTimer ??= setTimeout(flush, 50);
+      };
+      await Promise.all(due.map(async (f, idx) => {
+        try { const d = await download(f, this.feedState.get(f.url)); results[idx] = { status: "fulfilled", value: [f, d] }; took.set(f, Date.now() - t0); handle(f, d); }
+        catch (e) { results[idx] = { status: "rejected", reason: e }; took.set(f, Date.now() - t0); }
+      }));
+      flush(); // whatever is still bundled
+      this.noteTiming(due, took, results);
+      for (const f of due) { // failed or timed-out downloads: try again at the normal pace
+        const r = results[due.indexOf(f)];
+        if (r.status !== "fulfilled") { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
       }
-      for (const f of due) { // failed downloads: try again at the normal pace
-        const r = results.find(x => x.status === "fulfilled" && x.value[0] === f);
-        if (!r) { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
-      }
-      if (!fresh.length && !changed.length && !quiet.length) return [];
-      for (const it of [...fresh, ...changed, ...quiet])
-        this.sql.exec("INSERT OR REPLACE INTO items (id, published, json) VALUES (?, ?, ?)", it.id, it.published, JSON.stringify(it));
-      this.trimMemory(); // the database keeps them for the archive
-      this.bump();
-      // Send everything that changed, quiet ones included: the version code covers them all,
-      // so a page that missed them would otherwise think it's up to date.
-      this.push([...fresh, ...changed, ...quiet]);
       return fresh;
     })().finally(() => { this.running = null; });
     return this.running;
@@ -465,9 +477,10 @@ export class Hub {
     const w = R.map(r => r.waited).sort((a, b) => a - b), q = p => w.length ? w[Math.min(w.length - 1, Math.floor(p * w.length))] : 0;
     return JSON.stringify({
       code: `${CODE_SEQ} · ${CODE}`, collectingSince: st.since, rounds: R.length,
-      fastNewsWaited_ms: { median: q(0.5), p90: q(0.9), p99: q(0.99), max: w.at(-1) || 0 },
-      roundsWhereFastNewsWaited: { over1s: pct(R.filter(r => r.waited > 1000).length), over3s: pct(R.filter(r => r.waited > 3000).length), over10s: pct(R.filter(r => r.waited > 10000).length) },
-      slowestFeedsCausingWaits: Object.entries(R.filter(r => r.waited > 1000).reduce((a, r) => (a[r.slowest] = (a[r.slowest] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).slice(0, 8),
+      note: "Since code 18 news never waits for slow feeds; these show how much slower the slowest feed was than the fast ones (what fast news would have waited before), and timed-out feeds (8 s limit) count as failed.",
+      slowestFeedBehindFastOnes_ms: { median: q(0.5), p90: q(0.9), p99: q(0.99), max: w.at(-1) || 0 },
+      roundsWithASlowFeed_pct: { over1s: pct(R.filter(r => r.waited > 1000).length), over3s: pct(R.filter(r => r.waited > 3000).length), over8s_timedOut: pct(R.filter(r => r.waited >= 7900).length) },
+      slowestFeeds: Object.entries(R.filter(r => r.waited > 1000).reduce((a, r) => (a[r.slowest] = (a[r.slowest] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).slice(0, 8),
       feeds: [...st.feeds.entries()].map(([k, e]) => ({ feed: k, reads: e.reads, avgMs: Math.round(e.totalMs / e.reads), maxMs: e.maxMs, over3s: e.over3s, failed: e.failed })).sort((a, b) => b.avgMs - a.avgMs),
     }, null, 1);
   }

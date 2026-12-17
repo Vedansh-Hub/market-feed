@@ -256,6 +256,18 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   the live archive: on 1,565 headlines it made exactly one (the right one).
   Re-run it when the archive holds a few weeks of data. Off-topic hiding by
   link path (/make-it/, /sports/, /photos/) was proposed and left out (owner).
+- **Feeds are processed as they arrive, 8 s limit each (18 Dec, review 2.1,
+  Worker code 18):** before, `refresh()` waited for every due feed
+  (Promise.allSettled) and downloads had no time limit, so one hung site froze
+  ALL news (local test: 0 stories in 75 s) and a slow one delayed the rest
+  (RBI 4 s → median 4.1 s; after: 2.1 s). Now `download()` has
+  `AbortSignal.timeout(FEED_TIMEOUT)` (8 s; a timeout = failed, retried at normal
+  pace) and each feed's news is stored and pushed as soon as it arrives
+  (bundled over 50 ms by `flush()`); `seen` = that feed's arrival time.
+  Live measurement before the fix (1:37–2:00 am IST, 287 rounds): no round over
+  1 s, max 0.43 s; slowest FT India/SEBI/RBI ~0.3–0.6 s avg. `GET /stats` shows
+  per-feed timing (in memory, since the hub last started). Re-check during
+  market hours.
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a
