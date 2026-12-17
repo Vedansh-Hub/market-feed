@@ -25,8 +25,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Reader tests
-        run: node test/test-parser.mjs
+      - name: All tests (nothing is deployed if one fails)
+        run: |
+          node test/test-parser.mjs
+          node test/check-page.mjs
+          node test/check-tags.mjs
+          node test/check-important.mjs
+          node test/check-summaries.mjs
       - name: Deploy to Cloudflare
         if: env.HAS_KEY == 'true'
         uses: cloudflare/wrangler-action@v3

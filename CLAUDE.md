@@ -43,6 +43,12 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
 - **docs/index.html** is the whole page (HTML + CSS + JS in one file):
   tags (`TOPICS`), important score (`SCORE_RULES`, `importance()`), sections, pickers, views,
   market status (`HOLIDAYS`), merging of duplicate stories (`regroup`).
+- **Publishing is test-gated (17 Dec, Fable review #4):** Pages source =
+  "GitHub Actions"; `.github/workflows/publish-site.yml` runs on pushes that
+  change `docs/**` (or by hand): all page tests first, then upload docs/ and
+  deploy. A failing test = nothing published (live site stays on the last good
+  version). Deploy worker also runs all tests before deploying. Undo: Settings →
+  Pages → Source → "Deploy from a branch" (main, /docs).
 - **Pushing to `main` deploys everything**: GitHub Pages serves `docs/`;
   the "Deploy worker" workflow deploys the Worker to Cloudflare (secrets
   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` are set). Never ask the
