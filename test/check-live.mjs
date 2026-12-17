@@ -41,7 +41,9 @@ if (data.v) {
   const delta = await (await fetch(`${url}?since=${encodeURIComponent(since)}`)).json();
   console.log(`?since=<2 hours ago> -> ${delta.items.length} items (of ${data.items.length})`);
   const t1 = Date.now(); await fetch(`${url}?v=${data.v}`); console.log(`a "same" check took ${Date.now() - t1} ms`);
-  ok = ok && /"same":true/.test(same) || /"same"/.test(same) === false; // a new version may land between calls
+  // Brackets matter: without them a failed check could pass (review 2.3). OK = the answer is
+  // "same", or a full answer because a new version landed between the two calls.
+  ok = ok && (/"same":true/.test(same) || !/"same"/.test(same));
 } else {
   console.log("This Worker is the older version (no version codes).");
 }

@@ -175,8 +175,6 @@ export function parseDate(s) {
   return { date: isNaN(d) ? null : d, dateOnly: false };
 }
 
-const IMG_RE = /<img[^>]+src=["']([^"']+)/i;
-const isImage = t => !/type=/i.test(t) || /type=["']image\//i.test(t);
 
 // Reads one RSS feed. `feed` is an entry of FEEDS (site and section).
 export function parseFeed(xml, feed, limit = Infinity) {
@@ -187,15 +185,12 @@ export function parseFeed(xml, feed, limit = Infinity) {
     const title = plain(tag(it, "title"));
     if (!title || !link) continue;
     const description = tag(it, "description");
-    const img = IMG_RE.exec(description || tag(it, "content:encoded"));
     const { date, dateOnly } = parseDate(tag(it, "pubDate") || tag(it, "dc:date"));
     const item = {
       id: tag(it, "guid") || link,
       title,
       link,
       summary: short(plain(description)),
-      image: attr(it, "media:content", "url") || attr(it, "media:thumbnail", "url")
-          || attr(it, "enclosure", "url", isImage) || (img ? img[1] : ""),
       published: date ? date.toISOString() : null,
       site: feed.site,
       sources: [feed.section],
@@ -248,8 +243,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18c (health address)";
-const CODE_SEQ = 19; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18d (no picture links)";
+const CODE_SEQ = 20; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -318,6 +313,7 @@ export class Hub {
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
       const it = JSON.parse(r.json);
+      delete it.image; // pictures are no longer sent (review 2.5); older stored headlines still had one
       // A story can't be published after we first saw it: undo re-stamps stored before 17 Dec.
       if (it.seen && it.published > it.seen) it.published = it.seen;
       this.items.set(it.id, it);
@@ -360,7 +356,7 @@ export class Hub {
         until, curPub, curPub, curId, ...words.map(like)).toArray();
       for (const r of rows) {
         curPub = r.published; curId = r.id;
-        const it = JSON.parse(r.json);
+        const it = JSON.parse(r.json); delete it.image; // older stored headlines still had a picture link
         const text = (it.title + " " + (it.summary || "")).toLowerCase();
         if (words.every(w => text.includes(w))) { items.push(it); if (items.length >= ARCHIVE_PAGE) break; }
       }

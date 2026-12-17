@@ -343,7 +343,7 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
 
 ```bash
 node test/check-page.mjs      # page + archive page scripts have no syntax errors
-node test/test-parser.mjs     # RSS reader
+node test/test-parser.mjs     # RSS reader (23 checks; picture links are no longer read, review 2.5)
 node test/check-tags.mjs      # 50 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden

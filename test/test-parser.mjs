@@ -15,8 +15,7 @@ check("HTML removed from summary", () => assert.equal(a[0].summary, "First test 
 check("escaped HTML stays as text", () => assert.equal(a[1].summary, "Second test summary with alert(1) inside."));
 check("guid used as id", () => assert.equal(a[0].id, "test-1"));
 check("link used as id when no guid", () => assert.equal(a[1].id, "https://example.com/news/two"));
-check("media:content picture", () => assert.equal(a[0].image, "https://example.com/img/one.jpg"));
-check("enclosure picture", () => assert.equal(a[1].image, "https://example.com/img/two.jpg"));
+check("no picture links sent (pages never show them; review 2.5)", () => { assert.equal(a[0].image, undefined); assert.equal(a[1].image, undefined); });
 check("standard date with +0530", () => assert.equal(a[0].published, "2026-12-15T04:00:00.000Z"));
 check("site and section", () => { assert.equal(a[0].site, "Test"); assert.deepEqual(a[0].sources, ["Markets"]); });
 
