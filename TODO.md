@@ -1,7 +1,7 @@
 # MKT Flash — action list
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
-number, e.g. "do 2.11". ~~Struck through~~ = done. Last updated 18 Dec 2026.
+number, e.g. "do 2.11". ~~Struck through~~ = done. Last updated 17 Dec 2026 (chat 2).
 Background on everything is in CLAUDE.md; latest saved version: **v16**.
 
 ## 1. Owner's tasks
@@ -20,17 +20,17 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - ~~2.5 Stop sending unused picture links~~ ✅ (~12% smaller opening download)
 - ~~2.6 Offline: keep the last headlines on the device~~ ✅ (option A)
 - ~~2.7 Test-gated publishing~~ ✅ (Pages source = GitHub Actions)
-- **2.8** Plan only: move archive search out of the live hub (own store and/or search index); ask before building
+- **2.8** (next: owner chose to do it in the next session) Plan only: move archive search out of the live hub (own store and/or search index); ask before building
 - **2.9** Cap headlines kept in a long-open tab (~1,000), pointing older ones to the Archive, without breaking "Arrived late" / "While you were away"
 - **2.10** Tests for duplicate-merging (regroup) and market status; move TOPICS / SCORE_RULES into their own file loaded by the page and the tests
-- **2.11** Pin cloudflare/wrangler-action to an exact commit
-- **2.12** Fix two stale lines in CLAUDE.md ("all 20 real feeds", "last 2000 headlines")
+- ~~2.11 Pin cloudflare/wrangler-action to an exact commit~~ ✅ (v3.15.0 + Wrangler 4.175.0)
+- ~~2.12 Fix two stale lines in CLAUDE.md~~ ✅
 
 ## 3. Housekeeping
 - ~~3.1 Save v15~~ ✅
 - **3.2** Re-run the Merge check once the archive holds a few weeks of data
 - **3.3** After posting on X, check the preview card shows
-- **3.4** Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub (optional, harmless)
+- ~~3.4 Delete leftover branches `hub-upgrade`, `dedup-rule`~~ ✅ (both were already fully in main)
 - **3.5** Add NSE 2027 holidays to HOLIDAYS once published
 - **3.6** Speed review after a trading day (owner sends the ⚡ summary)
   - **3.6a** Speed summary over the last 7 days only (today: the device's last 1,000, all-time)

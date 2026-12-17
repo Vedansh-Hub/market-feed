@@ -28,7 +28,7 @@ strike through done tasks, and start a new session by reading it.
 
 ```
 32 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
-                   own SQLite store: last 2000 headlines + `seen` (first seen)
+                   own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
                         │ WebSocket push (instant)   │ HTTP ?v= / ?since= (fallback)
@@ -51,6 +51,9 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   deploy. A failing test = nothing published (live site stays on the last good
   version). Deploy worker also runs all tests before deploying. Undo: Settings →
   Pages → Source → "Deploy from a branch" (main, /docs).
+- **Deploy tool pinned (17 Dec, TODO 2.11):** deploy-worker.yml uses
+  cloudflare/wrangler-action at an exact commit (v3.15.0) and Wrangler 4.175.0,
+  not the moving "@v3" / "4". Update both by hand, deliberately, when needed.
 - **Pushing to `main` deploys everything**: GitHub Pages serves `docs/`;
   the "Deploy worker" workflow deploys the Worker to Cloudflare (secrets
   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` are set). Never ask the
@@ -361,7 +364,7 @@ node test/check-summaries.mjs # wire summaries that repeat the headline are hidd
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 20 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 32 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the

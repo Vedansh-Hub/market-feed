@@ -34,11 +34,14 @@ jobs:
           node test/check-summaries.mjs
       - name: Deploy to Cloudflare
         if: env.HAS_KEY == 'true'
-        uses: cloudflare/wrangler-action@v3
+        # Pinned to one exact, checked copy (TODO 2.11): a moving label like "@v3"
+        # could be pointed at different code, which would run with our Cloudflare keys.
+        # To update: look up the new release's commit, check it, replace both lines.
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4"   # latest Wrangler 4.x
+          wranglerVersion: "4.175.0"   # exact Wrangler version (was "4" = whatever is newest)
           command: deploy
       - name: No Cloudflare key yet
         if: env.HAS_KEY != 'true'
