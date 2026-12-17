@@ -50,6 +50,15 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - **4.6** Trending now
 - **4.7** Share as image
 - **4.8** Live chat (planned, on hold; plan in CLAUDE.md)
+- **4.9** Web analytics: count unique visitors (the site counts none today; the people icon is only "right now").
+  Options (owner to choose when we do it):
+  (a) **own count of unique devices** (Claude's pick): a random anonymous code kept in the browser, sent to the
+  hub only AFTER headlines load; private Worker address showing devices per day / week / month; no cookies
+  from other companies, nothing personal; phone + laptop = 2, cleared browser = new device; counts from go-live only.
+  (b) **Cloudflare Web Analytics** (free): needs a tracking script on the page (+ CSP change), sends data to
+  Cloudflare's server, gives visits / page views but not truly unique people.
+  Until then: Cloudflare dashboard → mktflash.in → Analytics & Logs → Traffic → "Unique visitors" (rough:
+  counts internet addresses, not people; includes UptimeRobot and GitHub checks).
 
 ## 5. Optional improvements
 - **5.1** Faster first opening (newest ~150 headlines first, then the rest)
