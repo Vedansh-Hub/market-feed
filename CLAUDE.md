@@ -275,6 +275,12 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   load any stored time later than `seen` is pulled back to `seen`.
 - Headlines without a readable date are **skipped**, never stamped "now"
   (Livemint once served an undated feed; old stories showed as new).
+- **Offline copy on the device (18 Dec, review 2.6, owner chose option A):** the
+  page saves the newest 400 headlines (raw fields only) in localStorage
+  "deviceFeed" every minute and on leaving (`saveDeviceCopy`). Used only when
+  both the hub and the Worker's /saved copy are unreachable (`history()` and
+  `checkHistory()` fall back to `deviceCopy()`), with the usual "Showing saved
+  headlines from …" label. Tested offline at 360/1280.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -410,6 +416,9 @@ noticeable bundle of changes has built up or before something risky.
   point at https://api.mktflash.in/health. Owner chose NOT to show a "sources not
   responding" note to readers ("that's the creator's job").
   2FA on all accounts: owner will do last.
+- **Owner's "Later" list (18 Dec):** 1.1 2FA on all accounts; 2.4 more wrong tags
+  ("Fed up…", "wins gold", "SBI sanctions loan", "Budget carrier", "patent expiry",
+  "Paddy yields", "NCB seizes drugs", "FSSAI sanctions", "Global cloud band").
 - **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
   cheap-phone smoothness (the ~1.7 s redraw of ~800 headlines); keep testing at
   360/412/1280 px for layout as usual.

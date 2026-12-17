@@ -817,7 +817,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const AWAY_MIN = 60 * 1000;
   let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false;
   const unread = new Set();
-  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; saveSeen(); }
+  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; saveSeen(); saveDeviceCopy(); }
   // Which headlines were on the feed (IDs), so that after closing and reopening
   // we know exactly which ones are new. Saved on this device only.
   function saveSeen() {
@@ -1588,9 +1588,27 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   window.addEventListener("pagehide", leaving);
 
+  // Offline copy on this device (review 2.6, owner chose to keep one): the newest headlines,
+  // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
+  // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
+  const DEVICE_KEEP = 400;
+  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly"];
+  function saveDeviceCopy() {
+    if (!byId.size) return;
+    const list = [...byId.values()].sort((a, b) => b.date - a.date).slice(0, DEVICE_KEEP)
+      .map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]])));
+    try { localStorage.setItem("deviceFeed", JSON.stringify({ updated: new Date().toISOString(), items: list })); } catch {} // storage full: skip
+  }
+  function deviceCopy() {
+    try { const d = JSON.parse(localStorage.getItem("deviceFeed") || "null"); return d && Array.isArray(d.items) && d.items.length ? d : null; } catch { return null; }
+  }
   async function checkHistory() {
     try { arrived(ingest(await getJSON(FEED_URL))); }
-    catch { if (!LIVE_URL) toast("Couldn't reach the feed. Will retry."); }
+    catch {
+      const d = deviceCopy(); // offline: what this device saved last
+      if (d) arrived(ingest(d));
+      else if (!LIVE_URL) toast("Couldn't reach the feed. Will retry.");
+    }
   }
 
   // Start-up. The saved history can be hours old, so it must never look like
@@ -1609,7 +1627,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderSpeed();
     // The saved copy is only a fallback: the hub keeps the list itself.
     let historyP = null;
-    const history = () => (historyP ||= getJSON(FEED_URL).catch(() => null));
+    const history = () => (historyP ||= getJSON(FEED_URL).catch(() => deviceCopy())); // offline: this device's copy
     const addHistory = async (label) => {
       const d = await history();
       if (!d) return;
@@ -1636,7 +1654,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     flagLateOnOpen(lastSeen);
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
     saveSeen();
-    setInterval(saveSeen, 60e3); // phones may close the app without warning
+    setInterval(() => { saveSeen(); saveDeviceCopy(); }, 60e3); // phones may close the app without warning
     scheduleLive();
     connectLive();
     setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
