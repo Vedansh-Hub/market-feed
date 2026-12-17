@@ -401,8 +401,14 @@ noticeable bundle of changes has built up or before something risky.
   block 10 s); budget alert $10 to the owner's Gmail (auto-created; spend limits
   deliberately NOT enabled); UptimeRobot free: HTTP monitors on www.mktflash.in
   and https://api.mktflash.in/?since=2099-01-01T00:00:00Z every 5 min (keyword
-  monitors are paid). When the health address (review 2.2) exists, point the
-  second monitor at it and make it return a non-200 when news has stopped.
+  monitors are paid). **Health address (18 Dec, review 2.2, code 19):** `GET
+  /health` → 200 `{"ok":true,…}` or **503** with `problems`: no new headline
+  (newest `seen`) for >30 min 7am–midnight IST on weekdays, >60 min weekends,
+  >120 min midnight–7am (real gaps measured: ≤8 min by day, ≤~1 h at night), or
+  a feed failing continuously >60 min (`failedSince` in feedState). Test-only vars
+  HEALTH_LIMIT_MIN / HEALTH_FAIL_MIN. The owner's 2nd UptimeRobot monitor should
+  point at https://api.mktflash.in/health. Owner chose NOT to show a "sources not
+  responding" note to readers ("that's the creator's job").
   2FA on all accounts: owner will do last.
 - **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
   cheap-phone smoothness (the ~1.7 s redraw of ~800 headlines); keep testing at
@@ -411,6 +417,12 @@ noticeable bundle of changes has built up or before something risky.
   publishes them (only 2026-12-25 is listed).
 - **Speed review**: after a trading day, ask the owner for the ⚡ speed
   summary (bottom of the page) to find slow/fast sources.
+  Owner's list item 3.6 (18 Dec) also holds: **3.6a** speed summary over the last
+  7 days only (today it's the device's last 1,000 live headlines, all-time, so it
+  mixes in pre-hub/pre-fix data); **3.6b** NDTV Profit (median ~30 min lag) comes
+  via FeedBurner (feeds.feedburner.com/ndtvprofit-latest): probe for a direct
+  ndtvprofit.com feed and show the owner before switching. Note: the summary
+  measures publish → first seen, i.e. mostly publishers' RSS delay, not ours.
 - **Free and open for everyone (owner's decision, 16 Dec): no login, no paid
   subscriptions.** Discussed and dropped: Cloudflare Access (email code /
   Google login allow-list), shared password, Razorpay subscriptions (owner was

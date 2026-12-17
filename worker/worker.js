@@ -248,8 +248,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18b (feeds processed as they arrive, 8 s limit)";
-const CODE_SEQ = 18; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18c (health address)";
+const CODE_SEQ = 19; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -411,7 +411,7 @@ export class Hub {
         const base = f.fast ? FAST_EVERY : SLOW_EVERY;
         if (d.notModified || prev.hash === d.hash) {
           const isQuiet = now - (prev.quietSince || now) > QUIET_AFTER;
-          this.feedState.set(f.url, { ...prev, failed: false, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
+          this.feedState.set(f.url, { ...prev, failed: false, failedSince: 0, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
           return;
         }
         this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
@@ -447,7 +447,7 @@ export class Hub {
       this.noteTiming(due, took, results);
       for (const f of due) { // failed or timed-out downloads: try again at the normal pace
         const r = results[due.indexOf(f)];
-        if (r.status !== "fulfilled") { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
+        if (r.status !== "fulfilled") { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
       }
       return fresh;
     })().finally(() => { this.running = null; });
@@ -470,6 +470,26 @@ export class Hub {
       e.reads++; e.totalMs += ms; e.maxMs = Math.max(e.maxMs, ms); if (ms > 3000) e.over3s++; if (failed) e.failed++;
       st.feeds.set(k, e);
     });
+  }
+  // Health (review 2.2): for the owner's uptime monitor, not shown to readers. Answers 503
+  // when news has stopped (no new headline for longer than the quietest normal gap, measured
+  // on real headlines: <=8 min 7am-midnight IST, up to ~1 h at night) or when a source has
+  // been failing for over an hour; the body says what's wrong.
+  healthAnswer() {
+    const now = Date.now(), ist = new Date(now + 5.5 * 3600e3), h = ist.getUTCHours(), weekend = [0, 6].includes(ist.getUTCDay());
+    const limitMin = +this.env.HEALTH_LIMIT_MIN || (h < 7 ? 120 : weekend ? 60 : 30);
+    const failMin = +this.env.HEALTH_FAIL_MIN || 60;
+    let newest = 0;
+    for (const it of this.items.values()) if (it.seen) { const t = Date.parse(it.seen); if (t > newest) newest = t; }
+    const ageMin = newest ? Math.round((now - newest) / 60000) : null;
+    const failingNow = [], failingLong = [];
+    for (const f of this.feeds) { const st = this.feedState.get(f.url); if (!st?.failed) continue;
+      const mins = st.failedSince ? Math.round((now - st.failedSince) / 60000) : 0;
+      const name = `${f.site} ${f.section} (${mins} min)`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
+    const stale = ageMin !== null && ageMin > limitMin;
+    const problems = [...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];
+    return new Response(JSON.stringify({ ok: !problems.length, problems, newestHeadlineSeenMinAgo: ageMin, limitMin, failingNow, feeds: this.feeds.length, code: `${CODE_SEQ} · ${CODE}`, checkedAt: new Date(now).toISOString() }, null, 1),
+      { status: problems.length ? 503 : 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
   }
   statsAnswer() {
     const st = this.stats; if (!st) return JSON.stringify({ note: "no reading rounds yet" });
@@ -556,6 +576,7 @@ export class Hub {
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
     if (url.pathname === "/archive") return json(this.archive(url));
     if (url.pathname === "/stats") return json(this.statsAnswer());
+    if (url.pathname === "/health") return this.healthAnswer();
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
       // One address may hold at most MAX_LIVE_PER_IP live connections (tagged by address).
