@@ -37,6 +37,9 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
   - **3.6b** NDTV Profit (~30 min lag via FeedBurner): probe for a direct feed, show the owner first
 - **3.7** Check `/stats` (feed timing) during market hours, report slow feeds
 - ~~3.8 Save v16~~ ✅
+- **3.9** Every 3 months (next: mid-March 2027), or if a Worker deploy fails: check for a newer
+  deploy tool (cloudflare/wrangler-action, now v3.15.0) and Wrangler (now 4.175.0); update the pinned
+  versions in .github/workflows/deploy-worker.yml, deploy, confirm the live check passes (see 2.11)
 
 ## 4. Feature ideas (whenever)
 - **4.1** Telegram channel auto-posting Important headlines
