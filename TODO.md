@@ -2,7 +2,7 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 2.11". ~~Struck through~~ = done. Last updated 18 Dec 2026.
-Background on everything is in CLAUDE.md; latest saved version: **v15**.
+Background on everything is in CLAUDE.md; latest saved version: **v16**.
 
 ## 1. Owner's tasks
 - ~~1.1~~ → moved to **8. Later**
@@ -36,7 +36,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v15**.
   - **3.6a** Speed summary over the last 7 days only (today: the device's last 1,000, all-time)
   - **3.6b** NDTV Profit (~30 min lag via FeedBurner): probe for a direct feed, show the owner first
 - **3.7** Check `/stats` (feed timing) during market hours, report slow feeds
-- **3.8** Save **v16** (since v15: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7)
+- ~~3.8 Save v16~~ ✅
 
 ## 4. Feature ideas (whenever)
 - **4.1** Telegram channel auto-posting Important headlines

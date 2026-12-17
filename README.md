@@ -106,7 +106,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -125,6 +125,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v13 | Safari check (WebKit as iPhone 13 / iPhone SE / desktop Safari) + iPhone fix (huge Share icon in the Aa menu); refresh dot only for real site changes (page content or Worker version), not for notes/tests |
 | v14-large-concurrency | Ready for 10,000 readers at once (stress-tested: all connected, headlines to everyone in under 1 s); re-stamped stories keep their original time; Hub stress test |
 | v15 | Review fixes: "Powell" tagged US FED only with Fed context; wire summaries that repeat the headline hidden; same-company deal stories worded differently merged (archive-checked); notes and Worker comments up to date |
+| v16 | Reliability: each feed pushed as soon as it arrives with an 8 s limit (a stuck site can no longer stop all news); `/health` for the uptime monitor (news stopped / source failing); offline copy of the latest headlines on the device; test-gated publishing; no unused picture links (~12% smaller download); feed timing stats at `/stats` |
 
 ## Adding or removing a feed
 
