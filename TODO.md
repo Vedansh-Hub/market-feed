@@ -30,7 +30,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - ~~3.1 Save v15~~ ✅
 - **3.2** Re-run the Merge check once the archive holds a few weeks of data
 - **3.3** After posting on X, check the preview card shows
-- ~~3.4 Delete leftover branches `hub-upgrade`, `dedup-rule`~~ ✅ (both were already fully in main)
+- **3.4** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (This chat could not: deleting is blocked for it.)
 - **3.5** Add NSE 2027 holidays to HOLIDAYS once published
 - **3.6** Speed review after a trading day (owner sends the ⚡ summary)
   - **3.6a** Speed summary over the last 7 days only (today: the device's last 1,000, all-time)
