@@ -383,6 +383,15 @@ noticeable bundle of changes has built up or before something risky.
 - **Future: move to a proper database and website** (owner's plan). The
   Worker wake-up wait ("Connecting…" for a few seconds after a quiet spell)
   is deferred until then — don't work on it before, unless the owner asks.
+- **Owner's safety setup (17 Dec):** Hostinger domain lock ON; Cloudflare WAF
+  rate-limiting rule "Flood Guard" (free plan's 1 rule: URI path starts with "/"
+  = all proxied traffic, i.e. only api.mktflash.in; 100 requests / 10 s per IP →
+  block 10 s); budget alert $10 to the owner's Gmail (auto-created; spend limits
+  deliberately NOT enabled); UptimeRobot free: HTTP monitors on www.mktflash.in
+  and https://api.mktflash.in/?since=2099-01-01T00:00:00Z every 5 min (keyword
+  monitors are paid). When the health address (review 2.2) exists, point the
+  second monitor at it and make it return a non-200 when news has stopped.
+  2FA on all accounts: owner will do last.
 - **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
   cheap-phone smoothness (the ~1.7 s redraw of ~800 headlines); keep testing at
   360/412/1280 px for layout as usual.
