@@ -1,0 +1,68 @@
+# MKT Flash — action list
+
+The owner's numbered task list (kept up to date by Claude). Refer to tasks by
+number, e.g. "do 2.11". ~~Struck through~~ = done. Last updated 18 Dec 2026.
+Background on everything is in CLAUDE.md; latest saved version: **v15**.
+
+## 1. Owner's tasks
+- ~~1.1~~ → moved to **8. Later**
+- ~~1.2 Domain lock for mktflash.in~~ ✅ (was already on at Hostinger)
+- ~~1.3 Cloudflare flood guard (rate-limiting rule)~~ ✅
+- ~~1.4 Cloudflare budget alert~~ ✅ ($10, emails the owner)
+- ~~1.5 Uptime monitors (UptimeRobot)~~ ✅ (website + `api.mktflash.in/health`)
+- ~~1.6 Post on X~~ (cut)
+
+## 2. Fable's review
+- ~~2.1 Slow feeds held up all headlines~~ ✅ (8 s limit per feed, each feed pushed as it arrives; code 18)
+- ~~2.2 Silent failures~~ ✅ (`/health` for the uptime monitor; no note shown to readers, owner's choice)
+- ~~2.3 Bracket bug in the live check~~ ✅
+- ~~2.4~~ → moved to **8. Later**
+- ~~2.5 Stop sending unused picture links~~ ✅ (~12% smaller opening download)
+- ~~2.6 Offline: keep the last headlines on the device~~ ✅ (option A)
+- ~~2.7 Test-gated publishing~~ ✅ (Pages source = GitHub Actions)
+- **2.8** Plan only: move archive search out of the live hub (own store and/or search index); ask before building
+- **2.9** Cap headlines kept in a long-open tab (~1,000), pointing older ones to the Archive, without breaking "Arrived late" / "While you were away"
+- **2.10** Tests for duplicate-merging (regroup) and market status; move TOPICS / SCORE_RULES into their own file loaded by the page and the tests
+- **2.11** Pin cloudflare/wrangler-action to an exact commit
+- **2.12** Fix two stale lines in CLAUDE.md ("all 20 real feeds", "last 2000 headlines")
+
+## 3. Housekeeping
+- ~~3.1 Save v15~~ ✅
+- **3.2** Re-run the Merge check once the archive holds a few weeks of data
+- **3.3** After posting on X, check the preview card shows
+- **3.4** Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub (optional, harmless)
+- **3.5** Add NSE 2027 holidays to HOLIDAYS once published
+- **3.6** Speed review after a trading day (owner sends the ⚡ summary)
+  - **3.6a** Speed summary over the last 7 days only (today: the device's last 1,000, all-time)
+  - **3.6b** NDTV Profit (~30 min lag via FeedBurner): probe for a direct feed, show the owner first
+- **3.7** Check `/stats` (feed timing) during market hours, report slow feeds
+- **3.8** Save **v16** (since v15: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7)
+
+## 4. Feature ideas (whenever)
+- **4.1** Telegram channel auto-posting Important headlines
+- **4.2** Phone alerts with the app closed
+- **4.3** Watchlist (+ company filings for watched stocks)
+- **4.4** Bookmarks (saved on the device)
+- **4.5** Market calendar
+- **4.6** Trending now
+- **4.7** Share as image
+- **4.8** Live chat (planned, on hold; plan in CLAUDE.md)
+
+## 5. Optional improvements
+- **5.1** Faster first opening (newest ~150 headlines first, then the rest)
+- **5.2** Code structure: split the big page file, small build step (overlaps 2.10)
+
+## 6. Long-term
+- **6.1** Move to a proper database and website (owner's plan)
+
+## 7. Decided and closed (don't reopen unless the owner asks)
+- Budget-phone smoothness (not the audience) · hiding off-topic stories by link path ·
+  Moneycontrol · logins / paid subscriptions · BREAKING label ·
+  "sources not responding" note for readers · page-refresh guard (GitHub absorbs it)
+
+## 8. Later
+- **1.1** 2FA on Gmail, GitHub, Cloudflare, Hostinger
+- **2.4** More wrong tags: "Fed up…" (US FED), "wins gold" (GOLD), "SBI sanctions ₹500 crore loan"
+  and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
+  "…patent expiry…" (F&O), "Paddy yields hit by rain" (BONDS), "NCB seizes drugs" (PHARMA),
+  "Global cloud band… monsoon" (TECH & AI). Fix the rule and add each to test/check-tags.mjs.

@@ -6,6 +6,8 @@ Brand: the logo, tab titles and app name say **MKT FLASH** (owner, 16 Dec);
 A live, flash-style news feed for Indian markets, built for **speed**.
 Live site: https://mktflash.in/ (GitHub Pages, docs/CNAME; old github.io address forwards) · Worker: https://api.mktflash.in/ (custom domain in wrangler.toml; workers.dev closed)
 README.md describes the features; this file holds what the code doesn't say.
+**TODO.md** holds the owner's numbered action list (sections 1–8): keep it up to date,
+strike through done tasks, and start a new session by reading it.
 
 ## The owner's priorities (follow these)
 
