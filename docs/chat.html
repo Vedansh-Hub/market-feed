@@ -793,6 +793,9 @@ button:disabled{opacity:.55;cursor:default}
   // admin page asks for the master key once. The key itself never leaves the device it was typed on.
   async function adminLink() {
     const a = $("#admLink"), k = adminKey();
+    // Devices unlocked before the hint existed (18 Dec) never set it, so it never reached the owner's other
+    // devices: set it here too, and sync carries it on (owner: "no Admin button on my phone").
+    if (k && ls.get("chatAdminHint") !== "1") ls.set("chatAdminHint", "1");
     if (!k && ls.get("chatAdminHint") !== "1") { a.hidden = true; return; }
     a.hidden = false;
     if (!k) { a.innerHTML = "Admin 🔒"; a.title = "Chat admin: type your master key once on this device"; return; }
