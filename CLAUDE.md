@@ -516,6 +516,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   a member device removes chatCode + chatOk = that device leaves the chat (comes back with "Use my sync code"; an
   open chat tab follows via the storage event). set:chatCode still rides inside sync only once approved. New device: join form → "Use my sync code" → `MKTSync.join` → chatCode arrives → member. A chatCode arriving
   later through sync (MKTSync.on, settings incl. chatCode) is picked up live. Request number for the X DM unchanged.
+  **Chat look (owner, 18 Dec evening: "like WhatsApp / Messenger"; page-only):** bubbles; others left with a coloured
+  initial (`hueOf(u)`, 8 calm hues; MKT Flash = red bolt + Official), own messages right in soft green; same person
+  within 5 min on one day = grouped (`joins`; name on the first, avatar on the last); time inside the bubble (`.tm`);
+  ⋯ shows on hover (faint on touch); compact header with "● Live / Connecting…" (`liveState`); round composer +
+  arrow Send. Owner (18 Dec): no screenshots needed any more, still ask before publishing.
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the

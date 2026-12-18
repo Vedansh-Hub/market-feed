@@ -108,8 +108,13 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}}
 
 /* ---- The room (steps 2 + 3) ---- */
-.hero{padding:22px 20px 6px}
-.hero h1{font-size:24px}
+.hero{display:flex;align-items:center;gap:12px;padding:16px 20px 6px;text-align:left}
+.hero h1{margin:0;font-size:20px;line-height:1.2}
+.hero .when{font-size:13px;line-height:1.4}
+.hicon{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.hicon svg{width:24px;height:24px}
+.ldot{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--grey);vertical-align:1px}
+.ldot.on{background:var(--green)}
 .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 20px 0;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);font-size:14px}
 .bar span{flex:1 1 200px;color:var(--grey)}
 .bar span b{color:var(--ink)}
@@ -135,34 +140,54 @@ button:disabled{opacity:.55;cursor:default}
 .pin small{display:block;color:var(--grey);font-size:12px;font-weight:700;white-space:normal}
 #room{padding:6px 0 calc(96px + env(safe-area-inset-bottom))}
 .older{display:block;margin:10px auto 4px;min-height:36px;font-size:13px}
-.day{position:sticky;top:0;z-index:1;margin:10px 0 2px;text-align:center;pointer-events:none}
-.day span{display:inline-block;padding:2px 12px;border-radius:11px;background:var(--panel);border:1px solid var(--line);color:var(--grey);font-size:12px;font-weight:700;pointer-events:auto}
-.m{position:relative;padding:7px 52px 7px 20px}
-.m:hover{background:light-dark(#f7f6f3,#1b1e23)}
-.mh{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;font-size:13.5px;line-height:1.4}
-.mh b{font-weight:700}
-.mh a{color:var(--grey);font-weight:600;text-decoration:none;font-size:13px}
-.mh a:hover{text-decoration:underline}
-.mh time{color:var(--grey);font-size:12px;font-variant-numeric:tabular-nums}
-.off{font-size:11px;font-weight:800;letter-spacing:.03em;padding:0 6px;border-radius:5px;background:var(--ink);color:var(--panel)}
-.mt{margin-top:1px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.mine .mh b::after{content:" (you)";font-weight:500;color:var(--grey)}
-.lc{display:block;margin-top:6px;max-width:520px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-decoration:none}
-.lc:hover{border-color:var(--grey)}
+/* Chat look (owner, 18 Dec: "like WhatsApp / Messenger"): others on the left with a coloured initial and
+   bubble, your own on the right in a soft green bubble, back-to-back messages from one person grouped, time
+   inside the bubble. Calm colours only: red stays for the MKT Flash brand (Official) and important headlines. */
+.day{position:sticky;top:0;z-index:1;margin:12px 0 6px;text-align:center;pointer-events:none}
+.day span{display:inline-block;padding:3px 12px;border-radius:11px;background:var(--chip);color:var(--grey);font-size:12px;font-weight:700;pointer-events:auto;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.m{position:relative;display:flex;align-items:flex-end;gap:8px;padding:6px 20px 0}
+.m.cont{padding-top:2px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;
+  background:light-dark(hsl(var(--h) 38% 88%),hsl(var(--h) 22% 26%));color:light-dark(hsl(var(--h) 45% 30%),hsl(var(--h) 50% 80%))}
+.av.offav{background:#c0392f}
+.av.offav svg{width:13px;height:18px}
+.m.next .av{visibility:hidden}
+.bub{position:relative;max-width:min(560px,78%);padding:6px 11px 5px;border-radius:18px;background:var(--chip);box-shadow:0 1px 1px rgba(0,0,0,.05)}
+.m:not(.mine):not(.next) .bub{border-bottom-left-radius:5px}
+.m.cont:not(.mine) .bub{border-top-left-radius:5px}
+.m.mine{flex-direction:row-reverse}
+.m.mine .av{display:none}
+.m.mine .bub{background:light-dark(#d9f0df,#1e3a2c)}
+.m.mine:not(.next) .bub{border-bottom-right-radius:5px}
+.m.mine.cont .bub{border-top-right-radius:5px}
+.mh{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;margin-bottom:1px;font-size:13px;line-height:1.35}
+.mh b{font-weight:700;color:light-dark(hsl(var(--h) 45% 34%),hsl(var(--h) 55% 74%))}
+.offc .mh b{color:var(--ink)}
+.off{font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:0 6px;border-radius:5px;background:#c0392f;color:#fff}
+.mt{font-size:15px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.tm{float:right;margin:6px 0 -3px 12px;color:var(--grey);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm.solo{float:none;display:block;text-align:right;margin:3px 0 0}
+.lc{display:block;margin:4px 0 2px;padding:8px 11px;border-left:3px solid light-dark(#9aa1a9,#5b626b);border-radius:6px 10px 10px 6px;background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.18));color:var(--ink);text-decoration:none}
+.lc:hover{background:light-dark(#fff,rgba(0,0,0,.28))}
 .lc small{display:block;color:var(--grey);font-size:12px;font-weight:600}
 .lc b{display:block;font-size:14.5px;font-weight:600;line-height:1.4}
-.more{position:absolute;top:4px;right:10px;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--grey);font-size:18px;line-height:1;padding:0;min-height:0;opacity:.75}
+.more{flex:none;align-self:center;width:32px;height:32px;border:0;border-radius:16px;background:none;color:var(--grey);font-size:18px;line-height:1;padding:0;min-height:0;opacity:0}
+.m:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:.8}
+@media (hover:none){.more{opacity:.45}}
 .more:hover{background:var(--chip);opacity:1}
-.menu{position:absolute;z-index:5;right:10px;top:40px;min-width:220px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.menu{position:absolute;z-index:5;left:60px;top:calc(100% - 2px);min-width:220px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.m.mine .menu{left:auto;right:20px}
 .menu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;min-height:40px;font-weight:500}
 .menu button:hover{background:var(--chip)}
-.gone{padding:30px 20px;text-align:center;color:var(--grey);font-size:14px}
+.gone{padding:48px 20px;text-align:center;color:var(--grey);font-size:14px}
+.gone svg{display:block;margin:0 auto 10px;width:40px;height:40px;opacity:.5}
 .compose{position:fixed;left:0;right:0;bottom:0;z-index:4;pointer-events:none}
 .compose .in{max-width:900px;margin:0 auto;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);pointer-events:auto}
 .crow{display:flex;align-items:flex-end;gap:8px}
-.compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 16px;border:1.5px solid var(--line);border-radius:22px;background:var(--chip);color:var(--ink)}
 .compose textarea:focus{outline:none;border-color:var(--ink)}
-.compose .send{min-height:44px}
+.compose .send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
+.compose .send svg{width:20px;height:20px;margin-left:2px}
 .asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
 .compose.offmode textarea{border-color:#c0392f}
 .asmf input{width:16px;height:16px}
@@ -176,10 +201,15 @@ button:disabled{opacity:.55;cursor:default}
 .conn{margin:8px 20px 0;color:var(--amber);font-size:13px;font-weight:600}
 .conn:empty{display:none}
 @media(max-width:600px){
-  .hero{padding:16px 12px 2px}
+  .hero{padding:12px 12px 2px;gap:10px}
+  .hicon{width:38px;height:38px}
   .bar,.tools,.pin,.conn{margin-left:12px;margin-right:12px}
-  .m{padding:7px 46px 7px 12px}
-  .more{right:4px}
+  .m{padding:5px 8px 0 12px;gap:6px}
+  .m.cont{padding-top:2px}
+  .bub{max-width:80%}
+  .av{width:28px;height:28px;font-size:13px}
+  .menu{left:46px}
+  .m.mine .menu{right:12px}
   .compose .in{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 }
 </style>
@@ -193,8 +223,9 @@ button:disabled{opacity:.55;cursor:default}
     <a class="back" href="./">← Live<span class="lf2"> feed</span></a>
   </header>
   <section class="hero">
-    <h1>Chat</h1>
-    <p class="when">Talk markets with other MKT Flash readers · invite-only</p>
+    <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span>
+    <div class="htext"><h1>Chat</h1>
+    <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span> · Talk markets with other readers · invite-only</p></div>
   </section>
   <div class="bar" id="bar" hidden></div>
     <div id="card" aria-live="polite"></div>
@@ -395,15 +426,16 @@ button:disabled{opacity:.55;cursor:default}
     const url = WS + (member() && key ? `?k=${key}` : "");
     let s; try { s = new WebSocket(url); } catch { return retry(); }
     ws = s;
-    s.onopen = () => { backoff = 1000; $("#conn").textContent = ""; clearInterval(pingTimer); pingTimer = setInterval(() => { try { s.send("ping"); } catch {} }, 50000); };
+    s.onopen = () => { backoff = 1000; $("#conn").textContent = ""; liveState(true); clearInterval(pingTimer); pingTimer = setInterval(() => { try { s.send("ping"); } catch {} }, 50000); };
     s.onmessage = e => { if (e.data !== "pong") { try { onMsg(JSON.parse(e.data)); } catch {} } };
     s.onclose = async e => {
       if (ws !== s) return;
-      ws = null; clearInterval(pingTimer);
+      ws = null; clearInterval(pingTimer); liveState(false);
       if (e.code === 4001 || e.code === 4003) { await check(); view = null; render(); backoff = 500; } // renamed / switched off: see the new status
       if (!document.hidden) { $("#conn").textContent = msgs.length ? "Reconnecting…" : ""; retry(); }
     };
   }
+  function liveState(on) { $("#ldot").classList.toggle("on", on); $("#lstate").textContent = on ? "Live" : "Connecting…"; }
   function retry() { clearTimeout(wsTimer); wsTimer = setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 30000); }
   function reconnect() { const s = ws; ws = null; try { s?.close(1000, "again"); } catch {} connect(); }
   document.addEventListener("visibilitychange", async () => {
@@ -452,21 +484,31 @@ button:disabled{opacity:.55;cursor:default}
   addEventListener("scroll", () => { if (unseen && atBottom()) { unseen = 0; $("#newpill").hidden = true; } }, { passive: true });
   $("#newpill").onclick = () => { unseen = 0; $("#newpill").hidden = true; toBottom(); };
 
-  function msgHtml(m) {
+  // A calm colour per person (from their random public id), the same on every device.
+  const hueOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [200, 160, 280, 30, 330, 120, 240, 50][h % 8]; };
+  const initial = n => (String(n || "?").trim().match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase();
+  const BOLT = `<svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>`;
+  const who = m => m.official ? "@mkt" : m.u;
+  // Messages from one person within 5 minutes on the same day sit together (one name, one avatar).
+  const joins = (a, b) => a && b && who(a) === who(b) && dayName(a.at) === dayName(b.at) && Math.abs(b.at - a.at) < 5 * 60000;
+  function msgHtml(m, prev, next) {
+    const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST">${esc(fTime.format(m.at))}</time>`;
     const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b></a>` : "";
-    const who = m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`;
+    const me = mine(m), cont = joins(prev, m), more = joins(m, next);
+    const head = me || cont ? "" : `<div class="mh">${m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`}</div>`;
+    const av = m.official ? `<span class="av offav" aria-hidden="true">${BOLT}</span>` : `<span class="av" aria-hidden="true">${esc(initial(m.name))}</span>`;
     const menu = menuFor === m.id ? `<div class="menu" role="menu">
-        ${member() && !mine(m) && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
-        ${!m.official && !mine(m) ? `<button type="button" data-act="hideUser">Hide messages from ${esc(m.name)}</button>` : ""}
+        ${member() && !me && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
+        ${!m.official && !me ? `<button type="button" data-act="hideUser">Hide messages from ${esc(m.name)}</button>` : ""}
         <button type="button" data-act="copy">Copy text</button></div>` : "";
-    return `<div class="m${mine(m) ? " mine" : ""}" data-id="${m.id}"><div class="mh">${who}<time datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST">${esc(fTime.format(m.at))}</time></div>
-      ${m.text ? `<div class="mt">${esc(m.text)}</div>` : ""}${card}<button class="more" type="button" aria-label="More" aria-haspopup="menu" data-act="menu">⋯</button>${menu}</div>`;
+    const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc"].filter(Boolean).join(" ");
+    return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${card}${m.text ? `<div class="mt">${esc(m.text)}${time}</div>` : time}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
   }
   function renderRoom() {
     const shown = msgs.filter(m => m.official || !hidden.has(m.u));
     let h = noOlder || !msgs.length ? "" : `<button class="older" type="button" id="older">Show older messages</button>`, day = "";
-    for (const m of shown) { const d = dayName(m.at); if (d !== day) { day = d; h += `<div class="day"><span>${esc(d)}</span></div>`; } h += msgHtml(m); }
-    if (!shown.length) h += `<div class="gone">${ws ? "No messages yet. Say hello!" : "Connecting to the chat…"}</div>`;
+    shown.forEach((m, i) => { const d = dayName(m.at); if (d !== day) { day = d; h += `<div class="day"><span>${esc(d)}</span></div>`; } h += msgHtml(m, shown[i - 1], shown[i + 1]); });
+    if (!shown.length) h += `<div class="gone">${ws ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>No messages yet. Say hello!` : "Connecting to the chat…"}</div>`;
     $("#room").innerHTML = h;
     const n = hidden.size, note = $("#hiddenNote");
     note.hidden = !n; note.innerHTML = n ? `You've hidden ${n} ${n === 1 ? "person" : "people"}. <button class="link" type="button" id="unhide">Show everyone again</button>` : "";
@@ -500,7 +542,7 @@ button:disabled{opacity:.55;cursor:default}
     if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
     else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
     else if ($("#msgIn") && c.dataset.mode === `${boss}${member()}`) return;
-    else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
+    else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
     offMode();
