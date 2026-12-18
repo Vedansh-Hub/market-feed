@@ -381,6 +381,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 #toast.show{opacity:1}
 .foot{padding:20px;color:var(--grey);font-size:13px}
 .synckey a{color:var(--ink);text-underline-offset:2px}
+/* "Save your sync code" callouts (owner, 18 Dec: important, show it better; but a full red box pinched the eyes):
+   same calm card as the sync panel: thin red left edge, small red ⚠ heading, normal text. */
+.keepnote{display:block;margin:8px 0 2px;padding:9px 12px 9px 13px;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;line-height:1.5}
+.keepnote b.kh{display:block;color:var(--red);font-size:13px;font-weight:700;letter-spacing:.01em;margin-bottom:2px}
+.foot.synckey.keepnote{max-width:640px;margin:14px auto 8px;padding:10px 13px 10px 14px;font-size:13px}
+@media(max-width:720px){.foot.synckey.keepnote{margin:14px 12px 8px}}
 
 @media(max-width:720px){
   /* Phone: the desktop layout, scaled down.
@@ -640,7 +646,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span> Number</dt><dd>How many people are reading MKT Flash right now.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span> Refresh</dt><dd>Reloads the site. A <span class="gdot"></span> blue dot means a newer version is out: tap to get it.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg></span> Info</dt><dd>Brings you here. A blue dot means something new was added to the list above.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></span> Sync</dt><dd>Your Notebook, settings, chat and where you left off on all your devices, with a private sync code instead of an account. Green check = synced; red cross = sync is off and your saved headlines or chat are only on this device. <span class="gred">Save your sync code somewhere safe: it's the one key that brings back your Notebook, settings and chat membership on a new device.</span></dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></span> Sync</dt><dd>Your Notebook, settings, chat and where you left off on all your devices, with a private sync code instead of an account. Green check = synced; red cross = sync is off, so your Notebook, settings and chat are only on this device. <span class="keepnote"><b class="kh">⚠ Save your sync code</b>Keep it somewhere safe (copy it, save the file or keep the QR). It's the one key that brings back your Notebook, settings and chat membership on a new device. Nobody can recover it for you.</span></dd>
         </dl>
       </div>
       <div class="gcard">
@@ -696,7 +702,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     </div>
   </section>
   <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
-  <p class="foot synckey"><b>Your sync code is your key.</b> MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to ⓘ) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
+  <p class="foot synckey keepnote"><b class="kh">⚠ Your sync code is your key</b>MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to ⓘ) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
   <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>
 </div>
