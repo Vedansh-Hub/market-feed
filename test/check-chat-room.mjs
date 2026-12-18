@@ -36,7 +36,7 @@ ok((await checkPost("Nifty target 26000 tomorrow, buy now", db)).text, "no word 
 const rdb = new DatabaseSync(":memory:");
 const sockets = [];
 const state = {
-  storage: { sql: { exec: (q, ...p) => { const st = rdb.prepare(q); const rows = /^\s*(SELECT|INSERT[\s\S]*RETURNING|UPDATE[\s\S]*RETURNING)/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } },
+  storage: { alarmAt: null, getAlarm: async () => state.storage.alarmAt, setAlarm: async t => { state.storage.alarmAt = t; }, sql: { exec: (q, ...p) => { const st = rdb.prepare(q); const rows = /^\s*(SELECT|INSERT[\s\S]*RETURNING|UPDATE[\s\S]*RETURNING|DELETE[\s\S]*RETURNING)/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } },
   getWebSockets: tag => sockets.filter(s => s.open && (!tag || s.tags.includes(tag))),
   acceptWebSocket: (ws, tags) => { ws.tags = tags; ws.open = true; sockets.push(ws); },
   setWebSocketAutoResponse() {},
@@ -139,6 +139,44 @@ ok(last.id === newest && last.at > 0, "/last gives the newest visible message (f
 // 7 days kept
 rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 8 * 864e5, hist[0].id);
 ok(!(await join(null)).got[0].msgs.some(m => m.id === hist[0].id), "messages older than 7 days are not sent");
+
+// ---- Chat features (owner, 18 Dec evening): replies, delete own, reactions, people here ----
+const p1 = await join({ k: "d".repeat(64), handle: "pia", name: "Pia" });
+const q1 = await join({ k: "e".repeat(64), handle: "quinn", name: "Quinn" });
+const watcher = await join(null);
+ok(typeof p1.got[0].here === "number" && p1.got[0].here > 0, "hello says how many are here");
+ok(state.storage.alarmAt > 0, "people coming in sets a short timer for the \"here\" count");
+await room.alarm();
+ok(watcher.got.at(-1).type === "here" && watcher.got.at(-1).n === state.getWebSockets().length, "the timer tells everyone the count");
+r = await say(p1, "Is the RBI meeting today?");
+const orig = r.id;
+r = await room.webSocketMessage(q1, JSON.stringify({ t: "say", text: "Yes, at 10", cid: "r1", re: orig }));
+const rep1 = watcher.got.filter(m => m.type === "msg").at(-1).m;
+ok(rep1.reply?.id === orig && rep1.reply.text === "Is the RBI meeting today?" && rep1.reply.name === "Pia" && !JSON.stringify(rep1.reply).includes("pia\""), "a reply carries a small copy of the message it answers (name, never the handle)");
+await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "👍" }));
+let rx = watcher.got.at(-1);
+ok(rx.type === "react" && rx.id === orig && rx.re["👍"] === 1 && rx.on === true && rx.by === q1.got[0].me.u, "a reaction reaches everyone with the new count");
+await room.webSocketMessage(p1, JSON.stringify({ t: "react", id: orig, e: "👍" }));
+ok(watcher.got.at(-1).re["👍"] === 2, "two members, two 👍");
+await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "👍" }));
+rx = watcher.got.at(-1);
+ok(rx.re["👍"] === 1 && rx.on === false, "tapping again takes it back");
+await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "💩" }));
+ok(watcher.got.at(-1).type === "react" && watcher.got.at(-1).e === "👍", "only 👍 🔥 😂 are allowed");
+await room.webSocketMessage(watcher, JSON.stringify({ t: "react", id: orig, e: "🔥" }));
+ok(watcher.got.at(-1).e !== "🔥", "visitors can't react");
+const again = await join({ k: "d".repeat(64), handle: "pia", name: "Pia" });
+ok(again.got[0].msgs.find(m => m.id === orig)?.re?.["👍"] === 1 && again.got[0].mine.some(([id, e]) => id === orig && e === "👍"), "on arrival: counts, and which ones are mine");
+await room.webSocketMessage(q1, JSON.stringify({ t: "del", id: orig }));
+ok(watcher.got.at(-1).type !== "del" && /own messages/.test(q1.got.at(-1).why), "can't delete someone else's message");
+rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 11 * 60000, orig);
+await room.webSocketMessage(p1, JSON.stringify({ t: "del", id: orig }));
+ok(/10 minutes/.test(p1.got.at(-1).why), "own messages can be deleted for 10 minutes only");
+rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 60000, orig);
+await room.webSocketMessage(p1, JSON.stringify({ t: "del", id: orig }));
+ok(watcher.got.at(-1).type === "del" && watcher.got.at(-1).id === orig, "deleting my own message removes it for everyone");
+const after = (await join(null)).got[0].msgs;
+ok(!after.some(m => m.id === orig) && after.find(m => m.reply?.id === orig)?.reply.gone === 1, "replies to it now say it was deleted");
 
 console.log(bad ? `\n${bad} check(s) FAILED` : "\nAll chat room checks passed.");
 process.exit(bad ? 1 : 0);

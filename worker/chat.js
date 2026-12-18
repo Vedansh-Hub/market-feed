@@ -248,6 +248,9 @@ const REPORTS_TO_HIDE = 3;
 const FIRST = 100;                   // messages sent on arrival / per "older" page
 const MAX_SOCKETS = 20000;
 const SOCKET_MSGS_PER_MIN = 40;      // anything a page sends (posts, reports, "older"); pings don't count
+const DELETE_OWN_MS = 10 * 60000;   // members may delete their own message for 10 minutes (owner, 18 Dec)
+export const REACTIONS = ["👍", "🔥", "😂"]; // quick reactions (owner, 18 Dec): one of each per member
+const HERE_EVERY = 2000;             // "N here" count: sent at most every 2 s after people come or go
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const SNEAKY_RE = /\b(?:t\.me|wa\.me|chat\.whatsapp\.com|telegram\.me|bit\.ly|tinyurl\.com)\/\S*/i;
 
@@ -317,6 +320,9 @@ export class ChatRoom {
     // (for "is this mine?" and "hide this person"), stable across their codes and renames.
     this.q("CREATE TABLE IF NOT EXISTS users (hlc TEXT PRIMARY KEY, u TEXT NOT NULL)");
     try { this.q("ALTER TABLE msgs ADD COLUMN u TEXT"); } catch {} // already there
+    // Chat features (owner, 18 Dec evening): replies (a small copy of the message answered), reactions.
+    try { this.q("ALTER TABLE msgs ADD COLUMN reply TEXT"); } catch {}
+    this.q("CREATE TABLE IF NOT EXISTS reacts (id INTEGER NOT NULL, hlc TEXT NOT NULL, e TEXT NOT NULL, PRIMARY KEY (id, hlc, e))");
   }
   meta(k, v) {
     if (v === undefined) { const r = this.q("SELECT v FROM meta WHERE k = ?", k)[0]; return r ? JSON.parse(r.v) : null; }
@@ -324,8 +330,24 @@ export class ChatRoom {
   }
   // What readers get: name + random id, never the X handle. The owner's page adds the handle (forAdmin).
   pub(r) {
-    return { id: r.id, at: r.at, name: r.name, u: r.u || (r.hlc ? this.uid(r.hlc) : ""), text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}) };
+    const re = this.reactsOf(r.id);
+    return { id: r.id, at: r.at, name: r.name, u: r.u || (r.hlc ? this.uid(r.hlc) : ""), text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}),
+      ...(r.reply ? { reply: JSON.parse(r.reply) } : {}), ...(re ? { re } : {}) };
   }
+  // Reactions on a message: {"👍": 3, "🔥": 1} (null if none).
+  reactsOf(id) {
+    const rows = this.q("SELECT e, COUNT(*) AS n FROM reacts WHERE id = ? GROUP BY e", id);
+    return rows.length ? Object.fromEntries(rows.map(x => [x.e, x.n])) : null;
+  }
+  // The small copy of a message shown above a reply.
+  quote(r) {
+    const link = r.link ? JSON.parse(r.link) : null;
+    return { id: r.id, name: r.official ? "MKT Flash" : r.name, u: r.official ? "" : (r.u || (r.hlc ? this.uid(r.hlc) : "")), text: String(r.text || link?.title || "").slice(0, 140), ...(r.official ? { official: 1 } : {}) };
+  }
+  // How many chat pages are open right now ("N here"), told to everyone a moment after people come or go.
+  here() { return this.state.getWebSockets().length; }
+  hereSoon() { try { this.state.storage.getAlarm().then(t => { if (!t) this.state.storage.setAlarm(Date.now() + HERE_EVERY); }).catch(() => {}); } catch {} }
+  async alarm() { this.all({ type: "here", n: this.here() }); }
   forAdmin(r) { return { ...this.pub(r), handle: r.handle || "" }; }
   uid(hlc) {
     const r = this.q("SELECT u FROM users WHERE hlc = ?", hlc)[0];
@@ -348,16 +370,28 @@ export class ChatRoom {
     if ((this.meta("pruned") || 0) > now - 3600e3) return;
     const cut = now - KEEP_MS;
     this.q("DELETE FROM reports WHERE id IN (SELECT id FROM msgs WHERE at < ?)", cut);
+    this.q("DELETE FROM reacts WHERE id IN (SELECT id FROM msgs WHERE at < ?)", cut);
     this.q("DELETE FROM msgs WHERE at < ?", cut);
     this.q("DELETE FROM mutes WHERE until < ?", now);
     this.meta("pruned", now);
   }
   add(m) {
-    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official, u) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0, m.hlc ? this.uid(m.hlc) : null)[0];
+    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official, u, reply) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0, m.hlc ? this.uid(m.hlc) : null, m.reply ? JSON.stringify(m.reply) : null)[0];
     const p = this.pub(r);
     this.all({ type: "msg", m: p });
     this.prune();
     return p;
+  }
+
+  // Delete a message for everyone (the owner, or its writer within 10 minutes). Replies to it say "deleted".
+  remove(id) {
+    if (!this.q("UPDATE msgs SET deleted = 1 WHERE id = ? AND deleted = 0 RETURNING id", id).length) return false;
+    this.q("DELETE FROM reports WHERE id = ?", id);
+    this.q("DELETE FROM reacts WHERE id = ?", id);
+    this.q("UPDATE msgs SET reply = json_set(reply, '$.text', '', '$.gone', 1) WHERE reply IS NOT NULL AND json_extract(reply, '$.id') = ?", id);
+    if (this.meta("pinned")?.id === id) { this.meta("pinned", null); this.all({ type: "pin", pinned: null }); }
+    this.all({ type: "del", id });
+    return true;
   }
 
   async fetch(request) {
@@ -384,8 +418,11 @@ export class ChatRoom {
     const pair = new WebSocketPair();
     this.state.acceptWebSocket(pair[1], member ? ["m", "k:" + k, "h:" + hlc] : ["v"]);
     pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });
+    const vis = this.visible();
     this.send(pair[1], { type: "hello", member, me: member ? { name, u: this.uid(hlc) } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"),
-      muted: member ? this.mutedUntil(hlc) : 0, msgs: this.visible(), oldest: Date.now() - KEEP_MS });
+      muted: member ? this.mutedUntil(hlc) : 0, msgs: vis, oldest: Date.now() - KEEP_MS, here: this.here(),
+      mine: member ? this.q("SELECT id, e FROM reacts WHERE hlc = ? AND id >= ?", hlc, vis[0]?.id || 0).map(x => [x.id, x.e]) : [] });
+    this.hereSoon();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -413,10 +450,25 @@ export class ChatRoom {
           if (c.why) held(c.why);
           else {
             a.posts.push(now);
-            const m = this.add({ hlc: a.hlc, handle: a.handle, name: a.name, text: c.text, link: c.link });
+            const to = +b.re ? this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", +b.re)[0] : null;
+            const m = this.add({ hlc: a.hlc, handle: a.handle, name: a.name, text: c.text, link: c.link, reply: to ? this.quote(to) : null });
             this.send(ws, { type: "ok", cid, id: m.id });
           }
         }
+      }
+    } else if (b.t === "del" && a.member) {
+      // Delete my own message, within 10 minutes of sending it.
+      const id = +b.id || 0, r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
+      if (!r || r.hlc !== a.hlc || r.official) this.send(ws, { type: "held", why: "You can only delete your own messages." });
+      else if (now - r.at > DELETE_OWN_MS) this.send(ws, { type: "held", why: "Messages can be deleted for 10 minutes after sending." });
+      else this.remove(id);
+    } else if (b.t === "react" && a.member) {
+      // Quick reactions: tap to add, tap again to take it back. Everyone gets the new counts.
+      const id = +b.id || 0, e = String(b.e || "");
+      if (REACTIONS.includes(e) && this.q("SELECT id FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", id).length) {
+        const had = this.q("DELETE FROM reacts WHERE id = ? AND hlc = ? AND e = ? RETURNING id", id, a.hlc, e).length;
+        if (!had) this.q("INSERT OR IGNORE INTO reacts (id, hlc, e) VALUES (?, ?, ?)", id, a.hlc, e);
+        this.all({ type: "react", id, re: this.reactsOf(id), by: this.uid(a.hlc), e, on: !had });
       }
     } else if (b.t === "report" && a.member) {
       const id = +b.id || 0, r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
@@ -429,7 +481,7 @@ export class ChatRoom {
     }
     ws.serializeAttachment(a);
   }
-  webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch {} }
+  webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch {} this.hereSoon(); }
   webSocketError(ws) { try { ws.close(1011, "error"); } catch {} }
 
   // The owner's room controls (the Worker has already checked the master key).
@@ -448,10 +500,7 @@ export class ChatRoom {
     const id = +b.id || 0;
     switch (b.action) {
       case "delete": {
-        if (!this.q("UPDATE msgs SET deleted = 1 WHERE id = ? RETURNING id", id).length) return json({ error: "no such message" }, 404);
-        this.q("DELETE FROM reports WHERE id = ?", id);
-        if (this.meta("pinned")?.id === id) { this.meta("pinned", null); this.all({ type: "pin", pinned: null }); }
-        this.all({ type: "del", id });
+        if (!this.remove(id)) return json({ error: "no such message" }, 404);
         return json({ ok: true });
       }
       case "keep": { // reports were wrong: clear them and show the message again
@@ -479,7 +528,8 @@ export class ChatRoom {
       case "post": {
         const c = cleanText(b.text);
         if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
-        const m = this.add({ name: "MKT Flash", text: c, official: 1 });
+        const to = +b.re ? this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", +b.re)[0] : null;
+        const m = this.add({ name: "MKT Flash", text: c, official: 1, reply: to ? this.quote(to) : null });
         if (b.pin) { this.meta("pinned", m); this.all({ type: "pin", pinned: m }); }
         return json({ ok: true, id: m.id });
       }

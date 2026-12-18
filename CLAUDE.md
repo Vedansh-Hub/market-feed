@@ -521,6 +521,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   within 5 min on one day = grouped (`joins`; name on the first, avatar on the last); time inside the bubble (`.tm`);
   ⋯ shows on hover (faint on touch); compact header with "● Live / Connecting…" (`liveState`); round composer +
   arrow Send. Owner (18 Dec): no screenshots needed any more, still ask before publishing.
+  **Chat features (owner: "build all", 18 Dec evening, Worker code 31):** Reply (`say` with `re`; msgs.reply = small
+  copy {id,name,u,text≤140,official}; tap the quote = jump + flash; admin "post" takes `re` too); delete own within
+  10 min (`{t:"del"}`, two taps; `remove()` also marks replies `gone`); reactions 👍 🔥 😂 (table reacts, `{t:"react"}`
+  toggles, broadcast {type:"react", re, by, e, on}; hello has `mine`); "N here" = open chat sockets (hello `here`,
+  then {type:"here"} via a 2 s DO alarm after joins/leaves); "New messages" line from chatSeenId at open / last id
+  when the tab was hidden (cleared when you send); $RELIANCE / #NIFTY → chip linking archive?q=WORD. Phones: no ⋯,
+  tap the bubble for the menu; menus near the box open upwards. Admin device: "Delete for everyone (admin)" in the menu.
+  Tests: check-chat-room.mjs (+15 checks); browser flow test was local (/tmp stand-in WebSocket).
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
