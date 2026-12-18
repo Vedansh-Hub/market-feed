@@ -321,6 +321,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the hub used to follow that and old stories jumped back to the top. Now a
   later time is ignored (an earlier one = correction, still applied), and on
   load any stored time later than `seen` is pulled back to `seen`.
+- **Date-only headlines (SEBI) stuck at the bottom (18 Dec, owner's screenshot):** SEBI gives a
+  day but no time, so its items sit at midnight IST with "—", and every catch-up (`since`, WS
+  connect) re-sends the last 2 days of them (`DATE_ONLY_DAYS`). Yesterday's ones, older than
+  the whole feed, were added below everything and never left. Now `ingest` skips a date-only
+  item from a past IST day that is older than every timed headline on the feed
+  (`outsideFeed`); today's are always kept; ones inside the feed's span stay in place.
+  Page-only fix, no Worker deploy. Test: check-dateonly.mjs.
 - Headlines without a readable date are **skipped**, never stamped "now"
   (Livemint once served an undated feed; old stories showed as new).
 - **Offline copy on the device (18 Dec, review 2.6, owner chose option A):** the
@@ -424,6 +431,7 @@ node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old 
 node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
                               # tints; away card hides once all seen without moving the page
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
+node test/check-dateonly.mjs  # past-day SEBI (date-only) items older than the feed are left out
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`

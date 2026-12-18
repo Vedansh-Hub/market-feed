@@ -33,6 +33,7 @@ jobs:
           node test/check-important.mjs
           node test/check-summaries.mjs
           node test/check-trim.mjs
+          node test/check-dateonly.mjs
           node test/check-archive.mjs
       - name: Archive database (Cloudflare D1, TODO 1.1)
         # Finds the archive's database, or creates it once in Asia-Pacific, and adds it to

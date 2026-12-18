@@ -1511,12 +1511,28 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return res.json();
   }
 
+  // Date-only headlines (SEBI gives a day, no time) are placed at midnight IST, and the
+  // Worker re-sends the last 2 days of them with every catch-up so none is missed. A
+  // past day's one older than every timed headline on the feed would sit stuck at the
+  // very bottom with "—" (owner, 18 Dec): leave it out; it's in the Archive. Today's
+  // are always kept. `floor` = oldest timed headline's time (ms) the feed holds.
+  function outsideFeed(it, floor, now) {
+    if (!it.dateOnly) return false;
+    const t = Date.parse(it.published), day = 864e5, ist = 330 * 60e3;
+    const todayStart = Math.floor((now + ist) / day) * day - ist;
+    return t < floor && t < todayStart;
+  }
   // Add headlines we haven't seen before; returns the new ones.
   function ingest(data) {
     for (const x of data.sites || []) knownSites.add(x);
     const incoming = [];
+    let floor = Infinity;
+    for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < floor) floor = it.date.getTime();
+    for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, Date.parse(it.published));
+    if (floor === Infinity) floor = -Infinity; // nothing timed to compare with: keep them all
     for (const it of data.items || []) {
       if (!it.published || trimmedIds.has(it.id)) continue; // trimmed from a long-open tab: it's in the Archive
+      if (!byId.has(it.id) && outsideFeed(it, floor, Date.now())) continue;
       it.sources = it.sources || [];
       const had = byId.get(it.id);
       if (had) { for (const s of it.sources) if (!had.sources.includes(s)) had.sources.push(s); continue; }

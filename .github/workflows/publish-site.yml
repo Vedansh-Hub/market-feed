@@ -39,6 +39,8 @@ jobs:
         run: node test/check-summaries.mjs
       - name: Long-open tab trim
         run: node test/check-trim.mjs
+      - name: Date-only (SEBI) headlines
+        run: node test/check-dateonly.mjs
       - name: Reader tests
         run: node test/test-parser.mjs
 
