@@ -362,6 +362,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "Earlier updates" (`#gHist`) just below. New update: move the current `gnow` lines to the top of
   `#gHist` as a new `<ul>`, write the new lines, update the matching card, raise `GUIDE_NEW` (any
   later date string); history shows only the 10 newest updates (owner; CSS hides older `<ul>`s, delete them when tidying); readers whose `guideSeen` is older get a blue dot on the ⓘ until they tap it.
+- **Notebook (18 Dec, owner; step 1 = empty shell):** round book button `#notebookBtn` (`.nbbtn`) right of
+  Archive opens docs/notebook.html at plain `/notebook` (same open rule as Archive: `openPage()`; new tab on
+  laptops, same view on phones/app). Header copied from archive.html: change together. Plan with the owner:
+  device-only saves first, then optional sync via a long random sync code in D1, no login. Ideas offered:
+  saved headlines + own note (suggested first), watchlist words, folders, saved searches, export.
+  Don't build them before the owner confirms. (Book = Notebook; the guide button is ⓘ.)
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
