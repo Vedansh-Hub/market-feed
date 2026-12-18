@@ -456,7 +456,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   composer fixed at the bottom (Enter sends on desktop), "N new messages" pill, ws closed while hidden.
   Tests: test/check-chat-room.mjs (33 checks); local end-to-end with `wrangler dev --local` (D1 seeded with
   one article) + Playwright: 2 members + visitor + admin, all flows, no errors/overflow at 360/412/1280.
-  **Step 4 = main-page link-up (Worker code 27; branch until the owner says publish):** round bubble button
+  **Step 4 = main-page link-up (Worker code 27; live 18 Dec):** square bubble button with the logo's red bolt (owner's pick; Discuss = square bubble with lines)
   `#chatBtn` (`.nbbtn.chatbtn`) after Notebook with its own `.ssep` line, opens /chat via `openPage()`; phones'
   search placeholder becomes "Search" (≤400 px) to make room. Blue unread dot (`.cdot`): `chatUnread()` asks
   `GET /chat/last` ({id, at} of the newest visible message; the Worker caches it 60 s per location so the room
