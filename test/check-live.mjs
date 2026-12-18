@@ -108,5 +108,21 @@ if (!url.includes("api.mktflash.in")) {
   try { const r = await fetch("https://api.mktflash.in/?t=" + Date.now(), { headers: { Origin: "https://mktflash.in" } }); const d = await r.json(); console.log(`api.mktflash.in: HTTP ${r.status}, ${d.items?.length} headlines, hub ${d.code}`); }
   catch (e) { console.log("api.mktflash.in: not reachable yet (" + e.message + ")"); }
 }
+// Instant sync (Worker code 25+): a device saves on a test code; another device's live connection to that
+// code's room must hear "changed". Uses one fixed test record, so nothing piles up.
+if (parseInt(data.code) >= 25 && typeof WebSocket !== "undefined") {
+  const k = "0".repeat(63) + "1", api = url.replace(/\/$/, "") + "/sync";
+  const heard = await new Promise(done => {
+    const ws = new WebSocket(`${api.replace(/^http/, "ws")}/ws?k=${k}&d=checker-laptop`);
+    const t = setTimeout(() => done("no message in 10 s"), 10000);
+    ws.onerror = () => { clearTimeout(t); done("connection failed"); };
+    ws.onmessage = e => { clearTimeout(t); try { ws.close(); } catch {} done(JSON.parse(e.data).type === "changed" ? "ok" : "unexpected " + e.data); };
+    ws.onopen = () => fetch(api, { method: "POST", headers: { Origin: "https://mktflash.in", "Content-Type": "text/plain" },
+      body: JSON.stringify({ k, d: "checker-phone", create: true, since: 0, f: { "set:view": { v: "compact", t: Date.now() } } }) })
+      .then(r => { if (!r.ok) { clearTimeout(t); done("save failed: HTTP " + r.status); } }).catch(e => { clearTimeout(t); done("save failed: " + e.message); });
+  });
+  console.log(`Instant sync: a save on one device reached the other's live connection → ${heard}`);
+  if (heard !== "ok") { console.error("Worker check FAILED (sync)"); process.exit(1); }
+}
 console.log("Worker check passed");
 process.exit(0); // an open connection must never keep the check running
