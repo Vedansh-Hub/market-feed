@@ -270,9 +270,9 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z (summaries v2: 2 short sentences, facts + what it means; old ones redone)";
+const CODE = "2026-12-18z2 (summaries: feed description as fallback when the article is blocked)";
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 41; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 42; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -605,7 +605,7 @@ export class Hub {
   }
   summarySoon(list) {
     if (!this.env.RATER || !list.length) return;
-    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site }))) })
+    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: it.summary || "" }))) })
       .then(r => r.ok ? r.json() : []).then(res => this.applySummary(res)).catch(() => {});
   }
   // [{id, s}] → stored on the headline's `ai`, version bumped, pushed.

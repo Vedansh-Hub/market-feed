@@ -16,7 +16,7 @@ let ok = 0;
 for (const it of red) {
   const t0 = Date.now(); let text = "", err = "";
   try { text = await fetchArticle(it.link); } catch (e) { err = e.message; }
-  const s = text.length >= 500 ? await summarise(client, { title: it.title, site: it.site, link: it.link }, MODEL, async () => text).catch(e => "ERROR " + e.message) : null;
+  const s = await summarise(client, { title: it.title, site: it.site, link: it.link, summary: it.summary }, MODEL, async () => text).catch(e => "ERROR " + e.message);
   if (s && !s.startsWith("ERROR")) ok++;
   console.log(`\n[${it.site}] ${it.title}\n  article text: ${text.length} chars${err ? " (" + err + ")" : ""} · ${Date.now() - t0} ms\n  → ${s || "(no summary)"}`);
 }

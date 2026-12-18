@@ -183,7 +183,7 @@ export class Rater {
       if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
       let list = [];
       try { list = (await request.json()).slice(0, 30); } catch {}
-      const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60) }) })));
+      const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60), summary: String(it.summary || "").slice(0, 1000) }) })));
       return Response.json(out.filter(x => x.s));
     }
     if (url.pathname === "/guide/write" && request.method === "POST") {
@@ -320,12 +320,20 @@ If the text is not the article for this headline (a paywall, a cookie or error p
 export const SUMMARY_V = 2;
 export async function summarise(client, job, model = MODEL, read = fetchArticle) {
   let text = "";
-  try { text = await read(job.link); } catch { return null; }
-  if (text.length < 500) return null; // paywall / blocked / no article text
+  try { text = await read(job.link); } catch {}
+  let what = "Article text";
+  // Article page blocked or paywalled (Business Standard, FT…): the feed's own short description is the
+  // fallback (owner, 18 Dec: "it should still show summary"). Never the headline alone: Opus doesn't know
+  // today's news, so it would have to guess.
+  if (text.length < 500) {
+    const d = String(job.summary || "").replace(/\s+/g, " ").trim();
+    if (d.length < 100) return null;
+    text = d; what = "Only the news site's short description is available (the article page could not be read). Use only what it says; if it adds nothing to the headline, answer SKIP. Description";
+  }
   const res = await client.messages.create({
     model, max_tokens: 3000, output_config: { effort: "low" },
     system: [{ type: "text", text: SUMMARY_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nArticle text:\n${text}` }],
+    messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\n${what}:\n${text}` }],
   });
   if (res.stop_reason === "refusal") return null;
   const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();

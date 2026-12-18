@@ -94,7 +94,10 @@ const sumClient = text => ({ messages: { create: async () => ({ stop_reason: "en
 const long = async () => "x ".repeat(400);
 check(await summarise(sumClient("RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates."), { title: "t", link: "https://a" }, "m", long) === "RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates.", "a summary is written from the article");
 check(await summarise(sumClient("SKIP"), { title: "t", link: "https://a" }, "m", long) === null, "SKIP (paywall / wrong page) = no summary");
-check(await summarise(sumClient("never called"), { title: "t", link: "https://a" }, "m", async () => "short paywall text") === null, "too little article text (paywall) = no summary, no AI call");
+check(await summarise(sumClient("never called"), { title: "t", link: "https://a" }, "m", async () => "short paywall text") === null, "too little article text (paywall) and no feed description = no summary, no AI call");
+{ let sent = ""; const c = { messages: { create: async b => { sent = b.messages[0].content; return { stop_reason: "end_turn", content: [{ type: "text", text: "Canada pledged the sum over 15 years. Exporters of leather and auto parts gain." }] }; } } };
+  const r = await summarise(c, { title: "t", link: "https://a", summary: "Investment commitment modelled on EFTA pact; UPI linkage finalised, focus on critical minerals, mining and potash supplies" }, "m", async () => "");
+  check(r && sent.includes("Only the news site's short description"), "blocked article: summary from the feed's description instead"); }
 
 // 5. The importance guide (D1 shim on node:sqlite)
 const gdb = new DatabaseSync(":memory:");
