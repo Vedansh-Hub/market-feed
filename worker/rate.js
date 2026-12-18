@@ -221,7 +221,7 @@ export async function currentGuide(db) {
 }
 
 export const GUIDE_WRITER = `You keep the importance guide for MKT FLASH, a live news feed read by Indian stock market investors.
-An AI reads this guide, together with the owner's definition below, before it judges every new headline as "major" (shown to readers as Important, red), "notable" (Notable, yellow) or "normal". That AI may be a different model from you, so the guide must be complete on its own.
+An AI reads this guide, together with the owner's definition below, before it judges every new headline as "major" (shown to readers as Important, red), "notable" (Notable, orange) or "normal". That AI may be a different model from you, so the guide must be complete on its own.
 
 Rewrite the WHOLE guide now, improved with what the evidence teaches:
 - The owner's definition and the owner's own marks always win. Where the AI's decisions disagree with the owner's marks, work out the owner's rule and write it down.
