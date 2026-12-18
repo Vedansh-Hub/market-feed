@@ -65,12 +65,19 @@ nav b{font-variant-numeric:tabular-nums}
 .st{font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--chip)}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .acts input{flex:1 1 180px;min-height:40px;font-size:15px}
+.txt{margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.post{margin:10px 20px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
+.post .l1{display:flex;align-items:center;gap:10px;justify-content:space-between;color:var(--grey);font-size:13.5px}
+.post textarea{width:100%;margin-top:10px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);resize:vertical}
+.pinned{margin-top:10px;font-size:14px;overflow-wrap:anywhere}
+.warn{margin:8px 0 0;color:var(--red);font-weight:600;font-size:14px}
 .note{padding:16px 20px 28px;color:var(--grey);font-size:12.5px;text-align:center}
 @media(max-width:600px){
   header{padding:8px 12px}
   .brand{font-size:19px;gap:6px}
   .brand em{padding:3px 7px 3px 5px;border-radius:6px}
   nav,.bar{padding-left:12px;padding-right:12px}
+  .post{margin:10px 12px 0}
   .it{padding:12px}
   .tag{display:none}
 }
@@ -99,7 +106,8 @@ nav b{font-variant-numeric:tabular-nums}
   const when = t => t ? fWhen.format(new Date(t)) : "";
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
-  const VIEWS = [["requests", "Requests"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]];
+  const VIEWS = [["requests", "Requests"], ["room", "Room"], ["reports", "Reports"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]];
+  let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Lock" forgets it.
   let key = ls.get("adminKey"), view = "requests", data = null, armed = null, loaded = 0;
@@ -119,7 +127,11 @@ nav b{font-variant-numeric:tabular-nums}
     $("#keyIn").focus();
   }
   async function load() {
-    try { data = await call(`list?view=${view}`); loaded = Date.now(); render(); }
+    try {
+      if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
+      else { data = await call(`list?view=${view}`); counts = data.counts || counts; }
+      loaded = Date.now(); render();
+    }
     catch (e) { if (e.message !== "locked") { $("#app").innerHTML = `<div class="empty">${esc(e.message)}<br><br><button type="button" id="refresh2">Try again</button></div>`; } }
   }
   function row(r) {
@@ -127,8 +139,17 @@ nav b{font-variant-numeric:tabular-nums}
     const sure = a => armed === `${a}:${r.rid || r.handle}`;
     if (view === "requests") return `<div class="it" data-rid="${esc(r.rid)}" data-handle="${esc(r.handle)}">${head}<div class="meta">Asked ${esc(ago(r.created))} · ${esc(when(r.created))}</div>
       <div class="acts"><button class="good" data-a="approve" type="button">Approve</button><button data-a="rejectAsk" type="button">Reject…</button></div></div>`;
+    if (view === "room" || view === "reports") {
+      const card = r.link ? `<div class="meta">🔗 ${esc(r.link.site)}: ${esc(r.link.title)}</div>` : "";
+      const flags = `${r.hidden ? `<span class="st">hidden by reports</span>` : ""}${r.reports ? `<span class="st">${r.reports} report${r.reports > 1 ? "s" : ""}</span>` : ""}`;
+      return `<div class="it" data-id="${r.id}" data-handle="${esc(r.handle)}"><div class="l1"><span class="nm">${esc(r.official ? "MKT Flash" : r.name)}</span>${r.handle ? xLink(r.handle) : ""}${flags}</div>
+        <div class="txt">${esc(r.text)}</div>${card}<div class="meta">${esc(when(r.at))}${r.by ? " · reported by " + esc(r.by) : ""}</div>
+        <div class="acts"><button class="${armed === `delete:${r.id}` ? "sure" : "bad"}" data-a="delete" type="button">${armed === `delete:${r.id}` ? "Tap again to delete" : "Delete"}</button>
+        ${r.reports ? `<button class="good" data-a="keep" type="button">Keep (reports were wrong)</button>` : ""}
+        ${r.handle ? `<button data-a="mute1" type="button">Mute 1 h</button><button data-a="mute24" type="button">Mute 24 h</button>` : ""}</div></div>`;
+    }
     if (view === "members") return `<div class="it" data-rid="${esc(r.rid)}" data-handle="${esc(r.handle)}">${head}<div class="meta">Approved ${esc(when(r.decided))}</div>
-      <div class="acts"><button data-a="renameAsk" type="button">Rename…</button><button class="${sure("revoke") ? "sure" : "bad"}" data-a="revoke" type="button">${sure("revoke") ? "Tap again to revoke" : "Revoke code"}</button><button class="${sure("ban") ? "sure" : "bad"}" data-a="ban" type="button">${sure("ban") ? "Tap again to ban" : "Ban"}</button></div></div>`;
+      <div class="acts"><button data-a="renameAsk" type="button">Rename…</button><button data-a="mute1" type="button">Mute 1 h</button><button data-a="mute24" type="button">Mute 24 h</button><button class="${sure("revoke") ? "sure" : "bad"}" data-a="revoke" type="button">${sure("revoke") ? "Tap again to revoke" : "Revoke code"}</button><button class="${sure("ban") ? "sure" : "bad"}" data-a="ban" type="button">${sure("ban") ? "Tap again to ban" : "Ban"}</button></div></div>`;
     if (view === "closed") return `<div class="it" data-handle="${esc(r.handle)}">${head}<div class="meta">${esc(when(r.decided || r.created))}${r.reason ? " · " + esc(r.reason) : ""}</div></div>`;
     if (view === "banned") return `<div class="it" data-handle="${esc(r.handle)}"><div class="l1">${xLink(r.handle)}</div><div class="meta">Banned ${esc(when(r.at))}${r.reason ? " · " + esc(r.reason) : ""}</div>
       <div class="acts"><button class="${sure("unban") ? "sure" : ""}" data-a="unban" type="button">${sure("unban") ? "Tap again to unban" : "Unban"}</button></div></div>`;
@@ -136,12 +157,21 @@ nav b{font-variant-numeric:tabular-nums}
   }
   function render() {
     $("#top").hidden = false;
-    const c = data.counts || {};
-    const n = { requests: c.requests, members: c.members, banned: c.banned };
-    const help = { requests: "Approve only if a DM with this number came from this X account.", members: "Revoke = their code stops; they can ask again. Ban = they can never ask again.", closed: "Rejected, revoked, banned and expired requests (newest 300).", banned: "Banned X accounts.", log: "Every admin action, newest first." }[view];
+    const c = counts;
+    const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length : undefined };
+    const help = { requests: "Approve only if a DM with this number came from this X account.", members: "Revoke = their code stops; they can ask again. Ban = they can never ask again.", closed: "Rejected, revoked, banned and expired requests (newest 300).", banned: "Banned X accounts.", log: "Every admin action, newest first.", room: "", reports: "Messages readers reported. 3 reports hide a message until you Delete or Keep it." }[view];
+    const roomTop = view === "room" && roomInfo ? `<div class="post">
+        <div class="l1"><span>${roomInfo.online} reading now · ${roomInfo.members} of them members</span>
+          <button type="button" data-a="${roomInfo.on ? "pause" : "resume"}" class="${roomInfo.on ? "bad" : "good"}">${roomInfo.on ? "Pause chat" : "Resume chat"}</button></div>
+        ${roomInfo.on ? "" : `<p class="warn">Chat is paused: nobody can post.</p>`}
+        ${roomInfo.pinned ? `<div class="pinned"><b>📌 Pinned:</b> ${esc(roomInfo.pinned.text)} <button type="button" data-a="unpin">Unpin</button></div>` : ""}
+        <textarea id="postText" rows="2" maxlength="1000" placeholder="Post as MKT Flash (everyone sees it at once)"></textarea>
+        <div class="acts"><button class="main" type="button" data-a="post">Post</button><button type="button" data-a="postPin">Post and pin</button></div>
+        ${roomInfo.mutes.length ? `<div class="meta">Muted: ${roomInfo.mutes.map(m => `@${esc(m.handle)} until ${esc(when(m.until))} <button type="button" data-a="unmute" data-h="${esc(m.handle)}">Unmute</button>`).join(" · ")}</div>` : ""}
+      </div>` : "";
     $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
       <div class="bar"><span>${esc(help)}</span>${view === "banned" ? `<button type="button" data-a="banAsk">Ban a handle…</button>` : ""}</div>
-      <div class="list">${data.rows.length ? data.rows.map(row).join("") : `<div class="empty">${view === "requests" ? "No requests waiting." : "Nothing here."}</div>`}</div>
+      ${roomTop}<div class="list">${data.rows.length ? data.rows.map(row).join("") : `<div class="empty">${view === "requests" ? "No requests waiting." : view === "room" ? "No messages in the last 7 days." : view === "reports" ? "No reports." : "Nothing here."}</div>`}</div>
       <p class="note">Updated ${esc(when(loaded))} · refreshes every minute while open</p>`;
   }
   function ask(it, a, placeholder, label) {
@@ -172,9 +202,22 @@ nav b{font-variant-numeric:tabular-nums}
       $(".bar").innerHTML = `<input id="banH" placeholder="@handle" style="flex:1"><input id="banR" placeholder="Reason (optional)" style="flex:1"><button class="sure" type="button" data-a="banNew">Ban</button>`;
       return $("#banH").focus();
     }
-    // Two taps for anything that removes someone, so a slip of the thumb can't do it.
-    if ((a === "revoke" || a === "ban" || a === "unban") && armed !== `${a}:${rid || handle}`) { armed = `${a}:${rid || handle}`; render(); setTimeout(() => { if (armed === `${a}:${rid || handle}`) { armed = null; render(); } }, 4000); return; }
+    const mid = it?.dataset.id;
+    // Two taps for anything that removes someone or something, so a slip of the thumb can't do it.
+    const tag = `${a}:${mid || rid || handle}`;
+    if ((a === "revoke" || a === "ban" || a === "unban" || a === "delete") && armed !== tag) { armed = tag; render(); setTimeout(() => { if (armed === tag) { armed = null; render(); } }, 4000); return; }
     armed = null;
+    // Room controls go to the room itself.
+    const roomAct = { delete: { action: "delete", id: +mid }, keep: { action: "keep", id: +mid }, mute1: { action: "mute", handle, hours: 1 }, mute24: { action: "mute", handle, hours: 24 },
+      unmute: { action: "unmute", handle: b.dataset.h }, pause: { action: "on", on: false }, resume: { action: "on", on: true }, unpin: { action: "unpin" },
+      post: { action: "post", text: $("#postText")?.value || "" }, postPin: { action: "post", text: $("#postText")?.value || "", pin: true } }[a];
+    if (roomAct) {
+      if (roomAct.action === "post" && !roomAct.text.trim()) return $("#postText").focus();
+      b.disabled = true;
+      try { await call("room", roomAct); if (a.startsWith("mute")) toastRow(it, `Muted @${handle}`); await load(); }
+      catch (err) { if (err.message !== "locked") { b.disabled = false; alertRow(it || $(".post"), err.message); } }
+      return;
+    }
     const input = it?.querySelector("input")?.value || "";
     const body = a === "banNew" ? { action: "ban", handle: $("#banH").value, reason: $("#banR").value }
       : a === "ban" || a === "unban" ? { action: a, handle }
@@ -184,9 +227,10 @@ nav b{font-variant-numeric:tabular-nums}
     try { await call("act", body); await load(); }
     catch (err) { if (err.message !== "locked") { b.disabled = false; alertRow(it || $(".bar"), err.message); } }
   });
+  function toastRow(el, msg) { if (!el) return; const d = document.createElement("div"); d.className = "meta"; d.textContent = msg; el.append(d); }
   function alertRow(el, msg) { const d = document.createElement("div"); d.className = "err"; d.textContent = msg; el.append(d); }
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "keyIn") $("#unlock").click(); });
-  setInterval(() => { if (key && !document.hidden && !$(".acts input, .bar input")) load(); }, 60000);
+  setInterval(() => { if (key && !document.hidden && !$(".acts input, .bar input") && !$("#postText")?.value) load(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
   key ? load() : lock();

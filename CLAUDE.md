@@ -424,6 +424,21 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   visitors read-only, open all day, complaints by X DM only, chat code rides with sync only once approved,
   chat button after Notebook with a `.ssep` line (step 4), Haiku may approve requests later.
   Test: test/check-chat.mjs (34 checks, node:sqlite). Local two-browser test: node server running chat.js.
+  **Steps 2 + 3 = the room (owner: publish steps 1-3 together; Worker code 26):** Durable Object `ChatRoom`
+  (binding CHATROOM, migration v4, idFromName("main"), apac; hub untouched). `/chat/ws?k=` → Worker looks up the
+  code in D1 (`memberHeaders`; strips any X-Chat-* the browser sent) → room tags sockets m/k:/h: or v (visitor).
+  Room SQLite: msgs (7 days), reports, mutes, meta (on, pinned). Hello = last 100 + pinned + on + muted; "older"
+  pages of 100. Posting: `checkPost` (280 chars, max 1 link, link must be in the archive D1 `items` by
+  json_extract(json,'$.link') with an expression index `items_link` (created lazily), t.me/wa.me etc. held);
+  flood guard 2 s gap, 8/min; 40 socket messages/min → 1008. 3 distinct member reports → hidden (owner: Delete
+  or Keep). Admin room controls at /chat/admin/room (GET overview; POST delete/keep/mute/unmute/on/post(+pin)/unpin).
+  Revoke/ban/approve-replacing → Worker reads X-Chat-Kick from adminAnswer → room /kick closes those sockets
+  (4003; 4001 after rename = reconnect). Page: bar (Read-only + Request to join / waiting / Chatting as),
+  rules, pin, day separators, ⋯ menu (Report, Hide messages from @x = localStorage "chatHidden", Copy),
+  composer fixed at the bottom (Enter sends on desktop), "N new messages" pill, ws closed while hidden.
+  Tests: test/check-chat-room.mjs (33 checks); local end-to-end with `wrangler dev --local` (D1 seeded with
+  one article) + Playwright: 2 members + visitor + admin, all flows, no errors/overflow at 360/412/1280.
+  Not done yet (step 4): main-page chat button, unread dot, "Discuss" on headlines, code via sync, guide.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -517,6 +532,7 @@ node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs i
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
+node test/check-chat-room.mjs # chat room: posting rules, reports, owner controls (node:sqlite)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`

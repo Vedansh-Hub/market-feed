@@ -24,6 +24,12 @@ class_name = "Saved"
 name = "SYNCROOM"
 class_name = "SyncRoom"
 
+# Invite-only chat (18 Dec): one room for everyone; live connections that sleep between messages,
+# 7 days of messages in its own small database (worker/chat.js). Never touches the hub.
+[[durable_objects.bindings]]
+name = "CHATROOM"
+class_name = "ChatRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
@@ -35,6 +41,10 @@ new_sqlite_classes = ["Saved"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["SyncRoom"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["ChatRoom"]
 
 # The archive's own database (Cloudflare D1, "mktflash-archive", TODO 1.1) is NOT listed
 # here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds
