@@ -1030,7 +1030,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // already on screen, only the away card / "Arrived late" wait), so what you saw elsewhere isn't new here.
   async function syncReadFirst() {
     if (!syncOn() || !window.MKTSync) return;
-    await Promise.race([window.MKTSync.now().catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+    await (window.MKTSync.askPlace ? window.MKTSync.askPlace(1500) : window.MKTSync.now()).catch(() => {});
     loadPrev();
   }
   // On opening: headlines that weren't on the feed when you left, but are stamped
@@ -2144,9 +2144,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     saveSeen();
     setInterval(() => {
       trimOld(); saveSeen(); saveDeviceCopy();
-      // Sync on and this page in view: you're reading here now, so your other devices should know
-      // (it's sent as your reading place within ~2 s; a page open all day used to send it only on leaving).
-      if (syncOn() && !document.hidden) store("lastSeen", String(Date.now()));
     }, 60e3); // phones may close the app without warning; trim a long-open tab
     scheduleLive();
     connectLive();
@@ -2449,6 +2446,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   syncMark();
   addEventListener("load", () => window.MKTSync?.on(e => {
+    // Another device of yours just opened and asks where you're reading: you're here now (only an open page in view answers).
+    if (e.ask) { if (!document.hidden && items.length) { store("lastSeen", String(Date.now())); saveSeen(); window.MKTSync.now(); } return; }
     syncMark();
     if (!e.changed) return;
     if (e.changed.notebook) { nbIds = new Set(nbLoad().map(x => x.id)); nbMark(); }

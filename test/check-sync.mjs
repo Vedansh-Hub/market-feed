@@ -62,6 +62,15 @@ ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
   const n = await (await room.fetch(new Request("https://room/notify?m=42&from=phone1"))).text();
   ok(n === "2" && !sent.phone1.length && JSON.parse(sent.laptop[0]).type === "changed" && JSON.parse(sent.tab2[0]).m === 42,
     "the room tells the other devices, not the one that saved");
+  // "ask" (where are you reading?): passed to the OTHER devices only, at most once per 3 s per socket.
+  for (const k in sent) sent[k].length = 0;
+  for (const s of socks) { let att = null; s.serializeAttachment = v => { att = v; }; s.deserializeAttachment = () => att; s.close = () => { s.closed = true; }; }
+  room.webSocketMessage(socks[0], "ask");
+  ok(!sent.phone1.length && sent.laptop[0] === '{"type":"ask"}' && sent.tab2[0] === '{"type":"ask"}', "an ask goes to the other open devices, not back to the asker");
+  room.webSocketMessage(socks[0], "ask");
+  ok(sent.laptop.length === 1, "a second ask within 3 s is ignored");
+  room.webSocketMessage(socks[1], "hello");
+  ok(socks[1].closed === true, "anything else still closes the connection");
   const many = new SyncRoom({ setWebSocketAutoResponse() {}, getWebSockets: () => new Array(20).fill({}), getTags: () => [] });
   ok((await many.fetch(new Request("https://room/?d=x", { headers: { Upgrade: "websocket" } }))).status === 429, "a room takes at most 20 devices");
 }

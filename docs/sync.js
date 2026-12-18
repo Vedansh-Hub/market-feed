@@ -173,7 +173,11 @@
     try { sock = new WebSocket(`${API.replace(/^http/, "ws")}/ws?k=${key}&d=${device}`); } catch { return; }
     ws = sock;
     sock.onopen = () => { wsTries = 0; cycle(); }; // catch up on anything missed while not connected
-    sock.onmessage = e => { if (e.data !== "pong") cycle(); };
+    sock.onmessage = e => {
+      if (e.data === "pong") return;
+      if (e.data === '{"type":"ask"}') return emit({ ask: true }); // another device asks where you're reading (the live page answers)
+      cycle(); // "changed": fetch it
+    };
     sock.onclose = () => {
       if (ws === sock) ws = null;
       if (code && !document.hidden) wsTimer = setTimeout(connect, Math.min(60000, 1000 * 2 ** wsTries++)); // back off
@@ -250,6 +254,23 @@
       ls.set("syncCode", null); ls.set("syncState", null);
       st = { m: 0, f: {}, p: {} };
       setStatus("off");
+    },
+    // Where are your other devices reading? (owner's idea, 18 Dec) Ask the open ones through the room; they
+    // save their current place, which arrives here as "changed". Then fetch: a device that isn't open already
+    // saved its place on leaving, and the newest place wins. Settles within `wait` ms.
+    async askPlace(wait = 1500) {
+      if (!code) return;
+      const until = Date.now() + wait, sleep = ms => new Promise(r => setTimeout(r, ms));
+      connect();
+      while (!live() && Date.now() < until - 600) await sleep(40);
+      if (live()) {
+        let heard = false; const s = ws, prev = s.onmessage;
+        s.onmessage = e => { if (e.data !== "pong" && e.data !== '{"type":"ask"}') heard = true; prev.call(s, e); };
+        try { s.send("ask"); } catch {}
+        while (!heard && Date.now() < until - 300) await sleep(40);
+        s.onmessage = prev;
+      }
+      await Promise.race([this.now(), sleep(Math.max(300, until - Date.now()))]);
     },
     // Sync now; the promise settles when this round (or the one already running + a re-run) is done.
     now: () => new Promise(res => { if (!code) return res(); waiters.push(res); cycle(); }),

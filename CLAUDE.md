@@ -413,14 +413,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Pages call `MKTSync.now()` right after a bookmark/theme change. Local two-browser test (ws stand-in):
   phone bookmark → laptop Notebook ~70 ms; without the live connection the 30 s fallback took ~31 s.
   Cost estimate given to the owner: ~$0.15/month at 1k synced users, ~$2–3 at 10k (polling would be ~$6/$80).
-  **Synced reading place (18 Dec, owner: laptop open all day showed 1 late, phone then 12 late + 22 new):**
-  with sync on, (a) a page in view stores lastSeen = now every minute (it used to only on leaving, so an
-  always-open laptop never shared its place) → sent as `read` within ~2 s; (b) on opening AND on returning
-  from the background the page waits ≤1.5 s for `MKTSync.now()` (now returns a promise that settles when the
-  round is done) before the away card / "Arrived late" (`syncReadFirst`, `loadPrev`); on return, held
-  headlines the other device already had join quietly and "away" starts at the newer place. Local
-  two-browser tests (/tmp stand-in hub + sync server): fresh open 25 new → 0; back from background
-  "4 new" + 2 late → only the 1 really new.
+  **Synced reading place (18 Dec, owner: laptop open all day showed 1 late, phone then 12 late + 22 new;
+  owner's design "ask when needed, like ping pong", Worker code 30):** nothing is relayed on a timer. A page
+  that opens, or returns from the background, calls `MKTSync.askPlace(1500)` (`syncReadFirst`, before the away
+  card / "Arrived late"): it sends "ask" on its room socket; the SyncRoom passes {"type":"ask"} to the code's
+  OTHER open sockets (≤1 ask / 3 s / socket; anything else still closes 1008); an open main page IN VIEW answers
+  by storing lastSeen = now + seenIds (`e.ask` listener) and syncing → "changed" → the asker pulls. Devices not
+  open already saved their place on leaving; newest place wins. On return, held headlines the other device had
+  join quietly and "away" starts at the newer place (`loadPrev`). `MKTSync.now()` returns a promise.
+  Local two-browser tests (/tmp stand-in hub + sync server with ask relay): fresh open 25 new → 0; back from
+  background, laptop in view: 0 new (old code: 4 new + 2 late); laptop closed before 1 more arrived: exactly 1 new.
   **Sync hints (18 Dec, owner: "not too pushy"; page-only):** while sync is off: (1) first bookmark ever
   (store "syncHinted") toast "Saved to Notebook" + link "Sync to your other devices →" (notebook#synchint);
   (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever

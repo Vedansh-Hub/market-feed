@@ -123,8 +123,21 @@ export class SyncRoom {
     this.state.acceptWebSocket(pair[1], [d]);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
-  // Devices don't send anything but the auto-answered "ping"; anything else is ignored (and a flood closed).
-  webSocketMessage(ws) { try { ws.close(1008, "send nothing"); } catch {} }
+  // Devices send only the auto-answered "ping" and "ask" (owner's idea, 18 Dec: "where are you reading?"):
+  // a device that opens asks; the room passes it to the code's OTHER open devices, which answer by saving
+  // their current reading place (a normal POST /sync → "changed" → the asker pulls it). Nothing is relayed
+  // unless someone asks. At most one ask per socket every 3 s; anything else closes the socket.
+  webSocketMessage(ws, msg) {
+    if (msg !== "ask") { try { ws.close(1008, "send nothing"); } catch {} return; }
+    const now = Date.now(), a = ws.deserializeAttachment() || {};
+    if (now - (a.ask || 0) < 3000) return;
+    ws.serializeAttachment({ ...a, ask: now });
+    const from = this.state.getTags(ws)[0];
+    for (const o of this.state.getWebSockets()) {
+      if (o === ws || this.state.getTags(o).includes(from)) continue;
+      try { o.send('{"type":"ask"}'); } catch {}
+    }
+  }
   webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
   webSocketError(ws) { try { ws.close(1011, "error"); } catch {} }
 }
