@@ -595,11 +595,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="gnew">
       <div class="gnewhead"><h3>What's new</h3><button id="gHistBtn" class="ghistbtn" type="button" aria-expanded="false" aria-controls="gHist" title="Earlier updates" aria-label="Earlier updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
       <ul class="gnow">
-        <li>Chat is here: invite-only, anyone can read. Tap the bubble <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span> next to Notebook.</li>
+        <li>Your sync code is your key: save it (Notebook → cloud) to bring back your Notebook, settings and chat on a new phone or browser.</li>
       </ul>
     </div>
     <div id="gHist" class="ghist" hidden>
       <h3>Earlier updates</h3>
+      <ul>
+        <li>Chat is here: invite-only, anyone can read. Tap the bubble <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span> next to Notebook.</li>
+      </ul>
       <ul>
         <li>Sections (Markets, Economy…) are now in the All ▾ button, to make room for what's coming.</li>
       </ul>
@@ -2578,7 +2581,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // ⓘ button (owner, 18 Dec; was a book): jumps to "How MKT Flash works" at the end of the page.
   // GUIDE_NEW = date of the newest "What's new" line; raise it with every new line and
   // readers who haven't opened the guide since get a blue dot on the ⓘ.
-  const GUIDE_NEW = "2026-12-18e"; // any later string works ("c" = third update that day)
+  const GUIDE_NEW = "2026-12-18f"; // any later string works ("c" = third update that day)
   const guideDot = () => { let s = ""; try { s = localStorage.getItem("guideSeen") || ""; } catch {} for (const d of document.querySelectorAll("#guideBtn .upd")) d.hidden = s >= GUIDE_NEW; };
   guideDot();
   const openGuide = () => {
