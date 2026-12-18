@@ -491,14 +491,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Rules: approving a request revokes that handle's other codes; max 3 waiting per handle; pending expires after
   7 days; banned handle can't request. LIMIT_CHAT 60/min, LIMIT_ADMIN 60/min (wrong keys count). CORS allows
   the Authorization header. Owner's decisions: no word filters (basic checks only: 280 chars, flood guard),
-  links only to feed-site articles, name = user's choice + @handle linking to X, one room, 7-day history,
+  links only to feed-site articles, name = user's choice + @handle linking to X, one room, 7-day history (30 days since 18 Dec evening, owner; Worker code 36),
   visitors read-only, open all day, complaints by X DM only, chat code rides with sync only once approved,
   chat button after Notebook with a `.ssep` line (step 4), Haiku may approve requests later.
   Test: test/check-chat.mjs (34 checks, node:sqlite). Local two-browser test: node server running chat.js.
   **Steps 2 + 3 = the room (owner: publish steps 1-3 together; Worker code 26):** Durable Object `ChatRoom`
   (binding CHATROOM, migration v4, idFromName("main"), apac; hub untouched). `/chat/ws?k=` → Worker looks up the
   code in D1 (`memberHeaders`; strips any X-Chat-* the browser sent) → room tags sockets m/k:/h: or v (visitor).
-  Room SQLite: msgs (7 days), reports, mutes, meta (on, pinned). Hello = last 100 + pinned + on + muted; "older"
+  Room SQLite: msgs (30 days, `KEEP_MS`; was 7), reports, mutes, meta (on, pinned). Hello = last 100 + pinned + on + muted; "older"
   pages of 100. Posting: `checkPost` (280 chars, max 1 link, link must be in the archive D1 `items` by
   json_extract(json,'$.link') with an expression index `items_link` (created lazily), t.me/wa.me etc. held);
   flood guard 2 s gap, 8/min; 40 socket messages/min → 1008. 3 distinct member reports → hidden (owner: Delete
@@ -594,13 +594,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   bottom) with a green count of new messages; sits above the composer (`--cbh`). Poll card: blue-tinted card, icon header,
   radio + "N votes P%" per option, leading option tinted, your vote green.
   **Search, slow mode, welcome, typing bubble (owner, 18 Dec, Worker code 35):** 🔍 `#findBtn` in `#tright` (everyone) opens
-  the `#find` sheet → `{t:"search",q}` → room LIKE-searches text, name and link title over 7 days (every word ≥2 letters,
+  the `#find` sheet → `{t:"search",q}` → room LIKE-searches text, name and link title over 30 days (every word ≥2 letters,
   50 newest, `%`/`_` escaped) → {type:"found"}; tapping a result jumps, loading "older" pages until it's there (`findGo`,
   `wantId`, ≤12 pages). Slow mode: admin `🐢 Slow` select (Off/10 s/30 s/1 min) → admin/room {action:"slow",secs} → meta
   "slow", hello.slow, broadcast {type:"slow"}; members see a "🐢 Slow mode · 30 s" chip; `say` holds a message sooner than
   that with the seconds left. Welcome card `#welcome` (members, once per device: localStorage "chatWelcomeSeen"). Typing:
   the header line scrolls away at the bottom of the room (why the owner never saw "is typing"), so `#typrow` (dots bubble
   + name) is a message-like row appended as the LAST child of #room (`typRow`; owner: a fixed overlay covered messages), re-added after each renderRoom. Toasts sit above the composer (`--cbh`, z-index 30).
+  **Floating reactions (owner, 18 Dec: "free float on the message"):** `.rx` is one small pill hanging over the bubble's
+  bottom edge (absolute, bottom -17px; left for others, right for own), `.m.hasrx` adds 15 px below so it never touches the next message.
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
   aria-checked) with an icon, text and a green on/off switch; "Test sound" button (`data-n="test"`). A short preview sound
   plays only when a switch turns ON (the old code read aria-pressed from the replaced element, so it beeped on OFF).
