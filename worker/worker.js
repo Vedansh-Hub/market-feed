@@ -6,6 +6,8 @@
 //
 // Deployed by the "Deploy worker" GitHub workflow (see wrangler.toml).
 
+import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./chat.js";
+export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
@@ -261,8 +263,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18i (instant sync rooms)";
-const CODE_SEQ = 25; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18k (chat: requests, admin, room)";
+const CODE_SEQ = 26; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -738,6 +740,9 @@ async function toHub(env, request) {
 // Instant sync: the room for one sync code (k = the code's fingerprint), near the person.
 const syncRoom = (env, k) => env.SYNCROOM.get(env.SYNCROOM.idFromName(k));
 
+// The chat room (one for everyone, near India).
+const chatRoom = env => env.CHATROOM.get(env.CHATROOM.idFromName("main"), { locationHint: "apac" });
+
 // The front door: which websites may ask, and how often one address may ask.
 const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").split(/[\s,]+/).filter(Boolean));
 async function overLimit(binding, ip) {
@@ -784,10 +789,11 @@ export default {
     const origin = request.headers.get("Origin");
     const ok = !origin || allowedOrigins(env).includes(origin);
     if (!ok) return new Response("This feed is for MKT Flash's own website.", { status: 403 });
-    if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*" } }), origin);
+    if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC : env.LIMIT_FEED;
+    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
+      : url.pathname.startsWith("/chat/admin") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
@@ -807,6 +813,35 @@ export default {
         for (const h of ["X-Sync-Changed", "X-Sync-Key", "X-Sync-From"]) res.headers.delete(h);
         return stamp(res, origin);
       } catch (e) { console.log("sync failed:", e.message); return refuse(503, "Sync is not available right now.", origin); }
+    }
+    // Invite-only chat, step 1 (18 Dec, owner): join requests + the owner's admin page (worker/chat.js),
+    // in the archive's D1 database. Never touches the hub. Admin answers need the master key (ADMIN_KEY).
+    // Steps 2 + 3: the room (ChatRoom Durable Object in worker/chat.js). Readers connect to /chat/ws
+    // (with ?k= if they have a chat code: approved members may post); the owner's room controls are
+    // /chat/admin/room (master key checked here first).
+    if (url.pathname.startsWith("/chat/")) {
+      if (!env.ARCHIVE) return refuse(503, "Chat is not available right now.", origin);
+      try {
+        const db = d1(env.ARCHIVE);
+        if (url.pathname === "/chat/ws") {
+          if (!env.CHATROOM) return refuse(503, "Chat is not available right now.", origin);
+          const r = new Request("https://room/ws", request);
+          for (const h of ["X-Chat-K", "X-Chat-Handle", "X-Chat-Name"]) r.headers.delete(h); // only we may say who someone is
+          for (const [h, v] of Object.entries(await memberHeaders(db, url.searchParams.get("k")))) r.headers.set(h, v);
+          return stamp(await chatRoom(env).fetch(r), origin);
+        }
+        if (url.pathname === "/chat/admin/room") {
+          const auth = await adminOk(request, env);
+          if (auth !== "ok") return stamp(new Response(JSON.stringify({ error: auth === "not set up" ? "The master key is not set up yet (Cloudflare secret ADMIN_KEY)." : auth }), { status: auth === "not set up" ? 503 : 401, headers: { "Content-Type": "application/json" } }), origin);
+          if (!env.CHATROOM) return refuse(503, "Chat is not available right now.", origin);
+          return stamp(await chatRoom(env).fetch(new Request("https://room/admin", { method: request.method, body: request.method === "POST" ? await request.text() : undefined })), origin);
+        }
+        const res = url.pathname.startsWith("/chat/admin/") ? await adminAnswer(db, request, url, env) : await chatAnswer(db, request, url);
+        // Revoked, banned or renamed: close their open chat pages now.
+        const kick = res.headers.get("X-Chat-Kick");
+        if (kick) { res.headers.delete("X-Chat-Kick"); if (env.CHATROOM) ctx.waitUntil(chatRoom(env).fetch("https://room/kick", { method: "POST", body: kick }).catch(() => {})); }
+        return stamp(res, origin);
+      } catch (e) { console.log("chat failed:", e.message); return refuse(503, "Chat is not available right now.", origin); }
     }
     if (url.pathname === "/sync/ws") {
       const k = url.searchParams.get("k") || "";

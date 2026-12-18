@@ -24,6 +24,12 @@ class_name = "Saved"
 name = "SYNCROOM"
 class_name = "SyncRoom"
 
+# Invite-only chat (18 Dec): one room for everyone; live connections that sleep between messages,
+# 7 days of messages in its own small database (worker/chat.js). Never touches the hub.
+[[durable_objects.bindings]]
+name = "CHATROOM"
+class_name = "ChatRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
@@ -35,6 +41,10 @@ new_sqlite_classes = ["Saved"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["SyncRoom"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["ChatRoom"]
 
 # The archive's own database (Cloudflare D1, "mktflash-archive", TODO 1.1) is NOT listed
 # here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds
@@ -66,6 +76,19 @@ simple = { limit = 300, period = 60 }
 name = "LIMIT_SYNC"      # personal sync (Notebook + settings across devices); a device asks ~2-4 times a minute
 namespace_id = "1004"
 simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_CHAT"      # chat: join requests and "what's my status?" checks (a waiting page asks ~4 times a minute)
+namespace_id = "1005"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_ADMIN"     # the owner's admin page (each wrong master-key guess counts too)
+namespace_id = "1006"
+simple = { limit = 60, period = 60 }
+
+# The chat admin's master key is a Cloudflare SECRET named ADMIN_KEY (dashboard → Workers →
+# market-flash → Settings → Variables and Secrets). Never put it in this file: the repo is public.
 
 # Cloudflare's timer: reads the feeds every minute even when nobody is connected
 # (and every 10 minutes refreshes the saved copy).

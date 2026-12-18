@@ -417,6 +417,37 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   = history.back() when the live page is the previous page in this tab. Fresh opens unchanged (16 Dec rule).
   Test: test/check-return.mjs (local stand-in hub test/return-hub.mjs). Bigger option discussed: Archive and
   Notebook as in-page panels (no page change at all), ~1 day; suggested together with the chat panel.
+- **Invite-only chat (18 Dec, owner; plan https://claude.ai/artifact/A9bv6n88BtQ3oHmfgDzqh1). Step 1 = join
+  requests + admin page (Worker code 26; steps 1-3 merged to main 18 Dec, owner said yes):** worker/chat.js, tables
+  chat_codes / chat_bans / chat_log in the archive's D1 (never the hub). docs/chat.html (/chat): device makes a
+  secret chat code (Crockford 16, localStorage "chatCode"; server sees SHA-256("mktflash-chat:"+code)), reader
+  types X handle + display name, gets a 6-char public REQUEST NUMBER to DM from that X account to MKT Flash's X
+  account (`MKT_X` in chat.html, empty until the owner creates it; never DM the code). Page polls /chat/me every
+  15 s while pending. docs/admin.html (/admin, not linked, noindex): master key = Cloudflare SECRET `ADMIN_KEY`
+  (owner adds it; never in repo/chat), kept in that device's localStorage "adminKey" ("Lock" forgets it);
+  tabs Requests / Members / Closed / Banned / Log; approve, reject (+reason), rename, revoke, ban/unban (two taps).
+  Rules: approving a request revokes that handle's other codes; max 3 waiting per handle; pending expires after
+  7 days; banned handle can't request. LIMIT_CHAT 60/min, LIMIT_ADMIN 60/min (wrong keys count). CORS allows
+  the Authorization header. Owner's decisions: no word filters (basic checks only: 280 chars, flood guard),
+  links only to feed-site articles, name = user's choice + @handle linking to X, one room, 7-day history,
+  visitors read-only, open all day, complaints by X DM only, chat code rides with sync only once approved,
+  chat button after Notebook with a `.ssep` line (step 4), Haiku may approve requests later.
+  Test: test/check-chat.mjs (34 checks, node:sqlite). Local two-browser test: node server running chat.js.
+  **Steps 2 + 3 = the room (owner: publish steps 1-3 together; Worker code 26):** Durable Object `ChatRoom`
+  (binding CHATROOM, migration v4, idFromName("main"), apac; hub untouched). `/chat/ws?k=` → Worker looks up the
+  code in D1 (`memberHeaders`; strips any X-Chat-* the browser sent) → room tags sockets m/k:/h: or v (visitor).
+  Room SQLite: msgs (7 days), reports, mutes, meta (on, pinned). Hello = last 100 + pinned + on + muted; "older"
+  pages of 100. Posting: `checkPost` (280 chars, max 1 link, link must be in the archive D1 `items` by
+  json_extract(json,'$.link') with an expression index `items_link` (created lazily), t.me/wa.me etc. held);
+  flood guard 2 s gap, 8/min; 40 socket messages/min → 1008. 3 distinct member reports → hidden (owner: Delete
+  or Keep). Admin room controls at /chat/admin/room (GET overview; POST delete/keep/mute/unmute/on/post(+pin)/unpin).
+  Revoke/ban/approve-replacing → Worker reads X-Chat-Kick from adminAnswer → room /kick closes those sockets
+  (4003; 4001 after rename = reconnect). Page: bar (Read-only + Request to join / waiting / Chatting as),
+  rules, pin, day separators, ⋯ menu (Report, Hide messages from @x = localStorage "chatHidden", Copy),
+  composer fixed at the bottom (Enter sends on desktop), "N new messages" pill, ws closed while hidden.
+  Tests: test/check-chat-room.mjs (33 checks); local end-to-end with `wrangler dev --local` (D1 seeded with
+  one article) + Playwright: 2 members + visitor + admin, all flows, no errors/overflow at 360/412/1280.
+  Not done yet (step 4): main-page chat button, unread dot, "Discuss" on headlines, code via sync, guide.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -509,6 +540,8 @@ node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late /
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
+node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
+node test/check-chat-room.mjs # chat room: posting rules, reports, owner controls (node:sqlite)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`

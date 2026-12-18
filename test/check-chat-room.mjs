@@ -1,0 +1,138 @@
+// The chat room (worker/chat.js ChatRoom + checkPost), with stand-ins for Cloudflare's parts:
+// Node's SQLite for the room's database and for the archive (D1), and fake live connections.
+//   node test/check-chat-room.mjs
+import { DatabaseSync } from "node:sqlite";
+import { ChatRoom, checkPost, linkVariants, cleanText } from "../worker/chat.js";
+
+let bad = 0;
+const ok = (cond, msg) => { console.log(`${cond ? "OK  " : "FAIL"} ${msg}`); if (!cond) bad++; };
+
+// The archive with two feed articles.
+const arch = new DatabaseSync(":memory:");
+arch.exec("CREATE TABLE items (id TEXT PRIMARY KEY, published TEXT NOT NULL, json TEXT NOT NULL, text TEXT NOT NULL)");
+const put = it => arch.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run(it.id, it.published, JSON.stringify(it));
+put({ id: "a1", published: "2026-12-18T05:00:00Z", title: "Sensex jumps 800 points as FIIs return", site: "Livemint", link: "https://www.livemint.com/market/sensex-jumps-800-11734.html" });
+put({ id: "a2", published: "2026-12-18T06:00:00Z", title: "Films that defined 2026", site: "NDTV Profit", link: "https://www.ndtvprofit.com/entertainment/films-2026-12472074#publisher=newsstand" });
+const db = { all: async (q, ...p) => arch.prepare(q).all(...p), batch: async s => s.map(([q, p]) => ({ meta: { changes: Number(arch.prepare(q).run(...p).changes) } })) };
+
+// ---- the message rules ----
+ok(cleanText("  hi \u202e there\n\n\n\nok ") === "hi there\n\nok", "text is tidied (hidden characters, blank lines)");
+ok(linkVariants("https://www.ndtvprofit.com/entertainment/films-2026-12472074").includes("https://www.ndtvprofit.com/entertainment/films-2026-12472074#publisher=newsstand"), "link spellings include the feed's #publisher form");
+let c = await checkPost("Big day! https://www.livemint.com/market/sensex-jumps-800-11734.html", db);
+ok(c.link?.title === "Sensex jumps 800 points as FIIs return" && c.text === "Big day!", "a feed article link becomes a headline card");
+c = await checkPost("www.livemint.com/market/sensex-jumps-800-11734.html?utm=x", db);
+ok(c.link?.site === "Livemint" && c.text === "", "…also typed without https:// and with tracking bits");
+c = await checkPost("https://www.ndtvprofit.com/entertainment/films-2026-12472074", db);
+ok(!!c.link, "…and NDTV links without #publisher");
+ok((await checkPost("join https://t.me/freetips now", db)).why?.includes("MKT Flash feed"), "other links are held");
+ok((await checkPost("join t.me/freetips now", db)).why?.includes("MKT Flash feed"), "Telegram/WhatsApp links without https are held");
+ok((await checkPost("https://www.livemint.com/some-other-page.html", db)).why?.includes("MKT Flash feed"), "a page of a news site that wasn't on our feed is held");
+ok((await checkPost("x".repeat(281), db)).why?.includes("280"), "281 characters are too many");
+ok((await checkPost("x".repeat(280), db)).text?.length === 280, "280 characters are fine");
+ok((await checkPost("   ", db)).why, "an empty message is held");
+ok((await checkPost("Nifty target 26000 tomorrow, buy now", db)).text, "no word filters (owner's choice)");
+
+// ---- the room ----
+const rdb = new DatabaseSync(":memory:");
+const sockets = [];
+const state = {
+  storage: { sql: { exec: (q, ...p) => { const st = rdb.prepare(q); const rows = /^\s*(SELECT|INSERT[\s\S]*RETURNING|UPDATE[\s\S]*RETURNING)/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } },
+  getWebSockets: tag => sockets.filter(s => s.open && (!tag || s.tags.includes(tag))),
+  acceptWebSocket: (ws, tags) => { ws.tags = tags; ws.open = true; sockets.push(ws); },
+  setWebSocketAutoResponse() {},
+};
+globalThis.WebSocketRequestResponsePair ||= class {};
+const fake = () => { const s = { got: [], att: null, send: m => s.got.push(JSON.parse(m)), close: (code) => { s.open = false; s.closed = code; }, serializeAttachment: a => s.att = structuredClone(a), deserializeAttachment: () => structuredClone(s.att) }; return s; };
+globalThis.WebSocketPair = function () { const a = fake(), b = fake(); return [a, b]; };
+const room = new ChatRoom(state, { ARCHIVE: null });
+room.env = { ARCHIVE: { prepare: q => ({ bind: (...p) => ({ all: async () => ({ results: arch.prepare(q).all(...p) }) }) }), batch: async st => [] } };
+const join = async (who) => {
+  const h = who ? { Upgrade: "websocket", "X-Chat-K": who.k, "X-Chat-Handle": who.handle, "X-Chat-Name": encodeURIComponent(who.name) } : { Upgrade: "websocket" };
+  try { await room.fetch(new Request("https://room/ws", { headers: h })); } catch {} // Node can't make a "101" answer; the room's work is done by then
+  return sockets.at(-1);
+};
+const say = async (ws, text, cid = "c" + Math.random()) => { await room.webSocketMessage(ws, JSON.stringify({ t: "say", text, cid })); return ws.got.at(-1); };
+const adminPost = async body => (await room.fetch(new Request("https://room/admin", { method: "POST", body: JSON.stringify(body) }))).json();
+const adminGet = async () => (await room.fetch(new Request("https://room/admin"))).json();
+
+const ravi = await join({ k: "a".repeat(64), handle: "Ravi_K", name: "Ravi K" });
+const neha = await join({ k: "b".repeat(64), handle: "neha_t", name: "Neha" });
+const amit = await join({ k: "c".repeat(64), handle: "amit", name: "Amit" });
+const visitor = await join(null);
+ok(ravi.got[0].type === "hello" && ravi.got[0].member === true && ravi.got[0].me.name === "Ravi K", "a member is greeted as a member (name decoded)");
+ok(visitor.got[0].member === false && Array.isArray(visitor.got[0].msgs), "a visitor is greeted read-only, with the history");
+let r = await say(visitor, "hello");
+ok(r.type === "held" && /approved members/.test(r.why), "a visitor can't post");
+r = await say(ravi, "Nifty looks strong today");
+ok(r.type === "ok" && visitor.got.some(m => m.type === "msg" && m.m.text === "Nifty looks strong today" && m.m.handle === "Ravi_K"), "a member's message reaches everyone, visitors too");
+r = await say(ravi, "again");
+ok(r.type === "held" && /2 seconds/.test(r.why), "flood guard: 2 seconds between messages");
+// pretend time passes for the flood guard
+const backdate = (ws, ms) => { ws.att.posts = ws.att.posts.map(t => t - ms); };
+for (let i = 0; i < 7; i++) { backdate(ravi, 3000); await say(ravi, "msg " + i); }
+backdate(ravi, 3000);
+r = await say(ravi, "one more");
+ok(r.type === "held" && /a minute/.test(r.why), "flood guard: at most 8 a minute");
+r = await say(neha, "see https://www.livemint.com/market/sensex-jumps-800-11734.html");
+const linked = amit.got.filter(m => m.type === "msg").at(-1).m;
+ok(r.type === "ok" && linked.link?.title.startsWith("Sensex jumps") && linked.text === "see", "a feed link arrives as a headline card");
+
+// History on arrival, newest last; older on request
+const late = await join(null);
+const hist = late.got[0].msgs;
+ok(hist.length === 9 && hist.at(-1).text === "see" && hist[0].text === "Nifty looks strong today", "a newcomer gets the history in order");
+await room.webSocketMessage(late, JSON.stringify({ t: "older", before: hist[3].id }));
+ok(late.got.at(-1).type === "older" && late.got.at(-1).msgs.length === 3, "older messages on request");
+
+// Reports: 3 different members hide a message; your own can't be reported; repeats count once
+const target = hist[1].id; // Ravi's
+await room.webSocketMessage(ravi, JSON.stringify({ t: "report", id: target }));
+await room.webSocketMessage(neha, JSON.stringify({ t: "report", id: target }));
+await room.webSocketMessage(neha, JSON.stringify({ t: "report", id: target }));
+ok(!visitor.got.some(m => m.type === "hide"), "own report and repeated reports don't count");
+await room.webSocketMessage(amit, JSON.stringify({ t: "report", id: target }));
+const dan = await join({ k: "d".repeat(64), handle: "dan", name: "Dan" });
+await room.webSocketMessage(dan, JSON.stringify({ t: "report", id: target }));
+ok(visitor.got.some(m => m.type === "hide" && m.id === target), "3 reports from different members hide the message for everyone");
+ok(!(await join(null)).got[0].msgs.some(m => m.id === target), "…and it's left out of the history");
+let a = await adminGet();
+ok(a.reported.some(m => m.id === target && m.reports === 3 && m.hidden === 1), "the owner sees it under Reports");
+await adminPost({ action: "keep", id: target });
+ok(visitor.got.some(m => m.type === "show" && m.m.id === target) && (await adminGet()).reported.length === 0, "Keep: reports cleared, message shown again");
+
+// Owner's controls
+await adminPost({ action: "delete", id: hist[2].id });
+ok(visitor.got.some(m => m.type === "del" && m.id === hist[2].id), "Delete removes a message for everyone");
+const mu = await adminPost({ action: "mute", handle: "@Neha_T", hours: 1 });
+ok(mu.ok && neha.got.at(-1).type === "muted" && neha.got.at(-1).until > Date.now(), "Mute tells that member at once");
+r = await say(neha, "hello?");
+ok(r.type === "held" && /muted/.test(r.why), "a muted member can't post");
+await adminPost({ action: "unmute", handle: "neha_t" });
+backdate(neha, 5000);
+ok((await say(neha, "back")).type === "ok", "unmute");
+await adminPost({ action: "on", on: false });
+ok(visitor.got.at(-1).type === "state" && visitor.got.at(-1).on === false, "pause tells everyone");
+backdate(neha, 5000);
+ok(/paused/.test((await say(neha, "x")).why), "nobody can post while paused");
+await adminPost({ action: "on", on: true });
+const pin = await adminPost({ action: "post", text: "Welcome! Market talk only. Not investment advice.", pin: true });
+ok(pin.ok && visitor.got.some(m => m.type === "msg" && m.m.official === 1) && visitor.got.some(m => m.type === "pin" && m.pinned?.id === pin.id), "the owner posts and pins as MKT Flash");
+ok((await join(null)).got[0].pinned?.id === pin.id, "newcomers see the pinned message");
+await room.webSocketMessage(ravi, JSON.stringify({ t: "report", id: pin.id }));
+ok(!(await adminGet()).reported.length, "MKT Flash's own messages can't be reported");
+
+// Kicks (revoke / ban / rename) close only that member's pages
+await room.fetch(new Request("https://room/kick", { method: "POST", body: JSON.stringify({ ks: ["b".repeat(64)], code: 4003 }) }));
+ok(neha.closed === 4003 && ravi.open && visitor.open, "a revoked member's page is closed; others stay");
+
+// A flood of messages closes the connection
+const spam = await join(null);
+for (let i = 0; i < 45; i++) await room.webSocketMessage(spam, JSON.stringify({ t: "older", before: 1 }));
+ok(spam.closed === 1008, "more than 40 messages a minute from one page: connection closed");
+
+// 7 days kept
+rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 8 * 864e5, hist[0].id);
+ok(!(await join(null)).got[0].msgs.some(m => m.id === hist[0].id), "messages older than 7 days are not sent");
+
+console.log(bad ? `\n${bad} check(s) FAILED` : "\nAll chat room checks passed.");
+process.exit(bad ? 1 : 0);

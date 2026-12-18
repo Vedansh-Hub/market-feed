@@ -1,0 +1,464 @@
+// Invite-only chat, step 1 (18 Dec, owner): join requests and the owner's admin page.
+// Plan: https://claude.ai/artifact/A9bv6n88BtQ3oHmfgDzqh1
+//
+// How joining works:
+//   1. The chat page (docs/chat.html) makes a secret chat code on the device (like a sync code)
+//      and sends only its SHA-256 fingerprint `k`, with the X handle and display name the
+//      reader typed (POST /chat/request). We answer with a short public REQUEST NUMBER.
+//   2. The reader DMs that request number from their X account to MKT Flash's X account.
+//      (Never the code: whoever has the code can chat as them.)
+//   3. The owner opens docs/admin.html, unlocks it with the master key (Cloudflare secret
+//      ADMIN_KEY, never in the code), and approves or rejects (POST /chat/admin/act).
+//   4. The chat page asks "what's my status?" (GET /chat/me?k=) and opens when approved.
+//
+// Everything lives in the archive's D1 database (tables chat_codes, chat_bans, chat_log),
+// answered by the Worker's front door: the headline hub is never involved.
+// Only functions are exported (a plain exported value would break the Worker).
+
+const SCHEMA = [
+  // One row per chat code (its fingerprint k). status: pending | approved | rejected | revoked | banned
+  "CREATE TABLE IF NOT EXISTS chat_codes (k TEXT PRIMARY KEY, rid TEXT NOT NULL UNIQUE, handle TEXT NOT NULL, hlc TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, created INTEGER NOT NULL, decided INTEGER)",
+  "CREATE INDEX IF NOT EXISTS chat_codes_hlc ON chat_codes (hlc)",
+  "CREATE INDEX IF NOT EXISTS chat_codes_status ON chat_codes (status, created)",
+  "CREATE TABLE IF NOT EXISTS chat_bans (hlc TEXT PRIMARY KEY, handle TEXT NOT NULL, reason TEXT, at INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS chat_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, action TEXT NOT NULL, rid TEXT, handle TEXT, note TEXT)",
+];
+const EXPIRE_DAYS = 7;              // a request nobody acted on is "expired" after this (owner's plan)
+const MAX_PENDING_PER_HANDLE = 3;   // stops one person filling the owner's list
+const RID_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"; // easy to read aloud: no 0/O, 1/I/L, U
+const HANDLE = /^[A-Za-z0-9_]{1,15}$/;  // X's own rule for handles
+
+let schemaReady = false;
+async function ensure(db) {
+  if (!schemaReady) { await db.batch(SCHEMA.map(s => [s, []])); schemaReady = true; }
+}
+const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+// Tell the Worker which open chat pages to close (their status changed); it passes this to the room.
+const withKick = (res, ks, code = 4003) => { if (ks.length) res.headers.set("X-Chat-Kick", JSON.stringify({ ks, code })); return res; };
+const changes = r => r?.[0]?.meta?.changes ?? r?.changes ?? 1;
+
+// A display name: the reader's choice (owner, 18 Dec), 1-40 characters, no line breaks or
+// invisible control characters, spaces tidied. Their @handle is always shown beside it.
+export function cleanName(s) {
+  const t = String(s ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim();
+  return t.length >= 1 && t.length <= 40 ? t : null;
+}
+export function cleanHandle(s) {
+  const t = String(s ?? "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "").replace(/[/?#].*$/, "");
+  return HANDLE.test(t) ? t : null;
+}
+function newRid() {
+  const b = crypto.getRandomValues(new Uint8Array(6));
+  return [...b].map(x => RID_ALPHABET[x % RID_ALPHABET.length]).join("");
+}
+// What the reader sees about their own code. A pending request older than 7 days reads "expired".
+function publicStatus(row, now) {
+  if (!row) return { status: "none" };
+  const status = row.status === "pending" && row.created < now - EXPIRE_DAYS * 864e5 ? "expired" : row.status;
+  return { status, rid: row.rid, handle: row.handle, name: row.name, reason: status === "rejected" || status === "banned" || status === "revoked" ? row.reason || "" : "", created: row.created, decided: row.decided || null };
+}
+const log = (action, rid, handle, note, now) => ["INSERT INTO chat_log (at, action, rid, handle, note) VALUES (?, ?, ?, ?, ?)", [now, action, rid || null, handle || null, note || null]];
+
+// ---------- the reader's side ----------
+// POST /chat/request {k, handle, name}  ·  GET /chat/me?k=
+export async function chatAnswer(db, request, url) {
+  await ensure(db);
+  const now = Date.now();
+  if (url.pathname === "/chat/me" && request.method === "GET") {
+    const k = url.searchParams.get("k") || "";
+    if (!/^[0-9a-f]{64}$/.test(k)) return reply({ error: "bad code" }, 400);
+    const row = (await db.all("SELECT * FROM chat_codes WHERE k = ?", k))[0];
+    return reply(publicStatus(row, now));
+  }
+  if (url.pathname === "/chat/request" && request.method === "POST") {
+    const text = await request.text();
+    if (text.length > 2000) return reply({ error: "too big" }, 413);
+    let b; try { b = JSON.parse(text); } catch { return reply({ error: "bad request" }, 400); }
+    const k = String(b.k || ""), handle = cleanHandle(b.handle), name = cleanName(b.name);
+    if (!/^[0-9a-f]{64}$/.test(k)) return reply({ error: "bad code" }, 400);
+    if (!handle) return reply({ error: "bad handle" }, 400);
+    if (!name) return reply({ error: "bad name" }, 400);
+    const hlc = handle.toLowerCase();
+    const old = (await db.all("SELECT * FROM chat_codes WHERE k = ?", k))[0];
+    if (old) return reply(publicStatus(old, now)); // asked twice (e.g. a double tap): same answer
+    const ban = (await db.all("SELECT reason FROM chat_bans WHERE hlc = ?", hlc))[0];
+    if (ban) return reply({ status: "banned", handle, reason: ban.reason || "" }, 403);
+    const waiting = (await db.all("SELECT COUNT(*) AS n FROM chat_codes WHERE hlc = ? AND status = 'pending' AND created >= ?", hlc, now - EXPIRE_DAYS * 864e5))[0]?.n || 0;
+    if (waiting >= MAX_PENDING_PER_HANDLE) return reply({ error: "too many requests for this handle" }, 429);
+    for (let i = 0; i < 5; i++) {
+      const rid = newRid();
+      let r;
+      try { r = await db.batch([["INSERT OR IGNORE INTO chat_codes (k, rid, handle, hlc, name, status, created) VALUES (?, ?, ?, ?, ?, 'pending', ?)", [k, rid, handle, hlc, name, now]]]); }
+      catch { continue; } // the request number was taken (UNIQUE): pick another
+      if (!changes(r)) { const again = (await db.all("SELECT * FROM chat_codes WHERE k = ?", k))[0]; if (again) return reply(publicStatus(again, now)); continue; }
+      return reply(publicStatus({ k, rid, handle, name, status: "pending", created: now }, now));
+    }
+    return reply({ error: "busy, try again" }, 503);
+  }
+  return reply({ error: "not found" }, 404);
+}
+
+// The live connection's door: who is this code? (approved members get their name and handle,
+// everyone else reads only). Returns headers for the room.
+export async function memberHeaders(db, k) {
+  if (!/^[0-9a-f]{64}$/.test(k || "")) return {};
+  await ensure(db);
+  const row = (await db.all("SELECT handle, name, status FROM chat_codes WHERE k = ?", k))[0];
+  return row?.status === "approved" ? { "X-Chat-K": k, "X-Chat-Handle": row.handle, "X-Chat-Name": encodeURIComponent(row.name) } : {};
+}
+
+// ---------- the owner's side ----------
+// Every admin request carries "Authorization: Bearer <master key>". Compared as SHA-256 digests
+// so the comparison takes the same time whatever the guess.
+async function digest(s) { return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)))); }
+export async function adminOk(request, env) {
+  const want = env.ADMIN_KEY;
+  if (!want || String(want).length < 20) return "not set up";
+  const got = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!got) return "no key";
+  const [a, b] = await Promise.all([digest(got), digest(want)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0 ? "ok" : "wrong key";
+}
+
+// GET  /chat/admin/list?view=requests|members|closed|banned|log
+// POST /chat/admin/act {action, rid?, handle?, reason?, name?}
+//   approve · reject · revoke · rename (rid) · ban · unban (handle)
+export async function adminAnswer(db, request, url, env) {
+  const auth = await adminOk(request, env);
+  if (auth === "not set up") return reply({ error: "The master key is not set up yet (Cloudflare secret ADMIN_KEY)." }, 503);
+  if (auth !== "ok") return reply({ error: auth }, 401);
+  await ensure(db);
+  const now = Date.now(), cut = now - EXPIRE_DAYS * 864e5;
+  if (url.pathname === "/chat/admin/list" && request.method === "GET") {
+    const view = url.searchParams.get("view") || "requests";
+    const counts = (await db.all("SELECT (SELECT COUNT(*) FROM chat_codes WHERE status = 'pending' AND created >= ?) AS requests, (SELECT COUNT(*) FROM chat_codes WHERE status = 'approved') AS members, (SELECT COUNT(*) FROM chat_bans) AS banned", cut))[0];
+    let rows;
+    if (view === "requests") rows = await db.all("SELECT rid, handle, name, created FROM chat_codes WHERE status = 'pending' AND created >= ? ORDER BY created DESC LIMIT 500", cut);
+    else if (view === "members") rows = await db.all("SELECT rid, handle, name, created, decided FROM chat_codes WHERE status = 'approved' ORDER BY decided DESC LIMIT 2000");
+    else if (view === "closed") rows = await db.all("SELECT rid, handle, name, status, reason, created, decided FROM chat_codes WHERE status IN ('rejected','revoked','banned') OR (status = 'pending' AND created < ?) ORDER BY COALESCE(decided, created) DESC LIMIT 300", cut);
+    else if (view === "banned") rows = await db.all("SELECT handle, reason, at FROM chat_bans ORDER BY at DESC LIMIT 1000");
+    else if (view === "log") rows = await db.all("SELECT at, action, rid, handle, note FROM chat_log ORDER BY id DESC LIMIT 300");
+    else return reply({ error: "unknown view" }, 400);
+    for (const r of rows) if (r.status === "pending") r.status = "expired";
+    return reply({ view, counts, rows });
+  }
+  if (url.pathname === "/chat/admin/act" && request.method === "POST") {
+    const text = await request.text();
+    if (text.length > 2000) return reply({ error: "too big" }, 413);
+    let b; try { b = JSON.parse(text); } catch { return reply({ error: "bad request" }, 400); }
+    const action = String(b.action || ""), reason = String(b.reason || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    const byRid = async () => (await db.all("SELECT * FROM chat_codes WHERE rid = ?", String(b.rid || "").toUpperCase().replace(/[^0-9A-Z]/g, "")))[0];
+    if (action === "approve") {
+      const row = await byRid();
+      if (!row) return reply({ error: "no such request" }, 404);
+      if (row.status !== "pending" || row.created < cut) return reply({ error: `this request is ${publicStatus(row, now).status}` }, 409);
+      if ((await db.all("SELECT 1 FROM chat_bans WHERE hlc = ?", row.hlc)).length) return reply({ error: "this handle is banned" }, 409);
+      // One code per handle: approving a new request switches off that handle's older codes
+      // (a new phone, a lost code) and its other waiting requests.
+      const old = (await db.all("SELECT k FROM chat_codes WHERE hlc = ? AND k != ? AND status = 'approved'", row.hlc, row.k)).map(r => r.k);
+      await db.batch([
+        ["UPDATE chat_codes SET status = 'approved', decided = ?, reason = NULL WHERE k = ? AND status = 'pending'", [now, row.k]],
+        ["UPDATE chat_codes SET status = 'revoked', decided = ?, reason = 'replaced by a newer request' WHERE hlc = ? AND k != ? AND status IN ('approved','pending')", [now, row.hlc, row.k]],
+        log("approve", row.rid, row.handle, row.name, now),
+      ]);
+      return withKick(reply({ ok: true }), old);
+    }
+    if (action === "reject" || action === "revoke") {
+      const row = await byRid();
+      if (!row) return reply({ error: "no such request" }, 404);
+      const from = action === "reject" ? "pending" : "approved", to = action === "reject" ? "rejected" : "revoked";
+      if (row.status !== from) return reply({ error: `this code is ${publicStatus(row, now).status}` }, 409);
+      await db.batch([
+        ["UPDATE chat_codes SET status = ?, decided = ?, reason = ? WHERE k = ?", [to, now, reason || null, row.k]],
+        log(action, row.rid, row.handle, reason, now),
+      ]);
+      return withKick(reply({ ok: true }), action === "revoke" ? [row.k] : []);
+    }
+    if (action === "rename") {
+      const row = await byRid(), name = cleanName(b.name);
+      if (!row) return reply({ error: "no such request" }, 404);
+      if (!name) return reply({ error: "names are 1 to 40 characters" }, 400);
+      await db.batch([["UPDATE chat_codes SET name = ? WHERE k = ?", [name, row.k]], log("rename", row.rid, row.handle, `${row.name} → ${name}`, now)]);
+      return withKick(reply({ ok: true }), row.status === "approved" ? [row.k] : [], 4001); // 4001 = reconnect with the new name
+    }
+    if (action === "ban" || action === "unban") {
+      const handle = cleanHandle(b.handle);
+      if (!handle) return reply({ error: "bad handle" }, 400);
+      const hlc = handle.toLowerCase();
+      if (action === "ban") {
+        const ks = (await db.all("SELECT k FROM chat_codes WHERE hlc = ? AND status = 'approved'", hlc)).map(r => r.k);
+        await db.batch([
+          ["INSERT OR REPLACE INTO chat_bans (hlc, handle, reason, at) VALUES (?, ?, ?, ?)", [hlc, handle, reason || null, now]],
+          ["UPDATE chat_codes SET status = 'banned', decided = ?, reason = ? WHERE hlc = ? AND status IN ('approved','pending')", [now, reason || null, hlc]],
+          log("ban", null, handle, reason, now),
+        ]);
+        return withKick(reply({ ok: true }), ks);
+      } else {
+        // Unbanning lets them request again; their old codes stay switched off.
+        await db.batch([
+          ["DELETE FROM chat_bans WHERE hlc = ?", [hlc]],
+          ["UPDATE chat_codes SET status = 'revoked', reason = 'unbanned: request again' WHERE hlc = ? AND status = 'banned'", [hlc]],
+          log("unban", null, handle, reason, now),
+        ]);
+      }
+      return reply({ ok: true });
+    }
+    return reply({ error: "unknown action" }, 400);
+  }
+  if (url.pathname === "/chat/admin/ping") return reply({ ok: true });
+  return reply({ error: "not found" }, 404);
+}
+
+// =====================================================================================
+// Steps 2 + 3 (18 Dec): the chat room itself.
+// One Durable Object ("ChatRoom", binding CHATROOM, name "main", near India) holds the last 7 days
+// of messages in its own small database and every open chat page's live connection (hibernating
+// WebSockets: between messages the room sleeps and costs almost nothing). Never the headline hub.
+//
+// Who may do what (the Worker checks the chat code in D1 before connecting, and tells the room):
+//   anyone            read (the last 100 messages on arrival, older ones on request)
+//   approved member   + post (owner's rules below) and report
+//   the owner         (admin page, master key) delete, keep, mute, pause, post + pin as MKT Flash
+// Owner's rules (18 Dec): no word filters. Basic checks only: text, 1-280 characters, flood guard
+// (2 s between messages, at most 8 a minute), and links only to articles that were on the
+// MKT Flash feed (looked up in the archive; shown as a headline card). 3 reports from different
+// members hide a message until the owner looks at it.
+// =====================================================================================
+const KEEP_MS = 7 * 864e5;           // history: 7 days (owner)
+const MAX_LEN = 280;
+const GAP_MS = 2000, PER_MIN = 8;    // flood guard per member
+const REPORTS_TO_HIDE = 3;
+const FIRST = 100;                   // messages sent on arrival / per "older" page
+const MAX_SOCKETS = 20000;
+const SOCKET_MSGS_PER_MIN = 40;      // anything a page sends (posts, reports, "older"); pings don't count
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+const SNEAKY_RE = /\b(?:t\.me|wa\.me|chat\.whatsapp\.com|telegram\.me|bit\.ly|tinyurl\.com)\/\S*/i;
+
+// Text as typed, tidied: no invisible control characters, at most one blank line in a row.
+export function cleanText(s) {
+  return String(s ?? "").normalize("NFC").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+    .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+// Different spellings of one link (the feed may have it with or without #… or ?…).
+export function linkVariants(u) {
+  let s = String(u).replace(/[.,;:!?)\]]+$/, "");
+  if (/^www\./i.test(s)) s = "https://" + s;
+  let url; try { url = new URL(s); } catch { return []; }
+  if (!/^https?:$/.test(url.protocol)) return [];
+  const out = new Set([url.href]);
+  url.protocol = "https:"; out.add(url.href);
+  url.hash = ""; out.add(url.href);
+  out.add(url.href + "#publisher=newsstand"); // NDTV Profit's feed links carry this
+  url.search = ""; out.add(url.href);
+  if (url.pathname.endsWith("/")) out.add(url.href.replace(/\/$/, "")); else out.add(url.href + "/");
+  return [...out];
+}
+// Is this link an article that was on our feed? Looks it up in the archive (D1, 365 days).
+let linkIndexReady = false;
+export async function feedArticle(db, raw) {
+  if (!db) return null;
+  if (!linkIndexReady) {
+    try { await db.batch([["CREATE INDEX IF NOT EXISTS items_link ON items (json_extract(json, '$.link'))", []]]); } catch {}
+    linkIndexReady = true;
+  }
+  const v = linkVariants(raw);
+  if (!v.length) return null;
+  const rows = await db.all(`SELECT json FROM items WHERE json_extract(json, '$.link') IN (${v.map(() => "?").join(",")}) LIMIT 1`, ...v);
+  if (!rows.length) return null;
+  const it = JSON.parse(rows[0].json);
+  return { url: it.link, title: String(it.title || "").slice(0, 300), site: String(it.site || "").slice(0, 60), published: it.published || null };
+}
+// Check a member's message. Returns { text, link } or { why } (shown only to the writer).
+export async function checkPost(raw, db) {
+  const text0 = cleanText(raw);
+  const urls = text0.match(URL_RE) || [];
+  if (SNEAKY_RE.test(text0.replace(URL_RE, ""))) return { why: "Only links to articles from the MKT Flash feed can be shared." };
+  if (urls.length > 1) return { why: "One link per message, please." };
+  let link = null, text = text0;
+  if (urls.length) {
+    link = await feedArticle(db, urls[0]).catch(() => null);
+    if (!link) return { why: "Only links to articles from the MKT Flash feed can be shared." };
+    text = cleanText(text0.replace(urls[0], ""));
+  }
+  if (!text && !link) return { why: "Type a message first." };
+  if (text.length > MAX_LEN) return { why: `Messages are up to ${MAX_LEN} characters.` };
+  return { text, link };
+}
+
+export class ChatRoom {
+  constructor(state, env) {
+    this.state = state; this.env = env;
+    try { state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch {}
+    const sql = state.storage.sql;
+    this.q = (s, ...p) => sql.exec(s, ...p).toArray();
+    this.q("CREATE TABLE IF NOT EXISTS msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, hlc TEXT, handle TEXT, name TEXT, text TEXT, link TEXT, official INTEGER DEFAULT 0, hidden INTEGER DEFAULT 0, deleted INTEGER DEFAULT 0)");
+    this.q("CREATE INDEX IF NOT EXISTS msgs_at ON msgs (at)");
+    this.q("CREATE TABLE IF NOT EXISTS reports (id INTEGER NOT NULL, hlc TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, hlc))");
+    this.q("CREATE TABLE IF NOT EXISTS mutes (hlc TEXT PRIMARY KEY, handle TEXT, until INTEGER NOT NULL)");
+    this.q("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
+  }
+  meta(k, v) {
+    if (v === undefined) { const r = this.q("SELECT v FROM meta WHERE k = ?", k)[0]; return r ? JSON.parse(r.v) : null; }
+    this.q("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", k, JSON.stringify(v));
+  }
+  pub(r) {
+    return { id: r.id, at: r.at, name: r.name, handle: r.handle || "", text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}) };
+  }
+  visible(before, n = FIRST) {
+    const cut = Date.now() - KEEP_MS;
+    const rows = before ? this.q("SELECT * FROM msgs WHERE id < ? AND at >= ? AND hidden = 0 AND deleted = 0 ORDER BY id DESC LIMIT ?", before, cut, n)
+      : this.q("SELECT * FROM msgs WHERE at >= ? AND hidden = 0 AND deleted = 0 ORDER BY id DESC LIMIT ?", cut, n);
+    return rows.reverse().map(r => this.pub(r));
+  }
+  mutedUntil(hlc) { const r = this.q("SELECT until FROM mutes WHERE hlc = ?", hlc)[0]; return r && r.until > Date.now() ? r.until : 0; }
+  send(ws, o) { try { ws.send(JSON.stringify(o)); } catch {} }
+  all(o, tag) { const s = JSON.stringify(o); for (const ws of this.state.getWebSockets(tag)) { try { ws.send(s); } catch {} } }
+  prune() {
+    const now = Date.now();
+    if ((this.meta("pruned") || 0) > now - 3600e3) return;
+    const cut = now - KEEP_MS;
+    this.q("DELETE FROM reports WHERE id IN (SELECT id FROM msgs WHERE at < ?)", cut);
+    this.q("DELETE FROM msgs WHERE at < ?", cut);
+    this.q("DELETE FROM mutes WHERE until < ?", now);
+    this.meta("pruned", now);
+  }
+  add(m) {
+    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0)[0];
+    const p = this.pub(r);
+    this.all({ type: "msg", m: p });
+    this.prune();
+    return p;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/kick") {
+      // The owner revoked, banned or renamed someone: close their open chat pages (they reconnect
+      // and see their new status). Body: {ks: [code fingerprints], code}
+      const b = await request.json().catch(() => ({}));
+      let n = 0;
+      for (const k of b.ks || []) for (const ws of this.state.getWebSockets("k:" + k)) { try { ws.close(b.code || 4003, "status changed"); n++; } catch {} }
+      return new Response(String(n));
+    }
+    if (url.pathname === "/admin") return this.admin(request);
+    if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a live connection", { status: 426 });
+    if (this.state.getWebSockets().length >= MAX_SOCKETS) return new Response("chat is full right now", { status: 503 });
+    const k = request.headers.get("X-Chat-K") || "", handle = request.headers.get("X-Chat-Handle") || "", name = decodeURIComponent(request.headers.get("X-Chat-Name") || "");
+    const member = !!(k && handle && name);
+    const hlc = handle.toLowerCase();
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1], member ? ["m", "k:" + k, "h:" + hlc] : ["v"]);
+    pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });
+    this.send(pair[1], { type: "hello", member, me: member ? { name, handle } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"),
+      muted: member ? this.mutedUntil(hlc) : 0, msgs: this.visible(), oldest: Date.now() - KEEP_MS });
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  async webSocketMessage(ws, data) {
+    const a = ws.deserializeAttachment() || { n: 0, t: Date.now() };
+    const now = Date.now();
+    if (now - a.t > 60000) { a.t = now; a.n = 0; }
+    a.n++;
+    if (typeof data !== "string" || data.length > 4000 || a.n > SOCKET_MSGS_PER_MIN) { try { ws.close(1008, "too much"); } catch {} return; }
+    let b; try { b = JSON.parse(data); } catch { ws.serializeAttachment(a); return; }
+    if (b.t === "older") {
+      this.send(ws, { type: "older", msgs: this.visible(Math.max(0, +b.before || 0) || 1) });
+    } else if (b.t === "say") {
+      const cid = String(b.cid || "").slice(0, 40);
+      const held = why => this.send(ws, { type: "held", cid, why });
+      if (!a.member) held("Only approved members can post.");
+      else if (this.meta("on") === false) held("Chat is paused by MKT Flash for now.");
+      else if (this.mutedUntil(a.hlc)) held("You're muted for now.");
+      else {
+        a.posts = (a.posts || []).filter(t => t > now - 60000);
+        if (a.posts.length && now - a.posts.at(-1) < GAP_MS) held("Slow down a little: one message every 2 seconds.");
+        else if (a.posts.length >= PER_MIN) held("That's a lot of messages. Wait a minute.");
+        else {
+          const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null);
+          if (c.why) held(c.why);
+          else {
+            a.posts.push(now);
+            const m = this.add({ hlc: a.hlc, handle: a.handle, name: a.name, text: c.text, link: c.link });
+            this.send(ws, { type: "ok", cid, id: m.id });
+          }
+        }
+      }
+    } else if (b.t === "report" && a.member) {
+      const id = +b.id || 0, r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
+      if (r && r.hlc !== a.hlc && !r.official) {
+        this.q("INSERT OR IGNORE INTO reports (id, hlc, at) VALUES (?, ?, ?)", id, a.hlc, now);
+        const n = this.q("SELECT COUNT(*) AS n FROM reports WHERE id = ?", id)[0].n;
+        if (n >= REPORTS_TO_HIDE && !r.hidden) { this.q("UPDATE msgs SET hidden = 1 WHERE id = ?", id); this.all({ type: "hide", id }); }
+      }
+      this.send(ws, { type: "reported", id });
+    }
+    ws.serializeAttachment(a);
+  }
+  webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch {} }
+  webSocketError(ws) { try { ws.close(1011, "error"); } catch {} }
+
+  // The owner's room controls (the Worker has already checked the master key).
+  async admin(request) {
+    const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
+    const now = Date.now();
+    if (request.method === "GET") {
+      const msgs = this.q("SELECT m.*, (SELECT COUNT(*) FROM reports r WHERE r.id = m.id) AS reports FROM msgs m WHERE m.deleted = 0 AND m.at >= ? ORDER BY m.id DESC LIMIT 300", now - KEEP_MS)
+        .map(r => ({ ...this.pub(r), hidden: r.hidden, reports: r.reports }));
+      const reported = this.q("SELECT m.*, COUNT(r.hlc) AS reports, GROUP_CONCAT(r.hlc, ', ') AS by FROM msgs m JOIN reports r ON r.id = m.id WHERE m.deleted = 0 GROUP BY m.id ORDER BY MAX(r.at) DESC LIMIT 200")
+        .map(r => ({ ...this.pub(r), hidden: r.hidden, reports: r.reports, by: r.by }));
+      const mutes = this.q("SELECT handle, until FROM mutes WHERE until > ? ORDER BY until", now);
+      return json({ on: this.meta("on") !== false, pinned: this.meta("pinned"), msgs, reported, mutes, online: this.state.getWebSockets().length, members: this.state.getWebSockets("m").length });
+    }
+    const b = await request.json().catch(() => ({}));
+    const id = +b.id || 0;
+    switch (b.action) {
+      case "delete": {
+        if (!this.q("UPDATE msgs SET deleted = 1 WHERE id = ? RETURNING id", id).length) return json({ error: "no such message" }, 404);
+        this.q("DELETE FROM reports WHERE id = ?", id);
+        if (this.meta("pinned")?.id === id) { this.meta("pinned", null); this.all({ type: "pin", pinned: null }); }
+        this.all({ type: "del", id });
+        return json({ ok: true });
+      }
+      case "keep": { // reports were wrong: clear them and show the message again
+        const r = this.q("UPDATE msgs SET hidden = 0 WHERE id = ? AND deleted = 0 RETURNING *", id)[0];
+        if (!r) return json({ error: "no such message" }, 404);
+        this.q("DELETE FROM reports WHERE id = ?", id);
+        this.all({ type: "show", m: this.pub(r) });
+        return json({ ok: true });
+      }
+      case "mute": {
+        const handle = String(b.handle || "").replace(/^@/, ""), hours = Math.min(24 * 30, Math.max(0.25, +b.hours || 1));
+        if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) return json({ error: "bad handle" }, 400);
+        const until = now + hours * 3600e3;
+        this.q("INSERT OR REPLACE INTO mutes (hlc, handle, until) VALUES (?, ?, ?)", handle.toLowerCase(), handle, until);
+        this.all({ type: "muted", until }, "h:" + handle.toLowerCase());
+        return json({ ok: true, until });
+      }
+      case "unmute": {
+        const hlc = String(b.handle || "").replace(/^@/, "").toLowerCase();
+        this.q("DELETE FROM mutes WHERE hlc = ?", hlc);
+        this.all({ type: "muted", until: 0 }, "h:" + hlc);
+        return json({ ok: true });
+      }
+      case "on": { this.meta("on", !!b.on); this.all({ type: "state", on: !!b.on }); return json({ ok: true }); }
+      case "post": {
+        const c = cleanText(b.text);
+        if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
+        const m = this.add({ name: "MKT Flash", text: c, official: 1 });
+        if (b.pin) { this.meta("pinned", m); this.all({ type: "pin", pinned: m }); }
+        return json({ ok: true, id: m.id });
+      }
+      case "unpin": { this.meta("pinned", null); this.all({ type: "pin", pinned: null }); return json({ ok: true }); }
+    }
+    return json({ error: "unknown action" }, 400);
+  }
+}
+// D1 helper (same shape as archive.js d1(); repeated here so this file stands alone).
+function d1Of(binding) {
+  return {
+    all: async (sql, ...params) => (await binding.prepare(sql).bind(...params).all()).results,
+    batch: stmts => binding.batch(stmts.map(([sql, params]) => binding.prepare(sql).bind(...params))),
+  };
+}
