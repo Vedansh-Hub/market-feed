@@ -329,6 +329,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   re-adding as "new"); the feed ends with "Older headlines are in the Archive"
   (`olderHtml`, `openArchive(trimmedBefore, search)`). Tests: check-trim.mjs (rule),
   check-trim-page.mjs (Playwright, local, 1,300 made-up headlines; not in CI).
+- **"How MKT Flash works" guide + book button (18 Dec, owner):** `#guide` section after the
+  feed (before the footer) explains every button/label for new readers and has a **"What's new"**
+  list for existing ones (owner: the button stays for good, to announce new features). Book button
+  `#guideBtn` right of Refresh on laptops/tablets; on phones (≤720 px) the status row had no room
+  (measured: −3 px at 360 with Live), so `#guideBtnM` sits next to Archive instead. Tap = instant
+  jump to the guide. **With every reader-visible feature: add a "What's new" line, update the
+  matching card, and raise `GUIDE_NEW`** (date); readers whose `guideSeen` is older get a blue dot
+  on the book until they tap it.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
