@@ -383,10 +383,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .synckey a{color:var(--ink);text-underline-offset:2px}
 /* "Save your sync code" callouts (owner, 18 Dec: important, show it better; but a full red box pinched the eyes):
    same calm card as the sync panel: thin red left edge, small red ⚠ heading, normal text. */
-.keepnote{display:block;margin:8px 0 2px;padding:9px 12px 9px 13px;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:10px;background:var(--panel);color:var(--ink);text-align:left;line-height:1.5}
-.keepnote b.kh{display:block;color:var(--red);font-size:13px;font-weight:700;letter-spacing:.01em;margin-bottom:2px}
-.foot.synckey.keepnote{max-width:640px;margin:14px auto 8px;padding:10px 13px 10px 14px;font-size:13px}
-@media(max-width:720px){.foot.synckey.keepnote{margin:14px 12px 8px}}
+.keepnote{display:block;margin:10px 0 4px;padding:12px 14px 12px 15px;border:1px solid light-dark(#efc9c4,#5a2d2a);border-left:5px solid var(--red);border-radius:12px;
+  background:light-dark(#fcefed,#2a1b1a);color:var(--ink);text-align:left;font-size:14px;line-height:1.55;box-shadow:0 1px 3px light-dark(rgba(184,58,52,.10),rgba(0,0,0,.3))}
+.keepnote b.kh{display:block;color:var(--red);font-size:15.5px;font-weight:800;letter-spacing:-.1px;margin-bottom:4px}
+.foot.synckey.keepnote{max-width:640px;margin:18px auto 10px;padding:14px 16px 14px 17px;font-size:14px;color:var(--ink)}
+@media(max-width:720px){.foot.synckey.keepnote{margin:18px 12px 10px}}
 
 @media(max-width:720px){
   /* Phone: the desktop layout, scaled down.
