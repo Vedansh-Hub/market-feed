@@ -542,6 +542,20 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   when the tab was hidden (cleared when you send); $RELIANCE / #NIFTY → chip linking archive?q=WORD. Phones: no ⋯,
   tap the bubble for the menu; menus near the box open upwards. Admin device: "Delete for everyone (admin)" in the menu.
   Tests: check-chat-room.mjs (+15 checks); browser flow test was local (/tmp stand-in WebSocket).
+  **Notifications menu + chat reply alerts (owner, 18 Dec evening, Worker code 32):** the bell (`#bell`) opens a
+  `#bellPanel` picker (PICKERS.bell, `renderBellPanel`, tick boxes `.vopt.chk`): "Important headlines" (= old `alerts`)
+  and "Replies to you in chat" (`alertChat`, synced in sync.js SETTINGS; members only, greyed out otherwise). Bell
+  aria-pressed = any on. Main page with alertChat + chatOk keeps ONE quiet room connection (`chatPing`, /chat/ws?lite=1:
+  room tags it "lite", hello = {lite, me.u} only, can't post, not counted in "here"; started 4 s after opening); a msg
+  whose reply.u is mine → after 800 ms `replyPing`: beep + Notification "X replied to you" (tap = open chat) + chat dot,
+  deduped via localStorage "chatPinged" (last id handled). chat.html marks replies it shows in "chatPinged" and, with
+  alertChat on, keeps its socket open while hidden and pings itself. Emoji picker on chat.html: 😊 `#emoBtn` left of
+  the box, `#emo` grid of 36 (`EMOJI`), inserts at the cursor. Tests: check-chat-room.mjs (lite checks); browser test local.
+  **Chat icon signals (owner's design, 18 Dec):** number badge `.cnum` = messages since you last had the chat open
+  (not your own; none for readers who never opened it); blue `.cdot` = one of them replies to you (or just approved);
+  amber `.cadm` = join requests waiting (devices with adminKey; /chat/admin/list counts). `paintChat()` uses /chat/last's
+  `recent` (newest 100 as [id, author u, replied-to u], cached 60 s) + live messages from the quiet connection;
+  "chatMyU" (set by chat.html hello / the quiet connection) = my id.
   **Approval alert (owner, 18 Dec):** while a request is pending (chatCode set, chatOk not "1"), the main page asks
   /chat/me 6.5 s after opening, every 5 min and on returning (`chatApproved`); once approved it sets chatOk + "chatWelcome",
   shows the chat button's blue dot and the toast "You're approved for the chat! Say hi →"; chat.html's `autoSync()` greets

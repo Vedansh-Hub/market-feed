@@ -345,7 +345,7 @@ export class ChatRoom {
     return { id: r.id, name: r.official ? "MKT Flash" : r.name, u: r.official ? "" : (r.u || (r.hlc ? this.uid(r.hlc) : "")), text: String(r.text || link?.title || "").slice(0, 140), ...(r.official ? { official: 1 } : {}) };
   }
   // How many chat pages are open right now ("N here"), told to everyone a moment after people come or go.
-  here() { return this.state.getWebSockets().length; }
+  here() { return this.state.getWebSockets().length - this.state.getWebSockets("lite").length; } // quiet main-page connections don't count
   hereSoon() { try { this.state.storage.getAlarm().then(t => { if (!t) this.state.storage.setAlarm(Date.now() + HERE_EVERY); }).catch(() => {}); } catch {} }
   async alarm() { this.all({ type: "here", n: this.here() }); }
   forAdmin(r) { return { ...this.pub(r), handle: r.handle || "" }; }
@@ -407,14 +407,26 @@ export class ChatRoom {
     if (url.pathname === "/admin") return this.admin(request);
     if (url.pathname === "/last") {
       // Step 4: the main page's unread dot asks "newest message id?" (the Worker caches this 60 s at the edge).
-      const r = this.q("SELECT id, at FROM msgs WHERE deleted = 0 AND hidden = 0 ORDER BY id DESC LIMIT 1")[0];
-      return new Response(JSON.stringify({ id: r?.id || 0, at: r?.at || 0 }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+      // Also the newest 100 as [id, author id, replied-to id]: the chat icon's number and "replied to you" dot.
+      const rows = this.q("SELECT id, at, u, official, json_extract(reply, '$.u') AS ru FROM msgs WHERE deleted = 0 AND hidden = 0 AND at >= ? ORDER BY id DESC LIMIT 100", Date.now() - KEEP_MS);
+      const r = rows[0];
+      return new Response(JSON.stringify({ id: r?.id || 0, at: r?.at || 0, recent: rows.reverse().map(x => [x.id, x.official ? "" : x.u || "", x.ru || ""]) }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
     }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a live connection", { status: 426 });
     if (this.state.getWebSockets().length >= MAX_SOCKETS) return new Response("chat is full right now", { status: 503 });
     const k = request.headers.get("X-Chat-K") || "", handle = request.headers.get("X-Chat-Handle") || "", name = decodeURIComponent(request.headers.get("X-Chat-Name") || "");
     const member = !!(k && handle && name);
     const hlc = handle.toLowerCase();
+    // Reply alerts (owner, 18 Dec): the main page keeps a quiet connection for approved members who turned
+    // "Replies to you in chat" on. No history, can't post, not counted in "N here"; it just hears new messages.
+    if (url.searchParams.get("lite") === "1") {
+      if (!member) return new Response("members only", { status: 403 });
+      const pair = new WebSocketPair();
+      this.state.acceptWebSocket(pair[1], ["lite", "k:" + k, "h:" + hlc]);
+      pair[1].serializeAttachment({ lite: 1, n: 0, t: Date.now() });
+      this.send(pair[1], { type: "hello", lite: 1, me: { u: this.uid(hlc) } });
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
     const pair = new WebSocketPair();
     this.state.acceptWebSocket(pair[1], member ? ["m", "k:" + k, "h:" + hlc] : ["v"]);
     pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });

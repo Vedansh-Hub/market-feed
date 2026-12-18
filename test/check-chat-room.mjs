@@ -135,6 +135,7 @@ ok(spam.closed === 1008, "more than 40 messages a minute from one page: connecti
 const last = await (await room.fetch(new Request("https://room/last"))).json();
 const newest = rdb.prepare("SELECT max(id) AS id FROM msgs WHERE deleted = 0 AND hidden = 0").get().id;
 ok(last.id === newest && last.at > 0, "/last gives the newest visible message (for the unread dot)");
+ok(Array.isArray(last.recent) && last.recent.at(-1)[0] === newest && last.recent.length <= 100 && last.recent.every(x => x.length === 3), "/last also lists the newest messages as [id, author, replied-to] (for the chat icon's number)");
 
 // 7 days kept
 rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 8 * 864e5, hist[0].id);
@@ -177,6 +178,31 @@ await room.webSocketMessage(p1, JSON.stringify({ t: "del", id: orig }));
 ok(watcher.got.at(-1).type === "del" && watcher.got.at(-1).id === orig, "deleting my own message removes it for everyone");
 const after = (await join(null)).got[0].msgs;
 ok(!after.some(m => m.id === orig) && after.find(m => m.reply?.id === orig)?.reply.gone === 1, "replies to it now say it was deleted");
+
+// ---- Reply alerts: the main page's quiet connection (members only) ----
+const joinLite = async who => {
+  const h = who ? { Upgrade: "websocket", "X-Chat-K": who.k, "X-Chat-Handle": who.handle, "X-Chat-Name": encodeURIComponent(who.name) } : { Upgrade: "websocket" };
+  const before = sockets.length; let res = null;
+  try { res = await room.fetch(new Request("https://room/ws?lite=1", { headers: h })); } catch {}
+  return sockets.length > before ? sockets.at(-1) : res;
+};
+const hereBefore = room.here();
+const lite = await joinLite({ k: "d".repeat(64), handle: "pia", name: "Pia" });
+ok(lite.got[0].type === "hello" && lite.got[0].lite === 1 && lite.got[0].me.u === p1.got[0].me.u && !lite.got[0].msgs, "a quiet connection gets only who it is (no history)");
+ok(room.here() === hereBefore, "quiet connections aren't counted in \"N here\"");
+const vLite = await joinLite(null);
+ok(vLite && vLite.status === 403, "visitors can't open a quiet connection");
+backdate(q1, 5000); q1.att.posts = [];
+await room.webSocketMessage(q1, JSON.stringify({ t: "say", text: "Replying to Pia", cid: "z", re: rep1.id }));
+p1.att.posts = [];
+await room.webSocketMessage(p1, JSON.stringify({ t: "say", text: "Pia asks again", cid: "y" }));
+const pm = p1.got.filter(m => m.type === "msg").at(-1).m;
+p1.att.posts = []; q1.att.posts = [];
+await room.webSocketMessage(q1, JSON.stringify({ t: "say", text: "Answer for Pia", cid: "x", re: pm.id }));
+const heard = lite.got.filter(m => m.type === "msg").at(-1)?.m;
+ok(heard?.reply?.u === lite.got[0].me.u && heard.text === "Answer for Pia", "the quiet connection hears a reply to its member (reply.u = their id)");
+await room.webSocketMessage(lite, JSON.stringify({ t: "say", text: "sneaky", cid: "s" }));
+ok(!lite.got.some(m => m.type === "ok"), "a quiet connection can't post");
 
 console.log(bad ? `\n${bad} check(s) FAILED` : "\nAll chat room checks passed.");
 process.exit(bad ? 1 : 0);
