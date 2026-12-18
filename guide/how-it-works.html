@@ -704,7 +704,7 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <tr><td>History size</td><td>800 headlines, ~650 KB</td><td>Downloaded once when the page opens.</td></tr>
 <tr><td>Phone data use</td><td>~5–15 MB/day if left open all day</td><td>Mostly the tiny "same" answers plus their HTTP labels; well within your 40–50 MB/day limit.</td></tr>
 <tr><td>Headlines per day (all sources)</td><td>~800–1,000</td><td>About 3% are "important".</td></tr>
-<tr><td>Monthly cost</td><td><b>$5 (~₹430)</b> + AI ~<b>$45</b></td><td>Cloudflare Workers Paid ($5). The AI desk, estimated from tests at ~800 headlines a day (not a bill): Opus rating ~$30–35 (less now that repeats skip it), importance guide in each rating ~$6, Haiku tags ~$4, red summaries ~$2.6, bronze ~$1, repeat checks ~$1, weekly guide rewrites ~$1.</td></tr>
+<tr><td>Monthly cost</td><td><b>~$60–80 all in</b> (~₹5,000–7,000)</td><td>Cloudflare Workers Paid ($5) plus the AI desk, estimated from tests at ~800 headlines a day (not a bill). The parts add up to about $45–50; the rest is headroom for busy news days and test runs. The parts: Opus rating ~$30–35 (less now that repeats skip it), importance guide in each rating ~$6, Haiku tags ~$4, red summaries ~$2.6, bronze ~$1, repeat checks ~$1, weekly guide rewrites ~$1.</td></tr>
 <tr><td>AI daily caps</td><td>2,500 ratings · 1,500 repeat checks · 3,000 tag calls · 80 red + 400 bronze summaries</td><td>A runaway day can't cost more than a few dollars.</td></tr>
 </table>
 
