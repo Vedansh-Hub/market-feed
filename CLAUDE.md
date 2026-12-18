@@ -303,11 +303,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (master key). Direct fetch client `apiClient` (the official SDK made the bundle 94 KB → 1.66 MB, slower hub
   restarts). Secret: Cloudflare ANTHROPIC_API_KEY (+ GitHub secret for the test workflow "Important AI check":
   inputs models / compare=N / "live-only"). Readers: level "major" is shown as **Important** (red; owner dislikes
-  the word "major"), "notable" = **Notable** (yellow, `--amber`/`--soft`), top switch `#imp` All / Notable (yellow
+  the word "major"), "notable" = **Notable** (light yellow, owner: "nothing that pinches eyes"; `--amber`/`--soft`, headline text stays ink colour), top switch `#imp` All / Notable (yellow
   + red) / Important (red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
   title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
-  (`rated()`). **Teaching:** devices with localStorage adminKey get a flag button per headline (`teachMenu`):
-  Important / Notable / Neither → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
+  (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per
+  headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable; tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
   "owner"`, wins over Opus forever) → newest 150 marks are added to Opus's instructions (`withExamples`, refreshed
   every 10 min / on teach). Test: test/check-rate.mjs. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).

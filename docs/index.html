@@ -46,7 +46,7 @@
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
   --red:light-dark(#b83a34,#e07a72);--hot:light-dark(#fbf7f5,#1b1a1c);--on:#b83a34;
-  --amber:light-dark(#d29a12,#e2b13c);--amberText:light-dark(#8a5d00,#e8c35d);--soft:light-dark(#fffaee,#1d1a12)}
+  --amber:light-dark(#e9c548,#cdb35a);--soft:light-dark(#fffcea,#1f1d14)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
@@ -355,12 +355,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .item h3 a:hover{text-decoration:underline}
 .item.hot h3{color:var(--red);font-weight:700}
 .item.soft{border-left-color:var(--amber);background:var(--soft)}
-.item.soft h3{color:var(--amberText);font-weight:700}
-.teachm{max-width:290px}
-.teachm .tm{margin:0;padding:8px 12px 6px;font-size:12.5px;color:var(--grey);line-height:1.4}
-.teachm .tm span{font-size:12px}
-.teachm .cur{font-weight:700}
-.icon.teach.on{color:var(--red)}
+.item.soft h3{font-weight:650}
+.icon.flag svg path:last-child{fill:none}
+.icon.flag.r.on{color:var(--red)}.icon.flag.r.on svg path:last-child{fill:var(--red)}
+.icon.flag.y.on{color:light-dark(#c9a420,#d9bf5e)}.icon.flag.y.on svg path:last-child{fill:var(--amber)}
+.icon.flag.mine{box-shadow:inset 0 -2px 0 currentColor}
 .item p{margin:6px 0 0;color:var(--grey);line-height:1.65;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
 .lag{display:block;font-size:12px;font-weight:600;color:#1f8a4c;margin-top:2px}
@@ -770,7 +769,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 </div>
 <div id="toast" role="status"></div>
 <div class="shmenu" id="shareMenu" role="menu" hidden></div>
-<div class="shmenu teachm" id="teachMenu" role="menu" hidden></div>
 
 <script>
 {
@@ -1376,7 +1374,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         </div>
         <div class="acts">
           <button class="icon" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu">${ICON_SHARE}</button>
-          ${teacher() ? `<button class="icon teach${it.ai?.by === "owner" ? " on" : ""}" data-act="teach" title="Teach Important (only on your devices)" aria-label="Teach Important" aria-haspopup="menu">${ICON_TEACH}</button>` : ""}
+          ${teacher() ? flagsHtml(it) : ""}
           ${nbIds.has(it.id) ? `<button class="icon save on" data-act="save" title="Saved in your Notebook (tap to remove)" aria-label="Save to Notebook" aria-pressed="true">${ICON_SAVE}</button>` : `<button class="icon save" data-act="save" title="Save to Notebook" aria-label="Save to Notebook" aria-pressed="false">${ICON_SAVE}</button>`}
         </div>
       </article>`;
@@ -2524,7 +2522,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!it) return;
     if (b.dataset.act === "dups") { expanded.has(it.id) ? expanded.delete(it.id) : expanded.add(it.id); renderFeed(); return; }
     if (b.dataset.act === "save") { nbToggle(it); return; }
-    if (b.dataset.act === "teach") { teachMenu(byId.get(it.id) || it, b); return; }
+    if (b.dataset.act === "flag") { teach(byId.get(it.id) || it, b.dataset.lv); return; }
     if (b.dataset.act !== "share") return;
     shareMenu(it, b);
   });
@@ -2550,41 +2548,36 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     btn.setAttribute("aria-expanded", "true");
   }
   // ---------- Teaching Important (owner's devices only: the ones with the admin master key) ----------
-  // Tap the flag on a headline → Major / Notable / Not important. Saved on the Worker (D1), applied at once
-  // for everyone, and used as an example of the owner's taste for Opus from then on.
+  // Two flags per headline (owner, 18 Dec): red = Important, yellow = Notable. Tap one = mark it so;
+  // tap a lit one again = plain (not important). Saved on the Worker (D1), applied at once for everyone,
+  // and used as an example of the owner's taste for Opus from then on. The master key never syncs, so
+  // the flags show only on devices where /admin was unlocked.
   const teacher = () => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } };
-  let teachFor = null;
-  function teachMenu(it, btn) {
-    const m = $("#teachMenu");
-    if (!m.hidden && teachFor?.it === it) return teachClose();
-    teachFor = { it, btn };
-    const cur = it.ai?.l || "", by = it.ai?.by === "owner" ? "You marked" : it.ai ? "Opus says" : "Not rated yet";
-    const name = { major: "Important", notable: "Notable", normal: "Neither" };
-    m.innerHTML = `<p class="tm">${esc(by)}${cur ? ": <b>" + name[cur] + "</b>" : ""}${it.ai?.w ? `<br><span>${esc(it.ai.w)}</span>` : ""}</p>` +
-      [["major", "Important (red)"], ["notable", "Notable (yellow)"], ["normal", "Neither (plain)"]].map(([l, t]) =>
-        `<button type="button" role="menuitem" data-tl="${l}"${cur === l ? ' class="cur"' : ""}>${cur === l ? "✓ " : ""}${t}</button>`).join("");
-    m.hidden = false;
-    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
-    m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
-    btn.setAttribute("aria-expanded", "true");
+  function flagsHtml(it) {
+    const l = it.ai?.l, mine = it.ai?.by === "owner", why = it.ai?.w ? " · " + it.ai.w : "";
+    const who = mine ? "You marked it" : it.ai ? "Opus marked it" : "";
+    const one = (lv, cls, name) => {
+      const on = l === lv;
+      const tip = on ? `${who} ${name}${why}. Tap to make it plain` : `Mark ${name}`;
+      return `<button class="icon flag ${cls}${on ? " on" : ""}${on && mine ? " mine" : ""}" data-act="flag" data-lv="${lv}" title="${esc(tip)}" aria-label="Mark ${name}" aria-pressed="${on}">${ICON_TEACH}</button>`;
+    };
+    return one("major", "r", "Important") + one("notable", "y", "Notable");
   }
-  function teachClose() { const m = $("#teachMenu"); if (m.hidden) return; m.hidden = true; teachFor?.btn?.setAttribute("aria-expanded", "false"); teachFor = null; }
-  $("#teachMenu").addEventListener("click", async e => {
-    const b = e.target.closest("[data-tl]"); if (!b || !teachFor) return;
-    const it = teachFor.it, level = b.dataset.tl; teachClose();
+  let teaching = false;
+  async function teach(it, lv) {
+    if (teaching) return;
+    const level = it.ai?.l === lv ? "normal" : lv;
+    teaching = true;
     try {
       const res = await fetch(LIVE_URL + "ai/teach", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("adminKey") },
         body: JSON.stringify({ id: it.id, title: it.title, site: it.site, level, ai: it.ai?.by === "owner" ? "" : it.ai?.l || "" }) });
       const o = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(o.error || res.status);
       it.ai = { l: level, w: it.ai?.w || "", by: "owner" }; setLevel(it); regroup(); rated([]);
-      toast("Saved. Opus will learn from this");
+      toast(level === "major" ? "Marked Important. Opus will learn from this" : level === "notable" ? "Marked Notable. Opus will learn from this" : "Marked plain. Opus will learn from this");
     } catch (err) { toast("Couldn't save: " + err.message); }
-  });
-  document.addEventListener("click", e => { if (!e.target.closest("#teachMenu,[data-act=teach]")) teachClose(); }, true);
-  addEventListener("scroll", teachClose, { passive: true });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") teachClose(); });
+    finally { teaching = false; }
+  }
 
   function shareClose() { const m = $("#shareMenu"); if (m.hidden) return; m.hidden = true; shareFor?.btn?.setAttribute("aria-expanded", "false"); shareFor = null; }
   $("#shareMenu").addEventListener("click", async e => {
