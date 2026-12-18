@@ -28,10 +28,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
-header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
-.brand{font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;letter-spacing:-.2px}
-.brand em{font-style:normal;color:#fff;background:var(--red);border-radius:5px;padding:1px 7px;margin-left:4px;font-size:15px}
-.tag{font-size:13px;font-weight:600;color:var(--grey);border:1px solid var(--line);border-radius:12px;padding:1px 9px}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+/* The logo: exactly the live page's (index.html .brand), so both pages look the same. */
+.brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
+.brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
+.brand em svg{width:.62em;height:.86em;flex:none}
 .back{margin-left:auto;min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .back:hover{background:var(--chip)}
 .hero{padding:36px 20px 18px;text-align:center}
@@ -55,21 +56,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .more:hover{background:var(--chip)}
 .end{padding:22px 20px 32px;text-align:center;color:var(--grey);font-size:13px}
 @media(max-width:600px){
-  header{padding:12px 12px}
-  .tag{display:none}
+  header{padding:8px 12px}
+  .brand{font-size:19px;gap:6px}
+  .brand em{padding:3px 7px 3px 5px;border-radius:6px}
   .hero{padding:24px 12px 12px}
   .hero h1{font-size:22px}
   #q{min-height:48px;font-size:16px}
   .day{padding:10px 12px}
   .item{grid-template-columns:minmax(0,1fr);gap:2px;padding:12px}
 }
+@media(max-width:400px){.brand{font-size:16.5px;gap:5px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em>⚡ FLASH</em></a>
-    <span class="tag">Archive</span>
+    <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <a class="back" href="./">← Live feed</a>
   </header>
   <section class="hero">

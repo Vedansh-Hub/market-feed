@@ -105,6 +105,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the address). On laptop/desktop browsers it opens in a **new tab** (owner: never disturb
   the live tab); on phones / the installed app (touch or standalone) in the same
   view (owner: tabs are hard to switch there). sw.js caches the archive under its own URL, never as "./".
+  Its logo is a copy of the live page's `.brand` (same bolt, fixed #c0392f; owner, 18 Dec): change both
+  together. No "Archive" pill next to it (owner: useless).
 - **Archive in its own database (18 Dec, TODO 1.1 (was 2.8), owner chose option C "D1",
   Worker code 21)**: searches used to run in the hub (single-threaded LIKE scan:
   a search = headlines wait). Now Cloudflare D1 `mktflash-archive` (binding
