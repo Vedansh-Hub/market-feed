@@ -312,8 +312,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   every 10 min / on teach). Test: test/check-rate.mjs.
   **Summaries + importance guide (owner, 18 Dec, Worker code 39):** a red headline seen in the last 30 min (or one the
   owner flags Important within a day) → hub `summarySoon` → Rater `/summary` → `fetchArticle` (8 s, articleBody JSON-LD or
-  <p> text, <500 chars = paywall/blocked → none; Business Standard blocks) → Opus 2-3 sentences → `ai.s` → page shows
-  "✦ Summary" instead of the RSS summary on red items (`.aisum`). Cap `AI_SUMMARY_MAX` (80/day). **Importance guide**
+  <p> text, <500 chars = paywall/blocked → the feed's own description (≥100 chars) instead, never the headline alone: Opus
+  doesn't know today's news; Business Standard blocks) → Opus 3-5 sentences, 60-100 words, facts beyond the headline +
+  background + what it means (`SUMMARY_SYSTEM`; owner rejected 2-3 lead-like lines and then 35 words) → `ai.s` + `ai.sv`
+  (`SUMMARY_V` = 3; raise it to redo: hub start re-asks for red ones of the last day with an older sv, newest 30) →
+  page shows "✦ AI summary" pill + text, only for sv ≥ 2, ALWAYS whole (no line clamp: v1 was cut at 5 lines on phones),
+  cut only at a sentence end (`wholeSentences`, 750 chars). Cap `AI_SUMMARY_MAX` (80/day). **Importance guide**
   (owner: model-written, self-updating, so a new model inherits the knowledge): D1 `ai_guide` (every version kept), added
   to the rating instructions after SYSTEM_OWNER and before the owner's marks (`withExamples(rows, guide)`); rewritten by
   the model (`rewriteGuide`, GUIDE_WRITER) when due: none yet / 7+ days / 20+ new owner marks; checked hourly at :30 by the
