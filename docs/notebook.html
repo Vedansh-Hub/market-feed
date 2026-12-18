@@ -147,7 +147,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   </section>
   <main>
     <div class="hint" id="syncCard" hidden><p><b>Your Notebook lives only on this device.</b> Turn on sync and save the code: it puts your Notebook on your phone and laptop alike, and brings it back on a new device.</p><span class="hacts"><button type="button" class="main" data-hint="on">Turn on sync</button><button type="button" class="hx" data-hint="x" aria-label="Remind me later" title="Remind me in a month">✕</button></span></div>
-    <div class="hint keep" id="keepCard" hidden><p><b>Keep your sync code safe.</b> It's the one key that brings back your Notebook, settings and chat on a new phone, or after clearing this browser.</p><span class="hacts"><button type="button" class="main" data-keep="save">Save my code</button><button type="button" class="hx" data-keep="x" aria-label="Remind me later" title="Remind me in a week">✕</button></span></div>
+    <div class="hint keep" id="keepCard" hidden><p><b>Keep your sync code safe.</b> It's the one key that brings back your Notebook, settings and chat membership on a new phone, or after clearing this browser.</p><span class="hacts"><button type="button" class="main" data-keep="save">Save my code</button><button type="button" class="hx" data-keep="x" aria-label="Remind me later" title="Remind me in a week">✕</button></span></div>
     <div id="list" hidden></div>
     <p class="note" id="note" hidden>Saved on this device only. Clearing this browser's data removes them.</p>
     <div class="empty" id="empty" hidden>
@@ -259,7 +259,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     if (s.code) {
       el.innerHTML = `<h2>Sync is on</h2>
         <p>${(STATUS[s.status] || STATUS.saving)()}</p>
-        ${kept() ? "" : `<p class="msg warn"><b>Save this code now</b> (Copy, Save as file or QR). It's the only way to get your Notebook and chat back on a new device.</p>`}
+        ${kept() ? "" : `<p class="msg warn"><b>Save this code now</b> (Copy, Save as file or QR). It's the only way to get your Notebook and chat membership back on a new device.</p>`}
         <div class="codebox"><small>Your sync code</small><span class="code" id="codeText">${esc(s.code)}</span></div>
         <div class="row"><button type="button" data-do="copy">Copy</button><button type="button" data-do="file">Save as file</button>${navigator.share ? `<button type="button" data-do="share">Share</button>` : ""}<button type="button" data-do="qr">${view === "qr" ? "Hide QR" : "Show QR"}</button></div>
         ${view === "qr" ? `<div class="qr" id="qrBox">Loading…</div><p class="fine">Scan it with the other device's camera: it opens MKT Flash there and connects.</p>` : ""}
