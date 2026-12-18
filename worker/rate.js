@@ -261,8 +261,8 @@ export async function teachTable(db) {
 // It is rewritten by the model itself from: the owner's definition, the current guide, the owner's
 // marks (ai_teach) and its own recent decisions (archive items with `ai`). When: the Worker checks every
 // hour at :30; due when there is no guide yet, when the newest is 7+ days
-// old, or when the owner made GUIDE_MARKS+ new marks since. The owner can also press "Rewrite now" on /admin.
-const GUIDE_DAYS = 7, GUIDE_MARKS = 20;
+// old (owner, 18 Dec: once a week only, no early rewrite after N flags). The owner can also press "Rewrite now" on /admin.
+const GUIDE_DAYS = 7;
 export async function guideTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS ai_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, model TEXT, text TEXT NOT NULL, marks INTEGER, note TEXT)").run();
 }
@@ -286,7 +286,7 @@ export async function rewriteGuide(db, client, model, force = false) {
   const cur = await currentGuide(db);
   const marksAll = (await db.prepare("SELECT COUNT(*) AS n FROM ai_teach").first())?.n || 0;
   const fresh = cur ? marksAll - (cur.marks || 0) : marksAll;
-  const due = force || !cur || Date.now() - cur.at >= GUIDE_DAYS * 864e5 || fresh >= GUIDE_MARKS;
+  const due = force || !cur || Date.now() - cur.at >= GUIDE_DAYS * 864e5;
   if (!due) return { ok: false, reason: "not due", v: cur?.v, newMarks: fresh };
   const marks = (await db.prepare("SELECT title, site, level, ai FROM ai_teach ORDER BY at DESC LIMIT 400").all()).results || [];
   let recent = [];
