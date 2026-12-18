@@ -31,7 +31,18 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
 .brand em svg{width:.62em;height:.86em;flex:none}
-.back.adm{margin-left:auto;padding:6px 12px;gap:5px}
+/* Sync cloud (owner, 18 Dec): same look as the Notebook's cloud. Green check = sync on; for members without sync a
+   small red cross (like the book button on the main page): their chat code lives only on this device. Tap = Notebook sync. */
+.cloud{margin-left:auto;position:relative;flex:none;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:19px;color:var(--grey);text-decoration:none}
+.cloud:hover{background:var(--chip)}
+.cloud svg{width:21px;height:21px}
+.cloud .i-check{display:none}
+.cloud.on{color:var(--green)}
+.cloud.on .i-check{display:inline}
+.cloud.nudge::after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:2px solid var(--panel);background:light-dark(#c0392f,#e5534b) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") no-repeat center/8px}
+.cloud + .back{margin-left:0}
+@media (max-width:400px){.lf2{display:none}}
+.back.adm{margin-left:0;padding:6px 12px;gap:5px}
 .back.adm + .back{margin-left:0}
 .back.adm b{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
 .back[hidden]{display:none}
@@ -173,8 +184,9 @@ button:disabled{opacity:.55;cursor:default}
 <div class="wrap">
   <header>
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <a class="cloud" id="cloudLink" href="notebook#synchint" title="Sync is off: tap to turn it on in your Notebook" aria-label="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/></svg></a>
     <a class="back adm" id="admLink" href="admin" hidden title="Chat admin">Admin</a>
-    <a class="back" href="./">← Live feed</a>
+    <a class="back" href="./">← Live<span class="lf2"> feed</span></a>
   </header>
   <section class="hero">
     <h1>Chat</h1>
@@ -269,6 +281,13 @@ button:disabled{opacity:.55;cursor:default}
     }, POLL_WAITING);
   }
   const member = () => me?.status === "approved";
+  function paintCloud() {
+    const c = $("#cloudLink"), on = !!ls.get("syncCode"), nudge = !on && member();
+    c.classList.toggle("on", on); c.classList.toggle("nudge", nudge);
+    c.href = on ? "notebook" : "notebook#synchint";
+    c.title = on ? "Synced across your devices (your chat code too)" : nudge ? "Not synced: your chat code is only on this device. Tap to turn on sync in your Notebook." : "Sync is off: tap to turn it on in your Notebook";
+  }
+  addEventListener("storage", e => { if (e.key === "syncCode" || e.key === null) paintCloud(); });
 
   // The slim line above the room: who you are here, or how to join.
   function renderBar() {
@@ -283,6 +302,7 @@ button:disabled{opacity:.55;cursor:default}
     b.innerHTML = h; b.hidden = !!view || !h;
     renderTools();
     $("#syncHint").hidden = !!view || s !== "approved" || !!ls.get("syncCode") || !!ls.get("chatSyncHintOff");
+    paintCloud();
   }
   const dmText = () => `Hi MKT Flash, my chat request number is ${me.rid}`;
   function renderCard() {

@@ -494,6 +494,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   state `asOff`/`official()`; the box gets a red edge + "Message as MKT Flash" placeholder while it's on. Admin device
   not joined: the bar says "Posting as MKT Flash · Join as admin". /admin has "← Chat" in its header (`.tochat`; ≤400 px
   hides the "Chat admin" tag to fit).
+  **Sync cloud on the chat page (owner, 18 Dec):** `#cloudLink` in the header (same cloud as the Notebook's; page
+  doesn't load sync.js, reads localStorage "syncCode"): green check = sync on (→ notebook), red cross (same as the
+  book button's `.nudge`) = approved member without sync (chat code only on this device) → notebook#synchint; grey
+  otherwise. Phones (≤400 px) show "← Live" to fit (`.lf2`).
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
