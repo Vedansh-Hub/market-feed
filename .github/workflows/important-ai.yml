@@ -32,6 +32,7 @@ jobs:
           if [ "${{ inputs.models }}" = "summary-check" ]; then node test/ai-summary-check.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "tags-proposal" ]; then node test/ai-tags-proposal.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "tags-test" ]; then node test/ai-tags-test.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "tags-haiku" ]; then node test/ai-tags-haiku.mjs 1000 claude-haiku-5-5; exit 0; fi
           if [ "${{ inputs.models }}" = "notable-summaries" ]; then node test/ai-notable-summaries.mjs; exit 0; fi
           npm install --no-save @anthropic-ai/sdk
           if [ "${{ inputs.compare || '0' }}" != "0" ]; then node test/ai-compare.mjs "${{ inputs.models }}" ${{ inputs.compare }}; exit 0; fi
