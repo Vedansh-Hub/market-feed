@@ -71,16 +71,19 @@ for (const f of hub.feeds) hub.feedState.get(f.url).next = 0;
 xml = `<rss><channel><item><title>War breaks out in region</title><link>https://x/war</link><pubDate>${new Date().toUTCString()}</pubDate></item>` + seedXml.slice(14);
 sent.length = 0;
 await hub.refresh();
-const first = sent.find(m => m.items?.some(i => i.link === "https://x/war"));
-check(first && !first.items.find(i => i.link === "https://x/war").ai, "the headline is delivered at once, plain (no waiting for Opus)");
+// Owner, 18 Dec night: a new headline is shown only once final (rated + summary), in one go.
+check(!sent.some(m => m.items?.some(i => i.link === "https://x/war")) && !hub.items.has("https://x/war") && hub.held.has("https://x/war") &&
+  !db.prepare("SELECT 1 FROM items WHERE id = 'https://x/war'").get(), "a new headline is held back (not sent, not listed, not stored) while AI works");
+check(!JSON.parse(hub.answer(new URL("https://hub/"))).items.some(i => i.link === "https://x/war"), "…and not in any answer");
 release(); await new Promise(r => setTimeout(r, 30));
-const again = sent.filter(m => m.items?.some(i => i.link === "https://x/war")).at(-1);
-check(again !== first && again.items[0].ai?.l === "major", "about a second later it is sent again marked important");
+const outs = sent.filter(m => m.items?.some(i => i.link === "https://x/war"));
+const fin = outs[0]?.items.find(i => i.link === "https://x/war");
+check(outs.length === 1 && fin.ai?.l === "major" && fin.ai?.s === "Short summary of War breaks out in region", "then sent ONCE, final: marked important and with its summary");
 const stored = JSON.parse(db.prepare("SELECT json FROM items WHERE id = 'https://x/war'").get().json);
-check(stored.ai?.l === "major", "the mark is stored (and copied to the Archive by its new change number)");
+check(stored.ai?.l === "major" && stored.ai?.s, "the final headline is stored (and copied to the Archive)");
 check(!hub.items.get("https://x/old").ai, "headlines that weren't seen arriving aren't sent to Opus");
 check(sumAsked.length === 1 && sumAsked[0].link === "https://x/war", "a new red headline is sent for an article summary");
-check(hub.items.get("https://x/war").ai.s === "Short summary of War breaks out in region" && sent.at(-1).items[0].ai?.s, "the summary is stored and pushed");
+check(hub.items.get("https://x/war").ai.s === "Short summary of War breaks out in region" && !hub.held.size, "the summary is in the live list; nothing left waiting");
 const v = hub.v;
 const r = await hub.fetch(new Request("https://hub/ai", { method: "POST", body: JSON.stringify([{ id: "https://x/war", ai: { l: "normal" } }]) }));
 check((await r.json()).changed === 1 && hub.items.get("https://x/war").ai.by === "owner" && hub.items.get("https://x/war").ai.l === "normal", "the owner's mark replaces Opus's");

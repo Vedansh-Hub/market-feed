@@ -54,23 +54,58 @@ check(items.get("b").g === "a" && items.get("c").g === "a", "linked to a headlin
 check(!items.get("a").g, "a story's first headline never points back into its own story");
 check(n === 2 && pushed.length === 2, "changed headlines are pushed again");
 
-// 4. Repeat check first, then Opus (owner, 18 Dec): no candidates = rated at once; a repeat is never rated
+// 4. Shown once final (owner, 18 Dec night): repeat check, then rating, then summary; one push each
 {
-  const head = { id: "h", title: "Canada to invest $250 billion in India over 15 years", site: "CNBC-TV18", published: t(5), seen: t(5) };
-  const rep = { id: "r1", title: "India gets $250 billion FDI commitment from Canada", site: "Times of India", published: t(7), seen: t(7) };
-  const fresh = { id: "n1", title: "Gold flat in quiet trade", site: "Mint", published: t(7), seen: t(7) };
-  const other = { id: "n2", title: "Canada $250 billion: what experts say about the 15 years plan", site: "Mint", published: t(7), seen: t(7) };
-  const items = new Map([...filler, head, rep, fresh, other].map(x => [x.id, x]));
-  const rated = [];
-  let release; const gate = new Promise(r => release = r);
-  const hub = { items, rev: 0, sql: { exec: () => ({}) }, bump() {}, push() {}, rateSoon: l => rated.push(l.map(x => x.id)),
-    applyGroup: Hub.prototype.applyGroup,
-    env: { RATER: { idFromName: () => "id", get: () => ({ fetch: async (u, init) => { await gate; return new Response(JSON.stringify(JSON.parse(init.body).filter(j => j.id === "r1").map(j => ({ id: j.id, same: "h" })))); } }) } } };
-  Hub.prototype.groupThenRate.call(hub, [rep, fresh, other]);
-  check(rated.length === 1 && rated[0].join() === "n1", "no possible match: rated at once, before the repeat check answers");
-  release(); await new Promise(r => setTimeout(r, 20));
-  check(rep.g === "h", "the repeat folds into its story");
-  check(rated.length === 2 && rated[1].join() === "n2", "after the check: only the non-repeat is rated; the repeat never goes to Opus");
+  const mk = () => {
+    const hub = Object.create(Hub.prototype);
+    Object.assign(hub, { items: new Map(), held: new Map(), rev: 0, v: "", sql: { exec: () => ({ toArray: () => [] }) }, bump() {}, trimMemory() {}, pushed: [] });
+    hub.push = l => hub.pushed.push(...l.map(x => ({ id: x.id, g: x.g, l: x.ai?.l, s: x.ai?.s })));
+    return hub;
+  };
+  const head = { id: "h", title: "Canada to invest $250 billion in India over 15 years", site: "CNBC-TV18", published: t(5), seen: t(5), ai: { l: "major" } };
+  const nh = o => ({ ...o, published: t(7), seen: t(7) });
+  const rep = nh({ id: "r1", title: "India gets $250 billion FDI commitment from Canada", site: "Times of India", link: "https://x/r1" });
+  const plain = nh({ id: "n1", title: "Gold flat in quiet trade", site: "Mint", link: "https://x/n1" });
+  const red = nh({ id: "n2", title: "Canada $250 billion: what experts say about the 15 years plan", site: "Mint", link: "https://x/n2" });
+  const hub = mk();
+  for (const x of [...filler, head]) hub.items.set(x.id, x);
+  for (const x of [rep, plain, red]) hub.held.set(x.id, x);
+  const asked = { rate: [], summary: [] };
+  hub.env = { HOLD_MAX_MS: "500", RATER: { idFromName: () => "id", get: () => ({ fetch: async (u, init) => {
+    const b = JSON.parse(init.body);
+    if (u.includes("group")) return new Response(JSON.stringify(b.filter(j => j.id === "r1").map(j => ({ id: j.id, same: "h" }))));
+    if (u.endsWith("/rate")) { asked.rate.push(...b.map(x => x.id)); return new Response(JSON.stringify(b.map(x => ({ id: x.id, ai: { l: x.id === "n2" ? "major" : "normal", w: "" } })))); }
+    asked.summary.push(...b.map(x => x.id)); return new Response(JSON.stringify(b.map(x => ({ id: x.id, s: "Summary " + x.id }))));
+  } }) } };
+  hub.holdUntilFinal([rep, plain, red]);
+  check(hub.pushed.length === 0, "nothing is shown before its AI work is done");
+  await new Promise(r => setTimeout(r, 30));
+  const p = id => hub.pushed.filter(x => x.id === id);
+  check(p("r1").length === 1 && p("r1")[0].g === "h" && !asked.rate.includes("r1"), "a repeat goes out once, already folded (g), and is never rated");
+  check(p("n1").length === 1 && p("n1")[0].l === "normal" && !asked.summary.includes("n1"), "a plain headline goes out once, rated, no summary");
+  check(p("n2").length === 1 && p("n2")[0].l === "major" && p("n2")[0].s === "Summary n2", "a red one goes out once, with its summary");
+  check(!hub.held.size && hub.items.has("r1") && hub.items.get("n2").seen !== t(7), "nothing left waiting; seen = when readers got it");
+
+  // Safety limit: the AI hangs → released plain after HOLD_MAX; a late answer then updates it live
+  const hub2 = mk(); let late;
+  hub2.items.set("h", head);
+  const slow = nh({ id: "s1", title: "Quiet news item", site: "Mint" });
+  hub2.held.set("s1", slow);
+  hub2.env = { HOLD_MAX_MS: "40", RATER: { idFromName: () => "id", get: () => ({ fetch: async () => { await new Promise(r => late = r); return new Response(JSON.stringify([{ id: "s1", ai: { l: "normal", w: "" } }])); } }) } };
+  hub2.holdUntilFinal([slow]);
+  await new Promise(r => setTimeout(r, 80));
+  check(hub2.pushed.length === 1 && hub2.pushed[0].id === "s1" && !hub2.pushed[0].l && !hub2.held.size, "AI too slow: released plain at the safety limit");
+  late(); await new Promise(r => setTimeout(r, 20));
+  check(hub2.pushed.length === 2 && hub2.pushed[1].l === "normal", "the late rating then updates it live");
+
+  // AI down: released (plain) as soon as the calls fail
+  const hub3 = mk(); hub3.items.set("h", head);
+  const down = nh({ id: "d1", title: "Another headline", site: "Mint" });
+  hub3.held.set("d1", down);
+  hub3.env = { HOLD_MAX_MS: "5000", RATER: { idFromName: () => "id", get: () => ({ fetch: async () => { throw new Error("down"); } }) } };
+  hub3.holdUntilFinal([down]);
+  await new Promise(r => setTimeout(r, 20));
+  check(hub3.pushed.length === 1 && hub3.pushed[0].id === "d1", "AI down: released at once, plain");
 }
 
 console.log(bad ? `\n${bad} grouping check(s) WRONG` : "\nAll grouping checks passed");

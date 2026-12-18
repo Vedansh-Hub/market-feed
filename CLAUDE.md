@@ -13,7 +13,10 @@ strike through done tasks, and start a new session by reading it.
 
 1. **Speed first.** The point of the product is getting headlines fast. Any
    feature must not slow delivery: do work in the browser *after* headlines
-   arrive, never on the Worker's answer path. Data use of ~40–50 MB/day is
+   arrive, never on the Worker's answer path. **One owner-approved exception
+   (18 Dec night, Worker code 52): a NEW headline is held for its AI work
+   (repeat check, rating, summary) and shown once final, max 30 s** — see
+   "THE AI FLOW" below. Don't add anything else to that wait without asking. Data use of ~40–50 MB/day is
    acceptable; hundreds of MB is not.
 2. **Works on phones and desktop alike.** Test every UI change at 360 px
    (the owner's phone), 412 px and 1280 px wide. No sideways overflow; the
@@ -292,12 +295,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   and still pushes them; the page adds `seen: null` headlines quietly (not
   new, not late). Don't stop pushing them: the version code covers them, so
   a page that missed them would think it's up to date.
-- **THE AI FLOW AT A GLANCE (18 Dec night, Worker code 51; the detailed notes follow).** Per new headline, in order:
-  1. **Delivered first, plain** (stored + pushed); no AI step ever holds a headline back.
+- **THE AI FLOW AT A GLANCE (18 Dec night, Worker code 52; the detailed notes follow).** Per new headline, in order:
+  1. **Held, shown once final (owner, code 52: "only the final headline after all the drama"):** `ingest` puts a new
+     (seen) headline in `this.held`, not `this.items`: not stored, pushed or in any answer. `holdUntilFinal` runs steps
+     2-5, then `release()` stores + pushes it ONCE (rated, tagged, with its summary), `seen` = release time (⚡ honest).
+     Safety limit `HOLD_MAX` 30 s (var HOLD_MAX_MS): unfinished ones go out as they are; late answers update them live
+     (applyAi/applySummary). AI down = released at once, plain. No RATER binding = old behaviour (shown at once).
+     Expected waits: plain ~1-2 s, repeat ~0.5-1 s, bronze ~3-6 s, red ~4-10 s (article site speed). A hub restart
+     loses held ones; the next feed read finds them again (they were never stored). Tests: check-group #4, check-rate #3.
   2. **Free word check** in the hub (worker/group.js, no AI, <1 ms): earlier headlines (24 h, other sites) sharing ≥2
      uncommon words. None (~55%) → straight to step 4.
-  3. **Repeat check, Haiku 5.5** (`groupThenRate` → Rater `/group`, ~0.5 s): same event as an earlier headline → `g` link,
-     the page folds it under that story ("+N sources"); a repeat STOPS here (no rating, tags, summary or beep).
+  3. **Repeat check, Haiku 5.5** (`holdUntilFinal` → Rater `/group`, ~0.5 s; candidates include other held ones): same
+     event → `g` link, released at once already folded ("+N sources"); a repeat STOPS here (no rating/tags/summary/beep).
   4. **Rating, Opus 5.5** (effort low, instructions = owner's definition + model-written guide + owner's newest 150 marks,
      cached 1 hour): Important (red) / Notable (bronze) / normal. **Tags: Haiku 5.5** in a separate call (tags thread).
   5. **Summaries:** red → **Sonnet 5.5**, 3-5 sentences ~60-100 words; bronze → **Haiku 5.5**, 2-3 sentences.

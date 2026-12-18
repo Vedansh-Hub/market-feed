@@ -271,11 +271,12 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z11 (repeat check before the Opus rating)";
+const CODE = "2026-12-18z12 (headlines shown once final: repeat check, rating, summary)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 51; // raise by 1 with every Worker change: a hub on a lower number restarts
+const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work (owner, 18 Dec night)
+const CODE_SEQ = 52; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -328,6 +329,7 @@ export class Hub {
     this.feeds = feedsFor(env);
     this.feedState = new Map(); // url -> { etag, modified, hash, next, quietSince, failed, known }
     this.items = new Map();     // id -> headline (with `seen`)
+    this.held = new Map();      // id -> new headline waiting for its AI work (shown once final; owner, 18 Dec)
     this.v = "";                // version code of the list
     this.full = null;           // cached full answer (text)
     this.running = null;        // the refresh in progress
@@ -466,8 +468,11 @@ export class Hub {
       // 50 ms), so a fast feed's news never waits for a slow one (review 2.1).
       const flush = () => {
         clearTimeout(flushTimer); flushTimer = null;
-        const list = [...outFresh, ...outChanged, ...outQuiet], toRate = outFresh;
+        // New headlines wait for their AI work and are shown once final (`hold`); with no AI they go out now.
+        const hold = this.env.RATER ? outFresh : [];
+        const list = [...(this.env.RATER ? [] : outFresh), ...outChanged, ...outQuiet];
         outFresh = []; outChanged = []; outQuiet = [];
+        if (hold.length) this.holdUntilFinal(hold);
         if (!list.length) return;
         const rev = this.rev = Math.max(Date.now(), this.rev + 1); // always rising, even if the clock steps back
         for (const it of list) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
@@ -476,7 +481,6 @@ export class Hub {
         // Send everything that changed, quiet ones included: the version code covers them all,
         // so a page that missed them would otherwise think it's up to date.
         this.push(list);
-        this.groupThenRate(toRate); // repeat check (Haiku), then Important (Opus): after delivery, never waited for
       };
       const handle = (f, d) => {
         const prev = this.feedState.get(f.url) || { quietSince: now };
@@ -492,6 +496,7 @@ export class Hub {
         const seenAt = new Date(Date.now()).toISOString(); // when THIS feed's news arrived
         for (const it of parseFeed(new TextDecoder().decode(d.bytes), f, PER_FEED)) {
           if (!it.published) continue; // undated: skipped, never stamped "now"
+          if (this.held.has(it.id)) continue; // waiting for its AI work: not new again
           const had = this.items.get(it.id);
           // Older than the live list but already in the archive: not new (don't stamp it "seen now").
           if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
@@ -509,7 +514,8 @@ export class Hub {
           it.seen = firstRead || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
           timeFromSeen(it); // SEBI (date only): its time = when we first saw it
           delete it.fast;
-          this.items.set(it.id, it);
+          if (it.seen && this.env.RATER) this.held.set(it.id, it); // shown once final (holdUntilFinal)
+          else this.items.set(it.id, it);
           if (it.seen) { fresh.push(it); outFresh.push(it); } else { quiet.push(it); outQuiet.push(it); } // new feed's old headlines: "seen": null, added quietly
         }
         if (outFresh.length || outChanged.length || outQuiet.length) flushTimer ??= setTimeout(flush, 50);
@@ -610,31 +616,99 @@ export class Hub {
   }
   // Same-story grouping (owner, 18 Dec): new headlines with possible matches go to the Rater; Haiku's
   // answer sets `g` = the id of the story's first headline, and the page shows the story once.
-  // Owner, 18 Dec ("switch both tasks"): the repeat check runs FIRST. Headlines with no possible match (free word
-  // filter, ~55%) go to Opus at once; the others wait for Haiku (~0.5 s): a repeat folds into its story and is never
-  // rated or summarised (no beep, lower cost), the rest then go to Opus. Grouping fails = everything is rated.
-  groupThenRate(list) {
-    if (!this.env.RATER || !list.length) return;
+  // ---------- Shown once final (owner, 18 Dec night: "only the final headline after all the drama") ----------
+  // A new headline is held back (not stored, not pushed, not in any answer) until its AI work is done, then goes
+  // out in one go: (1) free word check; (2) repeat check by Haiku: a repeat is released at once with `g` set, so
+  // readers only ever see "+1 source"; it is never rated or summarised; (3) Opus rating + Haiku tags; (4) red/bronze:
+  // the article summary (Sonnet / Haiku). Released with `seen` = release time (⚡ stays honest). Safety limit
+  // HOLD_MAX (30 s): whatever isn't finished goes out as it is and later answers update it live (applyAi/applySummary).
+  // A hub restart loses held ones; they aren't stored yet, so the next feed read finds them again as new.
+  holdUntilFinal(list) {
+    for (const it of list) this.held.set(it.id, it);
+    const limit = setTimeout(() => this.release(list), +this.env.HOLD_MAX_MS || HOLD_MAX);
+    const isHeld = it => this.held.get(it.id) === it;
     const since = Date.now() - 26 * 3600e3;
-    const idx = groupIndex([...this.items.values()].filter(o => Date.parse(o.published) > since));
-    const now = [], jobs = [];
+    const idx = groupIndex([...this.items.values(), ...this.held.values()].filter(o => Date.parse(o.published) > since));
+    const direct = [], jobs = [];
     for (const it of list) {
-      const cands = it.seen && !it.dateOnly && !it.g ? groupCandidates(it, idx) : [];
+      const cands = !it.dateOnly && !it.g ? groupCandidates(it, idx) : [];
       if (cands.length) jobs.push({ it, job: { id: it.id, title: it.title, site: it.site, cands: cands.map(o => ({ id: o.id, title: o.title, site: o.site })) } });
-      else now.push(it);
+      else direct.push(it);
     }
-    this.rateSoon(now);
+    const work = [this.rateHeld(direct)];
     for (let i = 0; i < jobs.length; i += 50) {
       const part = jobs.slice(i, i + 50);
-      rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(part.map(j => j.job)) })
+      work.push(rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(part.map(j => j.job)) })
         .then(r => r.ok ? r.json() : []).catch(() => [])
         .then(res => {
-          const folded = new Set();
-          try { this.applyGroup(res); } catch {}
-          for (const r of res || []) if (r && this.items.get(r.id)?.g) folded.add(r.id);
-          this.rateSoon(part.map(j => j.it).filter(it => !folded.has(it.id)));
-        });
+          const folded = [];
+          for (const r of res || []) {
+            const it = r && this.held.get(r.id), o = r && (this.items.get(r.same) || this.held.get(r.same));
+            if (!it || !o || it === o) continue;
+            const g = o.g || o.id;
+            if (g === it.id) continue; // never a loop
+            it.g = g; folded.push(it);
+          }
+          this.release(folded); // a repeat: shown at once, folded into its story
+          return this.rateHeld(part.map(j => j.it).filter(it => isHeld(it) && !it.g));
+        }));
     }
+    Promise.all(work).catch(() => {}).finally(() => { clearTimeout(limit); this.release(list); });
+  }
+  // Rating (+ tags) for held headlines; red/bronze ones then wait for their summary. Answers for a headline already
+  // released (safety limit) update it live instead.
+  async rateHeld(list) {
+    if (!list.length) return;
+    let res = [];
+    try { const r = await rater(this.env).fetch("https://rater/rate", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, site: it.site }))) }); res = r.ok ? await r.json() : []; } catch {}
+    const late = [], sum = [], done = [];
+    for (const r of res || []) {
+      if (!r || !r.ai || !["major", "notable", "normal"].includes(r.ai.l)) continue;
+      const it = this.held.get(r.id);
+      if (!it) { late.push(r); continue; }
+      it.ai = { l: r.ai.l, w: r.ai.w || "" };
+      if (Array.isArray(r.ai.t)) it.ai.t = r.ai.t.slice(0, 4).map(String);
+    }
+    if (late.length) this.applyAi(late, false);
+    for (const it of list) {
+      if (this.held.get(it.id) !== it) continue;
+      if ((it.ai?.l === "major" || it.ai?.l === "notable") && it.link) sum.push(it); else done.push(it);
+    }
+    this.release(done);
+    if (!sum.length) return;
+    let out = [];
+    try {
+      const r = await rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(sum.slice(0, 30).map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: it.summary || "", short: it.ai.l !== "major" }))) });
+      out = r.ok ? await r.json() : [];
+    } catch {}
+    const lateSum = [];
+    for (const r of out || []) {
+      const it = this.held.get(r?.id);
+      if (!it) { if (r) lateSum.push(r); continue; }
+      if (typeof r.s !== "string" || !it.ai) continue;
+      it.ai = { ...it.ai, s: r.s.slice(0, 800), sv: SUMMARY_V };
+      if (it.ai.l === "major") delete it.ai.sk; else it.ai.sk = 1;
+    }
+    if (lateSum.length) this.applySummary(lateSum);
+    this.release(sum);
+  }
+  // Held headlines that are final (or out of time) join the list: stored, version bumped, pushed together.
+  release(list) {
+    const now = new Date().toISOString(), out = [];
+    for (const it of list) {
+      if (this.held.get(it.id) !== it) continue; // already out
+      this.held.delete(it.id);
+      if (it.seen) it.seen = now; // when readers got it (the ⚡ figure stays honest)
+      this.items.set(it.id, it);
+      out.push(it);
+    }
+    if (!out.length) return 0;
+    const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+    for (const it of out) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    this.trimMemory();
+    this.bump();
+    this.push(out);
+    return out.length;
   }
   // [{id, same}] → `g` stored on the headline, version bumped, pushed.
   applyGroup(res) {
