@@ -342,6 +342,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   midnight. Stored midnight ones are converted on hub start and re-saved (new rev → D1).
   Items never seen arriving (`seen` null) stay date-only ("—"). This is the one exception to
   "never stamp arrival time": SEBI gives no time at all. Tests: check-dateonly(-hub).mjs.
+- **SEBI appeal filings bundled (18 Dec, owner's screenshot: 11 "Appeal No. … filed by …" at one second):**
+  page-only (`bundleRuns`, `bundleHtml`, `isAppeal`): back-to-back SEBI "Appeal No. … filed by" headlines
+  (not important) on the shown list become ONE row "11 SEBI appeals filed · Filed by A, B, C and 8 more"
+  (`.item.bundle`, data-id "bundle:<first id>"); tap anywhere on it = the appeals show underneath
+  (`.inbundle`, normal rows: share/bookmark work), tap again = closed, the row stays in place. Never joins
+  across a day, the "you left here" or "new while you were reading" line; order unchanged. Grouping runs on
+  the filtered list, so a search for one name shows that appeal alone. Closed bundle: "N new" + unread tint;
+  on screen 1.2 s = all its appeals read; a jump (tray/away card) to one opens the bundle (`goTo`).
+  Archive page unchanged. Test: test/check-bundle.mjs (Playwright, local, not in CI).
 - Headlines without a readable date are **skipped**, never stamped "now"
   (Livemint once served an undated feed; old stories showed as new).
 - **Offline copy on the device (18 Dec, review 2.6, owner chose option A):** the
@@ -535,6 +544,7 @@ node test/check-tags.mjs      # 50 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
+node test/check-bundle.mjs    # Playwright, 360/412/1280: SEBI appeals bundled into one row
 node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
                               # tints; away card hides once all seen without moving the page
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)

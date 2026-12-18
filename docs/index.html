@@ -330,6 +330,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .first{font-size:11px;font-weight:700;color:#1f8a4c;background:light-dark(#e9f6ee,#16261d);padding:1px 6px;border-radius:4px;margin-left:2px}
 .dupbtn{margin-top:8px;padding:4px 10px;min-height:30px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--grey);font-size:13px;cursor:pointer}
 .dupbtn:hover{color:var(--ink);border-color:var(--grey)}
+/* SEBI appeal filings bundled into one row (tap to show them) */
+.item.bundle{cursor:pointer}
+.bundlett{all:unset;cursor:pointer;font:inherit;color:inherit}
+.bundlett::before{content:"";display:inline-block;width:0;height:0;border:5px solid transparent;border-left:6px solid currentColor;margin:0 7px 1px 1px;vertical-align:middle;transition:transform .15s}
+.bundle.open .bundlett::before{transform:rotate(90deg) translateX(2px)}
+.bundlett:focus-visible{outline:2px solid var(--grey);outline-offset:2px;border-radius:4px}
+.bnew{font-size:12px;font-weight:600;color:light-dark(#2f6fd6,#6ea0f0)}
+.item.inbundle{border-left-color:var(--line);background:light-dark(rgba(0,0,0,.015),rgba(255,255,255,.02))}
 .dups{margin:8px 0 0;padding:0;list-style:none;border-left:2px solid var(--line)}
 .dups li{padding:4px 0 4px 12px;font-size:14px}
 .dups a{color:var(--grey);text-decoration:none}
@@ -1129,7 +1137,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const keep = top && { id: top.dataset.id, top: top.getBoundingClientRect().top };
     el.hidden = true;
     if (keep) {
-      const a = [...document.querySelectorAll("#feed .item")].find(e => e.dataset.id === keep.id);
+      const a = itemEl(keep.id);
       const d = a ? a.getBoundingClientRect().top - keep.top : 0;
       if (Math.abs(d) >= 1) window.scrollBy(0, d);
     }
@@ -1142,7 +1150,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const el = e.target;
       if (e.isIntersecting) {
         if (!seenTimers.has(el)) seenTimers.set(el, setTimeout(() => {
-          seenTimers.delete(el); unread.delete(el.dataset.id); el.classList.remove("unread"); seenWatch.unobserve(el); traySeen(el.dataset.id); liveTidy(); awayTidy();
+          seenTimers.delete(el); el.classList.remove("unread"); seenWatch.unobserve(el);
+          el.querySelector(".bnew")?.remove();
+          // A closed bundle on screen counts all its appeals as seen.
+          for (const id of (el.classList.contains("bundle") ? bundleHead.get(el.dataset.id) || [] : [{ id: el.dataset.id }]).map(x => x.id)) { unread.delete(id); traySeen(id); }
+          liveTidy(); awayTidy();
         }, 1200));
       } else if (seenTimers.has(el)) { clearTimeout(seenTimers.get(el)); seenTimers.delete(el); }
     }
@@ -1160,6 +1172,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     el.scrollIntoView({ block: "center", behavior: far || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   function goTo(id) {
+    if (bundleOf.has(id)) { for (const x of bundleHead.get(bundleOf.get(id)) || []) openBundles.add(x.id); renderFeed(); } // inside a closed bundle: open it
     const el = [...document.querySelectorAll("#feed .item")].find(a => a.dataset.id === id);
     if (!el) return toast("Hidden by your filters");
     scrollToEl(el);
@@ -1246,6 +1259,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const el = [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > line);
     return el ? { id: el.dataset.id, top: el.getBoundingClientRect().top } : null;
   }
+  // SEBI appeal bundles (see bundleRuns below).
+  const isAppeal = it => it.site === "SEBI" && !it.hot && /^appeals?\s+no\b/i.test(it.title) && /\bfiled by\b/i.test(it.title);
+  const BUNDLE_MIN = 2;
+  const openBundles = new Set();      // ids of headlines in bundles the reader opened
+  const bundleHead = new Map();       // closed bundle's row id → its headlines (rebuilt each redraw)
+  const bundleOf = new Map();         // headline id → its closed bundle's row id
   function renderFeed() {
     const keep = readingPos();
     const trayScroll = $(".justin ul.all")?.scrollTop || 0;
@@ -1255,7 +1274,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const liveAbove = liveMark ? list.filter(it => it.date.getTime() >= liveMark).length : 0;
     const above = awayMark ? list.filter(it => it.date.getTime() > awayMark).length : 0;
     const note = awayImp ? `<p class="awayfilter">Important while you were away · ${list.length} headline${list.length === 1 ? "" : "s"} <button data-away="imp">Show all</button></p>` : "";
-    $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? list.map(it => {
+    bundleHead.clear(); bundleOf.clear();
+    $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
+      const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
       let head = k !== last ? `<h2 class="day">${esc(dayLabel(it.date))}</h2>` : "";
       last = k;
@@ -1271,7 +1292,21 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         // away, "you left here" comes back in its place).
         if (!liveHere) head = `<p class="since" id="leftHere">▲ ${above} new above · you left here at ${esc(whenLabel(awayMark))}</p>` + head;
       }
-      return head + `<article class="item${it.hot ? " hot" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
+      if (Array.isArray(row)) return head + bundleHtml(row);
+      return head + itemHtml(it);
+    }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`) + olderHtml();
+    items.forEach(it => it.fresh = false);
+    watchUnread();
+    if (awayMark && !$("#away").hidden) renderAway();
+    if (trayScroll && $(".justin ul.all")) $(".justin ul.all").scrollTop = trayScroll;
+    if (keep) { // put the headline you were reading back exactly where it was
+      const el = itemEl(keep.id);
+      const d = el ? el.getBoundingClientRect().top - keep.top : 0;
+      if (Math.abs(d) >= 1) window.scrollBy(0, d);
+    }
+  }
+  function itemHtml(it, inB) {
+      return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
           ? `<time class="t" datetime="${it.date.toISOString()}" title="This source gives the date but not the time">—</time>`
           : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}</time>`}
@@ -1286,16 +1321,51 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           ${nbIds.has(it.id) ? `<button class="icon save on" data-act="save" title="Saved in your Notebook (tap to remove)" aria-label="Save to Notebook" aria-pressed="true">${ICON_SAVE}</button>` : `<button class="icon save" data-act="save" title="Save to Notebook" aria-label="Save to Notebook" aria-pressed="false">${ICON_SAVE}</button>`}
         </div>
       </article>`;
-    }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`) + olderHtml();
-    items.forEach(it => it.fresh = false);
-    watchUnread();
-    if (awayMark && !$("#away").hidden) renderAway();
-    if (trayScroll && $(".justin ul.all")) $(".justin ul.all").scrollTop = trayScroll;
-    if (keep) { // put the headline you were reading back exactly where it was
-      const el = [...document.querySelectorAll("#feed .item")].find(e => e.dataset.id === keep.id);
-      const d = el ? el.getBoundingClientRect().top - keep.top : 0;
-      if (Math.abs(d) >= 1) window.scrollBy(0, d);
+  }
+
+  // ---------- SEBI appeal filings bundled into one row (owner, 18 Dec) ----------
+  // SEBI posts routine "Appeal No. 7202 of 2026 filed by …" items in batches (often 10+ at the same
+  // second). Back-to-back ones on the feed become ONE row: "11 SEBI appeals filed", tap to show them.
+  // Only neighbours in the timeline are joined (order is never changed), never across a day or a
+  // "you left here" / "new while you were reading" divider, and never an important one.
+  function bundleRuns(list) {
+    const side = it => [fDayKey.format(it.date), awayMark && it.date.getTime() > awayMark, liveMark && it.date.getTime() >= liveMark].join("|");
+    const out = [];
+    let run = [];
+    const flush = () => { if (run.length >= BUNDLE_MIN) out.push(run); else out.push(...run); run = []; };
+    for (const it of list) {
+      if (isAppeal(it) && (!run.length || side(run[0]) === side(it))) { run.push(it); continue; }
+      flush();
+      if (isAppeal(it)) run.push(it); else out.push(it);
     }
+    flush();
+    return out;
+  }
+  const filer = it => (it.title.match(/\bfiled by\s+(.+)$/i) || [, ""])[1].trim();
+  function bundleHtml(run) {
+    const head = run[0], open = run.some(it => openBundles.has(it.id));
+    const names = [...new Set(run.map(filer).filter(Boolean))];
+    const shown = names.slice(0, 3).map(hl).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "");
+    const nUnread = run.filter(it => unread.has(it.id)).length;
+    const key = "bundle:" + head.id;  // the row's own id (the first appeal keeps its id when opened)
+    bundleHead.set(key, run);
+    if (!open) for (const it of run) bundleOf.set(it.id, key);
+    const t = head.dateOnly ? "—" : fTime.format(head.date).slice(0, 5) + `<span class="tsec">${fTime.format(head.date).slice(5)}</span>`;
+    const row = `<article class="item bundle${open ? " open" : ""}${!open && run.some(it => it.fresh) ? " fresh" : ""}${!open && nUnread ? " unread" : ""}" data-id="${esc(key)}" data-act="bundle">
+        <time class="t" datetime="${head.date.toISOString()}">${t}</time>
+        <div>
+          <h3><button class="bundlett" data-act="bundle" aria-expanded="${open}">${run.length} SEBI appeals filed</button></h3>
+          ${names.length ? `<p>Filed by ${shown}</p>` : ""}
+          <div class="meta"><span class="secs"><b class="site">SEBI</b>${sectionsOf(head).length ? " · " + esc(sectionsOf(head).join(" · ")) : ""}</span>${!open && nUnread ? `<span class="bnew">${nUnread} new</span>` : ""}</div>
+        </div>
+        <div class="acts"></div>
+      </article>`;
+    return open ? row + run.map(it => itemHtml(it, true)).join("") : row;
+  }
+  // The element showing this headline: its own row, or the closed bundle it sits in.
+  function itemEl(id) {
+    const rows = [...document.querySelectorAll("#feed .item")];
+    return rows.find(e => e.dataset.id === id) || (bundleOf.has(id) ? rows.find(e => e.dataset.id === bundleOf.get(id)) : null);
   }
 
   // "+2 more sources" under a story, and the list when opened.
@@ -2228,6 +2298,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#feed").addEventListener("click", async e => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
+    if (b.dataset.act === "bundle") {
+      if (e.target.closest("a")) return;
+      const row = b.closest(".item"), run = bundleHead.get(row.dataset.id) || [];
+      const open = row.classList.contains("open"); // tap again = close; its row stays where it is on screen
+      for (const x of run) open ? openBundles.delete(x.id) : openBundles.add(x.id);
+      const top = row.getBoundingClientRect().top;
+      renderFeed();
+      const now = [...document.querySelectorAll("#feed .item")].find(x => x.dataset.id === row.dataset.id);
+      if (now) { const d = now.getBoundingClientRect().top - top; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
+      return;
+    }
     const it = items.find(x => x.id === b.closest(".item").dataset.id);
     if (!it) return;
     if (b.dataset.act === "dups") { expanded.has(it.id) ? expanded.delete(it.id) : expanded.add(it.id); renderFeed(); return; }
