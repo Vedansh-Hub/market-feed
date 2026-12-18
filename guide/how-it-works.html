@@ -140,7 +140,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <div class="box" style="background:#fff">
     <p style="margin:0 0 2mm"><b>Who this is for:</b> you, the owner. It assumes school-level computing and explains everything else from the ground up. Words in <b>bold</b> the first time are explained there and again in the glossary (chapter 15).</p>
     <p style="margin:0 0 2mm"><b>How to read it:</b> chapters 1–3 are the foundations. Chapter 4 is the big picture. Chapters 5–10 go part by part. Chapters 11–14 cover the code map, testing, limits and the project's history. Chapter 16 has exercises to try yourself.</p>
-    <p style="margin:0"><b>Version:</b> written for MKT Flash <b>version 18</b> (18 December 2026). Live at <span class="mono">mktflash.in</span>.</p>
+    <p style="margin:0"><b>Version:</b> written for MKT Flash <b>version 18</b> plus the AI work of the night of 18 December 2026 (Worker code 52). Live at <span class="mono">mktflash.in</span>.</p>
   </div>
 </section>
 
@@ -340,8 +340,8 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <li><b>Livemint publishes the article</b> on its website at, say, 09:42:00 IST.</li>
 <li><b>Livemint updates its RSS feed.</b> Sites don't update feeds instantly: each keeps a cached copy for a while. Measured delays: Livemint ~30 s, CNBC-TV18 ~2 min, Economic Times up to 13 min, RBI ~20 s. <i>This step is usually the slowest part of the whole journey, and it's outside our control.</i></li>
 <li><b>The Worker reads the feed.</b> Livemint Markets is a "fast" feed, read every 5 seconds. The Worker asks "changed since last time?". This time the answer is yes, so it downloads the feed, reads the new item and turns it into JSON.</li>
-<li><b>Your page asks the Worker</b> (it does this every 3 seconds): "Here's the version I have, and send only headlines newer than 07:42". The Worker answers with the new headline.</li>
-<li><b>The page processes it</b> (in a few milliseconds): converts the time to IST, finds tags (<span class="tag" style="background:#2f5d9e">SENSEX</span> <span class="tag" style="background:#2f5d9e">NIFTY</span>), scores importance (Sensex 800 points = big index move → 3 points → <b style="color:var(--red)">important</b>) and checks whether another site already reported the same story.</li>
+<li><b>The AI checks it while it is held back</b> (usually 1–10 s, never more than 30 s; section 7.9). First a free word check: does an earlier headline from another site share unusual words? If so, Claude Haiku decides whether it's the same event (then it's folded under that story and the AI stops). If it's new, Claude Opus rates it: <b style="color:var(--red)">Important</b>, Notable (bronze) or normal; Claude Haiku picks its tags (<span class="tag" style="background:#2f5d9e">SENSEX</span> <span class="tag" style="background:#2f5d9e">NIFTY</span>); and for a red one Claude Sonnet reads the article and writes a 3–5 sentence summary.</li>
+<li><b>The hub releases the finished headline</b> to every open page at once over the live connection (WebSocket), already rated, tagged and summarised. The page converts the time to IST and puts it in its place.</li>
 <li><b>It appears.</b> If you're at the top of the page it slides in, red, with "⚡ 41s" (41 seconds from publication to your screen). If you're scrolled down, a "1 new headline" button appears instead, so the page doesn't jump while you read. If alerts are on and it's important, you hear a short sound (no pop-up).</li>
 </ol>
 <div class="box">
@@ -350,11 +350,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <tr><th>Step</th><th>Time</th><th>Who controls it</th></tr>
 <tr><td>Site's own feed delay</td><td>30 s – 13 min</td><td>the news site</td></tr>
 <tr><td>Worker noticing the change</td><td>0 – 5 s (fast feeds), 0 – 20 s (others)</td><td>us</td></tr>
-<tr><td>Page asking the Worker</td><td>0 – 3 s</td><td>us</td></tr>
+<tr><td>AI checks (held until final)</td><td>~1–2 s plain, ~3–6 s bronze, ~4–10 s red; max 30 s</td><td>us (your choice: complete beats first)</td></tr>
+<tr><td>Push to your page</td><td>&lt; 1 s</td><td>us</td></tr>
 <tr><td>Network + processing</td><td>&lt; 0.5 s</td><td>us</td></tr>
 </table>
 </div>
-<p>Our part of the delay is at most about 8 seconds for fast feeds. That's why the "⚡ speed summary" at the bottom of the page mostly shows how quick each <i>site</i> is, not how quick our code is.</p>
+<p>Before the AI, our part of the delay was at most about 8 seconds for fast feeds; now a red headline can take up to about 10 more seconds, because you decided a headline should appear once, complete, rather than plain and then change. That's why the "⚡ speed summary" at the bottom of the page mostly shows how quick each <i>site</i> is, not how quick our code is.</p>
 
 <!-- ============ 6 ============ -->
 <h1><span class="num">6</span>RSS: where the news comes from</h1>
@@ -473,6 +474,23 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <li><b>How the room does it.</b> Replies keep a short copy of the original (so they still make sense if it's deleted later), reactions are a small table (one of each per member), and the "here" count is sent to everyone a couple of seconds after people come or go, in one go, rather than for every single person. Tests: <code>test/check-chat-room.mjs</code>.</li>
 </ul>
 
+<h2>7.9 The AI desk (18 December, night)</h2>
+<p>Since the night of 18 December, every new headline passes through an "AI desk" before anyone sees it. The code is in <code>worker/rate.js</code> (ratings, summaries, the importance guide), <code>worker/tags.js</code> (the tag list) and <code>worker/group.js</code> (repeats). The AI calls run in a separate Durable Object called <b>Rater</b>, so the hub never waits on the AI company's servers for anything except holding the new headline.</p>
+<ol class="steps">
+<li><b>Held, not shown.</b> When the hub finds a new headline it puts it in a waiting list (<code>held</code>) instead of the live list: it isn't stored, pushed or answered yet.</li>
+<li><b>Free word check</b> (<code>group.js</code>, under a millisecond, no AI): earlier headlines from the last 24 hours from <i>other</i> sites that share at least two uncommon words. About half of all headlines have none and skip to step 4. Round-ups ("Top 10 at 10", "Buzzing stocks") never group, and price-move headlines ("X shares jump…") only group with other price moves.</li>
+<li><b>Repeat check, Claude Haiku 5.5</b> (~0.5 s): "is the new headline the same event as one of these?" If yes, it is linked to the story's first headline (<code>g</code>) and released already folded under it, shown as "+2 sources". A repeat stops here: no rating, no beep. There's no time window: a copy arriving hours later still folds under the story you already read.</li>
+<li><b>Rating, Claude Opus 5.5</b>: Important (red), Notable (bronze) or normal. Opus is given your definition of important news (<code>SYSTEM_OWNER</code>), an <b>importance guide</b> that Opus itself rewrites once a week from what it has learned, and your newest 150 teaching marks. These instructions are cached for an hour, which makes each call cheaper. <b>Tags, Claude Haiku 5.5</b>, in a separate call: up to 4 from a list of 108 (your 70 plus 38 specific ones like Steel, Solar, PSU banks, Middle East) plus any commodity, the most specific first.</li>
+<li><b>Summaries</b>: red → <b>Claude Sonnet 5.5</b> reads the article (or the feed's own description if the article is paywalled) and writes 3–5 sentences, 60–100 words; bronze → <b>Claude Haiku 5.5</b>, 2–3 sentences. Shown as "✦ AI summary".</li>
+<li><b>Released.</b> <code>release()</code> stores and pushes the finished headline once. Its "first seen" time is the release time, so the ⚡ figure is honest about the wait.</li>
+</ol>
+<div class="box">
+<h4>Safety nets</h4>
+<p style="margin:0">A 30-second limit (<code>HOLD_MAX</code>): whatever isn't finished by then goes out as it is, and late answers update it live. If the AI is down, headlines are released at once, plain. Daily caps stop runaway costs: 2,500 ratings, 1,500 repeat checks, 3,000 tag calls, 80 red and 400 bronze summaries. A hub restart forgets held headlines, but they were never stored, so the next feed read finds them again.</p>
+</div>
+<p><b>Teaching.</b> On your own devices (where /admin is unlocked), each headline shows a red and a bronze flag. Tapping one marks the headline yourself; your mark wins over Opus for ever, and your newest 150 marks become examples in Opus's instructions. Switching to a newer model later is one setting (<code>AI_MODEL</code>): your definition, the guide and your marks all carry over.</p>
+
+<!-- ============ 8 ============ -->
 <h1><span class="num">8</span>The saved copy (and the retired GitHub robot)</h1>
 <h2>8.1 Why a saved copy?</h2>
 <p>The hub (chapter 7) keeps the list and answers the page. If the hub ever can't answer (stuck, crashing, restarting for new code), the page still needs something to show. That's the <b>saved copy</b>: the newest <b>800 headlines</b> exactly as the hub last gave them.</p>
@@ -500,31 +518,26 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 <h2>9.3 What happens to each new headline</h2>
 <p><code>ingest()</code> adds headlines it hasn't seen (checked by their <code>id</code>), and <code>enrich()</code> prepares each one:</p>
 <ul>
-<li><b>Tags.</b> <code>TOPICS</code> is a list of 69 rules, each a tag name plus a <b>regular expression</b> (a text pattern, see chapter 15), e.g. <code>DIVIDEND</code> ↔ <code>/\b(dividends?)\b/i</code>. Tags come from the <b>headline only</b>. Summaries mention things in passing ("Sky Gold" isn't a gold story), and a wrong tag is worse than a missing one (your rule). At most 4 tags per headline.</li>
+<li><b>Tags.</b> Since 18 December the tags come from Claude Haiku (section 7.9), arriving with the headline as <code>ai.t</code>. The old keyword rules still exist: <code>TOPICS</code> is a list of 69 rules, each a tag name plus a <b>regular expression</b> (a text pattern, see chapter 15), e.g. <code>DIVIDEND</code> ↔ <code>/\b(dividends?)\b/i</code>. Tags come from the <b>headline only</b>. Summaries mention things in passing ("Sky Gold" isn't a gold story), and a wrong tag is worse than a missing one (your rule). At most 4 tags per headline. The keyword tags are now only a fallback (headlines rated before the AI, or if the AI is down), and they still decide the Commodities and Forex sections.</li>
 <li><b>Sections</b> come from the feed the headline was in (Markets, Economy…). One special rule: if a commodity tag matches <i>first</i> in the headline, it goes to Commodities.</li>
 <li><b>Importance score</b> (next page).</li>
 </ul>
-<h2>9.4 The "Important only" score</h2>
-<p>Each headline gets points from a list of rules (<code>SCORE_RULES</code>). <b>3 points or more = important</b> (red). Rules reward real market-wide events and take points away for things that only look important:</p>
+<h2>9.4 Important and Notable: judged by AI</h2>
+<p>Until 18 December importance was a points score from keyword rules (<code>SCORE_RULES</code>). Those rules are gone. Now Claude Opus judges every new headline against your definition: <i>news big enough to give investors an opportunity or a heads-up on a coming risk, in India or the world: geopolitics, policy, regulation and tax, big company events and frauds, commodity shocks, disasters, big crashes</i>. The answer comes with the headline as <code>ai</code> = {<code>l</code>: level, <code>w</code>: why, <code>by</code>: "owner" if you marked it}.</p>
 <table>
-<tr><th>Kind</th><th>Points</th><th>Example that matches</th></tr>
-<tr><td>RBI / SEBI / government action</td><td>+3</td><td>"Sebi eases executive pay disclosure norms…"</td></tr>
-<tr><td>Official data release</td><td>+3</td><td>"India's flash composite PMI rises to 58.2…"</td></tr>
-<tr><td>Big index move (number read from headline)</td><td>+3</td><td>"Sensex Slides 800 Points…" (500+ Sensex, 150+ Nifty, or 1%+)</td></tr>
-<tr><td>FII/DII flows with an amount</td><td>+3</td><td>"FIIs extend buying streak with ₹1,068 crore inflow"</td></tr>
-<tr><td>Trade: deals, tariffs, duties, export bans</td><td>+3</td><td>"Centre imposes anti-dumping duty on Chinese copper cables"</td></tr>
-<tr><td>Explainers, questions, "!"</td><td>−2</td><td>"…what it means for exporters?"</td></tr>
-<tr><td>Speculation (may, could, likely, weighs)</td><td>−2</td><td>"Modi-Trump meeting may see announcement…"</td></tr>
-<tr><td>Forecasts, opinions, stock tips</td><td>−3</td><td>"Jefferies sees Nifty at 29,500 by Dec '27"</td></tr>
-<tr><td>Live blogs, routine notices</td><td>−3</td><td>"Stock Market Live Updates: …", RBI auction notices</td></tr>
+<tr><th>Level</th><th>Shown as</th><th>Example share of a day</th></tr>
+<tr><td>Important</td><td><b style="color:var(--red)">red headline</b>, 3–5 sentence AI summary, alert beep</td><td>~17% in the 1,000-headline test</td></tr>
+<tr><td>Notable</td><td>bronze headline, 2–3 sentence AI summary</td><td>a few more</td></tr>
+<tr><td>Normal</td><td>plain</td><td>the rest</td></tr>
 </table>
-<p>Company news (results, appointments, single stocks jumping) is <b>left out on purpose</b>: your call. On a day's 800 headlines about 25 (~3%) score as important. The rules are checked by <code>test/check-important.mjs</code> against 45 real and realistic headlines.</p>
+<p>The switch at the top reads <b>All · Important · Notable</b>: all headlines, red only, or bronze and red. The number beside Important and Notable is how many there were today. Counts in the away card, the tab title and the beep count red only. Readers never see the word "major" (the code's name for red); you dislike it.</p>
 <h2>9.5 Merging duplicate stories</h2>
 <p>Five sites often report the same news within minutes. <code>regroup()</code> merges them. For each headline it takes the meaningful words (dropping "the", "of", "to"…), then compares them with earlier headlines from <i>other</i> sites in the last 6 hours, using a <b>similarity score</b>:</p>
 <div class="box">
 <p><b>similarity = shared words ÷ all different words in the two headlines</b> (called the Jaccard index)</p>
 <p style="margin:0">"<u>Sebi demands</u> <u>₹10.3 Cr</u> from <u>Avadhut Sathe</u>, <u>academy</u> over unregistered <u>advisory services</u>" vs "<u>Sebi</u> seeks <u>₹10.3 crore</u> from <u>Avadhut Sathe</u>, <u>academy</u> over <u>advisory</u> violations": many shared words, similarity above 0.5 and at least 3 shared words, so <b>same story</b>. It's shown once with "+1 more". If any copy is important, the group is.</p>
 </div>
+<p><b>Since 18 December the AI does this first</b> (section 7.9): Claude Haiku links a repeat to the story's first headline (<code>g</code>), and <code>regroup()</code> folds every headline with a <code>g</code> under that story, shown as "+2 sources · Livemint, ET". The word rule above still runs for headlines without an AI link.</p>
 <h2>9.6 Everything else the page does</h2>
 <table>
 <tr><th style="width:28%">Feature</th><th>How it works</th></tr>
@@ -565,17 +578,22 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 <p>Here is every file that matters, with its size in lines and what it's for.</p>
 <div class="tree"><b>market-feed/</b>
 ├── <b>docs/</b>                      <i>← everything here is the public website</i>
-│   ├── index.html       1,281   <i>THE app: HTML + CSS + JavaScript</i>
+│   ├── index.html       2,935   <i>THE app: HTML + CSS + JavaScript</i>
 │   ├── manifest.json       20   <i>installable-app ID card</i>
 │   ├── sw.js               33   <i>service worker (offline support)</i>
 │   └── icon-*.png, favicon…     <i>app icons</i>
 ├── <b>worker/</b>
-│   └── worker.js          351   <i>the backend: feed list, RSS reader, answers</i>
+│   ├── worker.js        1,151   <i>the backend: feed list, RSS reader, hub, answers</i>
+│   ├── rate.js            413   <i>AI desk: Opus rating, summaries, importance guide</i>
+│   ├── tags.js            151   <i>the 108 AI tags and Haiku's tag instructions</i>
+│   ├── group.js            77   <i>repeat check: word filter + Haiku</i>
+│   └── archive.js, sync.js, chat.js   <i>Archive database, sync, chat</i>
 ├── <b>test/</b>                      <i>checks run before/after every change</i>
 │   ├── check-page.mjs           <i>page script has no syntax errors</i>
 │   ├── test-parser.mjs          <i>RSS reader: 24 checks incl. dates</i>
 │   ├── check-tags.mjs           <i>37 real headlines → expected tags</i>
-│   ├── check-important.mjs      <i>45 headlines → important or not</i>
+│   ├── check-rate.mjs           <i>AI rating: held until final, caps, your marks win</i>
+│   ├── check-group.mjs          <i>repeat check and folding</i>
 │   ├── check-live.mjs           <i>the deployed Worker answers correctly</i>
 │   ├── probe-feeds.mjs          <i>try feeds (real or candidates) and report</i>
 │   ├── worker-timing.mjs, page-startup.mjs, check-app.mjs
@@ -593,7 +611,7 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 <tr><th>If you want to change…</th><th>Look for</th></tr>
 <tr><td>How often the page asks for news</td><td><code>LIVE_EVERY</code> (3 × 1000 ms)</td></tr>
 <tr><td>Tags and their patterns</td><td><code>const TOPICS = [</code></td></tr>
-<tr><td>What counts as important</td><td><code>SCORE_RULES</code>, <code>indexMove</code>, <code>importance()</code></td></tr>
+<tr><td>What counts as important</td><td>Not in the page any more: <code>SYSTEM_OWNER</code> in <code>worker/rate.js</code> (your definition), plus your flags</td></tr>
 <tr><td>Market holidays</td><td><code>HOLIDAYS</code></td></tr>
 <tr><td>Source groups in the Sources panel</td><td><code>SOURCE_GROUPS</code></td></tr>
 <tr><td>Text-size views</td><td><code>VIEWS</code></td></tr>
@@ -608,6 +626,8 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 <tr><td>How dates are understood</td><td><code>parseDate</code></td></tr>
 <tr><td>How an RSS item becomes JSON</td><td><code>parseFeed</code></td></tr>
 <tr><td>What the page receives</td><td><code>answer</code></td></tr>
+<tr><td>Which AI model does which job</td><td><code>AI_MODEL</code>, <code>TAG_MODEL</code>, <code>SUMMARY_MODEL</code>, <code>SHORT_MODEL</code>, <code>GROUP_MODEL</code> (rate.js / group.js; a Cloudflare setting can override them)</td></tr>
+<tr><td>How long a new headline may be held</td><td><code>HOLD_MAX</code> (30 s)</td></tr>
 </table>
 
 <!-- ============ 12 ============ -->
@@ -657,7 +677,8 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 <pre>node test/check-page.mjs        <span class="c"># the page's JavaScript has no syntax errors</span>
 node test/test-parser.mjs       <span class="c"># RSS reader: 24 checks (dates, images, special characters…)</span>
 node test/check-tags.mjs        <span class="c"># 37 real headlines get exactly the expected tags</span>
-node test/check-important.mjs   <span class="c"># 45 headlines are / aren't important, as decided</span>
+node test/check-rate.mjs        <span class="c"># AI rating: held until final, daily caps, your marks win</span>
+node test/check-group.mjs       <span class="c"># repeats are found and folded, round-ups never</span>
 node test/check-archive.mjs     <span class="c"># the archive's database answers exactly like the old hub search</span></pre>
 <p>Each one prints a line like <i>"All 45 headlines scored correctly"</i> or lists exactly what went wrong. An example from <code>check-tags.mjs</code>, a real headline that once got a wrong tag:</p>
 <pre>[<span class="s">"'Typing error' stalls production, sales at India's biggest power bank maker"</span>, []],
@@ -683,7 +704,8 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <tr><td>History size</td><td>800 headlines, ~650 KB</td><td>Downloaded once when the page opens.</td></tr>
 <tr><td>Phone data use</td><td>~5–15 MB/day if left open all day</td><td>Mostly the tiny "same" answers plus their HTTP labels; well within your 40–50 MB/day limit.</td></tr>
 <tr><td>Headlines per day (all sources)</td><td>~800–1,000</td><td>About 3% are "important".</td></tr>
-<tr><td>Monthly cost</td><td><b>$5 (~₹430)</b></td><td>Cloudflare Workers Paid; everything else is free. (A future AI summary on Haiku: ~$1.50–2/month for every headline, a few cents for important ones only.)</td></tr>
+<tr><td>Monthly cost</td><td><b>$5 (~₹430)</b> + AI ~<b>$45</b></td><td>Cloudflare Workers Paid ($5). The AI desk, estimated from tests at ~800 headlines a day (not a bill): Opus rating ~$30–35 (less now that repeats skip it), importance guide in each rating ~$6, Haiku tags ~$4, red summaries ~$2.6, bronze ~$1, repeat checks ~$1, weekly guide rewrites ~$1.</td></tr>
+<tr><td>AI daily caps</td><td>2,500 ratings · 1,500 repeat checks · 3,000 tag calls · 80 red + 400 bronze summaries</td><td>A runaway day can't cost more than a few dollars.</td></tr>
 </table>
 
 <!-- ============ 15 ============ -->
@@ -773,6 +795,7 @@ item.site                              <span class="c">// reading a property →
 <tr><td><b>v16</b></td><td>Reliability. The hub now handles each news site as soon as its feed arrives, with an 8-second limit, so one slow or stuck site can no longer hold up (or stop) everyone else's news. A health address (<span class="mono">api.mktflash.in/health</span>) lets a free uptime monitor email the owner if the site goes down, news stops, or a source keeps failing for over an hour. The installed app keeps the latest headlines on the device and shows them, labelled, when there's no internet. The site is published only after all tests pass. Unused picture links are no longer sent (about 12% less to download), and <span class="mono">/stats</span> shows how fast each feed answers.</td></tr>
 <tr><td><b>v17</b></td><td>The Archive gets its own database (Cloudflare D1) with a search index, copied from the hub every minute. Searching can no longer slow down live headlines, and searches are much faster; results are exactly the same as before ("ate" still finds "rate"). The archive keeps a year (365 days), and the Archive page has compact rows of month and day buttons with their number of matches, a date range and pinned month/day headings. An ⓘ button next to Refresh opens a "How MKT Flash works" section at the end of the page, explaining every button and label, with a "What's new" box and a blue dot on the ⓘ when something new is added; only the latest update shows, older ones behind a history icon. A new <b>Notebook</b>: a bookmark on each headline (replacing Copy) saves it on your device, and the book button next to Archive opens the Notebook page listing what you saved. <b>Sync</b>: a private code (no login) keeps your Notebook, settings and reading place the same on all your devices, instantly (a sleeping "room" per code tells your other open devices at once), with gentle hints to turn it on. The page also always checks for its newest version, and says when the website can't be reached. The section buttons (Markets, Economy…) moved into a dropdown on the "All ▾" button, so on phones All, Topics and Sources share one row, freeing space for new features. <b>Invite-only chat</b> (section 7.8): anyone reads, approved readers post under a private chat name, you approve on /admin, and there's a bubble button on the main page. One code for everything: the sync code is the chat's login, and waiting readers are told on the main page when they're approved. The chat then got a messenger look (bubbles, coloured initials, your messages on the right) with replies, 👍 🔥 😂 reactions, deleting your own message within 10 minutes, a "12 here" count, a "New messages" line and $STOCK chips. Also in v17: the sync cloud sits on every page and opens a sync panel in place; your reading place follows you between devices (asked only when a device opens); the market status reads simply "Markets open / closed"; back-to-back SEBI appeal filings fold into one row; coming back from Archive or Notebook on a phone shows the feed at once without reconnecting; and the feed works even when an internet provider forces the page onto plain http.</td></tr>
 <tr><td><b>v18</b></td><td>Chat extras (section 7.8): the bell becomes a Notifications menu (Important headlines / Replies and mentions in chat), a sound for replies and @mentions (no pop-ups), an emoji button, a number, blue dot and amber dot on the chat button, one Share menu on every headline (Copy, Share in chat, WhatsApp, X), @mentions with suggestions, pinning any message from the chat, and an admin daily poll ("Nifty today?"), any-emoji reactions, a full emoji picker, typing indicator, edit, star, swipe to reply and a ↓ button, chat search, slow mode and a welcome card. Reactions now float on the edge of the bubble, and the chat keeps 30 days of messages (was 7). The admin page has compact one-line rows with a ⋯ menu and a search, so it scales to many members. The <b>Notebook</b> got notes: your own note under a saved headline (a small yellow sticky note), notes of your own in a Notes tab as coloured cards (colour picker, pin to top), coloured labels, search and filters, two tabs (Saved headlines | Notes), and sync now carries edits too.</td></tr>
+<tr><td><b>after v18</b><br><small>(not saved as a version yet)</small></td><td>The AI desk (section 7.9). <b>Important</b> (red) and <b>Notable</b> (bronze) are judged by Claude Opus against your definition, with an importance guide Opus rewrites weekly and your own flags as examples; the keyword score is gone. The switch reads All · Important · Notable with today's counts. <b>AI summaries</b> under red (Sonnet, 3–5 sentences) and bronze (Haiku, 2–3) headlines. <b>Tags by Haiku</b>: your 70 plus 38 specific ones, most specific first. <b>Same story, shown once</b>: Haiku spots repeats from other sites and folds them under the first headline ("+N sources"), even hours later; repeats are never rated. <b>Shown once final</b>: a new headline waits (max 30 s) until all of this is done, so it never changes after you've read it. The sync panel always explains what the code is.</td></tr>
 </table>
 <h2>16.2 Decisions you made that shaped the product</h2>
 <ul>
