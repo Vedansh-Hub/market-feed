@@ -189,7 +189,7 @@ button:disabled{opacity:.55;cursor:default}
   // (/chat/ws, ?k= for members); closed while the tab is hidden, reopened on return.
   const API = "https://api.mktflash.in/chat/";
   const WS = API.replace(/^http/, "ws") + "ws";
-  const MKT_X = "";                 // MKT Flash's X account for join DMs (owner is creating it; fill in the handle, no @)
+  const MKT_X = "mktFlashfeed";     // MKT Flash's X account for join DMs and complaints (owner, 18 Dec; no @)
   const POLL_WAITING = 15000;       // while waiting for approval, ask again every 15 s (only while the page is visible)
   const MAX_LEN = 280;
   const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base 32, same as sync codes

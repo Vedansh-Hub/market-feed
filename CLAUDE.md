@@ -422,7 +422,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   chat_codes / chat_bans / chat_log in the archive's D1 (never the hub). docs/chat.html (/chat): device makes a
   secret chat code (Crockford 16, localStorage "chatCode"; server sees SHA-256("mktflash-chat:"+code)), reader
   types X handle + display name, gets a 6-char public REQUEST NUMBER to DM from that X account to MKT Flash's X
-  account (`MKT_X` in chat.html, empty until the owner creates it; never DM the code). Page polls /chat/me every
+  account (`MKT_X` in chat.html = "mktFlashfeed", owner 18 Dec; never DM the code). Page polls /chat/me every
   15 s while pending. docs/admin.html (/admin, not linked, noindex): master key = Cloudflare SECRET `ADMIN_KEY`
   (owner adds it; never in repo/chat), kept in that device's localStorage "adminKey" ("Lock" forgets it);
   tabs Requests / Members / Closed / Banned / Log; approve, reject (+reason), rename, revoke, ban/unban (two taps).

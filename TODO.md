@@ -18,7 +18,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - **2.5** Market calendar
 - **2.6** Trending now
 - **2.7** Share as image
-- **2.8** Invite-only chat: steps 1-3 LIVE 18 Dec (mktflash.in/chat, admin at /admin). Owner to do: add Cloudflare secret `ADMIN_KEY`, send the new X handle (for `MKT_X`). Next = step 4: chat button after Notebook, unread dot, "Discuss" on headlines, code via sync, guide.
+- **2.8** Invite-only chat: steps 1-3 LIVE 18 Dec (mktflash.in/chat, admin at /admin). Owner to do: add Cloudflare secret `ADMIN_KEY`, Next = step 4: chat button after Notebook, unread dot, "Discuss" on headlines, code via sync, guide.
 
 ## 3. Optional improvements
 - **3.1** Faster first opening (newest ~150 headlines first, then the rest)
