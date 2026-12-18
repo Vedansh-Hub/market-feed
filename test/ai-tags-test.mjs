@@ -1,5 +1,5 @@
 // Tags test (owner, 18 Dec: "build it, show me results"): rates the newest ~1,000 real headlines with the
-// rating instructions that now include the 48-tag list (worker/tags.js) and compares Opus's tags with
+// rating instructions that now include the tag list (worker/tags.js) and compares Opus's tags with
 // today's keyword tags. Report only: nothing on the site changes. Runs in GitHub Actions
 // ("Important AI check", models = "tags-test").   ANTHROPIC_API_KEY=… node test/ai-tags-test.mjs [count]
 import { readFile } from "node:fs/promises";
@@ -48,16 +48,17 @@ const oc = count(done, "old"), nc = count(done, "neu");
 const out = [];
 const p = s => out.push(s);
 p(`# Tags test: ${done.length} newest headlines\n`);
-p(`- Today (keywords): ${done.filter(x => !x.old.length).length} untagged, ${done.filter(x => x.old.length > 3).length} with more than 3 tags, ${Object.keys(oc).length} of ${TOPICS.length} tags used`);
-p(`- Opus (new list): ${done.filter(x => !x.neu.length).length} untagged, ${Object.keys(nc).length} of ${TAGS.length} tags used`);
+p(`- Today (keywords): ${done.filter(x => !x.old.length).length} untagged, ${done.filter(x => x.old.length > 4).length} with more than 4 tags, ${Object.keys(oc).length} of ${TOPICS.length} tags used`);
+p(`- Opus (70 + specific new tags): ${done.filter(x => !x.neu.length).length} untagged, ${Object.keys(nc).length} of ${TAGS.length} tags used`);
 for (const lv of ["major", "notable"]) {
   const g = done.filter(x => x.lv === lv);
   p(`- ${lv === "major" ? "Important" : "Notable"} headlines (${g.length}): untagged today ${g.filter(x => !x.old.length).length}, untagged with Opus ${g.filter(x => !x.neu.length).length}`);
 }
 p(`\n## How often each tag fired\n\n### Today's 70\n`);
 p(TOPICS.map(([l]) => `${l} ${oc[l] || 0}`).join(" · "));
-p(`\n### New 48 (Opus)\n`);
+p(`\n### Opus (fixed list; open commodity tags listed after)\n`);
 p(TAGS.map(([l]) => `${l} ${nc[l] || 0}`).join(" · "));
+p("\nOpen commodity tags: " + (Object.keys(nc).filter(t => !TAGS.some(([n]) => n === t)).map(t => `${t} ${nc[t]}`).join(" · ") || "none"));
 // Same random 100 every run (seeded), for hand-checking.
 let seed = 42; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const pick = [...done].sort(() => rnd() - 0.5).slice(0, 100);

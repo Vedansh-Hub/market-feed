@@ -756,7 +756,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <dl>
           <dt>Time</dt><dd>When the publisher put it out, in IST. The feed is always in publish-time order, newest first.</dd>
           <dt>⚡ 40s</dt><dd>How long after publishing it reached you. Mostly the news site's own delay.</dd>
-          <dt>Tags</dt><dd>Topics found in the headline, coloured by kind: <span class="tag corp">Company</span> <span class="tag pol">Policy &amp; economy</span> <span class="tag idx">Indices</span> <span class="tag glb">Global</span> <span class="tag com">Commodities</span> <span class="tag fx">Currency &amp; flows</span> <span class="tag sec">Sectors</span></dd>
+          <dt>Tags</dt><dd>Up to 4 topics per headline, picked by AI (keyword tags show at once and are corrected a second later), coloured by kind: <span class="tag corp">Company</span> <span class="tag pol">Policy &amp; economy</span> <span class="tag idx">Indices</span> <span class="tag glb">Global</span> <span class="tag com">Commodities</span> <span class="tag fx">Currency &amp; flows</span> <span class="tag sec">Sectors</span></dd>
           <dt><span class="gb">+2 more</span></dt><dd>The same story from other sites. Tap to see them.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></span> <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg></span></dt><dd>Share opens a small menu: copy the headline and link, send it to WhatsApp or X, or (approved chat members) share it in the chat with your comment. The bookmark saves the headline to your Notebook.</dd>
         </dl>
@@ -782,7 +782,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       </div>
     </div>
   </section>
-  <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. Topic tags are matched by keywords and “Important” / “Notable” are judged by an AI (Claude), not editorial judgement.</p>
+  <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. Topic tags and “Important” / “Notable” are picked by an AI (Claude), not editorial judgement.</p>
   <p class="foot synckey keepnote"><b class="kh">⚠ Your sync code is your key</b>MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to ⓘ) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
   <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>
@@ -809,7 +809,39 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     it.ownHot = l === "major"; it.ownSoft = l === "notable";
   }
 
-  // Topic tags: [label, pattern matched against the headline, colour group].
+  // ---------- Topic tags (18 Dec, owner: "I liked the current tags ... tag maximizing is required") ----------
+  // All of today's tags plus new specific ones (owner: "uranium or gold is more helpful" than "metals"), picked by Claude Opus (up to 4) in the same call that rates
+  // importance (worker/tags.js: SAME LIST, change both together). [name, colour group]. The keyword chips
+  // below show at once; Opus's tags (it.ai.t) replace them about a second after a headline arrives.
+  const TAG_LIST = [
+    ["RESULTS", "corp"], ["IPO", "corp"], ["DIVIDEND", "corp"], ["BONUS / SPLIT", "corp"], ["BUYBACK", "corp"],
+    ["M&A", "corp"], ["FUNDRAISE", "corp"], ["BLOCK DEAL", "corp"], ["STAKE SALE", "corp"], ["ORDER WIN", "corp"],
+    ["MGMT CHANGE", "corp"], ["BROKER VIEW", "corp"], ["CREDIT RATING", "corp"], ["LEGAL", "corp"],
+    ["FRAUD", "corp"], ["DEBT & DEFAULT", "corp"], ["LAYOFFS", "corp"], ["STARTUPS", "corp"], ["RBI", "pol"],
+    ["SEBI", "pol"], ["US FED", "pol"], ["INFLATION", "pol"], ["GDP & DATA", "pol"], ["BONDS", "pol"],
+    ["TRADE", "pol"], ["BUDGET & TAX", "pol"], ["GST", "pol"], ["PLI", "pol"], ["MONSOON", "pol"],
+    ["DISASTER", "pol"], ["NIFTY", "idx"], ["BANK NIFTY", "idx"], ["SENSEX", "idx"], ["MID / SMALLCAP", "idx"],
+    ["GIFT NIFTY", "idx"], ["PRE-MARKET", "idx"], ["MARKET WRAP", "idx"], ["F&O", "idx"], ["NEW HIGH / LOW", "idx"],
+    ["US MARKETS", "glb"], ["GLOBAL RATES", "glb"], ["CHINA", "glb"], ["JAPAN", "glb"], ["EUROPE", "glb"],
+    ["UK", "glb"], ["RUSSIA", "glb"], ["MIDDLE EAST", "glb"], ["GEOPOLITICS", "glb"], ["COMMODITY - GOLD", "com"],
+    ["COMMODITY - SILVER", "com"], ["COMMODITY - OIL", "com"], ["COMMODITY - GAS", "com"],
+    ["COMMODITY - COPPER", "com"], ["COMMODITY - ALUMINIUM", "com"], ["COMMODITY - ZINC", "com"],
+    ["COMMODITY - NICKEL", "com"], ["COMMODITY - IRON ORE", "com"], ["COMMODITY - COAL", "com"],
+    ["COMMODITY - SUGAR", "com"], ["COMMODITY - COTTON", "com"], ["COMMODITY - EDIBLE OIL", "com"],
+    ["COMMODITY - WHEAT", "com"], ["COMMODITY - RICE", "com"], ["COMMODITY - DAIRY", "com"],
+    ["COMMODITY - AGRI", "com"], ["RUPEE", "fx"], ["FOREX", "fx"], ["FII / FPI", "fx"], ["DII", "fx"],
+    ["MUTUAL FUNDS", "fx"], ["CRYPTO", "fx"], ["PERSONAL FIN", "fx"], ["BANKS", "sec"], ["PSU BANKS", "sec"],
+    ["NBFC & FINTECH", "sec"], ["IT", "sec"], ["TECH & AI", "sec"], ["SEMICONDUCTORS", "sec"],
+    ["DATA CENTRES", "sec"], ["AUTO", "sec"], ["PHARMA & HEALTH", "sec"], ["HOSPITALS", "sec"],
+    ["FMCG & RETAIL", "sec"], ["QUICK COMMERCE", "sec"], ["LIQUOR", "sec"], ["METALS & MINING", "sec"],
+    ["STEEL", "sec"], ["ENERGY & POWER", "sec"], ["REALTY", "sec"], ["TELECOM", "sec"], ["INFRA & CEMENT", "sec"],
+    ["SHIPPING & PORTS", "sec"], ["CEMENT", "sec"], ["DEFENCE", "sec"], ["AVIATION", "sec"], ["INSURANCE", "sec"],
+    ["PSU", "sec"], ["RENEWABLES", "sec"], ["SOLAR", "sec"], ["EV", "sec"], ["RAILWAYS", "sec"],
+    ["CAPITAL GOODS", "sec"], ["CHEMICALS", "sec"], ["FERTILISERS", "sec"], ["PAINTS", "sec"], ["TEXTILES", "sec"],
+    ["HOTELS & TRAVEL", "sec"], ["MEDIA & ENTERTAINMENT", "sec"],
+  ];
+  // Keyword chips: [label, pattern matched against the headline, colour group]. Shown until Opus's tags
+  // arrive (and on headlines Opus never rated); also find commodity / currency stories (sectionsOf).
   const TOPICS = [
     // Company events (green)
     ["RESULTS", /\b(q[1-4](\s*fy\d{2,4})?\s+(results?|earnings|profit|net profit|loss|revenue|numbers)|quarterly (results?|earnings|profit)|net profit|net loss|earnings (beat|miss|preview|season)|results? (preview|date|today))\b/i, "corp"],
@@ -900,10 +932,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const KINDS = [["corp", "Company events"], ["pol", "Policy & economy"], ["idx", "Indices & market"],
     ["glb", "Global"], ["com", "Commodities"], ["fx", "Money flows & currency"], ["sec", "Sectors"]];
   const MAX_TAGS = 4;
-  const TAG_KIND = Object.fromEntries(TOPICS.map(([l, , k]) => [l, k]));
-  const TAG_RANK = Object.fromEntries(TOPICS.map(([l, , k], i) => [l, KINDS.findIndex(x => x[0] === k) * 100 + i]));
+  // Opus may name any other commodity the same way ("COMMODITY - URANIUM"): amber, listed under Commodities.
+  const OPEN_COMMODITY = /^COMMODITY - [A-Z][A-Z ]{1,19}$/;
+  const TAG_KIND = new Proxy(Object.fromEntries(TAG_LIST), { get: (o, t) => o[t] || (OPEN_COMMODITY.test(t) ? "com" : undefined) });
+  const TAG_RANK = Object.fromEntries(TAG_LIST.map(([l, k], i) => [l, KINDS.findIndex(x => x[0] === k) * 100 + i]));
   // On a commodity story, its commodity tags come first.
-  const tagRank = (it, t) => TAG_RANK[t] - (it.isCommodity && TAG_KIND[t] === "com" ? 10000 : 0);
+  const tagRank = (it, t) => (TAG_RANK[t] ?? (TAG_KIND[t] === "com" ? 450 : 999)) - (it.isCommodity && TAG_KIND[t] === "com" ? 10000 : 0);
+  // Every tag the picker can list: the fixed ones plus any open commodity tags on the feed now.
+  const allTags = () => { const extra = new Set(); for (const it of items) for (const t of it.tags) if (!(t in TAG_RANK) && TAG_KIND[t]) extra.add(t);
+    return [...TAG_LIST, ...[...extra].sort().map(t => [t, "com"])]; };
 
   // NSE trading holidays, "YYYY-MM-DD", from NSE's official holiday list
   // (nseindia.com → Resources → Exchange Communication → Holidays).
@@ -960,6 +997,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const a = plain(title), b = plain(summary.replace(WIRE_CODE, ""));
     return !!a && !!b && (a === b || a.startsWith(b) || (b.startsWith(a) && b.length - a.length < 12));
   }
+  // Opus's tags win once they arrive ([] = Opus found no topic: the keyword chips go too).
+  // Opus's tags in Opus's order (most specific first: the owner skims by them); keyword chips by colour group.
+  function showTags(it) {
+    if (it.ownTags.length && it.ai && Array.isArray(it.ai.t)) return it.ownTags.slice(0, MAX_TAGS);
+    return (it.ownTags.length ? it.ownTags : it.tags).slice().sort((a, b) => tagRank(it, a) - tagRank(it, b)).slice(0, MAX_TAGS);
+  }
+  function setTags(it) {
+    it.ownTags = it.ai && Array.isArray(it.ai.t) ? it.ai.t.filter(t => TAG_KIND[t]).slice(0, MAX_TAGS) : it.quick || [];
+  }
   function enrich(it) {
     // Headlines saved before more sites were added are all CNBC-TV18.
     it.site ||= "CNBC-TV18";
@@ -969,12 +1015,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // passing (a "Sky Gold" stock, "earnings growth"), which gave wrong tags.
     const text = it.title;
     setLevel(it);
-    it.ownTags = [];
+    const quick = [];
+    // Source rule (same as the Worker's): the regulators' own feeds always carry their tag.
+    if (/^rbi\b/i.test(it.site)) quick.push("RBI");
+    if (/^sebi\b/i.test(it.site)) quick.push("SEBI");
     let firstCommodity = Infinity, firstCurrency = Infinity, firstOther = Infinity;
     for (const [label, re, kind] of TOPICS) {
       const m = re.exec(text);
       if (!m) continue;
-      it.ownTags.push(label);
+      if (!quick.includes(label)) quick.push(label);
       if (kind === "com") firstCommodity = Math.min(firstCommodity, m.index);
       else if (label === "RUPEE" || label === "FOREX") firstCurrency = Math.min(firstCurrency, m.index);
       else firstOther = Math.min(firstOther, m.index);
@@ -982,6 +1031,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     it.isCommodity = firstCommodity !== Infinity && firstCommodity <= Math.min(firstOther, firstCurrency);
     // A currency story: a currency tag comes first in the headline ("Rupee falls…", "Forex reserves…").
     it.isForex = !it.isCommodity && firstCurrency !== Infinity && firstCurrency <= firstOther;
+    it.quick = quick;
+    setTags(it);
     it.hot = it.ownHot; it.soft = !it.hot && it.ownSoft; it.imp = it.hot || it.soft;
     it.tags = it.ownTags;
     it.words = keyWords(it.title);
@@ -1403,7 +1454,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${it.hot && it.ai?.s && it.ai.sv >= 2 ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">✦ AI summary</span> ${hl(it.ai.s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
           ${dupsHtml(it)}
-          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${it.tags.slice().sort((a, b) => tagRank(it, a) - tagRank(it, b)).slice(0, MAX_TAGS).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span>`).join("")}</div>
+          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span>`).join("")}</div>
         </div>
         <div class="acts">
           <button class="icon" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu">${ICON_SHARE}</button>
@@ -1477,7 +1528,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function renderTopicPanel(keepFocus) {
     const f = topicSearch.trim().toLowerCase();
     const groups = KINDS.map(([k, name]) => {
-      const chips = TOPICS.filter(([l, , kind]) => kind === k && (topicCounts[l] || topics.has(l)) && (!f || l.toLowerCase().includes(f)))
+      const chips = allTags().filter(([l, kind]) => kind === k && (topicCounts[l] || topics.has(l)) && (!f || l.toLowerCase().includes(f)))
         .map(([l]) => `<button class="tchip tag ${k}" data-t="${esc(l)}" aria-pressed="${topics.has(l)}">${esc(l)} <small>${topicCounts[l] || 0}</small></button>`).join("");
       return chips ? `<div class="tp-group"><h4><i style="background:${KIND_DOT[k]}"></i>${esc(name)}</h4><div class="tp-chips">${chips}</div></div>` : "";
     }).join("");
@@ -1576,7 +1627,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     xbtn.classList.toggle("on", sel !== "All");
     xbtn.innerHTML = `<span class="pl">${esc(sel)}</span>`;
     if (!$("#secPanel").hidden) renderSecPanel();
-    const counts = Object.fromEntries(TOPICS.map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
+    const counts = Object.fromEntries(allTags().map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
     topicCounts = counts;
     const btn = $("#topicBtn");
     btn.classList.toggle("on", topics.size > 0);
@@ -1839,7 +1890,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (had) {
         for (const s of it.sources) if (!had.sources.includes(s)) had.sources.push(s);
         // Important arrives a second after the headline (Opus), or the owner re-marked it.
-        if (it.ai && JSON.stringify(it.ai) !== JSON.stringify(had.ai)) { had.ai = it.ai; setLevel(had); reRated.push(had); }
+        if (it.ai && JSON.stringify(it.ai) !== JSON.stringify(had.ai)) { had.ai = it.ai; setLevel(had); setTags(had); reRated.push(had); }
         continue;
       }
       byId.set(it.id, enrich(it));

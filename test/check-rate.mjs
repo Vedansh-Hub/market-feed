@@ -14,7 +14,7 @@ check(readAnswer('{"level":"major","why":"RBI hikes","sectors":[]}')?.l === "maj
 check(readAnswer('Sure: {"level":"notable","why":"x"} done')?.l === "notable", "text around the JSON is ignored");
 check(readAnswer('{"level":"normal","why":"something"}').w === "", "normal has no why line");
 check(readAnswer('{"level":"huge"}') === null && readAnswer("no json") === null, "anything unexpected = no rating (stays plain)");
-check(withExamples([]) === SYSTEM_OWNER, "no owner marks: the owner's definition alone");
+check(withExamples([]) === (await import("../worker/rate.js")).SYSTEM_TAGGED, "no owner marks: the owner's definition (with the tag list) alone");
 const ex = withExamples([{ title: "China bans tungsten exports", level: "major" }, { title: "Gold falls 0.2%", level: "normal" }]);
 check(ex.includes("- major: China bans tungsten exports") && ex.includes("normal (not important): Gold falls 0.2%"), "owner marks are added as examples");
 
@@ -124,9 +124,11 @@ check(withExamples([], cg.text).includes("importance guide") && withExamples([],
   const long = "First sentence has some words in it and runs on a while. Second one is here with numbers 12% and more words. Third sentence goes past the limit for sure and keeps going on and on.";
   const w = wholeSentences(long, 120);
   check(w.endsWith(".") && w.length <= 120, "a long summary is cut at a sentence end, never mid-sentence");
-  check(!SYSTEM_OWNER.includes("Also pick topic tags") && SYSTEM_TAGGED.includes("Also pick topic tags") && SYSTEM_TAGGED.includes('"tags"'), "live instructions have no tags yet; the test copy does");
+  check(withExamples([]).includes("Also pick topic tags") && withExamples([]).includes('"tags"') && !SYSTEM_OWNER.includes("Also pick topic tags"), "live instructions ask for tags (owner's tag rework); the plain definition doesn't");
   const a = readAnswer('{"level":"normal","why":"","tags":["IPO","nonsense","banks","IPO"]}', "RBI"), b = readAnswer('{"level":"normal","why":""}');
-  check(JSON.stringify(a.t) === '["RBI","IPO","BANKS"]' && b.t === undefined, "tags: only known names, RBI feed always RBI, max 3; none asked = none kept");
+  check(JSON.stringify(a.t) === '["RBI","IPO","BANKS"]' && b.t === undefined, "tags: only known names, RBI feed always RBI, known names only; none asked = none kept");
+  const c = readAnswer('{"level":"notable","why":"x","tags":["Commodity - uranium","SOLAR","COMMODITY - X1","GOLD","RENEWABLES","PSU"]}');
+  check(JSON.stringify(c.t) === '["COMMODITY - URANIUM","SOLAR","RENEWABLES","PSU"]', "tags: any commodity as COMMODITY - NAME, unknown names dropped, max 4 in Opus's order");
 }
 
 console.log(bad ? `\n${bad} check(s) WRONG` : "\nAll Important (Opus) checks passed");

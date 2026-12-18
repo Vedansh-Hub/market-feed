@@ -1,5 +1,7 @@
-// Checks the topic tags in docs/index.html on real headlines that were
-// tagged wrongly before (or easily could be).
+// Checks the keyword groups in docs/index.html on real headlines that were
+// tagged wrongly before (or easily could be). Since the tag rework (18 Dec) these groups give only
+// the instant chips (QUICK, mapped to the 48 tags) and find commodity/currency stories; Opus picks
+// the real tags. The second part checks the page's 48-tag list matches worker/tags.js.
 //   node test/check-tags.mjs
 import { readFile } from "node:fs/promises";
 const html = await readFile("docs/index.html", "utf8");
@@ -72,5 +74,15 @@ for (const [title, want] of cases) {
   const ok = got.length === want.length && want.every(w => got.includes(w));
   if (!ok) { bad++; console.log(`WRONG | ${title}\n        expected [${want}] got [${got}]`); }
 }
-console.log(bad ? `${bad} of ${cases.length} headlines tagged wrongly` : `All ${cases.length} headlines tagged correctly`);
+// The tags: same names and colour groups in the page and in Opus's instructions (worker/tags.js), and
+// every keyword chip is a real tag (owner, 18 Dec: keep all of today's tags, add more).
+{
+  const { TAGS } = await import("../worker/tags.js");
+  const i = html.indexOf("const TAG_LIST = ");
+  const LIST = eval(html.slice(i + 17, html.indexOf("];", i) + 1));
+  if (JSON.stringify(LIST) !== JSON.stringify(TAGS.map(([n, k]) => [n, k]))) { bad++; console.log("WRONG | the page's TAG_LIST differs from worker/tags.js TAGS"); }
+  const names = new Set(LIST.map(([n]) => n));
+  for (const [l] of TOPICS) if (!names.has(l)) { bad++; console.log(`WRONG | keyword tag ${l} is not in TAG_LIST`); }
+}
+console.log(bad ? `${bad} check(s) wrong` : `All ${cases.length} headlines tagged correctly; tag list matches the Worker`);
 process.exit(bad ? 1 : 0);
