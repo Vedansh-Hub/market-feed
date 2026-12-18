@@ -311,13 +311,15 @@ export async function fetchArticle(link) {
   return articleText(html);
 }
 export const SUMMARY_SYSTEM = `You write the summary shown under an important headline on MKT FLASH, a live news feed read by Indian stock market investors. The reader has already read the headline.
-Write exactly 2 short sentences, 35 words at most in all:
-1. The key facts the headline does not already say: the main numbers, who, when, what comes next.
-2. What it means for investors: which sectors, stocks, rates or prices it affects and how, if the article supports it.
+Write a real summary of the article in 3 to 5 sentences, about 60 to 100 words:
+- the key facts the headline does not already say: the main numbers, who, when, what comes next;
+- the background a reader needs to understand it;
+- what it means for investors: which sectors, stocks, rates or prices it affects and how, if the article supports it.
 Rules: plain words, your own wording. Do not repeat the headline. Do not retell the article's opening paragraph, and do not start with "X said" or a dateline. No quotes, no "on Friday"-style filler. Only facts from the article; no advice, no opinions.
 If the text is not the article for this headline (a paywall, a cookie or error page, a different story) or has too little to summarise, answer exactly: SKIP`;
-// Summaries are re-written when this number goes up (18 Dec: v1 read like the article's opening lines).
-export const SUMMARY_V = 2;
+// Summaries are re-written when this number goes up (18 Dec: v1 read like the article's opening lines;
+// v2 was 35 words, too short for the owner).
+export const SUMMARY_V = 3; // 3 = longer (owner: "a decent summary, can be long")
 export async function summarise(client, job, model = MODEL, read = fetchArticle) {
   let text = "";
   try { text = await read(job.link); } catch {}
@@ -328,7 +330,7 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle)
   if (text.length < 500) {
     const d = String(job.summary || "").replace(/\s+/g, " ").trim();
     if (d.length < 100) return null;
-    text = d; what = "Only the news site's short description is available (the article page could not be read). Use only what it says; if it adds nothing to the headline, answer SKIP. Description";
+    text = d; what = "Only the news site's short description is available (the article page could not be read). Use only what it says (1 or 2 sentences are enough here), and never mention the description or what it leaves out; if it adds nothing to the headline, answer SKIP. Description";
   }
   const res = await client.messages.create({
     model, max_tokens: 3000, output_config: { effort: "low" },
@@ -338,7 +340,7 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle)
   if (res.stop_reason === "refusal") return null;
   const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
   if (!out || /^SKIP\b/.test(out) || out.length < 40) return null;
-  return wholeSentences(out.replace(/\s+/g, " "), 320);
+  return wholeSentences(out.replace(/\s+/g, " "), 750);
 }
 // Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.
 export function wholeSentences(t, max) {

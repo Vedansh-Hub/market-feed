@@ -270,9 +270,9 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z2 (summaries: feed description as fallback when the article is blocked)";
+const CODE = "2026-12-18z3 (summaries: 3-5 sentences; feed description as fallback when the article is blocked)";
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 42; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 43; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -614,7 +614,7 @@ export class Hub {
     for (const r of res || []) {
       const it = r && this.items.get(r.id);
       if (!it || !it.ai || typeof r.s !== "string") continue;
-      it.ai = { ...it.ai, s: r.s.slice(0, 450), sv: SUMMARY_V };
+      it.ai = { ...it.ai, s: r.s.slice(0, 800), sv: SUMMARY_V };
       changed.push(it);
     }
     if (!changed.length) return 0;
