@@ -17,7 +17,7 @@
 //   db.all(sql, ...params) -> rows    db.batch([[sql, params], ...])    db.run(sql)
 // Only functions are exported (a plain exported value would break the Worker).
 
-const KEEP_DAYS = 90;        // same as the hub
+const KEEP_DAYS = 365;       // owner, 18 Dec: a year (the hub keeps its own 90, only used if D1 fails)
 const PAGE = 100;            // headlines per archive page (same as before)
 const MAX_QUERY = 100;       // characters
 const MAX_WORDS = 6;
@@ -92,21 +92,30 @@ export async function archiveReady(db) {
 // The archive page's question, answered the same way the hub did: headlines published
 // up to `until`, newest first, PAGE at a time (`after` = where the last page ended),
 // only those whose headline or summary contains every word of `q`.
+// Added 18 Dec (365-day archive, owner): `from` / `to` (ISO times) narrow it to a month,
+// a day or any range (from inclusive, to exclusive); `counts=1` adds `days`: how many
+// matches each day (India time) has, over the whole snapshot (ignoring from/to), for the
+// page's month strip and calendar, plus `total`.
+const iso = v => isNaN(Date.parse(v)) ? null : new Date(v).toISOString();
 export async function searchArchive(db, params) {
   const p = params;
-  const until = isNaN(Date.parse(p.get("until"))) ? new Date().toISOString() : new Date(p.get("until")).toISOString();
+  const until = iso(p.get("until")) || new Date().toISOString();
+  const from = iso(p.get("from")), to = iso(p.get("to"));
+  const upper = to && to <= until ? new Date(Date.parse(to) - 1).toISOString() : until; // newest allowed
   const words = (p.get("q") || "").slice(0, MAX_QUERY).toLowerCase().split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
-  let curPub = until, curId = "\uffff";
+  let curPub = upper, curId = "\uffff";
   try { const c = JSON.parse(p.get("after") || "null"); if (c && c.p && c.i) { curPub = String(c.p); curId = String(c.i); } } catch {}
   const long = words.filter(w => [...w].length >= 3);   // the trigram index needs 3+ letters
   const short = words.filter(w => [...w].length < 3);
   const like = w => "%" + w.replace(/[\\%_]/g, m => "\\" + m) + "%";
-  const cond = "i.published <= ? AND (i.published, i.id) < (?, ?)" + short.map(() => " AND i.text LIKE ? ESCAPE '\\'").join("");
-  const args = [until, curPub, curId, ...short.map(like)];
+  const wordCond = short.map(() => " AND i.text LIKE ? ESCAPE '\\'").join("");
+  const cond = "i.published <= ? AND (i.published, i.id) < (?, ?)" + (from ? " AND i.published >= ?" : "") + wordCond;
+  const args = [upper, curPub, curId, ...(from ? [from] : []), ...short.map(like)];
+  const match = long.map(w => '"' + w.replace(/"/g, '""') + '"').join(" AND ");
   const rows = long.length
     ? await db.all(`SELECT i.id, i.published, i.json, i.text FROM search JOIN items i ON i.rowid = search.rowid
         WHERE search MATCH ? AND ${cond} ORDER BY i.published DESC, i.id DESC LIMIT ?`,
-        long.map(w => '"' + w.replace(/"/g, '""') + '"').join(" AND "), ...args, PAGE + 1)
+        match, ...args, PAGE + 1)
     : await db.all(`SELECT i.id, i.published, i.json, i.text FROM items i WHERE ${cond} ORDER BY i.published DESC, i.id DESC LIMIT ?`,
         ...args, PAGE + 1);
   // Final check in plain code (same rule as before), in case the index is looser.
@@ -114,7 +123,19 @@ export async function searchArchive(db, params) {
   const items = page.filter(r => words.every(w => r.text.includes(w))).map(r => JSON.parse(r.json));
   const last = rows.length > PAGE ? rows[PAGE - 1] : null;
   const oldest = (await db.all("SELECT MIN(published) AS m FROM items"))[0]?.m || null;
-  return { until, q: words.join(" "), oldest, items, after: last ? { p: last.published, i: last.id } : null };
+  const out = { until, q: words.join(" "), oldest, items, after: last ? { p: last.published, i: last.id } : null };
+  if (p.get("counts") === "1" && !p.get("after")) {
+    // India time = UTC + 5:30. One grouped count over the snapshot; the index does the word matching.
+    const day = "substr(datetime(i.published, '+330 minutes'), 1, 10)";
+    const countRows = long.length
+      ? await db.all(`SELECT ${day} AS d, COUNT(*) AS n FROM search JOIN items i ON i.rowid = search.rowid
+          WHERE search MATCH ? AND i.published <= ?${wordCond} GROUP BY d ORDER BY d`, match, until, ...short.map(like))
+      : await db.all(`SELECT ${day} AS d, COUNT(*) AS n FROM items i WHERE i.published <= ?${wordCond} GROUP BY d ORDER BY d`,
+          until, ...short.map(like));
+    out.days = countRows.map(r => [r.d, r.n]);
+    out.total = countRows.reduce((t, r) => t + r.n, 0);
+  }
+  return out;
 }
 
 // The Worker's helper around a D1 binding.

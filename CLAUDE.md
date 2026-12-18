@@ -126,6 +126,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   searching. Plan doc: https://claude.ai/artifact/LiSbRkdVCX8YSHR3qXZEhg.
   **Later (owner to decide, not before ~2 weeks of D1 running):** cut the hub's
   KEEP_DAYS to ~14 (it still needs recent ids for the "not new" check).
+- **365-day archive + new Archive page (18 Dec, owner, Worker code 22):** D1 keeps
+  365 days (archive.js KEEP_DAYS; the hub keeps its own 90, only the fallback).
+  `/archive` also takes `from`/`to` (ISO; from incl., to excl.) and `counts=1`
+  (first page only) → `days` [[IST day, matches]] over the whole snapshot + `total`.
+  docs/archive.html (owner approved the design): total line, month strip (bar per
+  month, tap = that month, `?m=`), calendar of the chosen month with per-day counts
+  (tap = that day, `?d=`), "Dates…" custom range (`?from=&to=` as YYYY-MM-DD),
+  "All months ✕"; month header (`.mhead`, sticky top 0) + day header with count
+  (`.day`, sticky top 34px). Neutral greys only (red = important on the live page).
+  If the answer isn't `from:"d1"` (hub fallback) the strip hides and periods are dropped.
+  Tested locally with 115k headlines over 360 days at 360/412/1280 + dark: no overflow,
+  no errors; check-archive.mjs also checks counts add up and periods are exact.
 - Opening: the page asks the hub without `since` (newest 800); the saved copy
   (`FEED_URL` = LIVE_URL + "saved") is fetched only if the hub can't answer
   (and then labelled "Showing saved headlines from …").

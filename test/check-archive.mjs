@@ -86,6 +86,34 @@ for (const q of queries) {
   check(same, `search ${JSON.stringify(q)}: old ${old.ids.length}, new ${neu.ids.length}`);
 }
 
+// Periods and per-day counts (365-day archive, 18 Dec): counts add up to every match, and a
+// month / day / range shows exactly the matches published in it (India time).
+const istDay = t => new Date(Date.parse(t) + 330 * 60e3).toISOString().slice(0, 10);
+for (const q of ["", "rbi", "ate", "ai", "sensex"]) {
+  const all = [];
+  { let after = null; do {
+    const u = new URL("https://x/archive"); u.searchParams.set("until", new Date(now).toISOString()); if (q) u.searchParams.set("q", q);
+    if (after) u.searchParams.set("after", JSON.stringify(after));
+    const a = await searchArchive(arc, u.searchParams); all.push(...a.items); after = a.after; } while (after); }
+  const u = new URL("https://x/archive"); u.searchParams.set("until", new Date(now).toISOString()); if (q) u.searchParams.set("q", q); u.searchParams.set("counts", "1");
+  const c = await searchArchive(arc, u.searchParams);
+  check(c.total === all.length, `counts for ${JSON.stringify(q)}: total ${c.total}, matches ${all.length}`);
+  const perDay = new Map(); for (const it of all) perDay.set(istDay(it.published), (perDay.get(istDay(it.published)) || 0) + 1);
+  check(c.days.every(([d, n]) => perDay.get(d) === n) && c.days.length === perDay.size, `per-day counts for ${JSON.stringify(q)}`);
+  // One day in the middle, and a 5-day range.
+  const mid = c.days[Math.floor(c.days.length / 2)]?.[0];
+  if (!mid) continue;
+  const next = d => new Date(Date.parse(d + "T00:00:00+05:30") + 36 * 3600e3 + 330 * 60e3).toISOString().slice(0, 10);
+  for (const [a, b] of [[mid, mid], [mid, next(next(next(next(mid))))]]) {
+    const r = new URL("https://x/archive"); r.searchParams.set("until", new Date(now).toISOString()); if (q) r.searchParams.set("q", q);
+    r.searchParams.set("from", new Date(a + "T00:00:00+05:30").toISOString()); r.searchParams.set("to", new Date(Date.parse(next(b) + "T00:00:00+05:30")).toISOString());
+    const got = []; let after = null;
+    do { if (after) r.searchParams.set("after", JSON.stringify(after)); const x = await searchArchive(arc, r.searchParams); got.push(...x.items); after = x.after; } while (after);
+    const want = all.filter(it => istDay(it.published) >= a && istDay(it.published) <= b);
+    check(got.length === want.length && got.every((it, i) => it.id === want[i].id), `period ${a}..${b} for ${JSON.stringify(q)}: got ${got.length}, want ${want.length}`);
+  }
+}
+
 // Later changes: a new headline and one with an added source are copied; a re-sent unchanged one is not written.
 const fresh = { ...sample[0], id: "new-story", title: "RBI keeps repo rate unchanged at 5.5%", published: new Date(now).toISOString() };
 const upd = JSON.parse(hubDb.prepare("SELECT json FROM items WHERE id = ?").get(sample[1].id).json);
@@ -103,8 +131,8 @@ check(JSON.parse(arcDb.prepare("SELECT json FROM items WHERE id = ?").get(sample
 r = await syncArchive(arc, fetchChanges);
 check(r.copied === 0 && r.caughtUp, "nothing new = nothing copied");
 
-// Pruning: 90 days after the oldest, everything older goes (index included).
-await pruneArchive(arc, now + 91 * 864e5 - (DAYS - 10) * 864e5);
+// Pruning: 365 days after the oldest, everything older goes (index included).
+await pruneArchive(arc, now + 366 * 864e5 - (DAYS - 10) * 864e5); // KEEP_DAYS = 365
 const left = arcDb.prepare("SELECT COUNT(*) AS n FROM items").get().n;
 check(left > 0 && left < total, `pruning kept ${left}`);
 const allQ = new URL("https://x/archive"); allQ.searchParams.set("q", "the");

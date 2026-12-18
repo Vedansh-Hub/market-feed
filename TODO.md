@@ -6,7 +6,7 @@ them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026.
 Background on everything is in CLAUDE.md; latest saved version: **v16**.
 
 ## 1. Now
-- **1.1** Move archive search out of the live hub, into its own search store (Cloudflare D1 + trigram search, owner's choice 18 Dec). Built and tested on branch `claude/project-thread-9zmcev`; waiting for the owner's yes to go live.
+- **1.1** Move archive search out of the live hub, into its own search store (Cloudflare D1 + trigram search, owner's choice 18 Dec). Live since 18 Dec. Then (owner, 18 Dec): archive kept 365 days + new Archive page (month strip, calendar, date range, pinned month/day headers): built and tested on branch `claude/project-thread-9zmcev`, waiting for the owner's yes to go live.
   - **1.1a** (about 2 weeks after it's live) Cut the hub's own archive to ~14 days (D1 keeps the 90)
   Plan: https://claude.ai/artifact/LiSbRkdVCX8YSHR3qXZEhg
 
@@ -25,7 +25,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - **3.2** Code structure: split the big page file, small build step (overlaps 4.4)
 
 ## 4. Later
-- **4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger
+- **4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger (do it before sharing on X)
 - **4.2** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (Claude can't: deleting is blocked for it.)
 - **4.3** More wrong tags: "Fed up…" (US FED), "wins gold" (GOLD), "SBI sanctions ₹500 crore loan"
   and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
@@ -44,6 +44,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
   Cloudflare's server, gives visits / page views but not truly unique people.
   Until then: Cloudflare dashboard → mktflash.in → Analytics & Logs → Traffic → "Unique visitors" (rough:
   counts internet addresses, not people; includes UptimeRobot and GitHub checks).
+- **4.9** (owner) Check the second UptimeRobot monitor points at https://api.mktflash.in/health
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)

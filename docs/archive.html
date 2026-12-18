@@ -17,7 +17,7 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
 </style>
 <style>
-/* The archive: a calm, searchable list of the last 90 days, frozen at the moment it was opened. */
+/* The archive: a calm, searchable list of the last 365 days, frozen at the moment it was opened. */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;
@@ -42,7 +42,45 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 18px center/20px}
 #q:focus{border-color:var(--ink);outline:none}
 .status{margin:12px 0 0;color:var(--grey);font-size:13px;min-height:20px}
-.day{margin:0;padding:12px 20px;color:var(--grey);font-size:14px;font-weight:500;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:1}
+/* 365-day archive (18 Dec, owner): totals, a month strip to jump, a calendar for the chosen month,
+   a custom date range, and month + day headers that stay pinned while scrolling. Neutral colours
+   only (red is for important headlines on the live page). */
+.sum{margin:12px auto 0;max-width:640px;font-size:14px;color:var(--grey);min-height:22px}
+.sum b{color:var(--ink);font-weight:700}
+.tl{max-width:640px;margin:10px auto 0;text-align:left}
+.tl[hidden]{display:none}
+.tlh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--grey);margin-bottom:6px}
+.tlh button,.rng button{all:unset;cursor:pointer;color:var(--ink);font-weight:600;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;white-space:nowrap}
+.tlh button:hover,.rng button:hover{background:var(--chip)}
+.tlh button[hidden]{display:none}
+.tlh button:focus-visible,.rng button:focus-visible,.bars button:focus-visible,.cal button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.bars{display:grid;gap:4px;align-items:end;height:60px}
+.bars button{all:unset;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;height:100%;border-radius:3px}
+.bars button:disabled{cursor:default}
+.bars i{display:block;background:light-dark(#d6d3cc,#3a3f47);border-radius:3px 3px 0 0;min-height:2px}
+.bars button:not(:disabled):not(.on):hover i{background:light-dark(#b9b5ad,#555b64)}
+.bars button.on i,.bars button.on:hover i{background:var(--ink)}
+.mons{display:grid;gap:4px;font-size:11px;color:var(--grey);text-align:center;margin-top:3px;line-height:1.3}
+.mons span.on{color:var(--ink);font-weight:700}
+.mons small{display:block;font-size:10px;min-height:13px}
+.calh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 6px;font-size:13px;color:var(--grey)}
+.calh b{color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal span{font-size:11px;text-align:center;color:var(--grey)}
+.cal button{all:unset;cursor:pointer;text-align:center;border-radius:6px;padding:3px 0 2px;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink);
+  background:color-mix(in srgb,var(--ink) var(--heat,0%),var(--chip))}
+.cal button b{display:block;font-size:10px;font-weight:500;color:var(--ink);opacity:.7;min-height:12px}
+.cal button:disabled{cursor:default;opacity:.4}
+.cal button.on{outline:2px solid var(--ink);outline-offset:1px}
+.rng{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--grey)}
+.rng[hidden]{display:none}
+.rng input{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 6px;min-height:32px}
+.mhead{margin:0;padding:8px 20px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--chip);
+  position:sticky;top:0;z-index:2;height:34px;line-height:18px}
+.day .n{float:right;font-variant-numeric:tabular-nums}
+.calh .linkish{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline}
+
+.day{margin:0;padding:12px 20px;color:var(--grey);font-size:14px;font-weight:500;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:34px;z-index:1}
 .item{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
 .t{color:var(--grey);font-variant-numeric:tabular-nums;font-size:14px;padding-top:1px}
 .item h3{margin:0;font-size:16px;font-weight:600;line-height:1.45}
@@ -63,6 +101,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .hero h1{font-size:22px}
   #q{min-height:48px;font-size:16px}
   .day{padding:10px 12px}
+  .mhead{padding:8px 12px}
   .item{grid-template-columns:minmax(0,1fr);gap:2px;padding:12px}
 }
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}}
@@ -78,6 +117,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <h1>Archive</h1>
     <p class="when" id="when">Loading…</p>
     <input id="q" type="search" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off">
+    <p class="sum" id="sum" aria-live="polite"></p>
+    <div class="tl" id="tl" hidden>
+      <div class="tlh"><span id="tlTip">Tap a month to jump there</span><span><button type="button" id="rngBtn" aria-expanded="false">Dates…</button> <button type="button" id="allBtn" hidden>All months ✕</button></span></div>
+      <div class="bars" id="bars"></div>
+      <div class="mons" id="mons" aria-hidden="true"></div>
+      <div class="rng" id="rng" hidden><label>From <input type="date" id="dFrom"></label><label>to <input type="date" id="dTo"></label><button type="button" id="rngGo">Show</button></div>
+      <div id="calBox"></div>
+    </div>
     <p class="status" id="status" aria-live="polite"></p>
   </section>
   <main id="list"></main>
@@ -85,24 +132,61 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 </div>
 <script>
 {
-  const API = "https://api.mktflash.in/archive"; // the hub's archive (worker/worker.js)
+  const API = "https://api.mktflash.in/archive"; // the archive's own database (Cloudflare D1, via the Worker)
   const TZ = "Asia/Kolkata";
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
   const fTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
   const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const fKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+  const fKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }); // YYYY-MM-DD in India time
   const fWhen = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const num = n => n.toLocaleString("en-IN");
+  // India-time calendar helpers: "2026-11" / "2026-11-28" <-> the exact moment that day/month starts.
+  const startOf = day => new Date(`${day}T00:00:00+05:30`).toISOString();
+  const nextMonth = m => { let [y, mo] = m.split("-").map(Number); mo++; if (mo > 12) { mo = 1; y++; } return `${y}-${String(mo).padStart(2, "0")}`; };
+  const nextDay = d => fKey.format(new Date(Date.parse(startOf(d)) + 36 * 3600e3)); // +36 h lands safely in the next day
+  const monthName = m => `${MONTHS[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
+  const dayName = d => fDay.format(new Date(Date.parse(startOf(d)) + 12 * 3600e3));
+  const shortDay = d => new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(Date.parse(startOf(d)) + 12 * 3600e3));
 
   // The snapshot time: when the archive was opened (kept in the address, so a refresh shows the same snapshot).
   const params = new URLSearchParams(location.search);
   let until = Date.parse(params.get("until"));
   if (isNaN(until)) { until = Date.now(); params.set("until", new Date(until).toISOString()); history.replaceState(null, "", "?" + params); }
+  const lastDay = fKey.format(new Date(until));
   let q = params.get("q") || "";
   $("#q").value = q;
 
-  let after = null, loading = false, run = 0, shownDay = "", count = 0, oldest = null;
+  // What's shown: everything, a month (m), a day (d), or a custom range (from/to, days, both included).
+  let range = params.get("d") ? { d: params.get("d") } : params.get("m") ? { m: params.get("m") }
+    : params.get("from") && params.get("to") ? { from: params.get("from"), to: params.get("to") } : {};
+  let after = null, loading = false, run = 0, shownDay = "", shownMonth = "", count = 0, oldest = null;
+  let days = null, total = 0, isD1 = false; // per-day match counts from the archive database (for the strip and headers)
+  const dayCount = d => days?.get(d) || 0;
+  const valid = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "");
+
+  // The range as times for the Worker, and in words.
+  function bounds() {
+    if (range.d && valid(range.d)) return { from: startOf(range.d), to: startOf(nextDay(range.d)), label: dayName(range.d) };
+    if (range.m && /^\d{4}-\d{2}$/.test(range.m)) return { from: startOf(range.m + "-01"), to: startOf(nextMonth(range.m) + "-01"), label: monthName(range.m) };
+    if (valid(range.from) && valid(range.to)) {
+      const [a, b] = range.from <= range.to ? [range.from, range.to] : [range.to, range.from];
+      return { from: startOf(a), to: startOf(nextDay(b)), label: a === b ? dayName(a) : `${shortDay(a)}${a.slice(0, 4) !== b.slice(0, 4) ? " " + a.slice(0, 4) : ""} – ${shortDay(b)} ${b.slice(0, 4)}`, a, b };
+    }
+    return null;
+  }
+  function inRangeCount() {
+    if (!days) return 0;
+    const b = bounds();
+    let n = 0;
+    for (const [d, c] of days) {
+      if (!b) n += c;
+      else { const t = startOf(d); if (t >= b.from && t < b.to) n += c; }
+    }
+    return n;
+  }
 
   function hl(text) {
     const words = q.trim().split(/\s+/).filter(Boolean).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -110,48 +194,116 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const re = new RegExp(`(${words.join("|")})`, "gi");
     return String(text).split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
   }
+  // Month and day headers stay pinned at the top while you scroll through them.
   function itemHtml(it) {
     const d = new Date(it.published);
-    const key = fKey.format(d);
-    const head = key !== shownDay ? `<h2 class="day">${esc(fDay.format(d))}</h2>` : "";
-    shownDay = key;
+    const key = fKey.format(d), mon = key.slice(0, 7);
+    let head = "";
+    if (mon !== shownMonth) { head += `<h2 class="mhead">${esc(monthName(mon))}</h2>`; shownMonth = mon; }
+    if (key !== shownDay) { const n = dayCount(key); head += `<h2 class="day">${esc(fDay.format(d))}${n ? `<span class="n">${num(n)}</span>` : ""}</h2>`; shownDay = key; }
     const secs = (it.sources || []).filter(s => s !== "Latest");
     return head + `<article class="item"><time class="t" datetime="${esc(it.published)}">${it.dateOnly ? "—" : esc(fTime.format(d))}</time><div>` +
       `<h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>` +
       (it.summary ? `<p>${hl(it.summary)}</p>` : "") +
       `<div class="meta"><b>${esc(it.site)}</b>${secs.length ? " · " + esc(secs.join(" · ")) : ""}</div></div></article>`;
   }
+
+  // The summary line: how many headlines, for what, in which period.
+  function renderSum() {
+    const b = bounds(), Q = q.trim();
+    if (!days) { $("#sum").textContent = ""; return; }
+    const n = inRangeCount(), what = Q ? ` match “${esc(Q)}”` : "";
+    const word = x => `<b>${num(x)} headline${x === 1 ? "" : "s"}</b>`;
+    $("#sum").innerHTML = b ? `${word(n)}${what} in ${esc(b.label)}${Q ? ` <span>(${num(total)} in all)</span>` : ""}`
+      : `${word(total)}${what}${oldest ? ` · since ${esc(new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" }).format(new Date(oldest)))}` : ""}`;
+  }
+  // The month strip: one bar per month, height = matches; tap to show that month.
+  function renderStrip() {
+    $("#tl").hidden = !isD1 || !days;
+    if ($("#tl").hidden) return;
+    const first = (oldest ? fKey.format(new Date(oldest)) : lastDay).slice(0, 7), last = lastDay.slice(0, 7);
+    const months = [];
+    for (let m = first; m <= last && months.length < 14; m = nextMonth(m)) months.push(m);
+    const per = new Map(months.map(m => [m, 0]));
+    for (const [d, c] of days) { const m = d.slice(0, 7); if (per.has(m)) per.set(m, per.get(m) + c); }
+    const max = Math.max(1, ...per.values()), cols = `repeat(${months.length},minmax(0,1fr))`;
+    const sel = range.m || (range.d || "").slice(0, 7);
+    $("#bars").style.gridTemplateColumns = $("#mons").style.gridTemplateColumns = cols;
+    $("#bars").innerHTML = months.map(m => { const n = per.get(m);
+      return `<button type="button" data-m="${m}" class="${m === sel ? "on" : ""}" ${n ? "" : "disabled"} aria-label="${esc(monthName(m))}: ${num(n)} headlines" title="${esc(monthName(m))}: ${num(n)}"><i style="height:${n ? Math.max(4, n / max * 100) : 0}%"></i></button>`; }).join("");
+    $("#mons").innerHTML = months.map((m, i) => `<span class="${m === sel ? "on" : ""}">${MONTHS[+m.slice(5) - 1].slice(0, 3)}<small>${i === 0 || m.endsWith("-01") ? m.slice(0, 4) : ""}</small></span>`).join("");
+    const any = !!bounds();
+    $("#allBtn").hidden = !any;
+    $("#tlTip").textContent = any ? "Showing one period" : "Tap a month to jump there";
+    renderCal(sel);
+  }
+  // The chosen month as a calendar: each day with its number of matches (darker = more).
+  function renderCal(m) {
+    if (!m || !(range.m || range.d)) { $("#calBox").innerHTML = ""; return; }
+    const startDow = (new Date(Date.parse(startOf(m + "-01")) + 12 * 3600e3).getUTCDay() + 6) % 7; // Monday = 0
+    const cells = [], counts = [];
+    for (let d = m + "-01"; d.slice(0, 7) === m; d = nextDay(d)) counts.push([d, dayCount(d)]);
+    const max = Math.max(1, ...counts.map(c => c[1])), firstDay = oldest ? fKey.format(new Date(oldest)) : lastDay;
+    for (let i = 0; i < startDow; i++) cells.push("<span></span>");
+    for (const [d, n] of counts) {
+      const heat = n ? Math.round(8 + 42 * n / max) : 0, off = d > lastDay || d < firstDay || !n;
+      cells.push(`<button type="button" data-d="${d}" class="${d === range.d ? "on" : ""}" style="--heat:${heat}%" ${off ? "disabled" : ""} aria-label="${esc(dayName(d))}: ${num(n)} headlines">${+d.slice(8)}<b>${n ? num(n) : ""}</b></button>`);
+    }
+    const mn = counts.reduce((t, c) => t + c[1], 0);
+    $("#calBox").innerHTML = `<div class="calh"><span><b>${esc(monthName(m))}</b> · ${num(mn)} headline${mn === 1 ? "" : "s"} · tap a day</span>${range.d ? `<button type="button" class="linkish" data-m="${m}">Whole month</button>` : ""}</div>` +
+      `<div class="cal">${["M", "T", "W", "T", "F", "S", "S"].map(x => `<span>${x}</span>`).join("")}${cells.join("")}</div>`;
+  }
+
   function renderFoot() {
     $("#foot").innerHTML = after ? `<button class="more" id="more">Load more</button>`
-      : count ? `<p class="end">${q ? "That's every match" : "That's the start of the archive"}${oldest ? ` (it goes back to ${esc(fWhen.format(new Date(oldest)))})` : ""}.</p>` : "";
+      : count ? `<p class="end">${bounds() ? `That's everything in ${esc(bounds().label)}` : q ? "That's every match" : "That's the start of the archive"}${!bounds() && oldest ? ` (it goes back to ${esc(fWhen.format(new Date(oldest)))})` : ""}.</p>` : "";
   }
-  async function load(reset) {
+  // fresh = new search (also fetch the per-day counts); reset = new list (search or period changed).
+  async function load(reset, fresh) {
     if (loading && !reset) return;
     const mine = reset ? ++run : run;
-    if (reset) { after = null; shownDay = ""; count = 0; $("#list").innerHTML = ""; $("#foot").innerHTML = ""; }
+    if (reset) { after = null; shownDay = ""; shownMonth = ""; count = 0; $("#list").innerHTML = ""; $("#foot").innerHTML = ""; }
+    if (fresh) { days = null; $("#sum").textContent = ""; }
     loading = true;
     $("#status").textContent = reset ? (q ? "Searching…" : "Loading…") : "";
     try {
       const u = new URLSearchParams({ until: new Date(until).toISOString() });
       if (q.trim()) u.set("q", q.trim());
+      const b = bounds();
+      if (b) { u.set("from", b.from); u.set("to", b.to); }
       if (after) u.set("after", JSON.stringify(after));
+      else if (fresh) u.set("counts", "1");
       const res = await fetch(`${API}?${u}`, { cache: "no-store" });
       if (!res.ok) throw new Error(res.status);
       const d = await res.json();
       if (mine !== run) return; // a newer search started meanwhile
       oldest = d.oldest;
+      if (fresh) { isD1 = d.from === "d1"; days = d.days ? new Map(d.days) : null; total = d.total || 0; }
+      // The backup (the live hub, used only if the archive database is down) can't filter by period.
+      if (b && d.from !== "d1") { range = {}; syncAddress(); renderStrip(); }
       after = d.after;
       count += d.items.length;
       $("#list").insertAdjacentHTML("beforeend", d.items.map(itemHtml).join(""));
-      $("#status").textContent = count ? (q ? `${count}${after ? "+" : ""} headline${count === 1 ? "" : "s"} matching “${q.trim()}”` : "")
-        : (q ? `No headlines matching “${q.trim()}”.` : "The archive is empty for now.");
+      if (reset) { renderSum(); renderStrip(); }
+      $("#status").textContent = count ? (!days && q ? `${count}${after ? "+" : ""} headline${count === 1 ? "" : "s"} matching “${q.trim()}”` : "")
+        : (q ? `No headlines matching “${q.trim()}”${b ? ` in ${b.label}` : ""}.` : b ? `No headlines in ${b.label}.` : "The archive is empty for now.");
       renderFoot();
     } catch {
       if (mine === run) { $("#status").textContent = "Couldn't reach the archive. Check your connection and try again."; renderFoot(); }
     } finally { if (mine === run) loading = false; }
   }
+  function syncAddress() {
+    for (const k of ["m", "d", "from", "to"]) params.delete(k);
+    for (const [k, v] of Object.entries(range)) if (v) params.set(k, v);
+    history.replaceState(null, "", "?" + params);
+  }
+  function setRange(r) {
+    range = r; syncAddress();
+    $("#rng").hidden = true; $("#rngBtn").setAttribute("aria-expanded", "false");
+    load(true, false);
+  }
 
-  $("#when").textContent = `Headlines up to ${fWhen.format(new Date(until))} IST · the last 90 days · no live updates`;
+  $("#when").textContent = `Headlines up to ${fWhen.format(new Date(until))} IST · the last 365 days · no live updates`;
   // Search as you type (after a short pause); the address keeps the search too.
   let typing = 0;
   $("#q").addEventListener("input", () => {
@@ -160,15 +312,35 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       q = $("#q").value;
       if (q.trim()) params.set("q", q.trim()); else params.delete("q");
       history.replaceState(null, "", "?" + params);
-      load(true);
+      load(true, true);
     }, 350);
+  });
+  $("#tl").addEventListener("click", e => {
+    const m = e.target.closest("[data-m]"), d = e.target.closest("[data-d]");
+    if (d && !d.disabled) setRange(range.d === d.dataset.d ? { m: d.dataset.d.slice(0, 7) } : { d: d.dataset.d });
+    else if (m && !m.disabled) setRange(range.m === m.dataset.m && !e.target.closest(".calh") ? {} : { m: m.dataset.m });
+  });
+  $("#allBtn").addEventListener("click", () => setRange({}));
+  $("#rngBtn").addEventListener("click", () => {
+    const open = $("#rng").hidden;
+    $("#rng").hidden = !open; $("#rngBtn").setAttribute("aria-expanded", String(open));
+    if (open) {
+      const first = oldest ? fKey.format(new Date(oldest)) : lastDay, b = bounds();
+      for (const id of ["#dFrom", "#dTo"]) { $(id).min = first; $(id).max = lastDay; }
+      $("#dFrom").value = b ? fKey.format(new Date(b.from)) : first;
+      $("#dTo").value = b ? fKey.format(new Date(Date.parse(b.to) - 1)) : lastDay;
+    }
+  });
+  $("#rngGo").addEventListener("click", () => {
+    const a = $("#dFrom").value, b = $("#dTo").value;
+    if (valid(a) && valid(b)) setRange({ from: a, to: b });
   });
   $("#foot").addEventListener("click", e => { if (e.target.closest("#more")) load(false); });
   // Load the next page by itself when the end comes near.
   if ("IntersectionObserver" in window) new IntersectionObserver(es => {
     if (es.some(e => e.isIntersecting) && after && !loading) load(false);
   }, { rootMargin: "800px" }).observe($("#foot"));
-  load(true);
+  load(true, true);
 }
 </script>
 </body>

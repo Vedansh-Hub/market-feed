@@ -245,8 +245,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18e (archive search in D1)";
-const CODE_SEQ = 21; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18f (365-day archive, month strip)";
+const CODE_SEQ = 22; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -676,7 +676,7 @@ async function archiveAnswer(request, env, url) {
       if (archiveIsReady || (archiveIsReady = await archiveReady(db))) {
         const a = await searchArchive(db, url.searchParams);
         return json(JSON.stringify({ until: a.until, q: a.q, oldest: a.oldest, code: `${CODE_SEQ} · ${CODE}`, from: "d1",
-          sections: SECTIONS, sites: SITES, items: a.items, after: a.after }));
+          sections: SECTIONS, sites: SITES, items: a.items, after: a.after, days: a.days, total: a.total }));
       }
     } catch (e) { console.log("archive (D1) failed, the hub answers:", e.message); }
   }
