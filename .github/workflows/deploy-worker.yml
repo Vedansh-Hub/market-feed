@@ -30,7 +30,6 @@ jobs:
           node test/test-parser.mjs
           node test/check-page.mjs
           node test/check-tags.mjs
-          node test/check-important.mjs
           node test/check-summaries.mjs
           node test/check-trim.mjs
           node test/check-dateonly.mjs
@@ -39,6 +38,7 @@ jobs:
           node test/check-sync.mjs
           node test/check-chat.mjs
           node test/check-chat-room.mjs
+          node test/check-rate.mjs
       - name: Archive database (Cloudflare D1, TODO 1.1)
         # Finds the archive's database, or creates it once in Asia-Pacific, and adds it to
         # wrangler.toml for this deploy. If that fails (e.g. the Cloudflare key lacks

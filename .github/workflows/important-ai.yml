@@ -27,6 +27,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then echo "No ANTHROPIC_API_KEY secret yet: skipping the AI part."; node test/measure-important.mjs; exit 0; fi
+          node test/ai-live-check.mjs
+          if [ "${{ inputs.models }}" = "live-only" ]; then exit 0; fi
           npm install --no-save @anthropic-ai/sdk
           if [ "${{ inputs.compare || '0' }}" != "0" ]; then node test/ai-compare.mjs "${{ inputs.models }}" ${{ inputs.compare }}; exit 0; fi
           for m in ${{ inputs.models || 'claude-haiku-5-5 claude-sonnet-5-5' }}; do

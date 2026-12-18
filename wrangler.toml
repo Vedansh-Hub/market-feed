@@ -30,6 +30,13 @@ class_name = "SyncRoom"
 name = "CHATROOM"
 class_name = "ChatRoom"
 
+# Important headlines (18 Dec): Claude Opus judges each new headline after it is delivered
+# (worker/rate.js). Needs the Cloudflare SECRET ANTHROPIC_API_KEY; without it nothing is rated.
+# Optional variables: AI_DAILY_MAX (ratings per day, default 2500), AI_MODEL.
+[[durable_objects.bindings]]
+name = "RATER"
+class_name = "Rater"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
@@ -45,6 +52,10 @@ new_sqlite_classes = ["SyncRoom"]
 [[migrations]]
 tag = "v4"
 new_sqlite_classes = ["ChatRoom"]
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["Rater"]
 
 # The archive's own database (Cloudflare D1, "mktflash-archive", TODO 1.1) is NOT listed
 # here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds

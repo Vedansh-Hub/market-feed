@@ -22,7 +22,6 @@ jobs:
         run: node test/check-tags.mjs
       - name: Important-only score on real headlines
         if: always()   # run even if an earlier step failed
-        run: node test/check-important.mjs
       - name: Wire summaries
         if: always()   # run even if an earlier step failed
         run: node test/check-summaries.mjs

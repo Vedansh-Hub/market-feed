@@ -1,14 +1,8 @@
 // Measures how well "Important" works on a hand-labelled set of real headlines
 // (test/important-set.json: major / notable / normal, checked by the owner).
-//   node test/measure-important.mjs                 today's rules (docs/index.html)
 //   node test/measure-important.mjs <answers.json>  an AI's answers too ({title: "major"|"notable"|"normal"})
 // "Important" = major or notable. Prints hits, misses and false alarms.
 import { readFile } from "node:fs/promises";
-const html = await readFile("docs/index.html", "utf8");
-const start = html.indexOf("// ---------- Importance score ----------");
-const end = html.indexOf("const IMPORTANT_AT = 3;", start);
-const block = html.slice(start, html.indexOf("\n  }\n", end) + 4);
-const { importance, IMPORTANT_AT } = new Function(block + "; return { importance, IMPORTANT_AT };")();
 const set = JSON.parse(await readFile("test/important-set.json", "utf8"));
 
 function report(name, guess) { // guess(item) → "major" | "notable" | "normal"
@@ -31,8 +25,6 @@ function report(name, guess) { // guess(item) → "major" | "notable" | "normal"
   return { tp, fp, fn };
 }
 
-report("Today's rules (red = notable, since the rules have no levels)",
-  it => importance(it.title, it.site).score >= IMPORTANT_AT ? "notable" : "normal");
 if (process.argv[2]) {
   const ans = JSON.parse(await readFile(process.argv[2], "utf8"));
   report(`AI answers (${process.argv[2]})`, it => ans[it.title] || "normal");

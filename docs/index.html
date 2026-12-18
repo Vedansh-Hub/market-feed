@@ -45,7 +45,8 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
-  --red:light-dark(#b83a34,#e07a72);--hot:light-dark(#fbf7f5,#1b1a1c);--on:#b83a34}
+  --red:light-dark(#b83a34,#e07a72);--hot:light-dark(#fbf7f5,#1b1a1c);--on:#b83a34;
+  --amber:light-dark(#d29a12,#e2b13c);--amberText:light-dark(#8a5d00,#e8c35d);--soft:light-dark(#fffaee,#1d1a12)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
@@ -168,6 +169,14 @@ button{font:inherit;color:inherit}
 @keyframes pulse{50%{opacity:.3}}
 .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .switch{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--grey);white-space:nowrap;padding:6px 4px}
+/* Which headlines: All / Important (major + notable) / Major (18 Dec, owner) */
+.lvl{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;margin-right:4px;white-space:nowrap}
+.lvl button{display:flex;align-items:center;gap:3px;border:0;background:none;color:var(--grey);font:inherit;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;min-height:28px}
+.lvl button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.lvl button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.lvl .lw{margin-left:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.dot.r{background:var(--red)}.dot.y{background:var(--amber)}
 .switch input{position:absolute;opacity:0;width:1px;height:1px}
 .track{width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .2s;flex:none}
 .track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
@@ -345,6 +354,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .item h3 a{color:inherit;text-decoration:none}
 .item h3 a:hover{text-decoration:underline}
 .item.hot h3{color:var(--red);font-weight:700}
+.item.soft{border-left-color:var(--amber);background:var(--soft)}
+.item.soft h3{color:var(--amberText);font-weight:700}
+.teachm{max-width:290px}
+.teachm .tm{margin:0;padding:8px 12px 6px;font-size:12.5px;color:var(--grey);line-height:1.4}
+.teachm .tm span{font-size:12px}
+.teachm .cur{font-weight:700}
+.icon.teach.on{color:var(--red)}
 .item p{margin:6px 0 0;color:var(--grey);line-height:1.65;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
 .lag{display:block;font-size:12px;font-weight:600;color:#1f8a4c;margin-top:2px}
@@ -411,6 +427,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .tools{margin-left:auto;gap:0}
   .tools .icon{width:36px;height:36px}
   .switch .x{display:none}
+  .lvl .lw{display:none}
+  .lvl button{padding:4px 8px;font-size:12.5px;min-height:26px}
   .switch{font-size:13px;gap:6px;padding:6px 4px 6px 0}
   .switch .track{width:36px;height:22px}
   .switch .track::after{width:16px;height:16px}
@@ -599,10 +617,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="archbtn nbbtn chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-      <label class="switch" title="Show only important news">
-        <span class="lbl">Important<span class="x"> only</span></span>
-        <input type="checkbox" id="imp"><span class="track"></span>
-      </label>
+      <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
+        <button type="button" role="radio" data-lv="0" title="All headlines">All</button>
+        <button type="button" role="radio" data-lv="1" title="Notable (yellow) and important (red)"><i class="dot y"></i><i class="dot r"></i><span class="lw">Notable</span></button>
+        <button type="button" role="radio" data-lv="2" title="Important only (red)"><i class="dot r"></i><span class="lw">Important</span></button>
+      </div>
       <div class="tpk">
         <button class="icon" id="viewBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="viewPanel" title="Text size and density" aria-label="Text size and density"><span class="aa">Aa</span></button>
         <div id="viewPanel" class="tpanel narrow" role="dialog" aria-label="Text size and density" hidden></div>
@@ -695,7 +714,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <div class="gcard">
         <h3>Your buttons</h3>
         <dl>
-          <dt><span class="gb">Important</span></dt><dd>Shows only market-wide news: RBI, SEBI and government decisions, official data, big Sensex/Nifty moves, FII flows, trade deals and tariffs, tax changes. Single-company news is left out on purpose. Important headlines are <span class="gred">red</span> everywhere.</dd>
+          <dt><span class="gb">All · Notable · Important</span></dt><dd>An AI (Claude) reads every new headline about a second after it arrives and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones yellow. The switch at the top shows all headlines, notable and important ones, or important ones only.</dd>
           <dt><span class="gb">Aa</span></dt><dd>Text size: Large, Normal, Compact or Headlines only (no summaries, the most headlines per screen).</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span> Theme</dt><dd>Switches between light and dark.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Alerts: a sound when important news arrives (or someone replies to you in the chat), while MKT Flash is open. No pop-ups.</dd>
@@ -739,18 +758,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt>App</dt><dd>Install it from the Aa menu (or on iPhone: Share, then Add to Home Screen).</dd>
           <dt>Offline</dt><dd>With no connection you see the last saved headlines, clearly labelled with their time.</dd>
           <dt>Privacy</dt><dd>No login, no cookies, no tracking. Your settings stay on your device.</dd>
-          <dt>Tags</dt><dd>Tags and "Important" are matched by keywords, not by an editor, so now and then one can be off.</dd>
+          <dt>Tags</dt><dd>Tags are matched by keywords and "Important" is judged by an AI, not by an editor, so now and then one can be off.</dd>
         </dl>
       </div>
     </div>
   </section>
-  <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
+  <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. Topic tags are matched by keywords and “Important” / “Notable” are judged by an AI (Claude), not editorial judgement.</p>
   <p class="foot synckey keepnote"><b class="kh">⚠ Your sync code is your key</b>MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to ⓘ) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
   <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>
 </div>
 <div id="toast" role="status"></div>
 <div class="shmenu" id="shareMenu" role="menu" hidden></div>
+<div class="shmenu teachm" id="teachMenu" role="menu" hidden></div>
 
 <script>
 {
@@ -761,70 +781,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const HISTORY_EVERY = 10 * 60 * 1000;  // while the hub is unreachable, re-read the saved copy every 10 minutes
   const OVERLAP = 2 * 60 * 60 * 1000;    // ask for 2 hours before our newest headline: sites sometimes add stories late
 
-  // A headline counts as "important" if it matches any of these.
-  // ---------- Importance score ----------
-  // Each headline gets points; 3 or more = important (red). Only market-wide
-  // events count: RBI/SEBI/government actions, data releases, big index moves,
-  // FII flows, rupee extremes, trade deals. Company news is left out on purpose
-  // (owner's choice). Tested on the saved history: ~3% of headlines.
-  const SCORE_RULES = [
-    // Policy actions: a decision, not just a mention
-    [3, "policy", /\b(rbi|mpc|reserve bank)\b.{0,40}\b(cuts?|hikes?|raises?|reduces?|keeps?|holds?|retains?|leaves?|unchanged|pauses?|slashes|announces|infuses|injects|creates|gives|allows|permits|directs|issues|releases|proposes|tightens|eases|relaxes|bars|fines|imposes|cancels|revokes|mandates|extends|scraps|caps)\b|\b(repo rate|reverse repo|crr|slr|policy rate)s?\b.{0,30}\b(cut|hike|raised|reduced|unchanged|held|kept)\b/i],
-    [3, "policy", /\bsebi\b.{0,40}\b(bans?|bars?|fines?|penal(ty|ises|izes)|orders?|approves?|notifies|tightens|eases|slaps|imposes|issues|new rules?|framework|cracks? down|attaches?|demands?|seeks|proposes|floats|introduces|mandates|allows|permits|extends|directs|suspends?|cancels?|revokes?|probes?|scraps?|relaxes)\b/i],
-    [3, "policy", /\b(government|govt|centre|cabinet|finance ministry|finmin|union budget|gst council|parliament|cbdt|dgft)\b.{0,40}\b(approves?|cuts?|hikes?|raises?|announces?|notifies|imposes?|scraps?|clears?|extends?|slashes|exempts?|bans?|passes|allows?)\b/i],
-    [3, "policy", /\b(fed|federal reserve|fomc|ecb|bank of japan|boj|bank of england|pboc)\b(?! (rate[- ]hike |rate[- ]cut )?(bets?|hopes?|fears?|expectations?|worries|concerns))\s+(\w+\s+){0,2}(cuts?|hikes?|raises?|holds?|keeps?|leaves?|pauses?)\s+(\w+\s+)?(rates?|interest|policy|key)\b/i],
-    // Trade: deals announced/signed, tariffs, import/export duties, export bans.
-    // These move whole sectors. Only the announcement counts, not the
-    // reactions and explainers that follow (those lose points below).
-    [3, "trade", /^(?!.*\bfail)(?=.*\b(india|indian|india-\w+|\w+-india|us-china|china-us|modi)\b).*\b(signs?|signed|signing|seals?|sealed|clinch(es|ed)?|conclude[sd]?|conclusion|inks?|inked|announces?|announced|finali[sz]es|finali[sz]ed|strikes?|reach(es)?)\b.{0,60}\b(trade (deal|pact|agreement)|fta|bta|free trade)|\b(trade (deal|pact|agreement)|fta|bta)\b.{0,30}\b(signed|sealed|announced|concluded|finali[sz]ed|comes into force|takes effect)\b/i],
-    [3, "trade", /\b(us|u\.s\.|trump|white house|washington|america|china|beijing|eu|govt|government|centre|india)\b.{0,40}\b(imposes?|imposed|announces?|slaps?|raises?|hikes?|cuts?|lowers?|slashes|removes?|scraps?|doubles?|pauses?|suspends?|extends?)\b.{0,40}\btariffs?\b|\btariffs?\b.{0,30}\b(imposed|announced|hiked|raised|cut|slashed|removed|scrapped|take effect|kicks? in)\b/i],
-    [3, "trade", /\b(anti-dumping|countervailing|safeguard|customs|import|export) (duty|duties|tariffs?)\b.{0,40}\b(on|imposed|hiked|raised|cut|slashed|removed|scrapped|extended)\b|\b(imposes?|imposed|slaps?|hikes?|raises?|cuts?|slashes|removes?|scraps?|extends?|recommends?)\b.{0,30}\b(anti-dumping|countervailing|safeguard|customs|import|export) (duty|duties|tariffs?)\b/i],
-    [3, "trade", /\b(bans?|banned|curbs?|restricts?|lifts? (the )?ban on|allows?)\b.{0,30}\bexports? of\b|\bexport (ban|curbs?)\b.{0,30}\b(on|imposed|lifted|extended)\b/i],
-    // Tax changes that hit investors directly
-    [3, "policy", /\b(stt|securities transaction tax|ltcg|stcg|capital gains tax|windfall tax|gst rates?)\b.{0,40}\b(hiked|raised|cut|slashed|scrapped|removed|increased|reduced|changed|revised)\b|\b(hikes?|raises?|cuts?|slashes|scraps?|removes?|revises?)\b.{0,30}\b(stt|securities transaction tax|ltcg|stcg|capital gains tax|windfall tax|gst rates?)\b/i],
-    // Official data releases
-    [3, "data", /\b(gdp|economy|economic growth)\b.{0,30}\b(grows?|grew|expands?|contracts?|slows?|accelerates?|rises?|at \d)|\b(inflation|cpi|wpi|retail prices|wholesale prices)\b.{0,40}(\d+(\.\d+)?\s?%|\b(rises?|eases?|falls?|accelerates?|slows?|hits?|jumps?|cools?)\b)|\b(iip|industrial output|pmi|core sector|trade deficit|current account deficit|fiscal deficit|forex reserves|gst collections?)\b.{0,40}(\d|\b(widens?|narrows?|rises?|falls?|hits?|record)\b)/i],
-    // Big index moves (number read from the headline below), records
-    [3, "market", /\b(sensex|nifty|bank nifty|markets?|indices|benchmarks?|dalal street|d-street)\b.{0,50}\b(record high|all-time high|lifetime high|record low|crash(es|ed)?|tumbles?|tanks?|plunges?|soars?|skyrockets?|biggest (fall|gain|drop|rally|single-day))\b/i],
-    // Money flows with amounts
-    [3, "flows", /\b(fiis?|fpis?|diis?|foreign (portfolio |institutional )?investors)\b.{0,50}(₹|rs\.?|\$)\s?[\d,]+(\.\d+)?\s?(crore|cr|bn|billion|lakh crore)/i],
-    // Rupee / commodities at extremes
-    [3, "market", /\brupee\b.{0,40}\b(record|all-time|lifetime) (low|high)\b|\brupee\b.{0,30}\b(breaches|crosses|slips past|hits)\b.{0,10}\d/i],
-    [2, "market", /\b(gold|silver|crude|oil|brent)\b.{0,30}\b(record high|all-time high|crash(es|ed)?|plunges?|soars?|biggest)\b/i],
-    // Not news: opinion, forecasts, explainers, guides
-    [-2, "explainer", /\?|!|\b(what (it|this|the \w+|\w+) means?|how\b|key (things|points|highlights|takeaways)|takeaways|winners|faq|guide|beneficiar(y|ies)|who benefits|stand to (gain|benefit)|could get cheaper|explained|explainer|here'?s why|what'?s driving|what'?s spooking|reasons?|all you need|things to know|key things)\b/i],
-    [-3, "opinion", /\b(should you|how to|expert(s)? (view|say|answer)|analysts? (say|see|expect)|sees .{0,30}\b(at|by)\b|expects?\b|target price|price target|outlook|forecast|prediction|predicts?|top \d+|stocks to (buy|watch)|buy or sell|check (list|details|full list)|decode|lessons?|opinion|column|views?:)/i],
-    [-2, "opinion", /\b(could|may|might|likely to|set to|expected to|plans? to|eyes?|mulls?|considers?|weighs?|even if|if|must|should|needs? to|about to|urges?|calls? for)\b/i],
-    // Not news: live blogs, routine notices, personal finance, lifestyle
-    [-3, "routine", /\b(live updates?|live blog|market live|share price today|gold rate today|silver rate today|petrol price|city-wise|rates in|fd rates?|fixed deposit|emi|credit card|savings account|itr|tax saving|money market operations|auction result|full auction|result of (the )?(yield|price|\d+-day)|statement of position|weekly statistical|reserve money|amendment directions)\b/i],
-    [-3, "aside", /\b(despite|amid|in) (a |the )?(weak |falling )?(sensex|nifty|markets?|dow|nasdaq)\b.{0,30}\b(crash|fall|selloff|sell-off|slump)|\bdespite\b.{0,40}\bcrash/i],
-    [-4, "lifestyle", /\b(bollywood|cricket|ipl|actor|actress|film|movie|celebrity|horoscope|wedding|olympics?|recipe)\b/i],
-  ];
-  // Big index moves written as numbers: Sensex 500+ points, Nifty 150+ points, or 1%+.
-  function indexMove(title) {
-    if (!/\b(sensex|nifty|markets?|indices|benchmarks?)\b/i.test(title)) return 0;
-    if (/\b(expects?|sees|target|forecast|predicts?|to (gain|hit|reach|touch)|by (dec|march|june|sept?|fy|20\d\d))/i.test(title)) return 0; // a forecast, not a move
-    let pts = 0, pct = 0, m;
-    const re1 = /(\d[\d,]*)\s*(pts|points)/gi; while ((m = re1.exec(title))) pts = Math.max(pts, +m[1].replace(/,/g, ""));
-    // a % counts only when it belongs to Sensex/Nifty itself ("Nifty falls 1.2%", not "Nifty IT down 2%")
-    const re2 = /\b(sensex|nifty(?: ?50)?)\b(?! (it|bank|auto|pharma|fmcg|metal|realty|midcap|smallcap|psu|500|200|next))[^;,|%]{0,25}?(\d+(\.\d+)?)\s?%/gi; while ((m = re2.exec(title))) pct = Math.max(pct, +m[3]);
-    const sensexBig = /sensex/i.test(title) && pts >= 500, niftyBig = /nifty/i.test(title) && !/sensex/i.test(title) && pts >= 150;
-    return sensexBig || niftyBig || (pct >= 1 && pct < 20) ? 3 : 0;
-  }
-  const IMPORTANT_AT = 3;
-  function importance(title, site) {
-    let score = 0; const why = [];
-    const mv = indexMove(title);
-    for (const [pts, kind, re] of SCORE_RULES) {
-      // A big index move is news even inside a live blog or an explainer headline.
-      if (mv && (kind === "routine" || kind === "explainer")) continue;
-      if (re.test(title)) { score += pts; if (pts > 0 && !why.includes(kind)) why.push(kind); }
-    }
-    if (mv) { score += mv; if (!why.includes("market")) why.push("market"); }
-    // Another country's data matters less here (US data still moves Indian markets).
-    if (why.includes("data") && !/\b(india|indian|rbi|centre|govt)/i.test(title) && /\b(japan|china|chinese|uk|britain|euro ?zone|europe|germany|german|france|korea|australia)/i.test(title)) score -= 2;
-    if (site === "RBI" || site === "SEBI") score += 1; // official source
-    return { score, why };
+  // ---------- Important (18 Dec, owner): judged by Claude Opus on the Worker ----------
+  // The keyword rules are gone. A headline arrives plain; about a second later the hub sends it again
+  // with ai = {l: "major" | "notable" | "normal", w: why, by?: "owner"}. Readers see "major" as
+  // IMPORTANT (red; owner: not the word "major") and "notable" as NOTABLE (yellow). Top toggle: All /
+  // Notable (yellow + red) / Important (red only). The owner's own marks win.
+  function setLevel(it) {
+    const l = it.ai && it.ai.l;
+    it.ownHot = l === "major"; it.ownSoft = l === "notable";
   }
 
   // Topic tags: [label, pattern matched against the headline, colour group].
@@ -949,7 +913,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   };
 
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
-  let sel = "All", topics = new Set(), topicSearch = "", q = "", impOnly = store("impOnly") === "1", alerts = store("alerts") === "1";
+  let sel = "All", topics = new Set(), topicSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
   let audio = null;
 
   // Section buttons, in this order (others go at the end).
@@ -986,7 +950,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Tags come from the headline only: summaries mention many things in
     // passing (a "Sky Gold" stock, "earnings growth"), which gave wrong tags.
     const text = it.title;
-    it.ownHot = importance(it.title, it.site).score >= IMPORTANT_AT;
+    setLevel(it);
     it.ownTags = [];
     let firstCommodity = Infinity, firstCurrency = Infinity, firstOther = Infinity;
     for (const [label, re, kind] of TOPICS) {
@@ -1000,7 +964,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     it.isCommodity = firstCommodity !== Infinity && firstCommodity <= Math.min(firstOther, firstCurrency);
     // A currency story: a currency tag comes first in the headline ("Rupee falls…", "Forex reserves…").
     it.isForex = !it.isCommodity && firstCurrency !== Infinity && firstCurrency <= firstOther;
-    it.hot = it.ownHot;
+    it.hot = it.ownHot; it.soft = !it.hot && it.ownSoft; it.imp = it.hot || it.soft;
     it.tags = it.ownTags;
     it.words = keyWords(it.title);
     it.deal = DEAL_WORDS.test(it.title);
@@ -1062,6 +1026,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // A group is important if any of its headlines is, and shows all their topics.
     for (const it of all) {
       it.hot = it.ownHot || it.dups.some(d => d.ownHot);
+      it.soft = !it.hot && (it.ownSoft || it.dups.some(d => d.ownSoft));
+      it.imp = it.hot || it.soft;
       it.tags = [...new Set([it.ownTags, ...it.dups.map(d => d.ownTags)].flat())];
     }
   }
@@ -1269,7 +1235,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return (sel === "All" || sectionsOf(it).includes(sel)) &&
       (!sites.size || sites.has(it.site)) &&
       (!topics.size || it.tags.some(t => topics.has(t))) &&
-      (!impOnly || it.hot) &&
+      (!impOnly || (impOnly === 2 ? it.hot : it.imp)) &&
       (!s || (it.title + " " + it.summary).toLowerCase().includes(s));
   }
   const filtered = () => sel !== "All" || sites.size || topics.size || impOnly || q.trim();
@@ -1285,6 +1251,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       .sort((a, b) => b.date - a.date);
   }
 
+  const ICON_TEACH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>';
   const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>';
   const ICON_TALK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8.5h8M8 12.5h5"/></svg>';
   const chatMember = () => { try { return localStorage.getItem("chatOk") === "1"; } catch { return false; } };
@@ -1351,7 +1318,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return el ? { id: el.dataset.id, top: el.getBoundingClientRect().top } : null;
   }
   // SEBI appeal bundles (see bundleRuns below).
-  const isAppeal = it => it.site === "SEBI" && !it.hot && /^appeals?\s+no\b/i.test(it.title) && /\bfiled by\b/i.test(it.title);
+  const isAppeal = it => it.site === "SEBI" && !it.imp && /^appeals?\s+no\b/i.test(it.title) && /\bfiled by\b/i.test(it.title);
   const BUNDLE_MIN = 2;
   const openBundles = new Set();      // ids of headlines in bundles the reader opened
   const bundleHead = new Map();       // closed bundle's row id → its headlines (rebuilt each redraw)
@@ -1397,7 +1364,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
   }
   function itemHtml(it, inB) {
-      return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
+      return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : it.soft ? " soft" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
           ? `<time class="t" datetime="${it.date.toISOString()}" title="This source gives the date but not the time">—</time>`
           : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}</time>`}
@@ -1409,6 +1376,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         </div>
         <div class="acts">
           <button class="icon" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu">${ICON_SHARE}</button>
+          ${teacher() ? `<button class="icon teach${it.ai?.by === "owner" ? " on" : ""}" data-act="teach" title="Teach Important (only on your devices)" aria-label="Teach Important" aria-haspopup="menu">${ICON_TEACH}</button>` : ""}
           ${nbIds.has(it.id) ? `<button class="icon save on" data-act="save" title="Saved in your Notebook (tap to remove)" aria-label="Save to Notebook" aria-pressed="true">${ICON_SAVE}</button>` : `<button class="icon save" data-act="save" title="Save to Notebook" aria-label="Save to Notebook" aria-pressed="false">${ICON_SAVE}</button>`}
         </div>
       </article>`;
@@ -1785,6 +1753,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     } catch {}
   }
 
+  // Opus's answer (or the owner's mark) for headlines already here: repaint in place (the reading
+  // position is kept by renderFeed), refresh the counts, and sound the alert for news that just turned
+  // red (only if it arrived in the last 10 minutes: an old headline re-marked is not an alert).
+  function rated(list) {
+    renderFeed(); renderMore();
+    if (!$("#away").hidden) renderAway();
+    const now = Date.now();
+    const newlyHot = list.filter(it => it.ownHot && it.group === it && it.seen && now - Date.parse(it.seen) < 10 * 60e3 && !it.alerted);
+    for (const it of newlyHot) it.alerted = true;
+    if (alerts && newlyHot.length) beep();
+    if (document.hidden) {
+      const n = list.filter(it => it.hot && it.group === it && it.seen && now - Date.parse(it.seen) < 10 * 60e3).length;
+      if (n) { hiddenHot += n; document.title = `(${hiddenHot}) ${BASE_TITLE}`; }
+    }
+  }
+
   function alertFor(list) {
     const hot = list.filter(it => it.hot);
     if (!alerts || !hot.length) return;
@@ -1811,7 +1795,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Add headlines we haven't seen before; returns the new ones.
   function ingest(data) {
     for (const x of data.sites || []) knownSites.add(x);
-    const incoming = [];
+    const incoming = [], reRated = [];
     let floor = Infinity;
     for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < floor) floor = it.date.getTime();
     for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, Date.parse(it.published));
@@ -1821,11 +1805,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (!byId.has(it.id) && outsideFeed(it, floor, Date.now())) continue;
       it.sources = it.sources || [];
       const had = byId.get(it.id);
-      if (had) { for (const s of it.sources) if (!had.sources.includes(s)) had.sources.push(s); continue; }
+      if (had) {
+        for (const s of it.sources) if (!had.sources.includes(s)) had.sources.push(s);
+        // Important arrives a second after the headline (Opus), or the owner re-marked it.
+        if (it.ai && JSON.stringify(it.ai) !== JSON.stringify(had.ai)) { had.ai = it.ai; setLevel(had); reRated.push(had); }
+        continue;
+      }
       byId.set(it.id, enrich(it));
       incoming.push(it);
     }
-    if (incoming.length) regroup();
+    if (incoming.length || reRated.length) regroup();
+    if (reRated.length) rated(reRated);
     return incoming;
   }
 
@@ -2141,7 +2131,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
   const DEVICE_KEEP = 400;
-  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "seenTime"];
+  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "seenTime", "ai"];
   function saveDeviceCopy() {
     if (!byId.size) return;
     const list = [...byId.values()].sort((a, b) => b.date - a.date).slice(0, DEVICE_KEEP)
@@ -2282,8 +2272,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (q) { q = ""; $("#q").value = ""; renderFeed(); }
   });
   $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
-  $("#imp").checked = impOnly;
-  $("#imp").addEventListener("change", e => { impOnly = e.target.checked; store("impOnly", impOnly ? "1" : "0"); renderFeed(); });
+  const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); };
+  paintLevel();
+  $("#imp").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; impOnly = +b.dataset.lv; store("impOnly", String(impOnly)); paintLevel(); renderFeed(); });
 
   // Notifications (owner, 18 Dec): the bell opens a menu of what you want to hear about. Works while MKT Flash is
   // open in a tab (also in the background): "alerts" = new important headlines; "alertChat" = someone replied
@@ -2533,6 +2524,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!it) return;
     if (b.dataset.act === "dups") { expanded.has(it.id) ? expanded.delete(it.id) : expanded.add(it.id); renderFeed(); return; }
     if (b.dataset.act === "save") { nbToggle(it); return; }
+    if (b.dataset.act === "teach") { teachMenu(byId.get(it.id) || it, b); return; }
     if (b.dataset.act !== "share") return;
     shareMenu(it, b);
   });
@@ -2557,6 +2549,43 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
     btn.setAttribute("aria-expanded", "true");
   }
+  // ---------- Teaching Important (owner's devices only: the ones with the admin master key) ----------
+  // Tap the flag on a headline → Major / Notable / Not important. Saved on the Worker (D1), applied at once
+  // for everyone, and used as an example of the owner's taste for Opus from then on.
+  const teacher = () => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } };
+  let teachFor = null;
+  function teachMenu(it, btn) {
+    const m = $("#teachMenu");
+    if (!m.hidden && teachFor?.it === it) return teachClose();
+    teachFor = { it, btn };
+    const cur = it.ai?.l || "", by = it.ai?.by === "owner" ? "You marked" : it.ai ? "Opus says" : "Not rated yet";
+    const name = { major: "Important", notable: "Notable", normal: "Neither" };
+    m.innerHTML = `<p class="tm">${esc(by)}${cur ? ": <b>" + name[cur] + "</b>" : ""}${it.ai?.w ? `<br><span>${esc(it.ai.w)}</span>` : ""}</p>` +
+      [["major", "Important (red)"], ["notable", "Notable (yellow)"], ["normal", "Neither (plain)"]].map(([l, t]) =>
+        `<button type="button" role="menuitem" data-tl="${l}"${cur === l ? ' class="cur"' : ""}>${cur === l ? "✓ " : ""}${t}</button>`).join("");
+    m.hidden = false;
+    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+    m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+    btn.setAttribute("aria-expanded", "true");
+  }
+  function teachClose() { const m = $("#teachMenu"); if (m.hidden) return; m.hidden = true; teachFor?.btn?.setAttribute("aria-expanded", "false"); teachFor = null; }
+  $("#teachMenu").addEventListener("click", async e => {
+    const b = e.target.closest("[data-tl]"); if (!b || !teachFor) return;
+    const it = teachFor.it, level = b.dataset.tl; teachClose();
+    try {
+      const res = await fetch(LIVE_URL + "ai/teach", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + localStorage.getItem("adminKey") },
+        body: JSON.stringify({ id: it.id, title: it.title, site: it.site, level, ai: it.ai?.by === "owner" ? "" : it.ai?.l || "" }) });
+      const o = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(o.error || res.status);
+      it.ai = { l: level, w: it.ai?.w || "", by: "owner" }; setLevel(it); regroup(); rated([]);
+      toast("Saved. Opus will learn from this");
+    } catch (err) { toast("Couldn't save: " + err.message); }
+  });
+  document.addEventListener("click", e => { if (!e.target.closest("#teachMenu,[data-act=teach]")) teachClose(); }, true);
+  addEventListener("scroll", teachClose, { passive: true });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") teachClose(); });
+
   function shareClose() { const m = $("#shareMenu"); if (m.hidden) return; m.hidden = true; shareFor?.btn?.setAttribute("aria-expanded", "false"); shareFor = null; }
   $("#shareMenu").addEventListener("click", async e => {
     const b = e.target.closest("[data-sh]"); if (!b || !shareFor) return;

@@ -6,33 +6,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { readFile, writeFile } from "node:fs/promises";
 import { rate } from "./ai-important.mjs";
 
-// The owner's own definition (18 Dec): important = big enough to make a difference.
-export const SYSTEM_OWNER = `You pick the important headlines for MKT FLASH, a live news feed read by Indian stock market investors.
-A headline is important when it is big enough to make a difference: news that gives investors a big opportunity, or an important heads-up about a coming risk. These are the headlines that should grab a reader's attention. Judge only the headline.
-
-It can come from anywhere, good or bad, in India or the world, for example:
-- geopolitics: wars, sanctions, a country banning exports of a key material (like China banning tungsten exports), big trade deals or tariffs
-- government action, regulation and policy changes: RBI or Fed rate decisions, SEBI rules, big tax cuts or tax rises, bans, major official data surprises
-- a big event at a company: a large fraud, a collapse or default, a huge deal or takeover, a major plant shutdown or disaster, a ban on a big firm
-- commodities: a big mine flooding, supply shocks, OPEC cuts, El Nino or monsoon risk, sharp price spikes or crashes
-- disasters and shocks: a big cyclone approaching, a terrorist attack, a plane crash, a pandemic scare
-- markets: a big crash or a huge rally (not ordinary daily moves of a few hundred points), a currency at a record
-- frauds and scandals that hit many investors
-
-Not important: routine daily market reports and small moves, ordinary company results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, polls and forecasts, routine notices and filings, small local news, sport, lifestyle, and follow-up stories that only repeat news that already broke.
-
-Levels: "major" = big news most investors should see now; "notable" = important for a sector or a group of investors; "normal" = everything else.
-Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","sectors":["up to 3 affected sectors, or none"]}`;
+import { SYSTEM_OWNER } from "../worker/rate.js";
 
 const models = (process.argv[2] || "claude-haiku-5-5").split(/\s+/).filter(Boolean);
 const WANT = +(process.argv[3] || 1000);
 const short = m => m.replace(/^claude-/, "").replace(/-(\d)-(\d)$/, " $1.$2");
-
-// today's rules, from the page (same as measure-important.mjs)
-const html = await readFile("docs/index.html", "utf8");
-const start = html.indexOf("// ---------- Importance score ----------");
-const end = html.indexOf("const IMPORTANT_AT = 3;", start);
-const { importance, IMPORTANT_AT } = new Function(html.slice(start, html.indexOf("\n  }\n", end) + 4) + "; return { importance, IMPORTANT_AT };")();
 
 const labelled = new Set(JSON.parse(await readFile("test/important-set.json", "utf8")).map(i => i.title.toLowerCase()));
 const set = [], seen = new Set();
@@ -73,12 +51,11 @@ await Promise.all(models.map(async m => {
 }));
 
 const imp = l => l === "major" || l === "notable";
-const rules = it => importance(it.title, it.site).score >= IMPORTANT_AT;
+const rules = () => false; // keyword rules removed 18 Dec (Opus decides)
 const L = [];
 L.push(`# Important: ${models.map(short).join(" vs ")} on ${set.length} real headlines`, "");
 L.push(`Headlines: newest ${set.length} in the archive (${set.at(-1)?.published?.slice(0, 10)} to ${set[0]?.published?.slice(0, 10)}), not in the labelled test.`, "");
 L.push("| | Marked red | Major | Notable | Median time | Slowest 10% | Tokens in / cached / out | Failed |", "|---|---|---|---|---|---|---|---|");
-L.push(`| Today's rules | ${set.filter(rules).length} | – | – | instant | – | – | – |`);
 for (const m of models) {
   const v = Object.values(res[m]); const s = stats[m];
   L.push(`| ${short(m)} | ${v.filter(r => imp(r.level)).length} | ${v.filter(r => r.level === "major").length} | ${v.filter(r => r.level === "notable").length} | ${s.median} ms | ${s.p90} ms | ${s.inTok} / ${s.cacheTok} / ${s.outTok} | ${s.fails} |`);

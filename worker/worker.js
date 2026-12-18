@@ -10,6 +10,8 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
+import { teachTable } from "./rate.js";
+export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
 // Sections shown as filter buttons, in this order.
@@ -267,8 +269,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18u (chat: 30-day history)";
-const CODE_SEQ = 36; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18v (Important by Claude Opus)";
+const CODE_SEQ = 37; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -438,7 +440,7 @@ export class Hub {
       // 50 ms), so a fast feed's news never waits for a slow one (review 2.1).
       const flush = () => {
         clearTimeout(flushTimer); flushTimer = null;
-        const list = [...outFresh, ...outChanged, ...outQuiet];
+        const list = [...outFresh, ...outChanged, ...outQuiet], toRate = outFresh;
         outFresh = []; outChanged = []; outQuiet = [];
         if (!list.length) return;
         const rev = this.rev = Math.max(Date.now(), this.rev + 1); // always rising, even if the clock steps back
@@ -448,6 +450,7 @@ export class Hub {
         // Send everything that changed, quiet ones included: the version code covers them all,
         // so a page that missed them would otherwise think it's up to date.
         this.push(list);
+        this.rateSoon(toRate); // Important (Opus): after delivery, never waited for
       };
       const handle = (f, d) => {
         const prev = this.feedState.get(f.url) || { quietSince: now };
@@ -571,6 +574,38 @@ export class Hub {
     }, n < 200 ? 1000 : n < 2000 ? 5000 : 12000);
   }
 
+  // ---------- Important, judged by Claude Opus (18 Dec, owner; worker/rate.js) ----------
+  // New headlines go to the Rater after they were stored and pushed. Nothing here waits for the
+  // answer: when it comes (~1 s), the headlines get `ai` = {l, w} and are pushed again.
+  rateSoon(list) {
+    if (!this.env.RATER || !list.length) return;
+    rater(this.env).fetch("https://rater/rate", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, site: it.site }))) })
+      .then(r => r.ok ? r.json() : []).then(res => this.applyAi(res, false)).catch(() => {});
+  }
+  // [{id, ai: {l, w}}] → stored, version bumped, pushed. The owner's own marks (by: "owner") win over Opus.
+  applyAi(res, owner) {
+    const changed = [];
+    for (const r of res || []) {
+      if (!r || !r.id || !r.ai || !["major", "notable", "normal"].includes(r.ai.l)) continue;
+      let it = this.items.get(r.id);
+      if (!it) { // older than the live list: only the owner's marks reach it (the archive keeps them)
+        if (!owner) continue;
+        const row = this.sql.exec("SELECT json FROM items WHERE id = ?", r.id).toArray()[0];
+        if (!row) continue;
+        it = JSON.parse(row.json);
+      }
+      if (!owner && it.ai?.by === "owner") continue;
+      it.ai = owner ? { l: r.ai.l, w: String(r.ai.w || it.ai?.w || "").slice(0, 200), by: "owner" } : { l: r.ai.l, w: r.ai.w || "" };
+      changed.push(it);
+    }
+    if (!changed.length) return 0;
+    const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+    for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    this.bump();
+    this.push(changed.filter(it => this.items.has(it.id)));
+    return changed.length;
+  }
+
   // New and updated headlines to every live connection.
   push(list) {
     this.catchUp?.clear(); // a shared catch-up made before this news would miss it
@@ -622,6 +657,10 @@ export class Hub {
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
     if (url.pathname === "/archive") return json(this.archive(url)); // fallback only since TODO 1.1 (answered from D1)
     if (url.pathname === "/changes") return json(this.changes(url));
+    if (url.pathname === "/ai" && request.method === "POST") { // the owner's marks (checked by the entry); 404 from outside
+      let list = []; try { list = await request.json(); } catch {}
+      return json(JSON.stringify({ changed: this.applyAi(Array.isArray(list) ? list.slice(0, 50) : [], true) }));
+    }
     if (url.pathname === "/stats") return json(this.statsAnswer());
     if (url.pathname === "/health") return this.healthAnswer();
     if (url.pathname === "/ws") {
@@ -741,6 +780,32 @@ async function toHub(env, request) {
   return send();
 }
 
+// Important ratings (Claude Opus): one Rater for everyone, near India (worker/rate.js).
+const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint: "apac" });
+
+// The owner teaches Important (18 Dec): POST /ai/teach {id, title, site, level, ai} with the master key.
+// Saved in D1 (ai_teach, examples for Opus), applied to the headline at once (wins over Opus).
+// GET /ai/status: the Rater's day count, cap and last error (master key too).
+async function aiAnswer(request, env, url) {
+  const auth = await adminOk(request, env);
+  const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
+  if (auth !== "ok") return out({ error: auth }, auth === "not set up" ? 503 : 401);
+  if (url.pathname === "/ai/status") return env.RATER ? rater(env).fetch("https://rater/status") : out({ error: "not set up" }, 503);
+  if (url.pathname !== "/ai/teach" || request.method !== "POST") return out({ error: "not here" }, 404);
+  let b = {}; try { b = await request.json(); } catch {}
+  const level = ["major", "notable", "normal"].includes(b.level) ? b.level : null;
+  const id = String(b.id || "").slice(0, 300), title = String(b.title || "").slice(0, 500);
+  if (!level || !id || !title) return out({ error: "id, title and level (major, notable, normal) needed" }, 400);
+  if (env.ARCHIVE) {
+    await teachTable(env.ARCHIVE);
+    await env.ARCHIVE.prepare("INSERT OR REPLACE INTO ai_teach (id, title, site, level, ai, at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, title, String(b.site || "").slice(0, 60), level, String(b.ai || "").slice(0, 20), Date.now()).run();
+  }
+  const res = await toHub(env, new Request("https://hub/ai", { method: "POST", body: JSON.stringify([{ id, ai: { l: level } }]) }));
+  if (env.RATER) await rater(env).fetch("https://rater/taught").catch(() => {});
+  return out({ ok: true, saved: !!env.ARCHIVE, ...(await res.json().catch(() => ({}))) });
+}
+
 // Instant sync: the room for one sync code (k = the code's fingerprint), near the person.
 const syncRoom = (env, k) => env.SYNCROOM.get(env.SYNCROOM.idFromName(k));
 
@@ -794,14 +859,18 @@ export default {
     const ok = !origin || allowedOrigins(env).includes(origin);
     if (!ok) return new Response("This feed is for MKT Flash's own website.", { status: 403 });
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
-    if (url.pathname === "/tick" || url.pathname === "/changes") return new Response("not here", { status: 404 }); // only the timer may use these
+    if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
-      : url.pathname.startsWith("/chat/admin") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
+      : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
     if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
+    if (url.pathname.startsWith("/ai/")) {
+      try { return stamp(await aiAnswer(request, env, url), origin); }
+      catch (e) { console.log("ai failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
     // Personal sync (18 Dec, owner): Notebook + settings across devices, in the archive's D1
     // database (worker/sync.js). Never touches the hub, so it can't slow headlines.
     if (url.pathname === "/sync") {
