@@ -270,9 +270,9 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z3 (summaries: 3-5 sentences; feed description as fallback when the article is blocked)";
+const CODE = "2026-12-18z4 (tags: today's 70 tags + 14 new, picked by Opus with the importance rating)";
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 43; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 44; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -638,7 +638,11 @@ export class Hub {
       }
       if (!owner && it.ai?.by === "owner") continue;
       const s = it.ai?.s, sv = it.ai?.sv; // a summary already written stays
+      // Topic tags (worker/tags.js, owner's tag rework 18 Dec): Opus's new ones, or the ones it already has
+      // (an owner mark changes the level, not the tags).
+      const t = !owner && Array.isArray(r.ai.t) ? r.ai.t.slice(0, 4).map(String) : it.ai?.t;
       it.ai = owner ? { l: r.ai.l, w: String(r.ai.w || it.ai?.w || "").slice(0, 200), by: "owner" } : { l: r.ai.l, w: r.ai.w || "" };
+      if (t) it.ai.t = t;
       if (s) { it.ai.s = s; if (sv) it.ai.sv = sv; }
       changed.push(it);
     }

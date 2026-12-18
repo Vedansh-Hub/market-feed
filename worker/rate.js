@@ -38,17 +38,17 @@ Not important: routine daily market reports and small moves, ordinary company re
 Levels: "major" = big news most investors should see now; "notable" = important for a sector or a group of investors; "normal" = everything else.
 Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","sectors":["up to 3 affected sectors, or none"]}`;
 
-// The same instructions with topic tags (worker/tags.js). NOT live yet: only the "tags-test" workflow
-// uses it until the owner approves the new tag list.
+// The same instructions with topic tags (worker/tags.js): the LIVE instructions since the owner's
+// tag rework (18 Dec). SYSTEM_OWNER alone is kept for the model-comparison test and the guide writer.
 export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S]*$/, TAG_RULES +
-  '\n\nAnswer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 3 names from the tag list"]}');
+  '\n\nAnswer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 4 names from the tag list"]}');
 
 // The full instructions: the owner's definition (fixed, in this file), then the importance guide
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
 // (D1 table ai_teach) as examples. All three live on OUR side, so a different model gets the same
 // knowledge the day it is switched on (owner, 18 Dec). `rows` = [{title, level}], newest first.
 export function withExamples(rows, guide = "") {
-  let sys = SYSTEM_OWNER;
+  let sys = SYSTEM_TAGGED;
   if (guide) sys += "\n\nThe MKT FLASH importance guide (written from experience with the owner's corrections; follow it):\n" + guide.slice(0, 12000);
   if (!rows.length) return sys;
   const name = { major: "major", notable: "notable", normal: "normal (not important)" };
