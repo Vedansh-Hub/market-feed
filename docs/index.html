@@ -1023,7 +1023,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // or short fingerprints ("#…", from another device via sync, docs/sync.js tag()).
   const idTag = id => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return "#" + (h >>> 0).toString(36); };
   const wasSeen = id => prevSeen.has(id) || prevSeen.has(idTag(id));
-  try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) { prevSeen = new Set(ids); prevFrom = +store("seenFrom") || 0; } } catch {}
+  function loadPrev() { try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) { prevSeen = new Set(ids); prevFrom = +store("seenFrom") || 0; } } catch {} }
+  loadPrev();
+  // Synced read state (owner, 18 Dec: laptop open all day showed 1 late, the phone then showed 12 late +
+  // 22 new). With sync on, ask for your other devices' reading place first (at most 1.5 s; headlines are
+  // already on screen, only the away card / "Arrived late" wait), so what you saw elsewhere isn't new here.
+  async function syncReadFirst() {
+    if (!syncOn() || !window.MKTSync) return;
+    await Promise.race([window.MKTSync.now().catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+    loadPrev();
+  }
   // On opening: headlines that weren't on the feed when you left, but are stamped
   // before you left (and within the stretch your feed held) arrived late meanwhile.
   let openT = 0; // when you last left, as known at opening
@@ -1983,7 +1992,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (hiddenHot) { hiddenHot = 0; document.title = BASE_TITLE; }
     poll(); // back on the tab: check right away
     connectLive(); // and reconnect if the phone closed the live connection
-    if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) setTimeout(() => showAway(hiddenAt), 1500); // after that check lands
+    if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) setTimeout(async () => { // after that check lands
+      const left = hiddenAt;
+      await syncReadFirst();
+      // Read on another device meanwhile? Those headlines join quietly, and "away" starts from there.
+      const T = Math.max(left, +store("lastSeen") || 0);
+      if (T > left && prevSeen) {
+        const seenElsewhere = pending.filter(it => wasSeen(it.id));
+        if (seenElsewhere.length) { pending = pending.filter(it => !seenElsewhere.includes(it)); items.push(...seenElsewhere); renderMore(); renderFeed(); }
+      }
+      showAway(T);
+    }, 1500);
     else if (window.scrollY < 200) reveal(); // a short break at the top: just show what came in
   });
   window.addEventListener("pagehide", leaving);
@@ -2118,11 +2137,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!ok || !LIVE_URL) await addHistory(true); // hub unreachable: the saved history, labelled with its age
     renderStale();
     if (!items.length) $("#feed").innerHTML = `<p class="none">Can't load headlines right now. Retrying…</p>`;
+    await syncReadFirst(); // sync on: your other devices' reading place first (≤1.5 s)
     const lastSeen = +store("lastSeen") || 0;
     flagLateOnOpen(lastSeen);
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
     saveSeen();
-    setInterval(() => { trimOld(); saveSeen(); saveDeviceCopy(); }, 60e3); // phones may close the app without warning; trim a long-open tab
+    setInterval(() => {
+      trimOld(); saveSeen(); saveDeviceCopy();
+      // Sync on and this page in view: you're reading here now, so your other devices should know
+      // (it's sent as your reading place within ~2 s; a page open all day used to send it only on leaving).
+      if (syncOn() && !document.hidden) store("lastSeen", String(Date.now()));
+    }, 60e3); // phones may close the app without warning; trim a long-open tab
     scheduleLive();
     connectLive();
     setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable

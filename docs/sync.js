@@ -139,6 +139,8 @@
     return "ok";
   }
   let failures = 0, again = false;
+  let waiters = []; // now() callers waiting for the sync round to finish
+  const settle = () => { const w = waiters; waiters = []; for (const f of w) f(); };
   async function cycle(create) {
     if (!code) return;
     if (busy) { again = true; return; } // one at a time; run once more right after
@@ -156,7 +158,7 @@
       failures++;
       setStatus(navigator.onLine === false ? "offline" : "error");
       soon(Math.min(60000, 2000 * 2 ** failures)); // try again, slower each time
-    } finally { busy = false; if (again) soon(0); }
+    } finally { busy = false; if (again) soon(0); else settle(); }
   }
   const soon = ms => { clearTimeout(timer); timer = setTimeout(() => cycle(), ms); };
 
@@ -249,7 +251,8 @@
       st = { m: 0, f: {}, p: {} };
       setStatus("off");
     },
-    now: () => cycle(),
+    // Sync now; the promise settles when this round (or the one already running + a re-run) is done.
+    now: () => new Promise(res => { if (!code) return res(); waiters.push(res); cycle(); }),
   };
   // Turned on, joined or turned off in another tab of this browser (e.g. the Notebook page): follow it.
   addEventListener("storage", e => {
