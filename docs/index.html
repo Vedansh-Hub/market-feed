@@ -92,7 +92,7 @@ button{font:inherit;color:inherit}
 .madeby a svg{width:11px;height:11px;margin-left:4px;flex:none}
 .madeby a:hover{filter:brightness(1.12);cursor:pointer}
 .madeby a:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
-/* "How MKT Flash works" guide at the end of the page (book button in the top bar) */
+/* "How MKT Flash works" guide at the end of the page (ⓘ button in the top bar) */
 .guide{margin:8px 20px 4px;padding:20px 0 8px;scroll-margin-top:calc(var(--toph,64px) + 8px);outline:none}
 .guide h2{margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:-.02em}
 .glead{margin:0 0 14px;color:var(--grey);font-size:14px}
@@ -129,12 +129,6 @@ button{font:inherit;color:inherit}
 .gblue{color:#fff;background:light-dark(#1f6feb,#3b82f6)}
 .gred{color:var(--red);font-weight:600}
 .gdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6);vertical-align:1px}
-/* Phones: the status row has no room left, so the guide button sits next to Archive instead */
-.guidem{display:none;position:relative;flex:none;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--grey);cursor:pointer}
-.guidem:hover{background:var(--chip);color:var(--ink)}
-.guidem svg{width:18px;height:18px}
-.guidem .upd{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6);box-shadow:0 0 0 2px var(--panel)}
-.guidem .upd[hidden]{display:none}
 .vsep{width:1px;height:16px;background:var(--line);flex:none} /* the same thin line as between Live and the people count */
 /* Refresh button (after the people count); a blue dot = a newer version of the site is out */
 .refresh{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px -5px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
@@ -372,8 +366,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .vsep{height:14px;margin-left:1px}
   .refresh svg{width:16.1px;height:16.1px}
   .refresh .upd{top:1px;right:1px;width:7px;height:7px}
-  .guidebtn{display:none}
-  .guidem{display:inline-flex}
   .guide{margin:4px 12px}
   .ggrid{grid-template-columns:1fr}
   .gcard dl{grid-template-columns:1fr;gap:1px}
@@ -499,9 +491,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span class="vsep" aria-hidden="true"></span>
       <button id="refreshBtn" class="refresh" type="button" title="Refresh MKT Flash" aria-label="Refresh MKT Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i class="upd" hidden></i></button>
       <span class="vsep guidebtn" aria-hidden="true"></span>
-      <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><i class="upd" hidden></i></button>
+      <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg><i class="upd" hidden></i></button>
     </div>
-    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><button id="guideBtnM" class="guidem" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><i class="upd" hidden></i></button></div>
+    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <label class="switch" title="Show only important news">
@@ -540,7 +532,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <p id="stale" class="stale" hidden></p>
   <main id="feed"></main>
   <p class="foot" id="speed" hidden></p>
-  <!-- "How MKT Flash works" (owner, 18 Dec): the book button in the top bar jumps here. Stays for everyone:
+  <!-- "How MKT Flash works" (owner, 18 Dec): the ⓘ button in the top bar jumps here. Stays for everyone:
        add a line to "What's new" (and raise GUIDE_NEW in the script) whenever a feature changes, so returning readers get the dot. -->
   <section id="guide" class="guide" aria-labelledby="guideTitle" tabindex="-1">
     <h2 id="guideTitle">How MKT Flash works</h2>
@@ -551,7 +543,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="gnew">
       <div class="gnewhead"><h3>What's new</h3><button id="gHistBtn" class="ghistbtn" type="button" aria-expanded="false" aria-controls="gHist" title="Earlier updates" aria-label="Earlier updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
       <ul class="gnow">
-        <li>This guide: tap the book <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span> at the top any time to see how everything works and what's new.</li>
+        <li>This guide: tap the <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg></span> at the top any time to see how everything works and what's new.</li>
         <li>The Archive now goes back a whole year: pick any month, day or your own dates.</li>
       </ul>
     </div>
@@ -571,7 +563,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt><span class="gb glive">Live</span></dt><dd>Connected: new headlines appear by themselves, no need to refresh. <b>Connecting…</b> = starting up; <b>Delayed</b> = the connection dropped and the page is retrying.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span> Number</dt><dd>How many people are reading MKT Flash right now.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span> Refresh</dt><dd>Reloads the site. A <span class="gdot"></span> blue dot means a newer version is out: tap to get it.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span> Guide</dt><dd>Brings you here (on phones it sits next to Archive). A blue dot means something new was added to the list above.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg></span> Info</dt><dd>Brings you here. A blue dot means something new was added to the list above.</dd>
         </dl>
       </div>
       <div class="gcard">
@@ -2061,15 +2053,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const t = istNow(now);
     // [kind, full text (laptops), short text (phones, so the status row fits next to Live and the people count)]
     if (tradingDay(t)) {
-      if (t.min < 540) return ["closed", `Indian markets closed · open in ${dur(555 - t.min)}`, `Closed · opens in ${dur(555 - t.min)}`];
-      if (t.min < 555) return ["pre", `Indian markets pre-open · open in ${dur(555 - t.min)}`, `Pre-open · opens in ${dur(555 - t.min)}`];
-      if (t.min < 930) return ["open", `Indian markets open · close in ${dur(930 - t.min)}`, `Open · closes in ${dur(930 - t.min)}`];
+      if (t.min < 540) return ["closed", `Indian markets closed · open in ${dur(555 - t.min)}`, `Opens in ${dur(555 - t.min)}`];
+      if (t.min < 555) return ["pre", `Indian markets pre-open · open in ${dur(555 - t.min)}`, "Pre-open · till 9:15"];
+      if (t.min < 930) return ["open", `Indian markets open · close in ${dur(930 - t.min)}`, `Open · ${dur(930 - t.min)} left`];
       if (t.min < 960) return ["post", "Indian markets closing session · till 4:00 PM", "Closing · till 4 PM"];
     }
     for (let i = 1; i <= 14; i++) {
       const n = istNow(new Date(now.getTime() + i * 864e5));
       if (tradingDay(n)) return ["closed", `Indian markets closed${HOLIDAYS.includes(t.date) ? " (holiday)" : ""} · open ${i === 1 ? "tomorrow" : n.wd} 9:15 AM`,
-        `${HOLIDAYS.includes(t.date) ? "Holiday" : "Closed"} · opens ${i === 1 ? "tmrw" : n.wd} 9:15`];
+        HOLIDAYS.includes(t.date) ? `Holiday · opens ${n.wd}` : `Opens ${i === 1 ? "tmrw" : n.wd} 9:15`];
     }
     return ["closed", "Indian markets closed", "Closed"];
   }
@@ -2080,7 +2072,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     lastMkt = kind + text;
     const el = $("#mkt");
     el.className = "mkt " + kind;
-    // Phones show the short text ("Closed · opens tmrw 9:15") so the clock,
+    // Phones show the short text ("Opens tmrw 9:15"; shortened 18 Dec so the ⓘ fits next to Refresh) so the clock,
     // status, Live and the viewer count fit on one line.
     el.innerHTML = `<span class="mlong">${text}</span><span class="mshort">${short}</span>`;
     el.title = `${text} (NSE and BSE equity market hours, in Indian time)`;
@@ -2210,11 +2202,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   setTimeout(checkForUpdate, 5000); // after the headlines have loaded
   setInterval(checkForUpdate, UPDATE_EVERY);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastUpdateCheck > UPDATE_ON_RETURN) checkForUpdate(); });
-  // Book button (owner, 18 Dec): jumps to "How MKT Flash works" at the end of the page.
+  // ⓘ button (owner, 18 Dec; was a book): jumps to "How MKT Flash works" at the end of the page.
   // GUIDE_NEW = date of the newest "What's new" line; raise it with every new line and
-  // readers who haven't opened the guide since get a blue dot on the book.
+  // readers who haven't opened the guide since get a blue dot on the ⓘ.
   const GUIDE_NEW = "2026-12-18";
-  const guideDot = () => { let s = ""; try { s = localStorage.getItem("guideSeen") || ""; } catch {} for (const d of document.querySelectorAll("#guideBtn .upd, #guideBtnM .upd")) d.hidden = s >= GUIDE_NEW; };
+  const guideDot = () => { let s = ""; try { s = localStorage.getItem("guideSeen") || ""; } catch {} for (const d of document.querySelectorAll("#guideBtn .upd")) d.hidden = s >= GUIDE_NEW; };
   guideDot();
   const openGuide = () => {
     store("guideSeen", GUIDE_NEW);
@@ -2229,7 +2221,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#gHist").hidden = !open;
     e.currentTarget.setAttribute("aria-expanded", open);
   });
-  $("#guideBtnM").addEventListener("click", openGuide);
   $("#refreshBtn").addEventListener("click", async () => {
     const b = $("#refreshBtn");
     b.classList.add("spin");

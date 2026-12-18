@@ -164,7 +164,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   two tabs counts twice; pages that fell back to polling aren't counted.
   A thin line separates it from Live (owner: dot and person were confusable);
   phones show the word "Live" too. To fit, phones show the short market
-  status (3rd value of `marketStatus()`, `.mshort`: "Closed · opens tmrw 9:15")
+  status (3rd value of `marketStatus()`, `.mshort`: "Opens tmrw 9:15")
   instead of "Indian markets closed · …" (`.mlong`). Check all five status
   texts fit at 320/360 px after any change to that row.
 - **Security limits (16 Dec, Worker code 8)**, all in the entry `fetch` and the
@@ -350,16 +350,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   re-adding as "new"); the feed ends with "Older headlines are in the Archive"
   (`olderHtml`, `openArchive(trimmedBefore, search)`). Tests: check-trim.mjs (rule),
   check-trim-page.mjs (Playwright, local, 1,300 made-up headlines; not in CI).
-- **"How MKT Flash works" guide + book button (18 Dec, owner):** `#guide` section after the
+- **"How MKT Flash works" guide + ⓘ button (18 Dec, owner; was a book icon, owner: books mean notes):** `#guide` section after the
   feed (before the footer) explains every button/label for new readers and has a **"What's new"**
-  list for existing ones (owner: the button stays for good, to announce new features). Book button
-  `#guideBtn` right of Refresh (with its own thin `.vsep`, owner) on laptops/tablets; on phones (≤720 px) the status row had no room
-  (measured: −3 px at 360 with Live), so `#guideBtnM` sits next to Archive instead. Tap = instant
+  list for existing ones (owner: the button stays for good, to announce new features). The ⓘ button
+  `#guideBtn` sits right of Refresh with its own thin `.vsep`, on phones too (owner). To make room on
+  phones the short market status was shortened (owner, 18 Dec): "Opens in 1h 45m", "Pre-open · till 9:15",
+  "Open · 6h 0m left", "Closing · till 4 PM", "Opens Mon 9:15", "Holiday · opens Mon". Measured with
+  Live + "99" at 360/412: all fit; at 320 only "Connecting…" + holiday clips ~1 px for a moment. Tap = instant
   jump to the guide. **What's new (owner, 18 Dec): ASK THE OWNER before adding any line.** No dates;
   only the latest update's bullets show (`ul.gnow`); the history icon (`#gHistBtn`) opens
   "Earlier updates" (`#gHist`) just below. New update: move the current `gnow` lines to the top of
   `#gHist` as a new `<ul>`, write the new lines, update the matching card, raise `GUIDE_NEW` (any
-  later date string); history shows only the 10 newest updates (owner; CSS hides older `<ul>`s, delete them when tidying); readers whose `guideSeen` is older get a blue dot on the book until they tap it.
+  later date string); history shows only the 10 newest updates (owner; CSS hides older `<ul>`s, delete them when tidying); readers whose `guideSeen` is older get a blue dot on the ⓘ until they tap it.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
