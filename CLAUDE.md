@@ -594,6 +594,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   that with the seconds left. Welcome card `#welcome` (members, once per device: localStorage "chatWelcomeSeen"). Typing:
   the header line scrolls away at the bottom of the room (why the owner never saw "is typing"), so `#typrow` (dots bubble
   + name) is a message-like row appended as the LAST child of #room (`typRow`; owner: a fixed overlay covered messages), re-added after each renderRoom. Toasts sit above the composer (`--cbh`, z-index 30).
+  **Pop-ups are silent (owner, 18 Dec: Windows played its own sound with ours):** every `new Notification` passes `silent: true`;
+  only our own beep sounds (AudioContext resumed if suspended).
   **Floating reactions (owner, 18 Dec: "free float on the message"):** `.rx` is one small pill hanging over the bubble's
   bottom edge (absolute, bottom -17px; left for others, right for own), `.m.hasrx` adds 15 px below so it never touches the next message.
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
