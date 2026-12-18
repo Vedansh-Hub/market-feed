@@ -78,7 +78,11 @@ const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking
 // sites get 403. Requests without an Origin (scripts, our GitHub checks) are
 // allowed but still rate-limited. EXTRA_ORIGINS (a Worker variable) adds more,
 // e.g. http://localhost:8775 for local testing.
-const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io"];
+// The plain http:// addresses are allowed too (18 Dec): when an internet provider blocks
+// the secure connection to GitHub Pages, Chrome falls back to http://mktflash.in after a
+// warning, and the page then got 403 for everything (empty feed until the link worked).
+const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io",
+  "http://mktflash.in", "http://www.mktflash.in"];
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
 // Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 1000/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 300 new connections/min, LIMIT_SYNC 120/min).
@@ -263,8 +267,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18m (chat: private names, unique, owner can post as MKT Flash)";
-const CODE_SEQ = 28; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18n (http:// fallback page may use the feed)";
+const CODE_SEQ = 29; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).

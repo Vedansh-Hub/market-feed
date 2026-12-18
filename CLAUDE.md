@@ -170,7 +170,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Security limits (16 Dec, Worker code 8)**, all in the entry `fetch` and the
   hub; tested locally with real floods:
   - Only our sites may use the feed (`SITES_ALLOWED`: mktflash.in, www,
-    vedansh-hub.github.io, + `EXTRA_ORIGINS` var for local tests): other
+    vedansh-hub.github.io, + `EXTRA_ORIGINS` var for local tests) (http:// mktflash.in/www too since 18 Dec, Worker code 29:
+    a provider blocking GitHub Pages' https makes Chrome fall back to http, and the page got 403 = empty feed): other
     Origins get 403; the entry stamps `Access-Control-Allow-Origin` with the
     asking site. Requests without Origin (scripts, GitHub checks) are allowed.
   - Per-IP rate limits ([[ratelimits]] in wrangler.toml, 60 s windows):
