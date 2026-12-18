@@ -39,6 +39,8 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .back:hover{background:var(--chip)}
 .hero{padding:36px 20px 18px;text-align:center}
 .hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}
+/* Owner (18 Dec): a red note on top while the Notebook is being built. */
+.dev{display:inline-block;margin:0 0 10px;padding:3px 12px;border:1px solid var(--red);border-radius:14px;color:var(--red);font-size:12.5px;font-weight:700;letter-spacing:.02em}
 .when{margin:0;color:var(--grey);font-size:14px}
 /* Empty state: calm greys only (red = important on the live page). */
 .empty{max-width:440px;margin:28px auto 56px;padding:32px 24px;text-align:center;border:1.5px dashed var(--line);border-radius:16px}
@@ -88,6 +90,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     <a class="back" href="./">← Live feed</a>
   </header>
   <section class="hero">
+    <p class="dev">Under Development</p>
     <h1>Notebook</h1>
     <p class="when">Headlines you saved</p>
     <p class="count" id="count" hidden></p>
