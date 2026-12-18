@@ -140,7 +140,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -162,6 +162,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v16 | Reliability: each feed pushed as soon as it arrives with an 8 s limit (a stuck site can no longer stop all news); `/health` for the uptime monitor (news stopped / source failing); offline copy of the latest headlines on the device; test-gated publishing; no unused picture links (~12% smaller download); feed timing stats at `/stats` |
 | v17 | Archive in its own database (Cloudflare D1, a year of headlines, fast search, month/day buttons, date range, address mktflash.in/archive); **Notebook** (bookmark headlines); **sync** with one private code, no login (Notebook, settings and reading place on all devices, instantly; cloud button + sync panel on every page); **invite-only chat** at mktflash.in/chat (private names, owner's /admin page, approval alert, messenger look with replies, reactions, delete own, people-here count, $STOCK chips); "How MKT Flash works" guide with What's new (ⓘ button); sections in an "All ▾" dropdown; short market status; SEBI appeal filings folded into one row; long-open tabs trimmed to ~1,000 headlines; instant return from Archive/Notebook; feed works on the http:// fallback some providers force |
 | v18 | Chat like WhatsApp: any-emoji reactions floating on the bubble, emoji picker, typing indicator, edit own message, star, share, swipe to reply, @mentions, pin, admin daily poll, chat search, slow mode, welcome card, 30 days of history; one Share menu on headlines (Copy / Share in chat / WhatsApp / X); **Notifications** menu on the bell (Important headlines, replies and mentions in chat; MKT Flash's own sound only, no pop-ups); tidier admin page (one-line rows, ⋯ menu, search); **Notebook notes**: notes on saved headlines, your own notes as coloured Keep-style cards (pin, colours), labels, search, Saved headlines / Notes tabs, edits sync |
+| v19 | **The AI desk**: Important (red) and Notable (bronze) judged by Claude Opus against the owner's definition (keyword rules deleted), switch All · Important N · Notable N; **AI summaries** under red (Sonnet, 3-5 sentences) and bronze (Haiku, 2-3) headlines; **tags by Haiku** (the 70 kept + 38 specific ones, most specific first); **same story shown once**: Haiku folds repeats from other sites under the first headline ("+N sources"), repeats never rated; **shown once final**: a new headline is held (max 30 s) until all AI work is done; owner's teach flags on admin devices + an importance guide Opus rewrites weekly; ~$60-80/month estimated |
 
 ## Adding or removing a feed
 

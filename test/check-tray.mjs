@@ -19,6 +19,9 @@ let html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
 html = html.replace(/const LIVE_URL = "[^"]*";/, 'const LIVE_URL = "";').replace(/const HISTORY_EVERY = [^;]+;/, "const HISTORY_EVERY = 3000;");
 fs.writeFileSync(path.join(dir, "index.html"), html);
 const base = JSON.parse(fs.readFileSync(path.join(root, "test/sample-feed.json"), "utf8"));
+// The keyword rules are gone (Important = Opus's rating, ai.l): rate every 10th sample headline
+// Important so the "Important only" view still has headlines below the markers.
+base.items.forEach((it, i) => { if (i % 10 === 5) it.ai = { l: "major" }; });
 const newest = Date.parse(base.items[0].published);
 const WORDS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"];
 const mk = (p, n, t0, step) => Array.from({ length: n }, (_, i) => ({
@@ -133,7 +136,7 @@ for (const width of [360, 412, 1280]) {
     await page.waitForTimeout(300);
     const t = Date.now() + 200e3; // later than anything on the feed (the page's clock runs 3 min ahead)
     feed = { ...feed, items: [{ id: "hot0", title: "RBI cuts repo rate by 25 bps to 5.25%", link: "https://example.com/hot0", summary: "",
-      published: new Date(t).toISOString(), site: "Livemint", sources: ["Livemint"] }, ...feed.items] };
+      published: new Date(t).toISOString(), site: "Livemint", sources: ["Livemint"], ai: { l: "major" } }, ...feed.items] }; // rated Important by Opus (keyword rules are gone)
     await page.waitForSelector("#more:not([hidden])", { timeout: 10000 });
     await page.click("#more");
     await page.waitForTimeout(500);

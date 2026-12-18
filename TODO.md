@@ -3,7 +3,7 @@
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
 them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026 (night).
-Background on everything is in CLAUDE.md; latest saved version: **v18** (18 Dec).
+Background on everything is in CLAUDE.md; latest saved version: **v19** (18 Dec night); next will be v20.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
