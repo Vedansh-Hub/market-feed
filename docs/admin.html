@@ -157,7 +157,7 @@ nav b{font-variant-numeric:tabular-nums}
   function guideHtml() {
     const g = data.guide, vs = data.versions || [];
     const head = g ? `<div class="meta">Version ${g.v} · ${esc(when(g.at))} · written by ${esc(g.model || "")} · ${esc(g.note || "")} · based on ${g.marks || 0} of your flags</div>` : "";
-    return `<div class="post"><div class="l1"><span>${data.marks || 0} flags from you so far. Rewritten by the model every 7 days, or sooner after 20 new flags.</span>
+    return `<div class="post"><div class="l1"><span>${data.marks || 0} flags from you so far. Rewritten by the model once a week (or with Rewrite now).</span>
         <button type="button" class="main" data-a="guideRewrite"${guideBusy ? " disabled" : ""}>${guideBusy ? "Writing… (about a minute)" : "Rewrite now"}</button></div></div>
       ${g ? `${head}<div class="it"><div class="txt" style="white-space:pre-wrap">${esc(g.text)}</div></div>` : `<div class="empty">No guide yet. The first one is written within the hour, or tap Rewrite now.</div>`}
       ${vs.length > 1 ? `<div class="bar"><span>Earlier versions:</span>${vs.map(x => `<button type="button" data-a="guideV" data-v="${x.v}" aria-pressed="${x.v === (g && g.v)}">v${x.v} · ${esc(when(x.at))}</button>`).join("")}</div>` : ""}`;

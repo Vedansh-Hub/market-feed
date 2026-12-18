@@ -2,10 +2,12 @@
 // headlines with Haiku 5.5 and Sonnet 5.5 (Opus for reference), same instructions as the red ones, and
 // measures tokens and cost. Report only. Workflow "Important AI check", models = "notable-summaries".
 import { apiClient, fetchArticle, summarise } from "../worker/rate.js";
-const PRICE = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] }; // $ per million in/out
+const LEVEL = process.argv[2] || "notable"; // "major" = red headlines (owner, 18 Dec: Sonnet for red summaries?)
+const ALL = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] };
+const PRICE = LEVEL === "major" ? { "claude-sonnet-5-5": ALL["claude-sonnet-5-5"], "claude-opus-5-5": ALL["claude-opus-5-5"] } : ALL; // $ per million in/out
 const base = apiClient(process.env.ANTHROPIC_API_KEY);
 const feed = await (await fetch("https://api.mktflash.in/")).json();
-const items = (feed.items || []).filter(it => it.ai?.l === "notable").slice(0, 15);
+const items = (feed.items || []).filter(it => it.ai?.l === LEVEL).slice(0, 15);
 const tot = {};
 console.log("=====REPORT=====");
 for (const it of items) {
@@ -25,6 +27,6 @@ for (const it of items) {
     console.log(`- **${m.replace("claude-", "")}** ($${cost.toFixed(4)}, ${((Date.now() - t0) / 1000).toFixed(1)} s): ${s || "(no summary)"}`);
   }
 }
-console.log("\n## Totals (about 150 Notable headlines a day = 4,500 a month)\n\n| Model | Summaries written | Avg cost each | Est. per month | Avg time |\n|---|---|---|---|---|");
-for (const [m, t] of Object.entries(tot)) console.log(`| ${m.replace("claude-", "")} | ${t.ok} of ${t.n} | $${(t.cost / t.n).toFixed(4)} | $${(t.cost / t.n * 4500).toFixed(2)} | ${(t.ms / t.n / 1000).toFixed(1)} s |`);
+console.log(`\n## Totals (${LEVEL === "major" ? "about 20 red headlines a day = 600" : "about 150 Notable headlines a day = 4,500"} a month)\n\n| Model | Summaries written | Avg cost each | Est. per month | Avg time |\n|---|---|---|---|---|`);
+for (const [m, t] of Object.entries(tot)) console.log(`| ${m.replace("claude-", "")} | ${t.ok} of ${t.n} | $${(t.cost / t.n).toFixed(4)} | $${(t.cost / t.n * (LEVEL === "major" ? 600 : 4500)).toFixed(2)} | ${(t.ms / t.n / 1000).toFixed(1)} s |`);
 console.log("=====END=====");

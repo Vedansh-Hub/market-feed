@@ -22,6 +22,7 @@ const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 const GROUP_MAX = 1500;   // same-story checks a day by Haiku (~400 a day; worker/group.js)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
+export const SUMMARY_MODEL = "claude-sonnet-5-5"; // red summaries (owner, 18 Dec: Sonnet, same detailed 3-5 sentences; Opus still rates)
 export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
 // Topic tags (owner, 18 Dec: "tagging can be done by Haiku"): a second, cheap call next to the Opus rating, with
 // only the tag list (TAG_SYSTEM). Measured on 1,000 headlines: ~$4/month vs ~$55/month with the tag list inside
@@ -95,7 +96,7 @@ export async function rateOne(client, system, title, site, model = MODEL) {
   const res = await client.messages.create({
     model, max_tokens: 2000,
     output_config: { effort: "low" },
-    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
   });
   if (res.stop_reason === "refusal") return null;
@@ -195,7 +196,7 @@ export class Rater {
           const model = this.env.AI_MODEL || MODEL;
           const r = job.kind === "group" ? await pickSame(await this.getClient(), job, job.cands, this.env.GROUP_MODEL || GROUP_MODEL).then(n => n >= 0 ? job.cands[n].id : null)
             : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
-            : job.kind === "sum" ? await summarise(await this.getClient(), job, model)
+            : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL)
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
@@ -279,8 +280,8 @@ export async function teachTable(db) {
 // It is rewritten by the model itself from: the owner's definition, the current guide, the owner's
 // marks (ai_teach) and its own recent decisions (archive items with `ai`). When: the Worker checks every
 // hour at :30; due when there is no guide yet, when the newest is 7+ days
-// old, or when the owner made GUIDE_MARKS+ new marks since. The owner can also press "Rewrite now" on /admin.
-const GUIDE_DAYS = 7, GUIDE_MARKS = 20;
+// old (owner, 18 Dec: once a week only, no early rewrite after N flags). The owner can also press "Rewrite now" on /admin.
+const GUIDE_DAYS = 7;
 export async function guideTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS ai_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, model TEXT, text TEXT NOT NULL, marks INTEGER, note TEXT)").run();
 }
@@ -304,7 +305,7 @@ export async function rewriteGuide(db, client, model, force = false) {
   const cur = await currentGuide(db);
   const marksAll = (await db.prepare("SELECT COUNT(*) AS n FROM ai_teach").first())?.n || 0;
   const fresh = cur ? marksAll - (cur.marks || 0) : marksAll;
-  const due = force || !cur || Date.now() - cur.at >= GUIDE_DAYS * 864e5 || fresh >= GUIDE_MARKS;
+  const due = force || !cur || Date.now() - cur.at >= GUIDE_DAYS * 864e5;
   if (!due) return { ok: false, reason: "not due", v: cur?.v, newMarks: fresh };
   const marks = (await db.prepare("SELECT title, site, level, ai FROM ai_teach ORDER BY at DESC LIMIT 400").all()).results || [];
   let recent = [];
