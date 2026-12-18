@@ -46,7 +46,7 @@
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
   --red:light-dark(#b83a34,#e07a72);--hot:light-dark(#fbf7f5,#1b1a1c);--on:#b83a34;
-  --amber:light-dark(#e9c548,#cdb35a);--soft:light-dark(#fffcea,#1f1d14)}
+  --amber:light-dark(#e8820c,#f0a04b);--amberText:light-dark(#b35c00,#f2a65a);--soft:light-dark(#fff6ec,#231a11)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
@@ -177,7 +177,7 @@ button{font:inherit;color:inherit}
 .lvl .lw{margin-left:3px}
 .lvl button{gap:5px}.lvl .lw{margin-left:0}.lvl .lvn{font-weight:700;font-variant-numeric:tabular-nums}.lvl .lvn:empty{display:none}
 .lvl .dot{width:9px;height:9px}
-.lvl button[data-lv="1"][aria-checked="true"]{background:light-dark(#fff3c4,#3a3317);color:light-dark(#6b5400,#f0d77a);box-shadow:inset 0 0 0 1.5px var(--amber)}
+.lvl button[data-lv="1"][aria-checked="true"]{background:light-dark(#ffead2,#3a2814);color:var(--amberText);box-shadow:inset 0 0 0 1.5px var(--amber)}
 .lvl button[data-lv="2"][aria-checked="true"]{background:light-dark(#fbe3e1,#3a1f1d);color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
 .dot.r{background:var(--red)}.dot.y{background:var(--amber)}
@@ -359,13 +359,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .item h3 a:hover{text-decoration:underline}
 .item.hot h3{color:var(--red);font-weight:700}
 .item.soft{border-left-color:var(--amber);background:var(--soft)}
-.item.soft h3{font-weight:650}
+.item.soft h3{color:var(--amberText);font-weight:700}
 .icon.flag svg path:last-child{fill:none}
 .acts .icon.flag{border:1.5px solid;opacity:1}
 .icon.flag.r{color:var(--red);border-color:var(--red)}
-.icon.flag.y{color:light-dark(#c9a420,#d9bf5e);border-color:var(--amber)}
+.icon.flag.y{color:var(--amberText);border-color:var(--amber)}
 .icon.flag.r.on{color:var(--red)}.icon.flag.r.on svg path:last-child{fill:var(--red)}
-.icon.flag.y.on{color:light-dark(#c9a420,#d9bf5e)}.icon.flag.y.on svg path:last-child{fill:var(--amber)}
+.icon.flag.y.on{color:var(--amberText)}.icon.flag.y.on svg path:last-child{fill:var(--amber)}
 .icon.flag.mine{border-width:2.5px}
 .item p{margin:6px 0 0;color:var(--grey);line-height:1.65;overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
@@ -626,7 +626,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
         <button type="button" role="radio" data-lv="0" title="All headlines">All</button>
-        <button type="button" role="radio" data-lv="1" title="Notable (yellow) and important (red) headlines · number = notable ones today"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
+        <button type="button" role="radio" data-lv="1" title="Notable (orange) and important (red) headlines · number = notable ones today"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
         <button type="button" role="radio" data-lv="2" title="Important headlines only (red) · number = important ones today"><i class="dot r"></i><span class="lw">Important</span><span class="lvn" id="nHot"></span></button>
       </div>
       <div class="tpk">
@@ -679,7 +679,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="gnew">
       <div class="gnewhead"><h3>What's new</h3><button id="gHistBtn" class="ghistbtn" type="button" aria-expanded="false" aria-controls="gHist" title="Earlier updates" aria-label="Earlier updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
       <ul class="gnow">
-        <li>Important news is now picked by AI: <span class="gred">red for important</span>, yellow for notable. Use the switch at the top to choose what you see.</li>
+        <li>Important news is now picked by AI: <span class="gred">red for important</span>, orange for notable. Use the switch at the top to choose what you see.</li>
       </ul>
     </div>
     <div id="gHist" class="ghist" hidden>
@@ -724,7 +724,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <div class="gcard">
         <h3>Your buttons</h3>
         <dl>
-          <dt><span class="gb">All · Notable · Important</span></dt><dd>An AI (Claude) reads every new headline about a second after it arrives and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones yellow. The switch at the top shows all headlines, notable and important ones, or important ones only.</dd>
+          <dt><span class="gb">All · Notable · Important</span></dt><dd>An AI (Claude) reads every new headline about a second after it arrives and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones orange. The switch at the top shows all headlines, notable and important ones, or important ones only.</dd>
           <dt><span class="gb">Aa</span></dt><dd>Text size: Large, Normal, Compact or Headlines only (no summaries, the most headlines per screen).</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span> Theme</dt><dd>Switches between light and dark.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Alerts: a sound when important news arrives (or someone replies to you in the chat), while MKT Flash is open. No pop-ups.</dd>
@@ -793,8 +793,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // ---------- Important (18 Dec, owner): judged by Claude Opus on the Worker ----------
   // The keyword rules are gone. A headline arrives plain; about a second later the hub sends it again
   // with ai = {l: "major" | "notable" | "normal", w: why, by?: "owner"}. Readers see "major" as
-  // IMPORTANT (red; owner: not the word "major") and "notable" as NOTABLE (yellow). Top toggle: All /
-  // Notable (yellow + red) / Important (red only). The owner's own marks win.
+  // IMPORTANT (red; owner: not the word "major") and "notable" as NOTABLE (orange). Top toggle: All /
+  // Notable (orange + red) / Important (red only). The owner's own marks win.
   function setLevel(it) {
     const l = it.ai && it.ai.l;
     it.ownHot = l === "major"; it.ownSoft = l === "notable";
@@ -1332,7 +1332,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const openBundles = new Set();      // ids of headlines in bundles the reader opened
   const bundleHead = new Map();       // closed bundle's row id → its headlines (rebuilt each redraw)
   const bundleOf = new Map();         // headline id → its closed bundle's row id
-  // Counts on the switch (owner chose design B, 18 Dec): today's (IST) notable (yellow) and important (red)
+  // Counts on the switch (owner chose design B, 18 Dec): today's (IST) notable (orange) and important (red)
   // stories on the feed, one per story.
   function paintCounts() {
     const today = fDayKey.format(new Date()), on = new Set(items);
@@ -2572,7 +2572,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     btn.setAttribute("aria-expanded", "true");
   }
   // ---------- Teaching Important (owner's devices only: the ones with the admin master key) ----------
-  // Two flags per headline (owner, 18 Dec): red = Important, yellow = Notable. Tap one = mark it so;
+  // Two flags per headline (owner, 18 Dec): red = Important, orange = Notable. Tap one = mark it so;
   // tap a lit one again = plain (not important). Saved on the Worker (D1), applied at once for everyone,
   // and used as an example of the owner's taste for Opus from then on. The master key never syncs, so
   // the flags show only on devices where /admin was unlocked.
