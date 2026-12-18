@@ -130,6 +130,11 @@ const spam = await join(null);
 for (let i = 0; i < 45; i++) await room.webSocketMessage(spam, JSON.stringify({ t: "older", before: 1 }));
 ok(spam.closed === 1008, "more than 40 messages a minute from one page: connection closed");
 
+// The main page's unread check: newest visible message
+const last = await (await room.fetch(new Request("https://room/last"))).json();
+const newest = rdb.prepare("SELECT max(id) AS id FROM msgs WHERE deleted = 0 AND hidden = 0").get().id;
+ok(last.id === newest && last.at > 0, "/last gives the newest visible message (for the unread dot)");
+
 // 7 days kept
 rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 8 * 864e5, hist[0].id);
 ok(!(await join(null)).got[0].msgs.some(m => m.id === hist[0].id), "messages older than 7 days are not sent");

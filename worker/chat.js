@@ -343,6 +343,11 @@ export class ChatRoom {
       return new Response(String(n));
     }
     if (url.pathname === "/admin") return this.admin(request);
+    if (url.pathname === "/last") {
+      // Step 4: the main page's unread dot asks "newest message id?" (the Worker caches this 60 s at the edge).
+      const r = this.q("SELECT id, at FROM msgs WHERE deleted = 0 AND hidden = 0 ORDER BY id DESC LIMIT 1")[0];
+      return new Response(JSON.stringify({ id: r?.id || 0, at: r?.at || 0 }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+    }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a live connection", { status: 426 });
     if (this.state.getWebSockets().length >= MAX_SOCKETS) return new Response("chat is full right now", { status: 503 });
     const k = request.headers.get("X-Chat-K") || "", handle = request.headers.get("X-Chat-Handle") || "", name = decodeURIComponent(request.headers.get("X-Chat-Name") || "");

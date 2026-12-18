@@ -456,7 +456,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   composer fixed at the bottom (Enter sends on desktop), "N new messages" pill, ws closed while hidden.
   Tests: test/check-chat-room.mjs (33 checks); local end-to-end with `wrangler dev --local` (D1 seeded with
   one article) + Playwright: 2 members + visitor + admin, all flows, no errors/overflow at 360/412/1280.
-  Not done yet (step 4): main-page chat button, unread dot, "Discuss" on headlines, code via sync, guide.
+  **Step 4 = main-page link-up (Worker code 27; branch until the owner says publish):** round bubble button
+  `#chatBtn` (`.nbbtn.chatbtn`) after Notebook with its own `.ssep` line, opens /chat via `openPage()`; phones'
+  search placeholder becomes "Search" (≤400 px) to make room. Blue unread dot (`.cdot`): `chatUnread()` asks
+  `GET /chat/last` ({id, at} of the newest visible message; the Worker caches it 60 s per location so the room
+  wakes at most once a minute there) 6 s after opening, every 5 min, and on returning (≥2 min); compares with
+  localStorage "chatSeenId" (chat.html `markSeen()`, newest id shown while visible). No dot for readers who never
+  opened the chat (no "chatSeenId"). chat.html stores "chatOk"=1 while /chat/me says approved → main page shows a
+  "Discuss" bubble on every headline (members only; `isMember`) → `chat#discuss=<link>` types the link into the box
+  (a headline under ~1-2 min old may not be in D1 yet and is held: try again). sync.js sends `set:chatCode` only
+  while chatOk=1 (owner's rule (7)). Gentle hint under the bar for approved members without sync (`#syncHint`,
+  ✕ = "chatSyncHintOff" for good; owner said yes) + the Chat code card points at Notebook sync.
+  `.bar[hidden]`/`.synchint[hidden]` needed display:none (the bar used to stay visible on card views).
+  Not done: guide chapter, What's new line (ask the owner first).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

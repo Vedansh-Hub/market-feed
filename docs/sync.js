@@ -50,6 +50,8 @@
   function localFields() {
     const f = {};
     for (const s of SETTINGS) f["set:" + s] = ls.get(s);
+    // Chat (owner, 18 Dec): your chat code follows you to your other devices, but only once approved.
+    if (ls.get("chatOk") === "1" && ls.get("chatCode")) f["set:chatCode"] = ls.get("chatCode");
     for (const it of json("notebook", [])) if (it && it.id) f["nb:" + it.id] = it;
     const last = +ls.get("lastSeen") || 0;
     if (last) f.read = { lastSeen: last, seenFrom: +ls.get("seenFrom") || 0, ids: json("seenIds", []).map(x => x.startsWith("#") ? x : tag(x)) };

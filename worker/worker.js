@@ -263,8 +263,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18k (chat: requests, admin, room)";
-const CODE_SEQ = 26; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18l (chat: unread check for the main page)";
+const CODE_SEQ = 27; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -829,6 +829,20 @@ export default {
           for (const h of ["X-Chat-K", "X-Chat-Handle", "X-Chat-Name"]) r.headers.delete(h); // only we may say who someone is
           for (const [h, v] of Object.entries(await memberHeaders(db, url.searchParams.get("k")))) r.headers.set(h, v);
           return stamp(await chatRoom(env).fetch(r), origin);
+        }
+        if (url.pathname === "/chat/last" && request.method === "GET") {
+          // Step 4: newest message id for the unread dot on the main page's chat button. Cached 60 s at
+          // each Cloudflare location, so many readers checking wake the room at most once a minute there.
+          if (!env.CHATROOM) return refuse(503, "Chat is not available right now.", origin);
+          const ck = "https://edge-cache.mktflash.in/chat-last", cache = caches.default;
+          let res = await cache.match(ck).catch(() => null);
+          if (!res) {
+            const body = await (await chatRoom(env).fetch("https://room/last")).text();
+            ctx.waitUntil(cache.put(ck, new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
+            res = new Response(body, { headers: { "Content-Type": "application/json; charset=utf-8" } });
+          } else res = new Response(res.body, res);
+          res.headers.set("Cache-Control", "no-store");
+          return stamp(res, origin);
         }
         if (url.pathname === "/chat/admin/room") {
           const auth = await adminOk(request, env);
