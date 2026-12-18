@@ -333,7 +333,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `/group` → Haiku 5.5 (`GROUP_SYSTEM`, answer = number or 0, cap `AI_GROUP_MAX` 1500/day) → hub `applyGroup` stores `g` = id
   of the story's first headline (never a loop), re-saves, pushes. Page `regroup()` folds a headline with `g` under that
   story (else the old word rule); button "+N sources · sites". **Owner's choice: no time window** — a copy arriving hours
-  later folds under the headline already read ("once I'm done with a headline, same headlines don't show up"). Test:
+  later folds under the headline already read ("once I'm done with a headline, same headlines don't show up"). **Repeat check runs BEFORE the Opus rating (owner, code 51,
+  `groupThenRate`):** no candidates = rated at once; candidates = Haiku first, a repeat is never rated/summarised (no beep,
+  ~1/6 fewer Opus calls), the rest are rated after (~0.5 s later). Test:
   check-group.mjs; real run: workflow "Important AI check", models = group-test (1,000 headlines: 107 groups, ~$1/month).
 - **Topic tags by Opus (18 Dec, owner; Worker code 44).** Owner REJECTED Opus's merged 48-tag proposal ("I liked the
   current tags ... you made it worse"): all 70 tags kept with their names + 38 specific new ones (STEEL, CEMENT, SOLAR,

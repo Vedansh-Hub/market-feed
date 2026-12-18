@@ -54,5 +54,24 @@ check(items.get("b").g === "a" && items.get("c").g === "a", "linked to a headlin
 check(!items.get("a").g, "a story's first headline never points back into its own story");
 check(n === 2 && pushed.length === 2, "changed headlines are pushed again");
 
+// 4. Repeat check first, then Opus (owner, 18 Dec): no candidates = rated at once; a repeat is never rated
+{
+  const head = { id: "h", title: "Canada to invest $250 billion in India over 15 years", site: "CNBC-TV18", published: t(5), seen: t(5) };
+  const rep = { id: "r1", title: "India gets $250 billion FDI commitment from Canada", site: "Times of India", published: t(7), seen: t(7) };
+  const fresh = { id: "n1", title: "Gold flat in quiet trade", site: "Mint", published: t(7), seen: t(7) };
+  const other = { id: "n2", title: "Canada $250 billion: what experts say about the 15 years plan", site: "Mint", published: t(7), seen: t(7) };
+  const items = new Map([...filler, head, rep, fresh, other].map(x => [x.id, x]));
+  const rated = [];
+  let release; const gate = new Promise(r => release = r);
+  const hub = { items, rev: 0, sql: { exec: () => ({}) }, bump() {}, push() {}, rateSoon: l => rated.push(l.map(x => x.id)),
+    applyGroup: Hub.prototype.applyGroup,
+    env: { RATER: { idFromName: () => "id", get: () => ({ fetch: async (u, init) => { await gate; return new Response(JSON.stringify(JSON.parse(init.body).filter(j => j.id === "r1").map(j => ({ id: j.id, same: "h" })))); } }) } } };
+  Hub.prototype.groupThenRate.call(hub, [rep, fresh, other]);
+  check(rated.length === 1 && rated[0].join() === "n1", "no possible match: rated at once, before the repeat check answers");
+  release(); await new Promise(r => setTimeout(r, 20));
+  check(rep.g === "h", "the repeat folds into its story");
+  check(rated.length === 2 && rated[1].join() === "n2", "after the check: only the non-repeat is rated; the repeat never goes to Opus");
+}
+
 console.log(bad ? `\n${bad} grouping check(s) WRONG` : "\nAll grouping checks passed");
 process.exit(bad ? 1 : 0);

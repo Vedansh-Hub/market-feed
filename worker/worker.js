@@ -271,11 +271,11 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z10 (same-story grouping by Haiku)";
+const CODE = "2026-12-18z11 (repeat check before the Opus rating)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 50; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 51; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -476,8 +476,7 @@ export class Hub {
         // Send everything that changed, quiet ones included: the version code covers them all,
         // so a page that missed them would otherwise think it's up to date.
         this.push(list);
-        this.rateSoon(toRate); // Important (Opus): after delivery, never waited for
-        this.groupSoon(toRate); // same story as an earlier headline? (Haiku, worker/group.js), same
+        this.groupThenRate(toRate); // repeat check (Haiku), then Important (Opus): after delivery, never waited for
       };
       const handle = (f, d) => {
         const prev = this.feedState.get(f.url) || { quietSince: now };
@@ -611,17 +610,31 @@ export class Hub {
   }
   // Same-story grouping (owner, 18 Dec): new headlines with possible matches go to the Rater; Haiku's
   // answer sets `g` = the id of the story's first headline, and the page shows the story once.
-  groupSoon(list) {
-    if (!this.env.RATER) return;
-    list = list.filter(it => it.seen && !it.dateOnly && !it.g);
-    if (!list.length) return;
+  // Owner, 18 Dec ("switch both tasks"): the repeat check runs FIRST. Headlines with no possible match (free word
+  // filter, ~55%) go to Opus at once; the others wait for Haiku (~0.5 s): a repeat folds into its story and is never
+  // rated or summarised (no beep, lower cost), the rest then go to Opus. Grouping fails = everything is rated.
+  groupThenRate(list) {
+    if (!this.env.RATER || !list.length) return;
     const since = Date.now() - 26 * 3600e3;
     const idx = groupIndex([...this.items.values()].filter(o => Date.parse(o.published) > since));
-    const jobs = list.map(it => ({ id: it.id, title: it.title, site: it.site,
-      cands: groupCandidates(it, idx).map(o => ({ id: o.id, title: o.title, site: o.site })) })).filter(j => j.cands.length);
-    for (let i = 0; i < jobs.length; i += 50)
-      rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(jobs.slice(i, i + 50)) })
-        .then(r => r.ok ? r.json() : []).then(res => this.applyGroup(res)).catch(() => {});
+    const now = [], jobs = [];
+    for (const it of list) {
+      const cands = it.seen && !it.dateOnly && !it.g ? groupCandidates(it, idx) : [];
+      if (cands.length) jobs.push({ it, job: { id: it.id, title: it.title, site: it.site, cands: cands.map(o => ({ id: o.id, title: o.title, site: o.site })) } });
+      else now.push(it);
+    }
+    this.rateSoon(now);
+    for (let i = 0; i < jobs.length; i += 50) {
+      const part = jobs.slice(i, i + 50);
+      rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(part.map(j => j.job)) })
+        .then(r => r.ok ? r.json() : []).catch(() => [])
+        .then(res => {
+          const folded = new Set();
+          try { this.applyGroup(res); } catch {}
+          for (const r of res || []) if (r && this.items.get(r.id)?.g) folded.add(r.id);
+          this.rateSoon(part.map(j => j.it).filter(it => !folded.has(it.id)));
+        });
+    }
   }
   // [{id, same}] → `g` stored on the headline, version bumped, pushed.
   applyGroup(res) {
