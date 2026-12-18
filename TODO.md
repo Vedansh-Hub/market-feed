@@ -3,7 +3,7 @@
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
 them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026.
-Background on everything is in CLAUDE.md; latest saved version: **v16**.
+Background on everything is in CLAUDE.md; latest saved version: **v17** (18 Dec).
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -14,11 +14,14 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - **2.1** Telegram channel auto-posting Important headlines
 - **2.2** Phone alerts with the app closed
 - **2.3** Watchlist (+ company filings for watched stocks)
-- **2.4** Bookmarks (saved on the device)
+- ~~**2.4** Bookmarks~~ ✅ live 18 Dec as the Notebook, with sync across devices
 - **2.5** Market calendar
 - **2.6** Trending now
 - **2.7** Share as image
-- **2.8** Invite-only chat: steps 1-3 LIVE 18 Dec (mktflash.in/chat, admin at /admin). Owner to do: add Cloudflare secret `ADMIN_KEY`, Next = step 4: chat button after Notebook, unread dot, "Discuss" on headlines, code via sync, guide.
+- ~~**2.8** Invite-only chat~~ ✅ live 18 Dec (mktflash.in/chat, admin at /admin, chat button on the main page, messenger look)
+- **2.9** Important headlines rebuilt with Claude Haiku (rules first, Haiku confirms ~2 s later, off the delivery path). Parked by the owner 18 Dec ("later").
+- **2.10** More AI extras: why-it-matters, sector tags, briefs, archive Q&A (cap its cost)
+- **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
 
 ## 3. Optional improvements
 - **3.1** Faster first opening (newest ~150 headlines first, then the rest)
@@ -46,6 +49,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
   counts internet addresses, not people; includes UptimeRobot and GitHub checks).
 - **4.9** (owner) Check the second UptimeRobot monitor points at https://api.mktflash.in/health
 - **4.10** Move page hosting from GitHub Pages to Cloudflare Pages (some Indian internet providers block GitHub Pages: the owner's laptop on one provider couldn't open mktflash.in on 18 Dec while api.mktflash.in worked). Test address first (mktflash.pages.dev, open it on the blocked connection), then the owner adds mktflash.in as a custom domain in the Cloudflare dashboard; undo = put back the 4 GitHub A records.
+
+- **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)

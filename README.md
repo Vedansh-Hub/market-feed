@@ -59,22 +59,32 @@ across 13 sources, newest first, with exact times in IST.
   live feed; compact rows of month and day buttons with their matches, a date range and
   pinned month/day headings help find your way through a year of results
 
+**Notebook, sync and chat**
+- A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
+- **Sync**: one private code (no login, no email) keeps your Notebook, settings and
+  reading place the same on all your devices, instantly; the cloud button on every
+  page shows the state (green check = synced, red cross = not synced) and opens the sync panel
+- **Chat** (mktflash.in/chat): one invite-only room; anyone can read, approved readers
+  post under a private chat name (ask to join by DM to @mktFlashfeed on X); the sync code
+  is the chat's login
+- **ⓘ "How MKT Flash works"**: explains every button and label, with a What's new box
+
 **Comfort**
-- Market status in IST ("Indian markets open · close in 2h 15m", holidays)
+- Market status in IST ("Markets open", "Markets closed", "Pre-open", "Closing session"; times and holidays in the tooltip)
 - **Aa**: Large, Normal, Compact or Headlines only (up to ~10 headlines per
   laptop screen)
 - Light / dark mode switch (follows the device until you choose)
 - **Installable as an app** (no app store): an icon on the home screen, full
   screen, opens offline with the last saved headlines
 - Designed for phones and desktop alike; bottom sheets on phones
-- Share and copy buttons on every headline; search words highlighted;
+- Share and bookmark buttons on every headline; search words highlighted;
   back-to-top button; "Market ⚡FLASH" logo and lightning-bolt app icon
 
 ## How it works
 
 ```
   32 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
-                    keeps the last 2,000 headlines in its own database,
+                    keeps 90 days of headlines in its own database,
                     reads fast feeds every 5 s (others 20 s), records when
                     each headline was first seen
                         │  pushes new headlines instantly (live connection)
@@ -109,7 +119,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -129,6 +139,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v14-large-concurrency | Ready for 10,000 readers at once (stress-tested: all connected, headlines to everyone in under 1 s); re-stamped stories keep their original time; Hub stress test |
 | v15 | Review fixes: "Powell" tagged US FED only with Fed context; wire summaries that repeat the headline hidden; same-company deal stories worded differently merged (archive-checked); notes and Worker comments up to date |
 | v16 | Reliability: each feed pushed as soon as it arrives with an 8 s limit (a stuck site can no longer stop all news); `/health` for the uptime monitor (news stopped / source failing); offline copy of the latest headlines on the device; test-gated publishing; no unused picture links (~12% smaller download); feed timing stats at `/stats` |
+| v17 | Archive in its own database (Cloudflare D1, a year of headlines, fast search, month/day buttons, date range, address mktflash.in/archive); **Notebook** (bookmark headlines); **sync** with one private code, no login (Notebook, settings and reading place on all devices, instantly; cloud button + sync panel on every page); **invite-only chat** at mktflash.in/chat (private names, owner's /admin page, approval alert, messenger look with replies, reactions, delete own, people-here count, $STOCK chips); "How MKT Flash works" guide with What's new (ⓘ button); sections in an "All ▾" dropdown; short market status; SEBI appeal filings folded into one row; long-open tabs trimmed to ~1,000 headlines; instant return from Archive/Notebook; feed works on the http:// fallback some providers force |
 
 ## Adding or removing a feed
 

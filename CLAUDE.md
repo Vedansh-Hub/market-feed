@@ -683,7 +683,7 @@ slug + base_version from get_artifact), so the link always shows the latest.
 
 ## Saved versions
 
-Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16` are frozen snapshots (owner may name a version: vN-name) — never commit to them.
+Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
 This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 Owner's rule (16 Dec): never move/replace an old version; save a new vN when a
@@ -731,7 +731,7 @@ noticeable bundle of changes has built up or before something risky.
   @ + CNAME www → vedansh-hub.github.io, all "DNS only"). Live since 16 Dec:
   docs/CNAME + HTTPS enforced (owner ticked it); Worker custom domain
   api.mktflash.in (proxied, created by wrangler deploy); workers.dev closed.
-- **Live chat: planned, on hold (owner, 16 Dec: "plan this later").** Proposed
+- **Live chat: BUILT 18 Dec as the invite-only chat (see "Invite-only chat" above); the 16 Dec draft below is history, not the plan.** Proposed
   defaults, not yet approved: 💬 bubble bottom-right (side panel on laptop,
   full-screen sheet on phone); nickname#tag on first send; pinned rule "Market
   talk only, no buy/sell tips, not investment advice"; "Discuss" quotes a
@@ -745,7 +745,7 @@ noticeable bundle of changes has built up or before something risky.
   be dodged; sign-in later if it grows; the owner must remove unlawful content
   when told (India IT rules). The alternative offered: headline reactions only.
 - Ideas the owner liked but hasn't scheduled: watchlist, AI bullish/bearish
-  insight (headline first, insight after), installable phone app (PWA),
+  insight (headline first, insight after),
   alerts with the tab closed, Telegram alerts.
 - Skipped feeds and why: Moneycontrol (all 18 RSS feeds frozen at Apr 2024 or older, re-checked 16 Dec, list in test/candidate-feeds-moneycontrol.json; its news sitemap /news/news-sitemap.xml IS live, headlines + exact times, no summaries, 865 KB, mixed topics; owner: leave it), Financial
   Express (403), Zee Business (404), NSE announcements (only 3 items),
