@@ -93,7 +93,7 @@ export async function rateOne(client, system, title, site, model = MODEL) {
   const res = await client.messages.create({
     model, max_tokens: 2000,
     output_config: { effort: "low" },
-    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
   });
   if (res.stop_reason === "refusal") return null;
