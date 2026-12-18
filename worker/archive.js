@@ -1,4 +1,4 @@
-// The archive's own database (TODO 2.8, owner chose option C on 18 Dec).
+// The archive's own database (TODO 1.1, owner chose option C on 18 Dec).
 //
 // Why: Archive searches used to run inside the hub, the one program that also reads
 // the feeds and pushes live headlines, and it does one thing at a time. Now the

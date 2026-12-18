@@ -255,7 +255,7 @@ const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CP
 const KEEP_DAYS = 90;          // the archive: headlines kept in the hub's database
 const MEM_DAYS = 3, MEM_MAX = 4000; // the live list works from the last few days, kept in memory
 const ARCHIVE_PAGE = 100;      // headlines per archive page
-const CHANGES_PAGE = 250;      // headlines per /changes answer (the archive copier, TODO 2.8)
+const CHANGES_PAGE = 250;      // headlines per /changes answer (the archive copier, TODO 1.1)
 const FULL_LIST = 800;         // headlines in an answer without ?since
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
 const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
@@ -312,7 +312,7 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT, json TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS feeds (url TEXT PRIMARY KEY, etag TEXT, modified TEXT, hash TEXT)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS items_published ON items (published, id)");
-    // The archive database (D1, TODO 2.8) copies headlines from here: every write gets a rising
+    // The archive database (D1, TODO 1.1) copies headlines from here: every write gets a rising
     // change number (`rev`), so the copier can ask "what changed after X?" (/changes). Rows stored
     // before this had none: they start at 0 and are copied once, in id order.
     if (!this.sql.exec("PRAGMA table_info(items)").toArray().some(c => c.name === "rev"))
@@ -591,7 +591,7 @@ export class Hub {
     }
     const url = new URL(request.url);
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
-    if (url.pathname === "/archive") return json(this.archive(url)); // fallback only since TODO 2.8 (answered from D1)
+    if (url.pathname === "/archive") return json(this.archive(url)); // fallback only since TODO 1.1 (answered from D1)
     if (url.pathname === "/changes") return json(this.changes(url));
     if (url.pathname === "/stats") return json(this.statsAnswer());
     if (url.pathname === "/health") return this.healthAnswer();
@@ -655,7 +655,7 @@ export class Hub {
 // (Replaces GitHub's 30-minute job and docs/feed.json, retired 16 Dec.)
 const SAVE_EVERY = 10;
 
-// The archive (TODO 2.8): its own database (Cloudflare D1, binding ARCHIVE, see worker/archive.js),
+// The archive (TODO 1.1): its own database (Cloudflare D1, binding ARCHIVE, see worker/archive.js),
 // so searching never takes the hub's time. The minute timer copies what changed in the hub.
 // Until the first full copy is done, or if D1 fails, /archive is answered by the hub as before.
 let archiveIsReady = false; // remembered per Worker copy once true

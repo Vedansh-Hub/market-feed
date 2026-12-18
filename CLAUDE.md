@@ -37,7 +37,7 @@ strike through done tasks, and start a new session by reading it.
 Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
    = fallback only, used when the hub can't answer (labelled with its age)
 Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-archive" (GET /archive)
-   = the Archive's own database + trigram search index (TODO 2.8); hub = fallback
+   = the Archive's own database + trigram search index (TODO 1.1); hub = fallback
 ```
 
 - **worker/worker.js** is the single source of truth for the **feed list**

@@ -53,7 +53,7 @@ if (data.code) {
   const a = await (await fetch(`${url}archive?until=${encodeURIComponent(until)}`)).json();
   const okA = Array.isArray(a.items) && a.items.length > 0 && a.items.every((it, i) => it.published <= until && (!i || a.items[i - 1].published >= it.published));
   console.log(`Archive: ${a.items?.length} headlines on the first page, goes back to ${a.oldest}, more: ${!!a.after} → ${okA ? "ok" : "PROBLEM"}`);
-  // Since TODO 2.8 the archive has its own database (D1); the hub answers only until the first copy is done.
+  // Since TODO 1.1 (18 Dec) the archive has its own database (D1); the hub answers only until the first copy is done.
   console.log(`Archive answered by: ${a.from === "d1" ? "its own database (D1)" : "the hub (D1 not ready yet, or not set up)"}`);
   ok = ok && okA;
 }

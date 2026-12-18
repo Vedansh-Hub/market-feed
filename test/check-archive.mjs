@@ -1,4 +1,4 @@
-// Checks the archive's own database (TODO 2.8, worker/archive.js) against the hub's old search.
+// Checks the archive's own database (TODO 1.1, worker/archive.js) against the hub's old search.
 //   node test/check-archive.mjs
 // Builds a hub (the real Hub class, with Node's built-in SQLite standing in for Cloudflare's)
 // holding ~32,000 headlines (the 800 sample headlines repeated over 40 days), copies them into

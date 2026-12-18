@@ -6,7 +6,8 @@ them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026.
 Background on everything is in CLAUDE.md; latest saved version: **v16**.
 
 ## 1. Now
-- **1.1** Move archive search out of the live hub, into its own search store (Cloudflare D1). In progress.
+- **1.1** Move archive search out of the live hub, into its own search store (Cloudflare D1 + trigram search, owner's choice 18 Dec). Built and tested on branch `claude/project-thread-9zmcev`; waiting for the owner's yes to go live.
+  - **1.1a** (about 2 weeks after it's live) Cut the hub's own archive to ~14 days (D1 keeps the 90)
   Plan: https://claude.ai/artifact/LiSbRkdVCX8YSHR3qXZEhg
 
 ## 2. Feature ideas (whenever)
