@@ -34,7 +34,7 @@ across 13 sources, newest first, with exact times in IST.
 **Finding what matters**
 - **Important** news in red and **Notable** news in yellow, judged by Claude Opus about a second after
   each headline arrives (headlines are never held back for it), with an **All / Notable / Important** switch.
-  The owner can teach it from his own devices; his marks win and become examples for Opus.
+  The owner can teach it from their own devices; their marks win and become examples for Opus.
 - 70+ topic tags from the headline, in 7 colour groups: company events,
   policy & economy, indices & market, global, commodities
   (**COMMODITY - GOLD**, **- OIL**…), money flows, sectors

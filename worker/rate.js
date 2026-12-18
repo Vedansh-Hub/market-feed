@@ -4,9 +4,9 @@
 // below, and the hub re-sends it with `ai` = { l: "major" | "notable" | "normal", w: why }
 // about a second later. Opus slow or down = headlines simply stay unmarked.
 //
-// Teaching (owner: "train it with time"): the owner marks headlines on his own devices (admin key);
+// Teaching (owner: "train it with time"): the owner marks headlines on their own devices (admin key);
 // each mark is saved in D1 (table ai_teach), wins over Opus for that headline, and the newest
-// TEACH_MAX of them are added to the instructions as examples of his taste.
+// TEACH_MAX of them are added to the instructions as examples of their taste.
 //
 // Cost guard: at most env.AI_DAILY_MAX (default DAILY_MAX) ratings per UTC day; then nothing until
 // the next day. One Rater object for everyone, near India.
@@ -40,7 +40,7 @@ Answer with only JSON: {"level":"major|notable|normal","why":"one short line on 
 export function withExamples(rows) {
   if (!rows.length) return SYSTEM_OWNER;
   const name = { major: "major", notable: "notable", normal: "normal (not important)" };
-  return SYSTEM_OWNER + "\n\nThe owner of MKT FLASH has marked these headlines himself. They show his taste: follow it for similar news.\n" +
+  return SYSTEM_OWNER + "\n\nThe owner of MKT FLASH has marked these headlines. They show the owner's taste: follow it for similar news.\n" +
     rows.map(r => `- ${name[r.level] || r.level}: ${String(r.title).slice(0, 300)}`).join("\n");
 }
 
