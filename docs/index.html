@@ -336,7 +336,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .secs{color:var(--grey);margin-right:4px}
 .site{color:var(--ink);font-weight:600}
 .acts{display:flex;gap:2px;align-items:start;opacity:.55}
-.item:hover .acts,.acts:focus-within{opacity:1}
+/* :has(:focus-visible), not :focus-within: after a mouse click the icons fade back at once when the
+   cursor leaves (owner, 18 Dec); keyboard users still see them while tabbing. */
+.item:hover .acts,.acts:has(:focus-visible){opacity:1}
 .acts .icon{width:36px;height:36px}
 .acts .icon svg{width:18px;height:18px}
 .acts .save.on{color:var(--ink)}
