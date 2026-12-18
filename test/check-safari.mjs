@@ -55,6 +55,19 @@ for (const [name, opts] of [
   const found = ((await ap.textContent("#sum").catch(() => "")) || "") + " " + ((await ap.textContent("#status")) || "");
   ok(/\d/.test(found) && /rupee/i.test(found), `Archive search works: ${found.trim()}`);
   await ap.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-archive.png` });
+  // Chat (18 Dec): read-only visit, never sends a join request. Messages (or the empty room) show, the join card
+  // opens with its two boxes, nothing sideways. Kept to generic selectors: the chat's look is being reworked.
+  const cp = await ctx.newPage();
+  cp.on("pageerror", e => errors.push("chat page error: " + e.message));
+  cp.on("console", m => { if (m.type() === "error") errors.push("chat console: " + m.text().slice(0, 160)); });
+  await cp.goto(SITE + "chat");
+  const room = await cp.waitForFunction(() => document.querySelector("#room")?.children.length > 0, null, { timeout: 15000 }).then(() => true, () => false);
+  ok(room, `Chat room loads (${await cp.evaluate(() => document.querySelector("#room")?.children.length || 0)} items)`);
+  await cp.getByRole("button", { name: /request to join/i }).first().click({ timeout: 5000 }).catch(() => {});
+  const form = await cp.waitForSelector("#handle", { timeout: 5000 }).then(() => true, () => false);
+  const chatWide = await cp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  ok(form && !chatWide, `Chat join card opens, no sideways scrolling`);
+  await cp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-chat-join.png`, fullPage: true });
   ok(errors.length === 0, `no errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await ctx.close();
 }
