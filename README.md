@@ -49,7 +49,7 @@ across 13 sources, newest first, with exact times in IST.
   most-covered topics, market open/close), unread dots, a "you left here"
   divider with a jump button, and a temporary important-only view; the tab
   title counts new important headlines while you are on another tab
-- Bell: a sound and desktop alert for new important news while the page is open
+- Bell = **Notifications** menu: a sound (no pop-ups) for new important news and for replies or @mentions to you in the chat, while the page is open
 
 **Archive**
 - An **Archive** button next to the search box opens a separate, simpler
@@ -66,7 +66,7 @@ across 13 sources, newest first, with exact times in IST.
   reading place the same on all your devices, instantly; the cloud button on every
   page shows the state (green check = synced, red cross = not synced) and opens the sync panel
 - **Chat** (mktflash.in/chat): one invite-only room; anyone can read, approved readers
-  post under a private chat name (ask to join by DM to @mktFlashfeed on X); the sync code
+  post under a private chat name (replies, reactions, @mentions, polls, search, 30 days of history) (ask to join by DM to @mktFlashfeed on X); the sync code
   is the chat's login
 - **ⓘ "How MKT Flash works"**: explains every button and label, with a What's new box
 
@@ -120,7 +120,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -141,6 +141,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v15 | Review fixes: "Powell" tagged US FED only with Fed context; wire summaries that repeat the headline hidden; same-company deal stories worded differently merged (archive-checked); notes and Worker comments up to date |
 | v16 | Reliability: each feed pushed as soon as it arrives with an 8 s limit (a stuck site can no longer stop all news); `/health` for the uptime monitor (news stopped / source failing); offline copy of the latest headlines on the device; test-gated publishing; no unused picture links (~12% smaller download); feed timing stats at `/stats` |
 | v17 | Archive in its own database (Cloudflare D1, a year of headlines, fast search, month/day buttons, date range, address mktflash.in/archive); **Notebook** (bookmark headlines); **sync** with one private code, no login (Notebook, settings and reading place on all devices, instantly; cloud button + sync panel on every page); **invite-only chat** at mktflash.in/chat (private names, owner's /admin page, approval alert, messenger look with replies, reactions, delete own, people-here count, $STOCK chips); "How MKT Flash works" guide with What's new (ⓘ button); sections in an "All ▾" dropdown; short market status; SEBI appeal filings folded into one row; long-open tabs trimmed to ~1,000 headlines; instant return from Archive/Notebook; feed works on the http:// fallback some providers force |
+| v18 | Chat like WhatsApp: any-emoji reactions floating on the bubble, emoji picker, typing indicator, edit own message, star, share, swipe to reply, @mentions, pin, admin daily poll, chat search, slow mode, welcome card, 30 days of history; one Share menu on headlines (Copy / Share in chat / WhatsApp / X); **Notifications** menu on the bell (Important headlines, replies and mentions in chat; MKT Flash's own sound only, no pop-ups); tidier admin page (one-line rows, ⋯ menu, search); **Notebook notes**: notes on saved headlines, your own notes as coloured Keep-style cards (pin, colours), labels, search, Saved headlines / Notes tabs, edits sync |
 
 ## Adding or removing a feed
 

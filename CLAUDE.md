@@ -754,7 +754,7 @@ slug + base_version from get_artifact), so the link always shows the latest.
 
 ## Saved versions
 
-Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
+Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
 This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 Owner's rule (16 Dec): never move/replace an old version; save a new vN when a

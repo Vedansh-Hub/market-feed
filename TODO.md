@@ -3,7 +3,7 @@
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
 them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026.
-Background on everything is in CLAUDE.md; latest saved version: **v17** (18 Dec).
+Background on everything is in CLAUDE.md; latest saved version: **v18** (18 Dec).
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -22,6 +22,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v17** (18 Dec)
 - **2.9** Important headlines rebuilt with Claude Haiku (rules first, Haiku confirms ~2 s later, off the delivery path). Parked by the owner 18 Dec ("later").
 - **2.10** More AI extras: why-it-matters, sector tags, briefs, archive Q&A (cap its cost)
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
+- **2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words
 
 ## 3. Optional improvements
 - **3.1** Faster first opening (newest ~150 headlines first, then the rest)
