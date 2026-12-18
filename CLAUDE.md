@@ -440,6 +440,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
     stamped < T → "Arrived late". At the very top, T = newest headline shown.
   - Divider and tray clear themselves once seen and scrolled past (`liveTidy`,
     `trayTidy`), never moving the page.
+    **One divider per spot (18 Dec, owner's screenshot):** when "you left here" and "new while
+    you were reading" would sit on the same spot (nothing between them, e.g. the away
+    headlines are hidden by a filter), only "while you were reading" shows; "you left here"
+    comes back once that one tidies itself away. "Where I left off" jumps to whichever shows.
+    Test: check-tray.mjs #5.
   (The tray was first called "Just in"; renamed "Arrived late" at the owner's
   request.)
   **"Arrived late" rule (owner, final): a new headline is late only if it
