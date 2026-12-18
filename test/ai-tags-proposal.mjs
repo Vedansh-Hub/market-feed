@@ -3,7 +3,7 @@
 // nothing changes on the site. Runs in GitHub Actions ("Important AI check", models = "tags-proposal").
 //   ANTHROPIC_API_KEY=… node test/ai-tags-proposal.mjs [count]
 import { readFile, writeFile } from "node:fs/promises";
-import { apiClient, MODEL } from "../worker/rate.js";
+import { MODEL } from "../worker/rate.js";
 const WANT = +(process.argv[2] || 1000);
 const html = await readFile("docs/index.html", "utf8");
 const start = html.indexOf("const TOPICS = [");
@@ -46,9 +46,27 @@ Use Markdown. Be concrete and brief.`;
 const user = `CURRENT TAGS (${TOPICS.length}), by colour group:\n` + Object.entries(groups).map(([k, l]) => `- ${k}: ${l.join(", ")}`).join("\n") +
   `\n\nHOW OFTEN EACH FIRED on these ${set.length} headlines (${none} got no tag):\n` + Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · ") +
   `\n\nHEADLINES (tags | importance | source | headline):\n` + tagged.map(t => `${t.tags.join(", ") || "-"} | ${t.level || "-"} | ${t.site} | ${t.title}`).join("\n");
-const client = apiClient(process.env.ANTHROPIC_API_KEY);
+// Streamed (a long answer: thinking + the proposal).
 const t0 = Date.now();
-const res = await client.messages.create({ model: MODEL, max_tokens: 24000, output_config: { effort: "high" }, system, messages: [{ role: "user", content: user }] }, { timeout: 590e3 });
-const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
+const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+  headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+  body: JSON.stringify({ model: MODEL, max_tokens: 64000, stream: true, output_config: { effort: "medium" }, system, messages: [{ role: "user", content: user }] }) });
+if (!r.ok) { console.log("API error", r.status, await r.text()); process.exit(1); }
+let text = "", buf = "", stop = "", usage = {};
+const dec = new TextDecoder();
+for await (const chunk of r.body) {
+  buf += dec.decode(chunk, { stream: true });
+  let i;
+  while ((i = buf.indexOf("\n\n")) >= 0) {
+    const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+    const line = ev.split("\n").find(l => l.startsWith("data: "));
+    if (!line) continue;
+    const d = JSON.parse(line.slice(6));
+    if (d.type === "content_block_delta" && d.delta.type === "text_delta") text += d.delta.text;
+    if (d.type === "message_delta") { stop = d.delta.stop_reason; usage = { ...usage, ...d.usage }; }
+    if (d.type === "message_start") usage = d.message.usage;
+  }
+}
+const res = { stop_reason: stop, usage };
 console.log(`stop: ${res.stop_reason} · ${Math.round((Date.now() - t0) / 1000)} s · tokens in ${res.usage?.input_tokens} out ${res.usage?.output_tokens}\n`);
 console.log("=====PROPOSAL=====\n" + text + "\n=====END=====");
