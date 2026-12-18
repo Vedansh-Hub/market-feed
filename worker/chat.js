@@ -323,6 +323,9 @@ export class ChatRoom {
     // Chat features (owner, 18 Dec evening): replies (a small copy of the message answered), reactions.
     try { this.q("ALTER TABLE msgs ADD COLUMN reply TEXT"); } catch {}
     this.q("CREATE TABLE IF NOT EXISTS reacts (id INTEGER NOT NULL, hlc TEXT NOT NULL, e TEXT NOT NULL, PRIMARY KEY (id, hlc, e))");
+    // @mentions (owner, 18 Dec): [{u, name}] of the people a message names; polls (admin starts, members vote).
+    try { this.q("ALTER TABLE msgs ADD COLUMN ats TEXT"); } catch {}
+    this.q("CREATE TABLE IF NOT EXISTS votes (poll INTEGER NOT NULL, hlc TEXT NOT NULL, opt INTEGER NOT NULL, PRIMARY KEY (poll, hlc))");
   }
   meta(k, v) {
     if (v === undefined) { const r = this.q("SELECT v FROM meta WHERE k = ?", k)[0]; return r ? JSON.parse(r.v) : null; }
@@ -332,7 +335,7 @@ export class ChatRoom {
   pub(r) {
     const re = this.reactsOf(r.id);
     return { id: r.id, at: r.at, name: r.name, u: r.u || (r.hlc ? this.uid(r.hlc) : ""), text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}),
-      ...(r.reply ? { reply: JSON.parse(r.reply) } : {}), ...(re ? { re } : {}) };
+      ...(r.reply ? { reply: JSON.parse(r.reply) } : {}), ...(re ? { re } : {}), ...(r.ats ? { ats: JSON.parse(r.ats) } : {}) };
   }
   // Reactions on a message: {"👍": 3, "🔥": 1} (null if none).
   reactsOf(id) {
@@ -343,6 +346,24 @@ export class ChatRoom {
   quote(r) {
     const link = r.link ? JSON.parse(r.link) : null;
     return { id: r.id, name: r.official ? "MKT Flash" : r.name, u: r.official ? "" : (r.u || (r.hlc ? this.uid(r.hlc) : "")), text: String(r.text || link?.title || "").slice(0, 140), ...(r.official ? { official: 1 } : {}) };
+  }
+  // @mentions: the page says whom it means ([u, …]); keep only real members whose current chat name really
+  // appears as "@Name" in the text (so nobody can ping people silently). At most 5.
+  mentions(text, us) {
+    const out = [], low = String(text).toLowerCase();
+    for (const u of [...new Set((Array.isArray(us) ? us : []).map(String))].slice(0, 5)) {
+      const r = this.q("SELECT name FROM msgs WHERE u = ? AND official = 0 ORDER BY id DESC LIMIT 1", u)[0];
+      if (r && low.includes("@" + String(r.name).toLowerCase())) out.push({ u, name: r.name });
+    }
+    return out;
+  }
+  // The current poll with its counts (votes are per member, one each; visitors see results).
+  pollNow() {
+    const p = this.meta("poll");
+    if (!p) return null;
+    const counts = p.opts.map(() => 0);
+    for (const r of this.q("SELECT opt, COUNT(*) AS n FROM votes WHERE poll = ? GROUP BY opt", p.id)) if (counts[r.opt] !== undefined) counts[r.opt] = r.n;
+    return { ...p, closed: p.closed || (p.ends && Date.now() > p.ends) ? 1 : 0, counts };
   }
   // How many chat pages are open right now ("N here"), told to everyone a moment after people come or go.
   here() { return this.state.getWebSockets().length - this.state.getWebSockets("lite").length; } // quiet main-page connections don't count
@@ -376,7 +397,7 @@ export class ChatRoom {
     this.meta("pruned", now);
   }
   add(m) {
-    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official, u, reply) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0, m.hlc ? this.uid(m.hlc) : null, m.reply ? JSON.stringify(m.reply) : null)[0];
+    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official, u, reply, ats) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0, m.hlc ? this.uid(m.hlc) : null, m.reply ? JSON.stringify(m.reply) : null, m.ats?.length ? JSON.stringify(m.ats) : null)[0];
     const p = this.pub(r);
     this.all({ type: "msg", m: p });
     this.prune();
@@ -408,9 +429,9 @@ export class ChatRoom {
     if (url.pathname === "/last") {
       // Step 4: the main page's unread dot asks "newest message id?" (the Worker caches this 60 s at the edge).
       // Also the newest 100 as [id, author id, replied-to id]: the chat icon's number and "replied to you" dot.
-      const rows = this.q("SELECT id, at, u, official, json_extract(reply, '$.u') AS ru FROM msgs WHERE deleted = 0 AND hidden = 0 AND at >= ? ORDER BY id DESC LIMIT 100", Date.now() - KEEP_MS);
+      const rows = this.q("SELECT id, at, u, official, json_extract(reply, '$.u') AS ru, ats FROM msgs WHERE deleted = 0 AND hidden = 0 AND at >= ? ORDER BY id DESC LIMIT 100", Date.now() - KEEP_MS);
       const r = rows[0];
-      return new Response(JSON.stringify({ id: r?.id || 0, at: r?.at || 0, recent: rows.reverse().map(x => [x.id, x.official ? "" : x.u || "", x.ru || ""]) }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+      return new Response(JSON.stringify({ id: r?.id || 0, at: r?.at || 0, recent: rows.reverse().map(x => [x.id, x.official ? "" : x.u || "", x.ru || "", x.ats ? JSON.parse(x.ats).map(a => a.u).join(",") : ""]) }), { headers: { "Content-Type": "application/json; charset=utf-8" } });
     }
     if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a live connection", { status: 426 });
     if (this.state.getWebSockets().length >= MAX_SOCKETS) return new Response("chat is full right now", { status: 503 });
@@ -432,7 +453,8 @@ export class ChatRoom {
     pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });
     const vis = this.visible();
     this.send(pair[1], { type: "hello", member, me: member ? { name, u: this.uid(hlc) } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"),
-      muted: member ? this.mutedUntil(hlc) : 0, msgs: vis, oldest: Date.now() - KEEP_MS, here: this.here(),
+      muted: member ? this.mutedUntil(hlc) : 0, msgs: vis, oldest: Date.now() - KEEP_MS, here: this.here(), poll: this.pollNow(),
+      myVote: member && this.meta("poll") ? (this.q("SELECT opt FROM votes WHERE poll = ? AND hlc = ?", this.meta("poll").id, hlc)[0]?.opt ?? null) : null,
       mine: member ? this.q("SELECT id, e FROM reacts WHERE hlc = ? AND id >= ?", hlc, vis[0]?.id || 0).map(x => [x.id, x.e]) : [] });
     this.hereSoon();
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -463,7 +485,8 @@ export class ChatRoom {
           else {
             a.posts.push(now);
             const to = +b.re ? this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", +b.re)[0] : null;
-            const m = this.add({ hlc: a.hlc, handle: a.handle, name: a.name, text: c.text, link: c.link, reply: to ? this.quote(to) : null });
+            const ats = this.mentions(c.text, b.at).filter(x => x.u !== this.uid(a.hlc));
+            const m = this.add({ hlc: a.hlc, handle: a.handle, name: a.name, text: c.text, link: c.link, reply: to ? this.quote(to) : null, ats });
             this.send(ws, { type: "ok", cid, id: m.id });
           }
         }
@@ -474,6 +497,16 @@ export class ChatRoom {
       if (!r || r.hlc !== a.hlc || r.official) this.send(ws, { type: "held", why: "You can only delete your own messages." });
       else if (now - r.at > DELETE_OWN_MS) this.send(ws, { type: "held", why: "Messages can be deleted for 10 minutes after sending." });
       else this.remove(id);
+    } else if (b.t === "vote" && a.member) {
+      // Poll vote: one per member; tapping another option moves it; tapping yours again takes it back.
+      const p = this.pollNow(), opt = +b.opt;
+      if (p && !p.closed && +b.poll === p.id && Number.isInteger(opt) && opt >= 0 && opt < p.opts.length) {
+        const had = this.q("SELECT opt FROM votes WHERE poll = ? AND hlc = ?", p.id, a.hlc)[0];
+        if (had && had.opt === opt) this.q("DELETE FROM votes WHERE poll = ? AND hlc = ?", p.id, a.hlc);
+        else this.q("INSERT OR REPLACE INTO votes (poll, hlc, opt) VALUES (?, ?, ?)", p.id, a.hlc, opt);
+        this.send(ws, { type: "myVote", poll: p.id, opt: had && had.opt === opt ? null : opt });
+        this.all({ type: "poll", poll: this.pollNow() });
+      }
     } else if (b.t === "react" && a.member) {
       // Quick reactions: tap to add, tap again to take it back. Everyone gets the new counts.
       const id = +b.id || 0, e = String(b.e || "");
@@ -541,9 +574,31 @@ export class ChatRoom {
         const c = cleanText(b.text);
         if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
         const to = +b.re ? this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", +b.re)[0] : null;
-        const m = this.add({ name: "MKT Flash", text: c, official: 1, reply: to ? this.quote(to) : null });
+        const m = this.add({ name: "MKT Flash", text: c, official: 1, reply: to ? this.quote(to) : null, ats: this.mentions(c, b.at) });
         if (b.pin) { this.meta("pinned", m); this.all({ type: "pin", pinned: m }); }
         return json({ ok: true, id: m.id });
+      }
+      case "pin": { // pin a message from the chat (owner's device)
+        const r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
+        if (!r) return json({ error: "no such message" }, 404);
+        const m = this.pub(r); this.meta("pinned", m); this.all({ type: "pin", pinned: m });
+        return json({ ok: true });
+      }
+      case "poll": { // start a poll (owner): question + 2-4 options; replaces any running poll
+        const q = cleanText(b.q).slice(0, 140), opts = (Array.isArray(b.opts) ? b.opts : []).map(o => cleanText(o).slice(0, 40)).filter(Boolean).slice(0, 4);
+        if (!q || opts.length < 2) return json({ error: "a question and 2 to 4 options" }, 400);
+        const hours = Math.min(72, Math.max(0.25, +b.hours || 24));
+        const p = { id: now, q, opts, at: now, ends: now + hours * 3600e3 };
+        this.meta("poll", p);
+        this.q("DELETE FROM votes WHERE poll < ?", now - 30 * 864e5);
+        this.all({ type: "poll", poll: this.pollNow(), fresh: 1 });
+        return json({ ok: true, id: p.id });
+      }
+      case "endpoll": {
+        const p = this.meta("poll"); if (!p) return json({ error: "no poll" }, 404);
+        if (b.remove) { this.meta("poll", null); this.all({ type: "poll", poll: null }); }
+        else { p.closed = 1; this.meta("poll", p); this.all({ type: "poll", poll: this.pollNow() }); }
+        return json({ ok: true });
       }
       case "unpin": { this.meta("pinned", null); this.all({ type: "pin", pinned: null }); return json({ ok: true }); }
     }

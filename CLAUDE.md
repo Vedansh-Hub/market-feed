@@ -551,6 +551,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   deduped via localStorage "chatPinged" (last id handled). chat.html marks replies it shows in "chatPinged" and, with
   alertChat on, keeps its socket open while hidden and pings itself. Emoji picker on chat.html: 😊 `#emoBtn` left of
   the box, `#emo` grid of 36 (`EMOJI`), inserts at the cursor. Tests: check-chat-room.mjs (lite checks); browser test local.
+  **Share menu, @mentions, pins, daily poll (owner, 18 Dec evening, Worker code 33):** the headline "Discuss" button is gone
+  (owner: Share is enough); Share opens `#shareMenu` (`shareMenu()`): Copy headline and link / Share in chat (members) / WhatsApp
+  (wa.me) / Post on X (x.com/intent/post) / More apps… (navigator.share, where available). Share in chat = `chat#discuss=<link>&t=<title>`:
+  chat.html shows it in `#sbar` above an empty box and appends the link on send. @mentions: typing "@" lists names from loaded
+  messages (`people()`, `atList`, ↑↓ Enter/Tab); the page sends `at:[u]`, the room keeps only members whose latest name appears as
+  "@Name" (`mentions()`, max 5) → msgs.ats [{u,name}], highlighted `.at` (`.at.me` = you); /last recent has a 4th field (mentioned
+  ids) and mentions count like replies for the bell ping and blue dot. Admin device: menu "Pin to top (admin)" (admin/room
+  {action:"pin", id}); pin bar = name + text, tap jumps, Unpin. Poll: `📊 Poll` in `#tright` (admin) → form (preset "Nifty today?"
+  Up/Down/Flat, until 3:30 PM IST / 1 h / 24 h) → admin/room {action:"poll"}; room meta "poll" + table votes (one per member,
+  `{t:"vote"}` toggles/moves); hello has poll + myVote; "End poll"/"Remove" = endpoll (two taps). Class `.sp` is taken by
+  syncpanel.js: don't reuse it. Tests: check-chat-room.mjs (+16).
   **Chat icon signals (owner's design, 18 Dec):** number badge `.cnum` = messages since you last had the chat open
   (not your own; none for readers who never opened it); blue `.cdot` = one of them replies to you (or just approved);
   amber `.cadm` = join requests waiting (devices with adminKey; /chat/admin/list counts). `paintChat()` uses /chat/last's

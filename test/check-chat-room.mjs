@@ -135,7 +135,7 @@ ok(spam.closed === 1008, "more than 40 messages a minute from one page: connecti
 const last = await (await room.fetch(new Request("https://room/last"))).json();
 const newest = rdb.prepare("SELECT max(id) AS id FROM msgs WHERE deleted = 0 AND hidden = 0").get().id;
 ok(last.id === newest && last.at > 0, "/last gives the newest visible message (for the unread dot)");
-ok(Array.isArray(last.recent) && last.recent.at(-1)[0] === newest && last.recent.length <= 100 && last.recent.every(x => x.length === 3), "/last also lists the newest messages as [id, author, replied-to] (for the chat icon's number)");
+ok(Array.isArray(last.recent) && last.recent.at(-1)[0] === newest && last.recent.length <= 100 && last.recent.every(x => x.length === 4), "/last also lists the newest messages as [id, author, replied-to] (for the chat icon's number)");
 
 // 7 days kept
 rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 8 * 864e5, hist[0].id);
@@ -203,6 +203,44 @@ const heard = lite.got.filter(m => m.type === "msg").at(-1)?.m;
 ok(heard?.reply?.u === lite.got[0].me.u && heard.text === "Answer for Pia", "the quiet connection hears a reply to its member (reply.u = their id)");
 await room.webSocketMessage(lite, JSON.stringify({ t: "say", text: "sneaky", cid: "s" }));
 ok(!lite.got.some(m => m.type === "ok"), "a quiet connection can't post");
+
+// ---- @mentions, pin from the chat, daily poll (owner, 18 Dec) ----
+const piaU = p1.got[0].me.u, quinnU = q1.got[0].me.u;
+p1.att.posts = []; q1.att.posts = [];
+await room.webSocketMessage(q1, JSON.stringify({ t: "say", text: "@Pia what do you think?", cid: "m1", at: [piaU, "nobody"] }));
+const men = q1.got.filter(m => m.type === "msg").at(-1).m;
+ok(men.ats?.length === 1 && men.ats[0].u === piaU && men.ats[0].name === "Pia", "a mention keeps only real members named in the text");
+ok(lite.got.filter(m => m.type === "msg").at(-1)?.m.ats?.[0]?.u === piaU, "the quiet connection hears the mention (for the ping)");
+q1.att.posts = [];
+await room.webSocketMessage(q1, JSON.stringify({ t: "say", text: "no name here", cid: "m2", at: [piaU] }));
+ok(!q1.got.filter(m => m.type === "msg").at(-1).m.ats, "naming someone without @Name in the text pings nobody");
+const last2 = await (await room.fetch(new Request("https://room/last"))).json();
+ok(last2.recent.find(x => x[0] === men.id)?.[3] === piaU, "/last lists who a message mentions");
+let ar = await adminPost({ action: "pin", id: men.id });
+ok(ar.ok && p1.got.at(-1).type === "pin" && p1.got.at(-1).pinned.id === men.id, "the admin can pin any message from the chat");
+ok((await join(null)).got[0].pinned?.id === men.id, "newcomers see the pinned message");
+ar = await adminPost({ action: "poll", q: "Nifty today?", opts: ["Up", "Down", "Flat"], hours: 2 });
+const pl = p1.got.at(-1);
+ok(ar.ok && pl.type === "poll" && pl.poll.q === "Nifty today?" && pl.poll.counts.join() === "0,0,0" && pl.fresh, "the admin starts a poll; everyone gets it");
+ok((await adminPost({ action: "poll", q: "x", opts: ["only one"] })).error, "a poll needs 2+ options");
+await room.webSocketMessage(p1, JSON.stringify({ t: "vote", poll: pl.poll.id, opt: 0 }));
+await room.webSocketMessage(q1, JSON.stringify({ t: "vote", poll: pl.poll.id, opt: 1 }));
+ok(p1.got.find(m => m.type === "myVote")?.opt === 0 && q1.got.at(-1).poll.counts.join() === "1,1,0", "members vote; counts go to everyone");
+await room.webSocketMessage(p1, JSON.stringify({ t: "vote", poll: pl.poll.id, opt: 1 }));
+ok(p1.got.at(-1).poll.counts.join() === "0,2,0", "voting again moves your vote (one each)");
+await room.webSocketMessage(p1, JSON.stringify({ t: "vote", poll: pl.poll.id, opt: 1 }));
+ok(p1.got.at(-1).poll.counts.join() === "0,1,0", "tapping your choice again takes the vote back");
+const vis2 = await join(null); const nvis = vis2.got.length;
+await room.webSocketMessage(vis2, JSON.stringify({ t: "vote", poll: pl.poll.id, opt: 0 }));
+ok(vis2.got.length === nvis && vis2.got[0].poll?.counts.join() === "0,1,0", "visitors see results but can't vote");
+const pq = await join({ k: "e".repeat(64), handle: "quinn", name: "Quinn" });
+ok(pq.got[0].myVote === 1, "your vote is remembered when you come back");
+await adminPost({ action: "endpoll" });
+ok(p1.got.at(-1).poll.closed === 1, "the admin can end the poll");
+await room.webSocketMessage(q1, JSON.stringify({ t: "vote", poll: pl.poll.id, opt: 2 }));
+ok(p1.got.at(-1).poll.counts.join() === "0,1,0", "no votes after it ends");
+await adminPost({ action: "endpoll", remove: true });
+ok(p1.got.at(-1).type === "poll" && p1.got.at(-1).poll === null && (await join(null)).got[0].poll === null, "the admin can remove it");
 
 console.log(bad ? `\n${bad} check(s) FAILED` : "\nAll chat room checks passed.");
 process.exit(bad ? 1 : 0);

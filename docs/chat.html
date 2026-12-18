@@ -138,8 +138,37 @@ button:disabled{opacity:.55;cursor:default}
 .rules[open] summary::before{content:"▾"}
 .rules ul{margin:4px 0 6px;padding-left:18px}
 .rules li{margin:2px 0}
-.pin{margin:10px 20px 0;padding:10px 14px;border-left:3px solid var(--ink);border-radius:0 10px 10px 0;background:var(--chip);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pin{display:flex;align-items:center;gap:6px;margin:10px 20px 0;padding:4px 4px 4px 0;border-left:3px solid var(--ink);border-radius:0 10px 10px 0;background:var(--chip)}
+.pin[hidden],.poll[hidden]{display:none}
+.pin .pgo{flex:1;min-width:0;min-height:0;display:block;padding:5px 12px;border:0;background:none;color:var(--ink);text-align:left;font-size:14px;font-weight:400;line-height:1.4;cursor:pointer}
+.pin .pgo span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .pin small{display:block;color:var(--grey);font-size:12px;font-weight:700;white-space:normal}
+.pin .unpin{flex:none;min-height:32px;height:32px;padding:0 10px;font-size:12.5px}
+/* Daily poll (owner, 18 Dec): the admin starts it, members vote, everyone sees the results */
+.poll{margin:10px 20px 0;padding:10px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.poll .pq{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;margin-bottom:8px}
+.poll .pq small{font-size:12px;font-weight:600;color:var(--grey)}
+.poll .po{position:relative;display:flex;align-items:center;width:100%;min-height:40px;margin:0 0 6px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;overflow:hidden;font-size:14px;font-weight:600;color:var(--ink);text-align:left;justify-content:flex-start}
+.poll .po i{position:absolute;inset:0 auto 0 0;background:var(--chip);z-index:0}
+.poll .po span,.poll .po em{position:relative;z-index:1}
+.poll .po em{margin-left:auto;font-style:normal;color:var(--grey);font-variant-numeric:tabular-nums}
+.poll .po.on{border-color:light-dark(#7aa886,#4f8a5e)}
+.poll .po.on i{background:light-dark(#d9f0df,#1e3a2c)}
+.poll .po.on span::after{content:" ✓"}
+.poll .po:disabled{opacity:1;cursor:default}
+.poll .pf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--grey)}
+.poll .pf button{min-height:30px;height:30px;padding:0 10px;font-size:12.5px}
+.poll .pf .pgap{flex:1}
+.poll input{width:100%;font:inherit;font-size:15px;min-height:40px;margin:0 0 6px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink)}
+.poll .perr{color:var(--red);font-weight:600}
+/* @mentions: highlighted names; your own name stands out a little more */
+.at{font-weight:650;color:light-dark(#1f5fbf,#7fb0ff)}
+.at.me{padding:0 3px;border-radius:5px;background:light-dark(#e3edfb,#1d2c44)}
+.atl{display:flex;flex-direction:column;margin:0 0 8px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.atl[hidden]{display:none}
+.atl button{display:flex;align-items:center;gap:8px;min-height:40px;border:0;border-radius:8px;background:none;text-align:left;justify-content:flex-start;font-weight:600}
+.atl button:hover,.atl button.sel{background:var(--chip)}
+.atl .av{width:26px;height:26px;font-size:12px}
 #room{padding:6px 0 calc(96px + env(safe-area-inset-bottom))}
 .older{display:block;margin:10px auto 4px;min-height:36px;font-size:13px}
 /* Chat look (owner, 18 Dec: "like WhatsApp / Messenger"): others on the left with a coloured initial and
@@ -243,7 +272,7 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-width:600px){
   .hero{padding:12px 12px 2px;gap:10px}
   .hicon{width:38px;height:38px}
-  .bar,.tools,.pin,.conn{margin-left:12px;margin-right:12px}
+  .bar,.tools,.pin,.poll,.conn{margin-left:12px;margin-right:12px}
   .m{padding:5px 8px 0 12px;gap:6px}
   .m.cont{padding-top:2px}
   .bub{max-width:80%}
@@ -276,6 +305,7 @@ button:disabled{opacity:.55;cursor:default}
     <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
     <li id="hiddenNote" hidden></li></ul></details><div class="tright" id="tright"></div></div>
   <div class="pin" id="pin" hidden></div>
+  <div class="poll" id="poll" hidden></div>
   <div class="conn" id="conn"></div>
   <main id="room" aria-live="polite"></main>
   <button class="newpill" id="newpill" type="button" hidden>New messages ↓</button>
@@ -285,9 +315,11 @@ button:disabled{opacity:.55;cursor:default}
 <script>
 {
   // Clean address, like Archive and Notebook: mktflash.in/chat, never chat.html.
-  // "Discuss" on a headline (step 4) opens chat#discuss=<article link>: members find it typed in the box.
-  let discuss = (location.hash.match(/^#discuss=(.+)$/) || [])[1] || "";
-  try { discuss = decodeURIComponent(discuss); } catch { discuss = ""; }
+  // "Discuss" on a headline opens chat#discuss=<article link>&t=<headline>: members find the headline waiting
+  // above the box (owner, 18 Dec: share a headline into the chat); the link goes with whatever they type.
+  const dm = location.hash.match(/^#discuss=([^&]+)(?:&t=(.*))?$/);
+  let discuss = "", share = null;
+  try { discuss = dm ? decodeURIComponent(dm[1]) : ""; share = discuss ? { url: discuss, title: dm[2] ? decodeURIComponent(dm[2]).slice(0, 300) : "" } : null; } catch { discuss = ""; share = null; }
   history.replaceState(null, "", location.pathname.replace(/chat\.html$/, "chat") + (discuss ? "" : location.hash));
 
   // ---------- Joining (step 1, worker/chat.js) ----------
@@ -530,6 +562,7 @@ button:disabled{opacity:.55;cursor:default}
     if (d.type === "hello") {
       room = { on: d.on, pinned: d.pinned, muted: d.muted || 0 }; myU = d.me?.u || ""; if (myU) ls.set("chatMyU", myU); // main page: "replied to you" dot
       myReacts = new Set((d.mine || []).map(([id, e]) => id + "|" + e)); here = d.here || 0; renderHere();
+      poll = d.poll || null; myVote = d.myVote ?? null;
       const first = !msgs.length, back = leftId;
       // Keep older messages we already loaded; take the room's latest as the truth for the rest.
       const fromId = d.msgs[0]?.id ?? Infinity;
@@ -539,7 +572,7 @@ button:disabled{opacity:.55;cursor:default}
       const since = back || (first && seenAtOpen !== null ? +seenAtOpen : 0);
       if (since) { unreadFrom = msgs.find(m => m.id > since && !mine(m))?.id || unreadFrom; }
       leftId = 0;
-      renderRoom(); renderPin(); renderCompose(); markSeen();
+      renderRoom(); renderPin(); renderPoll(); renderTools(); renderCompose(); markSeen();
       const line = $("#newline");
       if (line && (first || back)) { scrollTo(0, Math.max(0, line.getBoundingClientRect().top + scrollY - innerHeight / 3)); if (atBottom()) toBottom(); }
       else if (first) toBottom();
@@ -566,9 +599,11 @@ button:disabled{opacity:.55;cursor:default}
     else if (d.type === "here") { here = d.n || 0; renderHere(); }
     else if (d.type === "show") { if (!msgs.some(m => m.id === d.m.id)) { msgs.push(d.m); msgs.sort((a, b) => a.id - b.id); renderRoom(); } }
     else if (d.type === "pin") { room.pinned = d.pinned; renderPin(); }
+    else if (d.type === "poll") { if (d.fresh || d.poll?.id !== poll?.id) myVote = null; poll = d.poll; renderPoll(); renderTools(); }
+    else if (d.type === "myVote") { if (d.poll === poll?.id) { myVote = d.opt; renderPoll(); } }
     else if (d.type === "state") { room.on = d.on; renderCompose(); }
     else if (d.type === "muted") { room.muted = d.until; renderCompose(); }
-    else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); replyTo = null; renderReply(); if (unreadFrom) { unreadFrom = 0; renderRoom(); } } setWhy(""); sending(false); }
+    else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); replyTo = null; renderReply(); share = null; renderShare(); atList(); if (unreadFrom) { unreadFrom = 0; renderRoom(); } } setWhy(""); sending(false); }
     else if (d.type === "held") { if (d.cid !== undefined) { setWhy(d.why); sending(false); } else toast(d.why); }
     else if (d.type === "reported") toast("Reported. Thanks: MKT Flash will look at it.");
   }
@@ -576,14 +611,15 @@ button:disabled{opacity:.55;cursor:default}
   // the main page doesn't ping too); in the background with "Replies to you in chat" on: a sound + a pop-up.
   let audio = null;
   document.addEventListener("click", () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }, { once: true });
+  const toMe = m => !!myU && m.u !== myU && (m.reply?.u === myU || !!m.ats?.some(a => a.u === myU));
   function replyPing(m) {
-    if (!myU || m.reply?.u !== myU || m.u === myU) return;
+    if (!toMe(m)) return;
     if (+(ls.get("chatPinged") || 0) >= m.id) return;
     ls.set("chatPinged", String(m.id));
     if (!document.hidden || ls.get("alertChat") !== "1") return;
     try { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.15, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4); o.start(); o.stop(audio.currentTime + 0.4); } catch {}
     if ("Notification" in window && Notification.permission === "granted") {
-      try { const n = new Notification(`${m.official ? "MKT Flash" : m.name} replied to you`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id }); n.onclick = () => { try { window.focus(); } catch {} jumpTo(m.id); n.close(); }; } catch {}
+      try { const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === myU ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id }); n.onclick = () => { try { window.focus(); } catch {} jumpTo(m.id); n.close(); }; } catch {}
     }
   }
   let myU = ""; // my random public id in the room (the hello says it); readers never see X handles
@@ -614,11 +650,12 @@ button:disabled{opacity:.55;cursor:default}
         ${ownDel ? `<button type="button" class="danger" data-act="delOwn">${delArm === m.id ? "Tap again to delete for everyone" : "Delete"}</button>` : ""}
         ${member() && !me && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
         ${!m.official && !me ? `<button type="button" data-act="hideUser">Hide messages from ${esc(m.name)}</button>` : ""}
+        ${adminKey() ? `<button type="button" data-act="pin">${room.pinned?.id === m.id ? "Unpin (admin)" : "Pin to top (admin)"}</button>` : ""}
         ${adminKey() && !ownDel ? `<button type="button" class="danger" data-act="delAdmin">${delArm === m.id ? "Tap again: delete (admin)" : "Delete for everyone (admin)"}</button>` : ""}</div>` : "";
     const q = m.reply, quote = q ? `<button type="button" class="rq" data-act="jump" data-to="${q.id}" style="--qh:${q.official ? 0 : hueOf(q.u)}"><b>${esc(q.official ? "MKT Flash" : q.name)}</b>${q.gone ? `<i>Message deleted</i>` : `<span>${esc(q.text)}</span>`}</button>` : "";
     const re = m.re && Object.keys(m.re).length ? `<div class="rx">${REACTIONS.filter(e => m.re[e]).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
     const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc"].filter(Boolean).join(" ");
-    return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
+    return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text, m.ats)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
   }
   function renderRoom() {
     const shown = msgs.filter(m => m.official || !hidden.has(m.u));
@@ -638,15 +675,52 @@ button:disabled{opacity:.55;cursor:default}
   }
   // Message text: $RELIANCE / #NIFTY become chips that search the Archive (owner, 18 Dec).
   const TAG_RE = /(^|[\s(])([$#])([A-Za-z][A-Za-z0-9&]{1,19})(?![A-Za-z0-9&])/g;
-  function fmt(text) {
+  function fmt(text, ats) {
     let out = "", last = 0;
     for (const x of text.matchAll(TAG_RE)) {
       const at = x.index + x[1].length;
-      out += esc(text.slice(last, at)) + `<a class="tag" href="archive?q=${encodeURIComponent(x[3])}"${NEWTAB ? ` target="_blank" rel="noopener"` : ""} title="Search headlines for ${esc(x[3])}">${esc(x[2] + x[3])}</a>`;
+      out += atFmt(text.slice(last, at), ats) + `<a class="tag" href="archive?q=${encodeURIComponent(x[3])}"${NEWTAB ? ` target="_blank" rel="noopener"` : ""} title="Search headlines for ${esc(x[3])}">${esc(x[2] + x[3])}</a>`;
       last = at + x[2].length + x[3].length;
     }
-    return out + esc(text.slice(last));
+    return out + atFmt(text.slice(last), ats);
   }
+  // @mentions (owner, 18 Dec): the names the room confirmed (m.ats) are highlighted; yours stands out.
+  function atFmt(s, ats) {
+    if (!ats?.length) return esc(s);
+    const list = [...ats].sort((a, b) => b.name.length - a.name.length), low = s.toLowerCase();
+    let out = "", plain = "", i = 0;
+    while (i < s.length) {
+      const hit = s[i] === "@" && list.find(a => low.startsWith("@" + a.name.toLowerCase(), i));
+      if (hit) { const n = hit.name.length + 1; out += esc(plain) + `<span class="at${hit.u === myU ? " me" : ""}">${esc(s.slice(i, i + n))}</span>`; plain = ""; i += n; }
+      else plain += s[i++];
+    }
+    return out + esc(plain);
+  }
+  // People you can @mention: everyone who wrote in the loaded messages (newest first), not you, not MKT Flash.
+  function people() {
+    const by = new Map();
+    for (let i = msgs.length - 1; i >= 0; i--) { const m = msgs[i]; if (!m.official && m.u && m.u !== myU && !by.has(m.u)) by.set(m.u, { u: m.u, name: m.name }); }
+    return [...by.values()];
+  }
+  let atSel = 0, atHits = [];
+  function atList() {
+    const t = $("#msgIn"), inEl = $("#composeIn");
+    let box = $("#atl");
+    const q = t ? (t.value.slice(0, t.selectionStart ?? t.value.length).match(/(?:^|\s)@([^\s@]{0,20})$/) || [])[1] : undefined;
+    atHits = q === undefined ? [] : people().filter(p => { const n = p.name.toLowerCase(), w = q.toLowerCase(); return n.startsWith(w) || n.split(/\s+/).some(x => x.startsWith(w)); }).slice(0, 5);
+    if (!atHits.length) { box?.remove(); return; }
+    if (!box) { box = document.createElement("div"); box.id = "atl"; box.className = "atl"; box.setAttribute("role", "listbox"); inEl.querySelector(".crow").before(box); }
+    atSel = Math.min(atSel, atHits.length - 1);
+    box.innerHTML = atHits.map((p, i) => `<button type="button" role="option" data-at="${i}" class="${i === atSel ? "sel" : ""}" style="--h:${hueOf(p.u)}"><span class="av" aria-hidden="true">${esc(initial(p.name))}</span>${esc(p.name)}</button>`).join("");
+  }
+  function atPick(i) {
+    const t = $("#msgIn"), p = atHits[i]; if (!t || !p) return;
+    const end = t.selectionStart ?? t.value.length, before = t.value.slice(0, end).replace(/@[^\s@]{0,20}$/, "@" + p.name + " ");
+    t.value = before + t.value.slice(end); t.setSelectionRange(before.length, before.length);
+    atSel = 0; atList(); grow(t); count(); t.focus();
+  }
+  // Whom a message names: people whose "@Name" is in the text (the room checks it again).
+  const atsIn = text => { const low = text.toLowerCase(); return people().filter(p => low.includes("@" + p.name.toLowerCase())).map(p => p.u).slice(0, 5); };
   function renderReply() {
     const inEl = $("#composeIn"); if (!inEl) return;
     let bar = $("#rbar");
@@ -654,6 +728,15 @@ button:disabled{opacity:.55;cursor:default}
     if (!bar) { bar = document.createElement("div"); bar.id = "rbar"; bar.className = "rbar"; inEl.prepend(bar); }
     bar.style.borderLeftColor = replyTo.official ? "#c0392f" : `hsl(${hueOf(replyTo.u)} 45% 50%)`;
     bar.innerHTML = `<div><b>Replying to ${esc(replyTo.official ? "MKT Flash" : replyTo.name)}</b><span>${esc(replyTo.text || replyTo.link?.title || "")}</span></div><button type="button" id="noReply" aria-label="Cancel reply">✕</button>`;
+  }
+  // Sharing a headline (owner, 18 Dec): it waits above the box; the link goes out with the message.
+  function renderShare() {
+    const inEl = $("#composeIn"); if (!inEl) return;
+    let bar = $("#sbar");
+    if (!share || !$("#msgIn")) { bar?.remove(); offMode(); return; }
+    if (!bar) { bar = document.createElement("div"); bar.id = "sbar"; bar.className = "rbar sbar"; ($("#rbar") ? $("#rbar").after(bar) : inEl.prepend(bar)); }
+    bar.innerHTML = `<div><b>📰 Sharing a headline</b><span>${esc(share.title || share.url)}</span></div><button type="button" id="noShare" aria-label="Don't share this headline">✕</button>`;
+    offMode();
   }
   function jumpTo(id) {
     const el = document.querySelector(`#room .m[data-id="${id}"]`);
@@ -663,7 +746,50 @@ button:disabled{opacity:.55;cursor:default}
   function renderPin() {
     const p = room.pinned, el = $("#pin");
     el.hidden = !p;
-    el.innerHTML = p ? `<small>📌 Pinned by MKT Flash</small>${esc(p.text)}` : "";
+    el.innerHTML = p ? `<button type="button" class="pgo" data-pin="${+p.id || 0}" title="Go to the message"><small>📌 Pinned${p.official || !p.name ? " by MKT Flash" : " · " + esc(p.name)}</small><span>${esc(p.text || p.link?.title || "")}</span></button>${adminKey() ? `<button type="button" class="unpin" id="unpin">Unpin</button>` : ""}` : "";
+  }
+  // The owner's room controls from this page (device with the admin key).
+  const adminPost = (body, okMsg) => fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(r => { if (okMsg || !r.ok) toast(r.ok ? okMsg : r.status === 401 ? "The admin key on this device no longer works: unlock /admin again" : "Couldn't do that. Try again."); return r.ok; })
+    .catch(() => { toast("Couldn't reach MKT Flash: check your connection"); return false; });
+
+  // ---------- Daily poll (owner, 18 Dec): the admin starts it here, members vote, everyone sees results ----------
+  let poll = null, myVote = null, pollForm = false, pollArm = "";
+  const pollClosed = p => !!p && (!!p.closed || (p.ends && Date.now() > p.ends));
+  const dur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + " min" : m < 48 * 60 ? `${Math.floor(m / 60)}h${m % 60 ? " " + (m % 60) + "m" : ""}` : Math.round(m / 1440) + " days"; };
+  // "Until market close": hours to 3:30 PM IST today (or a day if it's past that).
+  const hoursToClose = () => { const n = Date.now(), ist = new Date(n + 330 * 60000), c = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate(), 15, 30) - 330 * 60000; const h = (c - n) / 3600e3; return h >= 0.25 ? h : 24; };
+  function renderPoll() {
+    const el = $("#poll"), boss = !!adminKey();
+    if (pollForm && boss) {
+      if (el.querySelector("#pq")) return; // keep what's being typed
+      const late = hoursToClose() === 24;
+      el.hidden = false;
+      el.innerHTML = `<div class="pq">📊 New poll</div>
+        <input id="pq" maxlength="140" value="Nifty today?" aria-label="Question">
+        ${["Up", "Down", "Flat", ""].map((v, i) => `<input class="popt" maxlength="40" value="${v}" placeholder="Option ${i + 1}${i > 1 ? " (optional)" : ""}" aria-label="Option ${i + 1}">`).join("")}
+        <div class="pf"><label>Open <select id="ph"><option value="close"${late ? "" : " selected"}>until 3:30 PM</option><option value="1">for 1 hour</option><option value="24"${late ? " selected" : ""}>for 24 hours</option></select></label><span class="pgap"></span><span class="perr" id="perr"></span>
+        <button type="button" id="pollCancel">Cancel</button><button type="button" class="main" id="pollStart">Start poll</button></div>`;
+      return;
+    }
+    const p = poll;
+    if (!p) { el.hidden = true; el.innerHTML = ""; return; }
+    const closed = pollClosed(p), total = p.counts.reduce((a, b) => a + b, 0), can = member() && !closed;
+    el.hidden = false;
+    el.innerHTML = `<div class="pq">📊 ${esc(p.q)}${closed ? "<small>Closed</small>" : ""}</div>
+      ${p.opts.map((o, i) => { const pct = total ? Math.round(p.counts[i] / total * 100) : 0; return `<button type="button" class="po${myVote === i ? " on" : ""}" data-vote="${i}"${can ? "" : " disabled"} aria-pressed="${myVote === i}"><i style="width:${pct}%"></i><span>${esc(o)}</span><em>${total ? pct + "%" : ""}</em></button>`; }).join("")}
+      <div class="pf"><span>${total} vote${total === 1 ? "" : "s"}${closed ? "" : " · ends in " + dur(p.ends - Date.now())}${!member() && !closed ? " · members vote" : ""}${can && myVote !== null ? " · tap again to take it back" : ""}</span><span class="pgap"></span>
+      ${boss ? closed ? `<button type="button" id="pollDel">${pollArm === "del" ? "Tap again to remove" : "Remove"}</button>` : `<button type="button" id="pollEnd">${pollArm === "end" ? "Tap again to end" : "End poll"}</button>` : ""}</div>`;
+  }
+  setInterval(() => { if (poll && !document.hidden && !pollForm) { renderPoll(); renderTools(); } }, 30000);
+  async function pollStart() {
+    const q = $("#pq").value.trim(), opts = [...document.querySelectorAll(".popt")].map(i => i.value.trim()).filter(Boolean), h = $("#ph").value;
+    const err = t => $("#perr").textContent = t;
+    if (!q) return err("Type a question");
+    if (opts.length < 2) return err("At least 2 options");
+    $("#pollStart").disabled = true;
+    const ok = await adminPost({ action: "poll", q, opts, hours: h === "close" ? hoursToClose() : +h });
+    if (ok) { pollForm = false; renderPoll(); renderTools(); toast("Poll started"); } else { const b = $("#pollStart"); if (b) b.disabled = false; }
   }
   // The owner (owner, 18 Dec): chats as a normal member; on a device where /admin is unlocked, a switch
   // at the top posts as "MKT Flash" (Official) through the admin's room controls instead.
@@ -675,11 +801,12 @@ button:disabled{opacity:.55;cursor:default}
   function offMode() {
     const c = $("#compose"), t = $("#msgIn"), on = official();
     c.classList.toggle("offmode", on);
-    if (t) t.placeholder = on ? "Message as MKT Flash" : "Message";
+    if (t) t.placeholder = on ? "Message as MKT Flash" : share ? "Say something about it (optional)" : "Message";
   }
   function renderTools() {
     const el = $("#tright");
-    el.innerHTML = member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "";
+    const boss = !!adminKey(), pb = boss && !view && !pollForm && (!poll || pollClosed(poll)) ? `<button type="button" id="pollNew" title="Start a poll (admin)">📊 Poll</button>` : "";
+    el.innerHTML = pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "");
   }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
@@ -693,9 +820,9 @@ button:disabled{opacity:.55;cursor:default}
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
     offMode();
-    renderReply();
+    renderReply(); renderShare();
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
-    if (t && discuss) { t.value = (keep ? keep + " " : "") + discuss + " "; discuss = ""; grow(t); count(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    if (t && discuss) { discuss = ""; if (matchMedia("(hover:hover)").matches) t.focus(); }
   }
   // Emoji picker (owner, 18 Dec): the 😊 button left of the box; tap an emoji to put it where the cursor is.
   const EMOJI = ["👍", "👎", "🔥", "😂", "🤣", "😊", "😮", "😢", "😡", "🤔", "🙏", "👏", "💯", "✅", "❌", "⚠️", "🎯", "🚀", "📈", "📉", "📊", "💰", "💸", "🏦", "🐂", "🐻", "🇮🇳", "💡", "👀", "🤝", "🎉", "😅", "😎", "🙌", "💪", "⏳"];
@@ -714,27 +841,33 @@ button:disabled{opacity:.55;cursor:default}
   const sending = on => { const b = $("#sendMsg"); if (b) b.disabled = on; };
   async function sendMsg() {
     const t = $("#msgIn"); if (!t) return;
-    const text = t.value.trim();
+    const text = share ? (t.value.trim() + " " + share.url).trim() : t.value.trim();
     if (!text) return;
+    const at = atsIn(text); atHits = []; atList();
     if (official()) { // official post (owner's device)
       sending(true); setWhy("");
       try {
-        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text, ...(replyTo ? { re: replyTo.id } : {}) }) });
+        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }) });
         if (res.status === 401) setWhy("The admin key on this device no longer works: unlock /admin again.");
         else if (!res.ok) setWhy("Couldn't post. Try again.");
-        else { t.value = ""; grow(t); count(); replyTo = null; renderReply(); }
+        else { t.value = ""; grow(t); count(); replyTo = null; renderReply(); share = null; renderShare(); }
       } catch { setWhy("Couldn't post. Check your connection."); }
       sending(false); return;
     }
     if (!ws || ws.readyState !== 1) return setWhy("Not connected. Trying again…");
     const cid = Math.random().toString(36).slice(2);
     t.dataset.cid = cid; sending(true); setWhy("");
-    ws.send(JSON.stringify({ t: "say", text, cid, ...(replyTo ? { re: replyTo.id } : {}) }));
+    ws.send(JSON.stringify({ t: "say", text, cid, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }));
     setTimeout(() => sending(false), 4000);
   }
   document.addEventListener("change", e => { if (e.target.id === "asMf") { asOff = e.target.checked; offMode(); } });
-  document.addEventListener("input", e => { if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); } });
+  document.addEventListener("input", e => { if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); atList(); } });
   document.addEventListener("keydown", e => {
+    if (e.target.id === "msgIn" && atHits.length && $("#atl")) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); atSel = (atSel + (e.key === "ArrowDown" ? 1 : atHits.length - 1)) % atHits.length; atList(); return; }
+      if ((e.key === "Enter" || e.key === "Tab") && !e.shiftKey && !e.isComposing) { e.preventDefault(); atPick(atSel); return; }
+      if (e.key === "Escape") { atHits = []; $("#atl")?.remove(); return; }
+    }
     if (e.target.id === "msgIn" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); sendMsg(); }
     else if (e.key === "Enter" && e.target.matches("#card input")) $("#send, #useCode")?.click();
     else if (e.key === "Escape" && $("#emo") && !$("#emo").hidden) emoOpen(false);
@@ -765,6 +898,7 @@ button:disabled{opacity:.55;cursor:default}
       if (act === "react") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "react", id: m.id, e: b.dataset.e })); else toast("Not connected right now"); }
       else if (act === "reply") { replyTo = m; renderRoom(); renderReply(); $("#msgIn")?.focus(); return; }
       else if (act === "delOwn") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "del", id: m.id })); else toast("Not connected right now"); }
+      else if (act === "pin") adminPost(room.pinned?.id === m.id ? { action: "unpin" } : { action: "pin", id: m.id }, room.pinned?.id === m.id ? "Unpinned" : "Pinned to the top");
       else if (act === "delAdmin") {
         fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: m.id }) })
           .then(r => toast(r.ok ? "Deleted for everyone" : r.status === 401 ? "The admin key on this device no longer works" : "Couldn't delete")).catch(() => toast("Couldn't delete: check your connection"));
@@ -774,6 +908,19 @@ button:disabled{opacity:.55;cursor:default}
       else if (act === "copy") copy([m.text, m.link?.url].filter(Boolean).join(" "), "Copied");
       renderRoom(); return;
     }
+    if (b.dataset.at !== undefined) return atPick(+b.dataset.at);
+    if (b.dataset.pin !== undefined) return jumpTo(+b.dataset.pin);
+    if (b.dataset.vote !== undefined) { if (ws?.readyState === 1 && poll) ws.send(JSON.stringify({ t: "vote", poll: poll.id, opt: +b.dataset.vote })); else toast("Not connected right now"); return; }
+    if (id === "unpin") return adminPost({ action: "unpin" }, "Unpinned");
+    if (id === "pollNew") { pollForm = true; renderPoll(); renderTools(); $("#pq")?.focus(); return; }
+    if (id === "pollCancel") { pollForm = false; renderPoll(); renderTools(); return; }
+    if (id === "pollStart") return pollStart();
+    if (id === "pollEnd" || id === "pollDel") {
+      const k = id === "pollEnd" ? "end" : "del";
+      if (pollArm !== k) { pollArm = k; renderPoll(); setTimeout(() => { if (pollArm === k) { pollArm = ""; renderPoll(); } }, 4000); return; }
+      pollArm = ""; adminPost(k === "end" ? { action: "endpoll" } : { action: "endpoll", remove: true }); return;
+    }
+    if (id === "noShare") { share = null; renderShare(); $("#msgIn")?.focus(); return; }
     if (id === "emoBtn") return emoOpen($("#emo").hidden);
     if (b.dataset.emo) return emoInsert(b.dataset.emo);
     if (id === "sendMsg") { emoOpen(false); return sendMsg(); }
@@ -857,7 +1004,7 @@ button:disabled{opacity:.55;cursor:default}
   document.addEventListener("visibilitychange", () => { if (!document.hidden) adminLink(); });
   (async () => {
     renderRoom(); await check(); render(); schedule(); connect();
-    if (discuss && !member()) { discuss = ""; toast("Only approved members can post. Tap Request to join."); }
+    if (discuss && !member()) { discuss = ""; share = null; toast("Only approved members can post. Tap Request to join."); }
   })();
 }
 </script>
