@@ -271,12 +271,12 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z12 (headlines shown once final: repeat check, rating, summary)";
+const CODE = "2026-12-18z13 (shown once final + hold time recorded)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
 const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work (owner, 18 Dec night)
-const CODE_SEQ = 52; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 53; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -698,7 +698,7 @@ export class Hub {
     for (const it of list) {
       if (this.held.get(it.id) !== it) continue; // already out
       this.held.delete(it.id);
-      if (it.seen) it.seen = now; // when readers got it (the ⚡ figure stays honest)
+      if (it.seen) { it.hw = Math.max(0, Date.parse(now) - Date.parse(it.seen)); it.seen = now; } // hw = ms held; seen = when readers got it (⚡ honest)
       this.items.set(it.id, it);
       out.push(it);
     }
