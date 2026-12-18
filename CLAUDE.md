@@ -266,6 +266,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   tap, counts per section). Phones: All / Topics / Sources share ONE row (was two, ~42 px saved); at ≤400 px
   with a section chosen, "All topics/sources" read "Topics/Sources" (`.lf`/`.ls`); at ≤350 px (iPhone SE) always the short labels, smaller pills. Desktop row is mostly free
   for new features. Narrow bottom sheets (incl. Aa) now span the full phone width.
+  **Search-row lines (owner, 18 Dec):** thin `.vsep.ssep` lines (22 px) between Search | Archive | Notebook;
+  a future chat button after Notebook gets one too. Phones: .search gap 6px, Archive padding 10px, #q
+  padding-right 8px so "Search headlines" fits at 360 (320 shows "Search head…" as before).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
 - A BREAKING label was tried and **removed at the owner's request** — don't
