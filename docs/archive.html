@@ -151,9 +151,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const params = new URLSearchParams(location.search);
   let until = Date.parse(params.get("until"));
   if (isNaN(until)) { until = Date.now(); params.set("until", new Date(until).toISOString()); }
-  // A clean address (owner, 18 Dec): GitHub Pages serves this page at /archive too, so drop ".html"
-  // from old links; the snapshot time and the search stay in it (a refresh shows the same thing).
-  history.replaceState(null, "", location.pathname.replace(/archive\.html$/, "archive") + "?" + params);
+  // A clean address (owner, 18 Dec): the page reads the snapshot time, search and period from the
+  // link once, then shows just mktflash.in/archive (no ".html", no ?until=…). A refresh therefore
+  // opens a fresh snapshot of the archive.
+  const cleanUrl = location.pathname.replace(/archive\.html$/, "archive");
+  history.replaceState(null, "", cleanUrl);
   const lastDay = fKey.format(new Date(until));
   let q = params.get("q") || "";
   $("#q").value = q;
@@ -288,7 +290,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function syncAddress() {
     for (const k of ["m", "d", "from", "to"]) params.delete(k);
     for (const [k, v] of Object.entries(range)) if (v) params.set(k, v);
-    history.replaceState(null, "", "?" + params);
+    history.replaceState(null, "", cleanUrl); // the address stays clean
   }
   function setRange(r) {
     range = r; syncAddress();
@@ -304,7 +306,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     typing = setTimeout(() => {
       q = $("#q").value;
       if (q.trim()) params.set("q", q.trim()); else params.delete("q");
-      history.replaceState(null, "", "?" + params);
+      history.replaceState(null, "", cleanUrl); // the address stays clean
       load(true, true);
     }, 350);
   });

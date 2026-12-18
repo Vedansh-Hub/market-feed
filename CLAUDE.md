@@ -101,8 +101,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   every word in headline/summary), `after` = cursor for the next page, `oldest`
   = how far back it goes. Page: docs/archive.html (owner's design: separate,
   simpler page, big centred search, no live updates, frozen at the moment the
-  "Archive" button next to the main search box was tapped; `until` stays in
-  the address). On laptop/desktop browsers it opens in a **new tab** (owner: never disturb
+  "Archive" button next to the main search box was tapped; since 18 Dec the
+  address is cleaned to plain /archive, see below). On laptop/desktop browsers it opens in a **new tab** (owner: never disturb
   the live tab); on phones / the installed app (touch or standalone) in the same
   view (owner: tabs are hard to switch there). sw.js caches the archive under its own URL, never as "./".
   Its logo is a copy of the live page's `.brand` (same bolt, fixed #c0392f; owner, 18 Dec): change both
@@ -139,8 +139,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`.day`, sticky top 34px). Neutral greys only (red = important on the live page).
   If the answer isn't `from:"d1"` (hub fallback) the strip hides and periods are dropped.
   **Address without ".html" (owner, 18 Dec):** all links say `archive` (GitHub Pages
-  serves archive.html there); old `archive.html` links still work and the page rewrites
-  its address to `/archive?…` (until/q/m/d stay, so a refresh shows the same view).
+  serves archive.html there); old `archive.html` links still work. The page reads
+  until/q/m/d/from/to from the link once, then cleans the address to plain `/archive`
+  (owner, 18 Dec: no messy ?until=…; so a refresh = a fresh snapshot, which replaces the
+  16 Dec "until stays in the address" rule).
   Safari check reads the count from `#sum` (or `#status` on the hub fallback).
   Tested locally with 115k headlines over 360 days at 360/412/1280 + dark: no overflow,
   no errors; check-archive.mjs also checks counts add up and periods are exact.
