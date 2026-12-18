@@ -127,7 +127,7 @@ for (const width of [360, 412, 1280]) {
     const page = await open(width);
     await awayAndBack(page, now => mk("plain", 1, now + 90e3, 5e3));
     await page.click('#away [data-away="close"]');
-    await page.check("#imp"); // Important only: the away headline is hidden, nothing new above the marker
+    await page.click("#imp button[data-lv=\"2\"]"); // Important only: the away headline is hidden, nothing new above the marker
     await page.waitForTimeout(300);
     await page.evaluate(() => scrollTo(0, 600)); // reading down the page
     await page.waitForTimeout(300);
