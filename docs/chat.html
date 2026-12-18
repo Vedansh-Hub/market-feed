@@ -283,7 +283,8 @@ button:disabled{opacity:.55;cursor:default}
   function paintCloud() {
     const c = $("#cloudLink"), on = !!ls.get("syncCode"), nudge = !on && member();
     c.classList.toggle("on", on); c.classList.toggle("nudge", nudge);
-    c.href = on ? "notebook" : "notebook#synchint";
+    // Notebook thread's reminder (18 Dec): until the code was saved somewhere ("syncCodeKept"), open the box that says so.
+    c.href = on ? (ls.get("syncCodeKept") === "1" ? "notebook" : "notebook#keep") : "notebook#synchint";
     c.title = on ? "Synced: your Notebook and chat follow you to your other devices" : nudge ? "Sync is off: you can chat only on this device. Tap to turn it on." : "Sync is off: tap to turn it on in your Notebook";
   }
   addEventListener("storage", e => { if (e.key === "syncCode" || e.key === null) paintCloud(); });
@@ -356,7 +357,7 @@ button:disabled{opacity:.55;cursor:default}
     if (autoTried || !member() || ls.get("syncCode") || ls.get("syncUserOff") || !window.MKTSync) return;
     autoTried = true;
     await MKTSync.turnOn(); paintCloud();
-    toast("Sync is on: your chat and Notebook follow you. Tap the cloud for your sync code.");
+    toast("Sync is on, so your chat and Notebook follow you. Tap the cloud to save your sync code.");
   }
   addEventListener("load", () => {
     autoSync();
