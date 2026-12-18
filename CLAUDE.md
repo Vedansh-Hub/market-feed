@@ -337,6 +337,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   keyword chips (`TOPICS`, unchanged) show at once, `setTags` swaps in `ai.t` (even [] = none); headlines rated before
   code 44 keep keyword chips. TOPICS still decide Commodity/Forex sections. Test: workflow "Important AI check",
   models = tags-test (1,000 newest: untagged 394→178, 0.87→1.77 tags each).
+  **Tags by Haiku since Worker code 46 (owner chose Haiku, 18 Dec: ~$4/month vs ~$55 with the tag list in every Opus call):**
+  the Opus rating prompt is SYSTEM_OWNER again (no tag list); once a rating passes the daily cap, `/rate` starts a
+  second call (`tagOne`, TAG_MODEL claude-haiku-5-5, prompt `TAG_SYSTEM` in tags.js, cap TAG_MAX 3,000/day) and
+  puts its tags in `ai.t`. Cloudflare var TAG_MODEL="same" = tags back inside the Opus call. Test: 1,000 headlines,
+  Haiku 984 tagged, 82% of Opus's tags found (workflow models = tags-haiku / tags-sonnet).
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
 - **Review fixes (17 Dec):** "Powell" = US FED only with Fed context; "healthcare"
