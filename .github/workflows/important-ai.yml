@@ -1,0 +1,36 @@
+name: Important AI check
+
+# Rates the 205 hand-labelled headlines (test/important-set.json) with Claude
+# Haiku and compares it with today's rules. Needs the repository secret
+# ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions). Costs a few cents.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Models to test, separated by spaces"
+        default: "claude-haiku-5-5 claude-sonnet-5-5"
+      compare:
+        description: "Instead: rate this many newest archive headlines with the models and list disagreements (0 = off)"
+        default: "0"
+
+jobs:
+  rate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rate with Haiku
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "No ANTHROPIC_API_KEY secret yet: skipping the AI part."; node test/measure-important.mjs; exit 0; fi
+          npm install --no-save @anthropic-ai/sdk
+          if [ "${{ inputs.compare || '0' }}" != "0" ]; then node test/ai-compare.mjs "${{ inputs.models }}" ${{ inputs.compare }}; exit 0; fi
+          for m in ${{ inputs.models || 'claude-haiku-5-5 claude-sonnet-5-5' }}; do
+            echo "################ $m"
+            AI_MODEL=$m node test/ai-important.mjs $m.json
+            node test/measure-important.mjs $m.json
+          done
