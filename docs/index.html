@@ -163,20 +163,16 @@ button{font:inherit;color:inherit}
 
 /* Filters */
 .filters{display:flex;gap:8px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
-/* Section buttons: one row that scrolls sideways when it doesn't fit */
-.scroller{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);padding-right:24px}
-.scroller::-webkit-scrollbar{display:none}
-.scroller .pill{flex:none}
 .tpk .pill{white-space:nowrap}
 .pill{min-height:38px;padding:6px 16px;border:0;border-radius:19px;background:var(--chip);cursor:pointer;white-space:nowrap}
 .pill:hover{background:var(--line)}
 .pill.on{background:var(--ink);color:var(--panel)}
-.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
 /* Topic picker */
 .tpk{position:relative}
-#topicBtn,#siteBtn{display:inline-flex;align-items:center;gap:8px}
-#topicBtn::after,#siteBtn::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px}
-#topicBtn[aria-expanded=true]::after,#siteBtn[aria-expanded=true]::after{transform:rotate(-135deg) translateY(-1px)}
+.pill .ls{display:none}
+#secBtn,#topicBtn,#siteBtn{display:inline-flex;align-items:center;gap:8px}
+#secBtn::after,#topicBtn::after,#siteBtn::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px;flex:none}
+#secBtn[aria-expanded=true]::after,#topicBtn[aria-expanded=true]::after,#siteBtn[aria-expanded=true]::after{transform:rotate(-135deg) translateY(-1px)}
 #topicBtn .n,#siteBtn .n{background:var(--red);color:#fff;border-radius:9px;font-size:12px;font-weight:700;padding:0 7px;line-height:18px}
 .tpanel{position:absolute;z-index:20;top:calc(100% + 8px);left:0;width:min(560px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -210,12 +206,21 @@ button{font:inherit;color:inherit}
 .tchip:hover{filter:brightness(.97)}
 .tchip[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
 .tchip[aria-pressed=true]::before{content:"✓";font-size:12px}
+/* Sections: one choice, a plain list with counts */
+.secrows{display:grid;gap:2px;padding:8px 0 4px}
+.secrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:15px}
+.secrow:hover{background:var(--chip)}
+.secrow span{font-weight:600}
+.secrow small{color:var(--grey);font-variant-numeric:tabular-nums}
+.secrow::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--grey);box-sizing:border-box}
+.secrow[aria-pressed=true]{background:var(--chip);border-color:var(--line)}
+.secrow[aria-pressed=true]::before{border:5px solid var(--ink)}
 .tp-none{color:var(--grey);padding:16px 0;font-size:14px}
 .tpanel.right{left:auto;right:0}
 .tp-grip{display:none}
 /* Phones: a bottom sheet */
 @media(max-width:720px){
-  .tpanel,.tpanel.right{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+  .tpanel,.tpanel.right,.tpanel.narrow{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
   .tp-grip{display:block;width:40px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 0}
   .tp-body{padding-bottom:max(16px,env(safe-area-inset-bottom))}
 }
@@ -391,13 +396,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .search #q{max-width:none;min-height:36px}
   .archbtn{min-height:36px;padding:5px 12px}
   .nbbtn{width:36px;padding:0}
-  /* Sections get a full-width swipeable row; Topics and Sources share the row below */
-  .filters{padding:8px 12px;gap:8px;flex-wrap:wrap}
-  .scroller{flex:1 0 100%}
-  .sep{display:none}
+  /* Section (All ▾), Topics and Sources share one row */
+  .filters{padding:8px 12px;gap:8px}
+  .filters .tpk{min-width:0}
+  .filters .tpk:first-child{flex:0 1 auto}
+  .filters .pill{gap:6px}
+  .filters .pill .pl{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .tpk{flex:1 1 0}
   .tpk .pill{width:100%;justify-content:space-between}
-  .filters .pill{min-height:34px;padding:5px 13px;font-size:14px}
+  .filters .pill{min-height:34px;padding:5px 11px;font-size:14px}
   .item{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:14px 12px}
   .t{grid-column:1/-1;font-size:13px}
   .lag{display:inline;margin:0 0 0 8px}
@@ -407,6 +414,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:400px){
   /* Narrow phones: clock without " IST" (every time here is IST; see its tooltip and the footer), slimmer badges */
   .cist{display:none}
+  /* A section name is chosen ("Commodities"): "All topics/sources" shorten to "Topics/Sources" so all fit */
+  .filters:has(#secBtn.on) .pill .lf{display:none}
+  .filters:has(#secBtn.on) .pill .ls{display:inline}
   .mkt,.livetag{padding:2px 6px}
 }
 @media(max-width:340px){
@@ -526,8 +536,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   </header>
 
   <nav class="filters" aria-label="Filters">
-    <div id="sections" class="scroller" role="group" aria-label="Sections"></div>
-    <span class="sep"></span>
+    <!-- Sections (Markets, Economy…) live in a dropdown on "All" (owner, 18 Dec: frees the row for new features) -->
+    <div class="tpk">
+      <button class="pill" id="secBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="secPanel" title="Choose a section">All</button>
+      <div id="secPanel" class="tpanel narrow" role="dialog" aria-label="Choose a section" hidden></div>
+    </div>
     <div class="tpk">
       <button class="pill" id="topicBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="topicPanel">All topics</button>
       <div id="topicPanel" class="tpanel" role="dialog" aria-label="Choose topics" hidden></div>
@@ -600,7 +613,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt>Search</dt><dd>Filters the headlines on the page as you type (headline and summary).</dd>
           <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. On a computer it opens in a new tab, so your live page keeps running.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark. Kept on this device; turn on sync (the cloud in your Notebook) to have it on all your devices. A green check means sync is on.</dd>
-          <dt>Sections</dt><dd>All, Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
+          <dt>Sections (All ▾)</dt><dd>Tap “All” to pick one section: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
           <dt><span class="gb">All topics</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
           <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want. All ticked = everything.</dd>
         </dl>
@@ -1328,6 +1341,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("")}</div>`;
   }
 
+  // Sections: pick one (All = every story); the list closes on a tap.
+  let secList = [], secCounts = {};
+  function renderSecPanel() {
+    const rows = [["All", items.length], ...secList.map(s => [s, secCounts[s] || 0])];
+    if (sel !== "All" && !secList.includes(sel)) rows.push([sel, 0]);
+    $("#secPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sections</span><button data-tp="done">Done</button></div>` +
+      `<div class="tp-body"><div class="secrows">${rows.map(([s, n]) =>
+        `<button class="secrow" data-s="${esc(s)}" aria-pressed="${sel === s}"><span>${esc(s)}</span><small>${n}</small></button>`).join("")}</div></div>`;
+  }
+
   // Opening one panel closes the other; each opens towards the side with room.
   // Reading density: how much of each headline is shown, so you can fit as many as you like.
   const VIEWS = [
@@ -1349,7 +1372,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderViewPanel();
   }
 
-  const PICKERS = { topic: ["#topicBtn", "#topicPanel"], site: ["#siteBtn", "#sitePanel"], view: ["#viewBtn", "#viewPanel"] };
+  const PICKERS = { sec: ["#secBtn", "#secPanel"], topic: ["#topicBtn", "#topicPanel"], site: ["#siteBtn", "#sitePanel"], view: ["#viewBtn", "#viewPanel"] };
   function openPicker(name, open) {
     for (const [n, [b, p]] of Object.entries(PICKERS)) {
       const show = n === name && open;
@@ -1361,6 +1384,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const panel = $(p);
     if (name === "topic") { renderTopicPanel(); panel.querySelector("#topicFind").value = topicSearch; }
     else if (name === "view") renderViewPanel();
+    else if (name === "sec") renderSecPanel();
     else renderSitePanel();
     panel.classList.remove("right");
     if ($(b).getBoundingClientRect().left + panel.offsetWidth > innerWidth - 16) panel.classList.add("right");
@@ -1372,24 +1396,28 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   function renderFilters() {
     const rank = s => (SECTION_ORDER.indexOf(s) + 1) || 99;
-    const sections = [...new Set(items.flatMap(sectionsOf))].sort((a, b) => rank(a) - rank(b));
-    $("#sections").innerHTML = ["All", ...sections].map(s =>
-      `<button class="pill${sel === s ? " on" : ""}" data-s="${esc(s)}" aria-pressed="${sel === s}">${esc(s)}</button>`).join("");
+    secList = [...new Set(items.flatMap(sectionsOf))].sort((a, b) => rank(a) - rank(b));
+    secCounts = {};
+    for (const it of items) for (const s of sectionsOf(it)) secCounts[s] = (secCounts[s] || 0) + 1;
+    const xbtn = $("#secBtn");
+    xbtn.classList.toggle("on", sel !== "All");
+    xbtn.innerHTML = `<span class="pl">${esc(sel)}</span>`;
+    if (!$("#secPanel").hidden) renderSecPanel();
     const counts = Object.fromEntries(TOPICS.map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
     topicCounts = counts;
     const btn = $("#topicBtn");
     btn.classList.toggle("on", topics.size > 0);
-    btn.innerHTML = topics.size === 0 ? "All topics"
-      : topics.size === 1 ? esc([...topics][0])
-      : `Topics <span class="n">${topics.size}</span>`;
+    btn.innerHTML = topics.size === 0 ? `<span class="pl"><span class="lf">All topics</span><span class="ls">Topics</span></span>`
+      : topics.size === 1 ? `<span class="pl">${esc([...topics][0])}</span>`
+      : `<span class="pl">Topics</span> <span class="n">${topics.size}</span>`;
     if (!$("#topicPanel").hidden) renderTopicPanel();
     siteCounts = {};
     for (const it of items) siteCounts[it.site] = (siteCounts[it.site] || 0) + 1;
     const sbtn = $("#siteBtn");
     sbtn.classList.toggle("on", sites.size > 0);
-    sbtn.innerHTML = sites.size === 0 ? "All sources"
-      : sites.size === 1 ? esc([...sites][0])
-      : `Sources <span class="n">${sites.size}</span>`;
+    sbtn.innerHTML = sites.size === 0 ? `<span class="pl"><span class="lf">All sources</span><span class="ls">Sources</span></span>`
+      : sites.size === 1 ? `<span class="pl">${esc([...sites][0])}</span>`
+      : `<span class="pl">Sources</span> <span class="n">${sites.size}</span>`;
     if (!$("#sitePanel").hidden) renderSitePanel();
   }
 
@@ -1937,9 +1965,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
 
   // ---------- Events ----------
-  $("#sections").addEventListener("click", e => {
-    const b = e.target.closest(".pill");
-    if (b) { sel = b.dataset.s; renderFilters(); renderFeed(); }
+  $("#secBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("sec", $("#secPanel").hidden); });
+  $("#secPanel").addEventListener("click", e => {
+    e.stopPropagation();
+    const b = e.target.closest(".secrow");
+    if (b) { sel = b.dataset.s; openPicker("sec", false); renderFilters(); renderFeed(); return; }
+    if (e.target.closest('[data-tp="done"]')) openPicker("sec", false);
   });
   $("#topicBtn").addEventListener("click", e => { e.stopPropagation(); openTopics($("#topicPanel").hidden); });
   $("#topicPanel").addEventListener("click", e => {
