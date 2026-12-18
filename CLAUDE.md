@@ -303,7 +303,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (master key). Direct fetch client `apiClient` (the official SDK made the bundle 94 KB → 1.66 MB, slower hub
   restarts). Secret: Cloudflare ANTHROPIC_API_KEY (+ GitHub secret for the test workflow "Important AI check":
   inputs models / compare=N / "live-only"). Readers: level "major" is shown as **Important** (red; owner dislikes
-  the word "major"), "notable" = **Notable** (ORANGE since 18 Dec 21:15, owner: yellow was bland, not blue (blue = unread tints); `--amber`/`--amberText`/`--soft`), top switch `#imp` All / Notable (yellow
+  the word "major"), "notable" = **Notable** (BRONZE since 18 Dec 21:25 (owner picked from a palette; yellow bland, orange disliked, not blue = unread tints); `--amber`/`--amberText`/`--soft`), top switch `#imp` All / Notable (yellow
   + red) / Important (red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
   title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
   (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per
