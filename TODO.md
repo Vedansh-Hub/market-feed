@@ -6,8 +6,8 @@ them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026.
 Background on everything is in CLAUDE.md; latest saved version: **v16**.
 
 ## 1. Now
-- **1.1** Move archive search out of the live hub, into its own search store (Cloudflare D1 + trigram search, owner's choice 18 Dec). Live since 18 Dec. Then (owner, 18 Dec): archive kept 365 days + new Archive page (month strip, calendar, date range, pinned month/day headers): built and tested on branch `claude/project-thread-9zmcev`, waiting for the owner's yes to go live.
-  - **1.1a** (about 2 weeks after it's live) Cut the hub's own archive to ~14 days (D1 keeps the 90)
+- ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
+  - **1.1a** (about 2 weeks after it's live) Cut the hub's own archive to ~14 days (D1 keeps the 365)
   Plan: https://claude.ai/artifact/LiSbRkdVCX8YSHR3qXZEhg
 
 ## 2. Feature ideas (whenever)
