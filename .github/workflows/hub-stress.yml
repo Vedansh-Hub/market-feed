@@ -5,9 +5,14 @@ name: Hub stress test
 # 10,000 simulated readers in a rush, for each branch or version listed.
 # The per-address safety limits are switched off in the test copy only
 # (all simulated readers come from one machine).
+# where = "cloud": the same test against a THROWAWAY copy on Cloudflare instead (see the
+# cloud jobs below; needs the owner's OK each time).
 on:
   workflow_dispatch:
     inputs:
+      where:
+        description: "local = on GitHub's machine; cloud = throwaway copy on Cloudflare (owner's OK first)"
+        default: "local"
       refs:
         description: "Branches/versions to compare (space-separated)"
         default: "v13 main"
@@ -21,8 +26,14 @@ on:
         description: "Seconds the readers stay connected"
         default: "40"
 
+env:
+  NAME: mktflash-loadtest
+  MACHINES: 6
+  W: npx --yes wrangler@4.175.0
+
 jobs:
   stress:
+    if: inputs.where != 'cloud'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -59,3 +70,148 @@ jobs:
           done
           grep -h "Too many open files\|crashed" /tmp/dev-*.log | sort | uniq -c | head -5 || true
           echo "--- end of hub log"; tail -n 15 /tmp/dev-*.log
+
+  # ---------- where = cloud ----------
+  # Puts a THROWAWAY copy of the Worker on Cloudflare (name "mktflash-loadtest", its own hub,
+  # its own workers.dev address, no timer, no mktflash.in route), connects the simulated readers
+  # from 6 GitHub machines in rounds of growing size, pushes a made-up test headline every 5 s,
+  # and DELETES the copy at the end (also when something fails). The live Worker, its hub and
+  # its readers are never touched. The copy differs from the real Worker only in: no per-address
+  # limits (all simulated readers share 6 addresses) and a test-only "/loadtest-push" address.
+  deploy:
+    if: inputs.where == 'cloud'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      url: ${{ steps.dep.outputs.url }}
+      t0: ${{ steps.dep.outputs.t0 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make the test copy
+        run: |
+          mkdir -p /tmp/w && cp -r worker /tmp/w/ && cp wrangler.toml /tmp/w/
+          cd /tmp/w
+          node - <<'EOF'
+          const fs = require("fs");
+          let t = fs.readFileSync("wrangler.toml", "utf8");
+          t = t.replace(/^name = .*$/m, `name = "${process.env.NAME}"`)
+               .replace(/^workers_dev = .*$/m, "workers_dev = true")
+               .replace(/^routes = .*$/m, "")
+               .replace(/\[triggers\][\s\S]*$/m, "")                       // no timer
+               .replace(/\[\[ratelimits\]\][^\[]*/g, "");                   // no per-address limits
+          fs.writeFileSync("wrangler.toml", t);
+          let w = fs.readFileSync("worker/worker.js", "utf8");
+          const n0 = w.length;
+          w = w.replace(/^const MAX_LIVE_PER_IP = \d+;/m, "const MAX_LIVE_PER_IP = 1e9;");
+          w = w.replace('if (url.pathname === "/stats") return json(this.statsAnswer());',
+            'if (url.pathname === "/stats") return json(this.statsAnswer());\n' +
+            '    if (url.pathname === "/loadtest-push") { const k = url.searchParams.get("k"), t = new Date().toISOString();' +
+            ' this.push([{ id: "live" + k, title: "Load test headline " + k, link: "https://example.com/" + k, summary: "", site: "Test", sources: ["Markets"], published: t, seen: t }]);' +
+            ' return new Response(String(this.state.getWebSockets().length)); }');
+          if (!w.includes("/loadtest-push") || !w.includes("MAX_LIVE_PER_IP = 1e9")) { console.error("test copy edits did not apply"); process.exit(1); }
+          fs.writeFileSync("worker/worker.js", w);
+          console.log(t);
+          EOF
+      - name: Deploy the test copy
+        id: dep
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cd /tmp/w
+          $W deploy 2>&1 | tee /tmp/deploy.log
+          URL=$(grep -o 'https://[a-z0-9.-]*workers\.dev' /tmp/deploy.log | head -1)
+          [ -n "$URL" ] || { echo "no workers.dev address in the deploy output"; exit 1; }
+          for i in $(seq 1 30); do curl -sf "$URL/?v=x" -o /dev/null && break; sleep 2; done
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "t0=$(( $(date +%s) + 150 ))" >> "$GITHUB_OUTPUT"   # time for the load machines to start
+
+  load:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Readers
+        run: |
+          sudo prlimit --pid $$ --nofile=1048576:1048576 || true
+          ulimit -n 1048576 || ulimit -n 65536
+          sudo sysctl -w net.ipv4.ip_local_port_range="1024 65535" >/dev/null
+          export HUB_WS="$(echo '${{ needs.deploy.outputs.url }}' | sed 's|^https|wss|')/ws"
+          i=0; mkdir -p out
+          for n in ${{ inputs.sizes }}; do
+            export START_AT=$(( (${{ needs.deploy.outputs.t0 }} + i * (${{ inputs.stay }} + 75)) * 1000 ))
+            export RAW_OUT=out/round$i-$n.json
+            share=$(( (n + MACHINES - 1) / MACHINES ))
+            echo "round $i: $share readers from this machine"
+            timeout 900 node --max-old-space-size=8192 test/load-test.mjs $share ${{ inputs.stay }} 3 | tail -1
+            i=$((i + 1))
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.m }}
+          path: out/
+
+  pusher:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: A test headline every 5 s while readers are connected
+        run: |
+          URL='${{ needs.deploy.outputs.url }}'; k=0; i=0
+          for n in ${{ inputs.sizes }}; do
+            s=$(( ${{ needs.deploy.outputs.t0 }} + i * (${{ inputs.stay }} + 75) ))
+            while [ $(date +%s) -lt $(( s + 20 )) ]; do sleep 1; done
+            while [ $(date +%s) -lt $(( s + ${{ inputs.stay }} - 5 )) ]; do
+              k=$((k + 1)); t=$(date +%s%3N)
+              c=$(curl -s -m 30 "$URL/loadtest-push?k=$k" || echo fail)
+              echo "round $i ($n readers): headline $k, hub has $c connections, took $(( $(date +%s%3N) - t )) ms"
+              sleep 5
+            done
+            i=$((i + 1))
+          done
+
+  results:
+    needs: [deploy, load, pusher]
+    if: always() && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: raw
+      - name: Add up all machines
+        run: |
+          i=0
+          for n in ${{ inputs.sizes }}; do
+            echo "RESULT $n $(node test/load-test.mjs merge raw/*/round$i-$n.json)" | tee -a "$GITHUB_STEP_SUMMARY"
+            i=$((i + 1))
+          done
+
+  cleanup:
+    needs: [deploy, load, pusher, results]
+    if: always() && inputs.where == 'cloud'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Delete the test copy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: $W delete --name "$NAME" --force

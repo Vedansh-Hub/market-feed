@@ -1,5 +1,8 @@
 // Stress test: N simulated readers connect to the local hub in a rush.
 // node load-test.mjs <N> <seconds to stay> [processes]   (hub on ws://localhost:8787/ws)
+// Cloud test (hub-cloud-test.yml): HUB_WS = the test copy's wss address, START_AT = wall-clock
+// ms when every machine starts joining, RAW_OUT = file for this machine's raw results;
+// then `node load-test.mjs merge <files…>` adds up all machines.
 // With processes > 1 the readers are split over that many Node processes (one
 // Node process can't keep up with tens of thousands of sockets on its own) and
 // the results are merged using wall-clock times.
@@ -18,7 +21,7 @@ async function run(n, startAt) {
   await new Promise(done => {
     let started = 0;
     const startOne = () => {
-      const ws = new WebSocket("ws://localhost:8787/ws");
+      const ws = new WebSocket(process.env.HUB_WS || "ws://localhost:8787/ws");
       let tOpen = 0, gotInitial = false;
       ws.onopen = () => { open++; tOpen = now(); ws.send(JSON.stringify({ since })); };
       ws.onmessage = e => {
@@ -39,31 +42,41 @@ async function run(n, startAt) {
   return { n, open, failed, closedEarly, viewerMsgs, joinWait, recv };
 }
 
-if (process.argv[5] === "child") {
-  const r = await run(+process.argv[2], +process.argv[6]);
-  process.send(r, () => process.exit(0));
-} else {
-  let parts;
-  if (P === 1) parts = [await run(N, Date.now())];
-  else {
-    const startAt = Date.now() + 1500, share = Math.ceil(N / P);
-    parts = await Promise.all(Array.from({ length: P }, (_, i) => new Promise(res => {
-      const n = Math.min(share, N - i * share);
-      const c = fork(new URL(import.meta.url).pathname, [String(n), String(STAYs), String(P), "child", String(startAt)], { serialization: "advanced" });
-      c.on("message", res);
-    })));
-  }
+function summary(parts, N) {
   const open = parts.reduce((s, p) => s + p.open, 0);
   const joinWait = parts.flatMap(p => p.joinWait);
   const recv = {};
   for (const p of parts) for (const [k, a] of Object.entries(p.recv)) (recv[k] ||= []).push(...a);
   // headline delivery: for items received by (nearly) everyone, spread from first to last reader
   const spreads = Object.values(recv).filter(a => a.length > open * 0.9).map(a => Math.max(...a) - Math.min(...a));
-  console.log(JSON.stringify({ readers: N, connected: open, failed: parts.reduce((s, p) => s + p.failed, 0),
+  return { readers: N, connected: open, failed: parts.reduce((s, p) => s + p.failed, 0),
     closedEarly: parts.reduce((s, p) => s + p.closedEarly, 0),
     catchUpWait_ms: { median: q(joinWait, .5), p95: q(joinWait, .95), max: q(joinWait, 1), got: joinWait.length },
     newHeadlines_reachedAll: spreads.length, newHeadlines_seen: Object.keys(recv).length,
     deliverySpread_ms: { median: q(spreads, .5), max: q(spreads, 1) },
-    peopleCountMsgsPerReader: +(parts.reduce((s, p) => s + p.viewerMsgs, 0) / Math.max(1, open)).toFixed(1) }));
+    peopleCountMsgsPerReader: +(parts.reduce((s, p) => s + p.viewerMsgs, 0) / Math.max(1, open)).toFixed(1) };
+}
+
+if (process.argv[2] === "merge") {
+  const { readFileSync } = await import("node:fs");
+  const parts = process.argv.slice(3).flatMap(f => JSON.parse(readFileSync(f, "utf8")));
+  console.log(JSON.stringify(summary(parts, parts.reduce((s, p) => s + p.n, 0))));
+} else if (process.argv[5] === "child") {
+  const r = await run(+process.argv[2], +process.argv[6]);
+  process.send(r, () => process.exit(0));
+} else {
+  let parts;
+  const startAt = +process.env.START_AT || Date.now() + (P > 1 ? 1500 : 0);
+  if (P === 1) parts = [await run(N, startAt)];
+  else {
+    const share = Math.ceil(N / P);
+    parts = await Promise.all(Array.from({ length: P }, (_, i) => new Promise(res => {
+      const n = Math.min(share, N - i * share);
+      const c = fork(new URL(import.meta.url).pathname, [String(n), String(STAYs), String(P), "child", String(startAt)], { serialization: "advanced" });
+      c.on("message", res);
+    })));
+  }
+  if (process.env.RAW_OUT) (await import("node:fs")).writeFileSync(process.env.RAW_OUT, JSON.stringify(parts));
+  console.log(JSON.stringify(summary(parts, N)));
   setTimeout(() => process.exit(0), 500);
 }
