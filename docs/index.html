@@ -809,30 +809,35 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
 
   // ---------- Topic tags (18 Dec, owner: "I liked the current tags ... tag maximizing is required") ----------
-  // All of today's tags plus 14 new ones, picked by Claude Opus (up to 4) in the same call that rates
+  // All of today's tags plus new specific ones (owner: "uranium or gold is more helpful" than "metals"), picked by Claude Opus (up to 4) in the same call that rates
   // importance (worker/tags.js: SAME LIST, change both together). [name, colour group]. The keyword chips
   // below show at once; Opus's tags (it.ai.t) replace them about a second after a headline arrives.
   const TAG_LIST = [
     ["RESULTS", "corp"], ["IPO", "corp"], ["DIVIDEND", "corp"], ["BONUS / SPLIT", "corp"], ["BUYBACK", "corp"],
     ["M&A", "corp"], ["FUNDRAISE", "corp"], ["BLOCK DEAL", "corp"], ["STAKE SALE", "corp"], ["ORDER WIN", "corp"],
     ["MGMT CHANGE", "corp"], ["BROKER VIEW", "corp"], ["CREDIT RATING", "corp"], ["LEGAL", "corp"],
-    ["STARTUPS", "corp"], ["RBI", "pol"], ["SEBI", "pol"], ["US FED", "pol"], ["INFLATION", "pol"],
-    ["GDP & DATA", "pol"], ["BONDS", "pol"], ["TRADE", "pol"], ["BUDGET & TAX", "pol"], ["NIFTY", "idx"],
-    ["BANK NIFTY", "idx"], ["SENSEX", "idx"], ["MID / SMALLCAP", "idx"], ["GIFT NIFTY", "idx"],
-    ["PRE-MARKET", "idx"], ["MARKET WRAP", "idx"], ["F&O", "idx"], ["NEW HIGH / LOW", "idx"], ["US MARKETS", "glb"],
-    ["GLOBAL RATES", "glb"], ["CHINA", "glb"], ["GEOPOLITICS", "glb"], ["COMMODITY - GOLD", "com"],
+    ["FRAUD", "corp"], ["DEBT & DEFAULT", "corp"], ["LAYOFFS", "corp"], ["STARTUPS", "corp"], ["RBI", "pol"],
+    ["SEBI", "pol"], ["US FED", "pol"], ["INFLATION", "pol"], ["GDP & DATA", "pol"], ["BONDS", "pol"],
+    ["TRADE", "pol"], ["BUDGET & TAX", "pol"], ["GST", "pol"], ["PLI", "pol"], ["MONSOON", "pol"],
+    ["DISASTER", "pol"], ["NIFTY", "idx"], ["BANK NIFTY", "idx"], ["SENSEX", "idx"], ["MID / SMALLCAP", "idx"],
+    ["GIFT NIFTY", "idx"], ["PRE-MARKET", "idx"], ["MARKET WRAP", "idx"], ["F&O", "idx"], ["NEW HIGH / LOW", "idx"],
+    ["US MARKETS", "glb"], ["GLOBAL RATES", "glb"], ["CHINA", "glb"], ["JAPAN", "glb"], ["EUROPE", "glb"],
+    ["UK", "glb"], ["RUSSIA", "glb"], ["MIDDLE EAST", "glb"], ["GEOPOLITICS", "glb"], ["COMMODITY - GOLD", "com"],
     ["COMMODITY - SILVER", "com"], ["COMMODITY - OIL", "com"], ["COMMODITY - GAS", "com"],
     ["COMMODITY - COPPER", "com"], ["COMMODITY - ALUMINIUM", "com"], ["COMMODITY - ZINC", "com"],
     ["COMMODITY - NICKEL", "com"], ["COMMODITY - IRON ORE", "com"], ["COMMODITY - COAL", "com"],
     ["COMMODITY - SUGAR", "com"], ["COMMODITY - COTTON", "com"], ["COMMODITY - EDIBLE OIL", "com"],
     ["COMMODITY - WHEAT", "com"], ["COMMODITY - RICE", "com"], ["COMMODITY - DAIRY", "com"],
     ["COMMODITY - AGRI", "com"], ["RUPEE", "fx"], ["FOREX", "fx"], ["FII / FPI", "fx"], ["DII", "fx"],
-    ["MUTUAL FUNDS", "fx"], ["CRYPTO", "fx"], ["PERSONAL FIN", "fx"], ["BANKS", "sec"], ["NBFC & FINTECH", "sec"],
-    ["IT", "sec"], ["TECH & AI", "sec"], ["AUTO", "sec"], ["PHARMA & HEALTH", "sec"], ["FMCG & RETAIL", "sec"],
-    ["METALS & MINING", "sec"], ["ENERGY & POWER", "sec"], ["REALTY", "sec"], ["TELECOM", "sec"],
-    ["INFRA & CEMENT", "sec"], ["DEFENCE", "sec"], ["AVIATION", "sec"], ["INSURANCE", "sec"], ["PSU", "sec"],
-    ["RENEWABLES", "sec"], ["EV", "sec"], ["RAILWAYS", "sec"], ["CAPITAL GOODS", "sec"], ["CHEMICALS", "sec"],
-    ["TEXTILES", "sec"], ["HOTELS & TRAVEL", "sec"], ["MEDIA & ENTERTAINMENT", "sec"],
+    ["MUTUAL FUNDS", "fx"], ["CRYPTO", "fx"], ["PERSONAL FIN", "fx"], ["BANKS", "sec"], ["PSU BANKS", "sec"],
+    ["NBFC & FINTECH", "sec"], ["IT", "sec"], ["TECH & AI", "sec"], ["SEMICONDUCTORS", "sec"],
+    ["DATA CENTRES", "sec"], ["AUTO", "sec"], ["PHARMA & HEALTH", "sec"], ["HOSPITALS", "sec"],
+    ["FMCG & RETAIL", "sec"], ["QUICK COMMERCE", "sec"], ["LIQUOR", "sec"], ["METALS & MINING", "sec"],
+    ["STEEL", "sec"], ["ENERGY & POWER", "sec"], ["REALTY", "sec"], ["TELECOM", "sec"], ["INFRA & CEMENT", "sec"],
+    ["SHIPPING & PORTS", "sec"], ["CEMENT", "sec"], ["DEFENCE", "sec"], ["AVIATION", "sec"], ["INSURANCE", "sec"],
+    ["PSU", "sec"], ["RENEWABLES", "sec"], ["SOLAR", "sec"], ["EV", "sec"], ["RAILWAYS", "sec"],
+    ["CAPITAL GOODS", "sec"], ["CHEMICALS", "sec"], ["FERTILISERS", "sec"], ["PAINTS", "sec"], ["TEXTILES", "sec"],
+    ["HOTELS & TRAVEL", "sec"], ["MEDIA & ENTERTAINMENT", "sec"],
   ];
   // Keyword chips: [label, pattern matched against the headline, colour group]. Shown until Opus's tags
   // arrive (and on headlines Opus never rated); also find commodity / currency stories (sectionsOf).
@@ -926,10 +931,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const KINDS = [["corp", "Company events"], ["pol", "Policy & economy"], ["idx", "Indices & market"],
     ["glb", "Global"], ["com", "Commodities"], ["fx", "Money flows & currency"], ["sec", "Sectors"]];
   const MAX_TAGS = 4;
-  const TAG_KIND = Object.fromEntries(TAG_LIST);
+  // Opus may name any other commodity the same way ("COMMODITY - URANIUM"): amber, listed under Commodities.
+  const OPEN_COMMODITY = /^COMMODITY - [A-Z][A-Z ]{1,19}$/;
+  const TAG_KIND = new Proxy(Object.fromEntries(TAG_LIST), { get: (o, t) => o[t] || (OPEN_COMMODITY.test(t) ? "com" : undefined) });
   const TAG_RANK = Object.fromEntries(TAG_LIST.map(([l, k], i) => [l, KINDS.findIndex(x => x[0] === k) * 100 + i]));
   // On a commodity story, its commodity tags come first.
-  const tagRank = (it, t) => TAG_RANK[t] - (it.isCommodity && TAG_KIND[t] === "com" ? 10000 : 0);
+  const tagRank = (it, t) => (TAG_RANK[t] ?? (TAG_KIND[t] === "com" ? 450 : 999)) - (it.isCommodity && TAG_KIND[t] === "com" ? 10000 : 0);
+  // Every tag the picker can list: the fixed ones plus any open commodity tags on the feed now.
+  const allTags = () => { const extra = new Set(); for (const it of items) for (const t of it.tags) if (!(t in TAG_RANK) && TAG_KIND[t]) extra.add(t);
+    return [...TAG_LIST, ...[...extra].sort().map(t => [t, "com"])]; };
 
   // NSE trading holidays, "YYYY-MM-DD", from NSE's official holiday list
   // (nseindia.com → Resources → Exchange Communication → Holidays).
@@ -987,6 +997,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return !!a && !!b && (a === b || a.startsWith(b) || (b.startsWith(a) && b.length - a.length < 12));
   }
   // Opus's tags win once they arrive ([] = Opus found no topic: the keyword chips go too).
+  // Opus's tags in Opus's order (most specific first: the owner skims by them); keyword chips by colour group.
+  function showTags(it) {
+    if (it.ownTags.length && it.ai && Array.isArray(it.ai.t)) return it.ownTags.slice(0, MAX_TAGS);
+    return (it.ownTags.length ? it.ownTags : it.tags).slice().sort((a, b) => tagRank(it, a) - tagRank(it, b)).slice(0, MAX_TAGS);
+  }
   function setTags(it) {
     it.ownTags = it.ai && Array.isArray(it.ai.t) ? it.ai.t.filter(t => TAG_KIND[t]).slice(0, MAX_TAGS) : it.quick || [];
   }
@@ -1438,7 +1453,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${it.hot && it.ai?.s && it.ai.sv >= 2 ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">✦ AI summary</span> ${hl(it.ai.s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
           ${dupsHtml(it)}
-          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${(it.ownTags.length ? it.ownTags : it.tags).slice().sort((a, b) => tagRank(it, a) - tagRank(it, b)).slice(0, MAX_TAGS).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span>`).join("")}</div>
+          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span>`).join("")}</div>
         </div>
         <div class="acts">
           <button class="icon" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu">${ICON_SHARE}</button>
@@ -1512,7 +1527,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function renderTopicPanel(keepFocus) {
     const f = topicSearch.trim().toLowerCase();
     const groups = KINDS.map(([k, name]) => {
-      const chips = TAG_LIST.filter(([l, kind]) => kind === k && (topicCounts[l] || topics.has(l)) && (!f || l.toLowerCase().includes(f)))
+      const chips = allTags().filter(([l, kind]) => kind === k && (topicCounts[l] || topics.has(l)) && (!f || l.toLowerCase().includes(f)))
         .map(([l]) => `<button class="tchip tag ${k}" data-t="${esc(l)}" aria-pressed="${topics.has(l)}">${esc(l)} <small>${topicCounts[l] || 0}</small></button>`).join("");
       return chips ? `<div class="tp-group"><h4><i style="background:${KIND_DOT[k]}"></i>${esc(name)}</h4><div class="tp-chips">${chips}</div></div>` : "";
     }).join("");
@@ -1611,7 +1626,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     xbtn.classList.toggle("on", sel !== "All");
     xbtn.innerHTML = `<span class="pl">${esc(sel)}</span>`;
     if (!$("#secPanel").hidden) renderSecPanel();
-    const counts = Object.fromEntries(TAG_LIST.map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
+    const counts = Object.fromEntries(allTags().map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
     topicCounts = counts;
     const btn = $("#topicBtn");
     btn.classList.toggle("on", topics.size > 0);

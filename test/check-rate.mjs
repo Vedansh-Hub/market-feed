@@ -126,7 +126,9 @@ check(withExamples([], cg.text).includes("importance guide") && withExamples([],
   check(w.endsWith(".") && w.length <= 120, "a long summary is cut at a sentence end, never mid-sentence");
   check(withExamples([]).includes("Also pick topic tags") && withExamples([]).includes('"tags"') && !SYSTEM_OWNER.includes("Also pick topic tags"), "live instructions ask for tags (owner's tag rework); the plain definition doesn't");
   const a = readAnswer('{"level":"normal","why":"","tags":["IPO","nonsense","banks","IPO"]}', "RBI"), b = readAnswer('{"level":"normal","why":""}');
-  check(JSON.stringify(a.t) === '["RBI","IPO","BANKS"]' && b.t === undefined, "tags: only known names, RBI feed always RBI, max 3; none asked = none kept");
+  check(JSON.stringify(a.t) === '["RBI","IPO","BANKS"]' && b.t === undefined, "tags: only known names, RBI feed always RBI, known names only; none asked = none kept");
+  const c = readAnswer('{"level":"notable","why":"x","tags":["Commodity - uranium","SOLAR","COMMODITY - X1","GOLD","RENEWABLES","PSU"]}');
+  check(JSON.stringify(c.t) === '["COMMODITY - URANIUM","SOLAR","RENEWABLES","PSU"]', "tags: any commodity as COMMODITY - NAME, unknown names dropped, max 4 in Opus's order");
 }
 
 console.log(bad ? `\n${bad} check(s) WRONG` : "\nAll Important (Opus) checks passed");

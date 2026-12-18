@@ -49,15 +49,16 @@ const out = [];
 const p = s => out.push(s);
 p(`# Tags test: ${done.length} newest headlines\n`);
 p(`- Today (keywords): ${done.filter(x => !x.old.length).length} untagged, ${done.filter(x => x.old.length > 4).length} with more than 4 tags, ${Object.keys(oc).length} of ${TOPICS.length} tags used`);
-p(`- Opus (70 + 14 new): ${done.filter(x => !x.neu.length).length} untagged, ${Object.keys(nc).length} of ${TAGS.length} tags used`);
+p(`- Opus (70 + specific new tags): ${done.filter(x => !x.neu.length).length} untagged, ${Object.keys(nc).length} of ${TAGS.length} tags used`);
 for (const lv of ["major", "notable"]) {
   const g = done.filter(x => x.lv === lv);
   p(`- ${lv === "major" ? "Important" : "Notable"} headlines (${g.length}): untagged today ${g.filter(x => !x.old.length).length}, untagged with Opus ${g.filter(x => !x.neu.length).length}`);
 }
 p(`\n## How often each tag fired\n\n### Today's 70\n`);
 p(TOPICS.map(([l]) => `${l} ${oc[l] || 0}`).join(" · "));
-p(`\n### Opus, all 84 tags\n`);
+p(`\n### Opus (fixed list; open commodity tags listed after)\n`);
 p(TAGS.map(([l]) => `${l} ${nc[l] || 0}`).join(" · "));
+p("\nOpen commodity tags: " + (Object.keys(nc).filter(t => !TAGS.some(([n]) => n === t)).map(t => `${t} ${nc[t]}`).join(" · ") || "none"));
 // Same random 100 every run (seeded), for hand-checking.
 let seed = 42; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const pick = [...done].sort(() => rnd() - 0.5).slice(0, 100);
