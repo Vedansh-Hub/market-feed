@@ -130,10 +130,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   365 days (archive.js KEEP_DAYS; the hub keeps its own 90, only the fallback).
   `/archive` also takes `from`/`to` (ISO; from incl., to excl.) and `counts=1`
   (first page only) → `days` [[IST day, matches]] over the whole snapshot + `total`.
-  docs/archive.html (owner approved the design): total line, month strip (bar per
-  month, tap = that month, `?m=`), calendar of the chosen month with per-day counts
-  (tap = that day, `?d=`), "Dates…" custom range (`?from=&to=` as YYYY-MM-DD),
-  "All months ✕"; month header (`.mhead`, sticky top 0) + day header with count
+  docs/archive.html (owner approved the design; made compact the same day after the
+  owner found the bar strip too tall): one row = total line + "All ✕" + "Dates…";
+  one row of month chips "Nov ’26 · 180" newest first, thin bar = share (tap = that
+  month, `?m=`); with a month chosen, a second row of day chips "Fri 27 · 7" (tap =
+  that day, `?d=`); rows scroll sideways on phones, wrap at ≥700 px; "Dates…" custom
+  range (`?from=&to=` as YYYY-MM-DD); month header (`.mhead`, sticky top 0) + day header with count
   (`.day`, sticky top 34px). Neutral greys only (red = important on the live page).
   If the answer isn't `from:"d1"` (hub fallback) the strip hides and periods are dropped.
   Tested locally with 115k headlines over 360 days at 360/412/1280 + dark: no overflow,

@@ -51,7 +51,9 @@ for (const [name, opts] of [
   const arch = await ap.waitForSelector("#list .item", { timeout: 15000 }).then(() => true, () => false);
   ok(arch, `Archive opens (${popup ? "new tab" : "same view"}) with ${await ap.locator("#list .item").count()} headlines`);
   await ap.fill("#q", "rupee"); await ap.waitForTimeout(2500);
-  ok(/\d/.test(await ap.textContent("#status")), `Archive search works: ${await ap.textContent("#status")}`);
+  // The count is in the total line (#sum) when the archive database answers, or in #status on the hub fallback.
+  const found = ((await ap.textContent("#sum").catch(() => "")) || "") + " " + ((await ap.textContent("#status")) || "");
+  ok(/\d/.test(found) && /rupee/i.test(found), `Archive search works: ${found.trim()}`);
   await ap.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-archive.png` });
   ok(errors.length === 0, `no errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await ctx.close();

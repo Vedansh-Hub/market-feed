@@ -56,7 +56,7 @@ across 13 sources, newest first, with exact times in IST.
   page: the last 365 days of headlines up to the moment you tapped it, with a
   big search box (searches the whole archive), newest first, no live updates
 - The archive has its own database (Cloudflare D1), so searching never slows the
-  live feed; a month strip, a calendar with matches per day, a date range and
+  live feed; compact rows of month and day buttons with their matches, a date range and
   pinned month/day headings help find your way through a year of results
 
 **Comfort**

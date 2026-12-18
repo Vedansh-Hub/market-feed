@@ -42,43 +42,41 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 18px center/20px}
 #q:focus{border-color:var(--ink);outline:none}
 .status{margin:12px 0 0;color:var(--grey);font-size:13px;min-height:20px}
+.tl:not([hidden]) ~ .status:empty{display:none}
 /* 365-day archive (18 Dec, owner): totals, a month strip to jump, a calendar for the chosen month,
    a custom date range, and month + day headers that stay pinned while scrolling. Neutral colours
    only (red is for important headlines on the live page). */
-.sum{margin:12px auto 0;max-width:640px;font-size:14px;color:var(--grey);min-height:22px}
-.sum b{color:var(--ink);font-weight:700}
-.tl{max-width:640px;margin:10px auto 0;text-align:left}
+.tl{max-width:640px;margin:12px auto 0;text-align:left}
 .tl[hidden]{display:none}
-.tlh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--grey);margin-bottom:6px}
+.tlh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sum{margin:0;font-size:13.5px;color:var(--grey);line-height:1.4}
+.sum b{color:var(--ink);font-weight:700}
+.acts{display:flex;gap:6px;flex:none}
 .tlh button,.rng button{all:unset;cursor:pointer;color:var(--ink);font-weight:600;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:14px;white-space:nowrap}
 .tlh button:hover,.rng button:hover{background:var(--chip)}
 .tlh button[hidden]{display:none}
-.tlh button:focus-visible,.rng button:focus-visible,.bars button:focus-visible,.cal button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.bars{display:grid;gap:4px;align-items:end;height:60px}
-.bars button{all:unset;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;height:100%;border-radius:3px}
-.bars button:disabled{cursor:default}
-.bars i{display:block;background:light-dark(#d6d3cc,#3a3f47);border-radius:3px 3px 0 0;min-height:2px}
-.bars button:not(:disabled):not(.on):hover i{background:light-dark(#b9b5ad,#555b64)}
-.bars button.on i,.bars button.on:hover i{background:var(--ink)}
-.mons{display:grid;gap:4px;font-size:11px;color:var(--grey);text-align:center;margin-top:3px;line-height:1.3}
-.mons span.on{color:var(--ink);font-weight:700}
-.mons small{display:block;font-size:10px;min-height:13px}
-.calh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 6px;font-size:13px;color:var(--grey)}
-.calh b{color:var(--ink)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.cal span{font-size:11px;text-align:center;color:var(--grey)}
-.cal button{all:unset;cursor:pointer;text-align:center;border-radius:6px;padding:3px 0 2px;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.25;color:var(--ink);
+.tlh button:focus-visible,.rng button:focus-visible,.chips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tlh button:focus-visible,.rng button:focus-visible,.chips button:focus-visible,/* Months: one row of small chips, newest first, scrolls sideways if there are many; the thin line = how many matches. */
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.days{margin-top:6px}
+@media(min-width:700px){.chips{flex-wrap:wrap;overflow:visible}} /* a mouse can't easily scroll sideways: wrap instead */
+.chips.days button{font-size:11.5px;padding:6px 9px 7px}
+.chips button{all:unset;flex:none;cursor:pointer;position:relative;overflow:hidden;font-size:12px;line-height:1;padding:7px 10px 8px;border:1px solid var(--line);border-radius:8px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chips button span{color:var(--grey)}
+.chips button i{position:absolute;left:0;bottom:0;height:3px;background:light-dark(#c9c5bd,#4a5059)}
+.chips button:hover{background:var(--chip)}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.chips button.on span{color:var(--panel);opacity:.75}
+.chips button.on i{background:var(--panel);opacity:.5}
+.chips button:disabled{cursor:default;opacity:.45}
   background:color-mix(in srgb,var(--ink) var(--heat,0%),var(--chip))}
-.cal button b{display:block;font-size:10px;font-weight:500;color:var(--ink);opacity:.7;min-height:12px}
-.cal button:disabled{cursor:default;opacity:.4}
-.cal button.on{outline:2px solid var(--ink);outline-offset:1px}
-.rng{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--grey)}
+.rng{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--grey)}
 .rng[hidden]{display:none}
 .rng input{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 6px;min-height:32px}
 .mhead{margin:0;padding:8px 20px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--chip);
   position:sticky;top:0;z-index:2;height:34px;line-height:18px}
 .day .n{float:right;font-variant-numeric:tabular-nums}
-.calh .linkish{all:unset;cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline}
 
 .day{margin:0;padding:12px 20px;color:var(--grey);font-size:14px;font-weight:500;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:34px;z-index:1}
 .item{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
@@ -117,11 +115,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <h1>Archive</h1>
     <p class="when" id="when">Loading…</p>
     <input id="q" type="search" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off">
-    <p class="sum" id="sum" aria-live="polite"></p>
     <div class="tl" id="tl" hidden>
-      <div class="tlh"><span id="tlTip">Tap a month to jump there</span><span><button type="button" id="rngBtn" aria-expanded="false">Dates…</button> <button type="button" id="allBtn" hidden>All months ✕</button></span></div>
-      <div class="bars" id="bars"></div>
-      <div class="mons" id="mons" aria-hidden="true"></div>
+      <div class="tlh"><p class="sum" id="sum" aria-live="polite"></p><span class="acts"><button type="button" id="allBtn" hidden>All ✕</button><button type="button" id="rngBtn" aria-expanded="false">Dates…</button></span></div>
+      <div class="chips" id="chips" aria-label="Months"></div>
       <div class="rng" id="rng" hidden><label>From <input type="date" id="dFrom"></label><label>to <input type="date" id="dTo"></label><button type="button" id="rngGo">Show</button></div>
       <div id="calBox"></div>
     </div>
@@ -217,41 +213,35 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#sum").innerHTML = b ? `${word(n)}${what} in ${esc(b.label)}${Q ? ` <span>(${num(total)} in all)</span>` : ""}`
       : `${word(total)}${what}${oldest ? ` · since ${esc(new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" }).format(new Date(oldest)))}` : ""}`;
   }
-  // The month strip: one bar per month, height = matches; tap to show that month.
+  // The months: one small chip each (newest first) with its number of matches; tap = only that month.
   function renderStrip() {
     $("#tl").hidden = !isD1 || !days;
     if ($("#tl").hidden) return;
     const first = (oldest ? fKey.format(new Date(oldest)) : lastDay).slice(0, 7), last = lastDay.slice(0, 7);
     const months = [];
     for (let m = first; m <= last && months.length < 14; m = nextMonth(m)) months.push(m);
+    months.reverse();
     const per = new Map(months.map(m => [m, 0]));
     for (const [d, c] of days) { const m = d.slice(0, 7); if (per.has(m)) per.set(m, per.get(m) + c); }
-    const max = Math.max(1, ...per.values()), cols = `repeat(${months.length},minmax(0,1fr))`;
+    const max = Math.max(1, ...per.values());
     const sel = range.m || (range.d || "").slice(0, 7);
-    $("#bars").style.gridTemplateColumns = $("#mons").style.gridTemplateColumns = cols;
-    $("#bars").innerHTML = months.map(m => { const n = per.get(m);
-      return `<button type="button" data-m="${m}" class="${m === sel ? "on" : ""}" ${n ? "" : "disabled"} aria-label="${esc(monthName(m))}: ${num(n)} headlines" title="${esc(monthName(m))}: ${num(n)}"><i style="height:${n ? Math.max(4, n / max * 100) : 0}%"></i></button>`; }).join("");
-    $("#mons").innerHTML = months.map((m, i) => `<span class="${m === sel ? "on" : ""}">${MONTHS[+m.slice(5) - 1].slice(0, 3)}<small>${i === 0 || m.endsWith("-01") ? m.slice(0, 4) : ""}</small></span>`).join("");
-    const any = !!bounds();
-    $("#allBtn").hidden = !any;
-    $("#tlTip").textContent = any ? "Showing one period" : "Tap a month to jump there";
+    $("#chips").innerHTML = months.map(m => { const n = per.get(m);
+      return `<button type="button" data-m="${m}" class="${m === sel ? "on" : ""}" ${n ? "" : "disabled"} aria-pressed="${m === sel}" aria-label="${esc(monthName(m))}: ${num(n)} headlines">${MONTHS[+m.slice(5) - 1].slice(0, 3)} ’${m.slice(2, 4)} <span>· ${num(n)}</span><i style="width:${n / max * 100}%"></i></button>`; }).join("");
+    const on = $("#chips .on"); $("#chips").scrollLeft = on ? on.offsetLeft - 40 : 0; // keep the chosen month in view
+    $("#allBtn").hidden = !bounds();
     renderCal(sel);
   }
-  // The chosen month as a calendar: each day with its number of matches (darker = more).
+  // The chosen month's days, as a second row of chips (newest first, only days with matches); tap = only that day.
   function renderCal(m) {
     if (!m || !(range.m || range.d)) { $("#calBox").innerHTML = ""; return; }
-    const startDow = (new Date(Date.parse(startOf(m + "-01")) + 12 * 3600e3).getUTCDay() + 6) % 7; // Monday = 0
-    const cells = [], counts = [];
-    for (let d = m + "-01"; d.slice(0, 7) === m; d = nextDay(d)) counts.push([d, dayCount(d)]);
-    const max = Math.max(1, ...counts.map(c => c[1])), firstDay = oldest ? fKey.format(new Date(oldest)) : lastDay;
-    for (let i = 0; i < startDow; i++) cells.push("<span></span>");
-    for (const [d, n] of counts) {
-      const heat = n ? Math.round(8 + 42 * n / max) : 0, off = d > lastDay || d < firstDay || !n;
-      cells.push(`<button type="button" data-d="${d}" class="${d === range.d ? "on" : ""}" style="--heat:${heat}%" ${off ? "disabled" : ""} aria-label="${esc(dayName(d))}: ${num(n)} headlines">${+d.slice(8)}<b>${n ? num(n) : ""}</b></button>`);
-    }
-    const mn = counts.reduce((t, c) => t + c[1], 0);
-    $("#calBox").innerHTML = `<div class="calh"><span><b>${esc(monthName(m))}</b> · ${num(mn)} headline${mn === 1 ? "" : "s"} · tap a day</span>${range.d ? `<button type="button" class="linkish" data-m="${m}">Whole month</button>` : ""}</div>` +
-      `<div class="cal">${["M", "T", "W", "T", "F", "S", "S"].map(x => `<span>${x}</span>`).join("")}${cells.join("")}</div>`;
+    const list = [];
+    for (let d = m + "-01"; d.slice(0, 7) === m; d = nextDay(d)) if (dayCount(d) && d <= lastDay) list.push([d, dayCount(d)]);
+    list.reverse();
+    const max = Math.max(1, ...list.map(c => c[1]));
+    const wd = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short" });
+    $("#calBox").innerHTML = `<div class="chips days" aria-label="Days of ${esc(monthName(m))}">` + list.map(([d, n]) =>
+      `<button type="button" data-d="${d}" class="${d === range.d ? "on" : ""}" aria-pressed="${d === range.d}" aria-label="${esc(dayName(d))}: ${num(n)} headlines">${esc(wd.format(new Date(Date.parse(startOf(d)) + 12 * 3600e3)))} ${+d.slice(8)} <span>· ${num(n)}</span><i style="width:${n / max * 100}%"></i></button>`).join("") + `</div>`;
+    const on = $("#calBox .on"); if (on) $("#calBox .chips").scrollLeft = on.offsetLeft - 40;
   }
 
   function renderFoot() {
