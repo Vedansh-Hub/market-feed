@@ -47,6 +47,27 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .empty p{margin:0;color:var(--grey);font-size:14px}
 .empty .home{display:inline-flex;align-items:center;margin-top:18px;min-height:40px;padding:6px 18px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .empty .home:hover{background:var(--chip)}
+/* Saved headlines: newest saved first. */
+.count{margin:10px 0 0;color:var(--grey);font-size:13px}
+.count b{color:var(--ink)}
+#list[hidden],.empty[hidden]{display:none}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 12px 14px 20px;border-bottom:1px solid var(--line)}
+.item:first-child{border-top:1px solid var(--line)}
+.item h3{margin:0;font-size:16px;font-weight:600;line-height:1.45}
+.item h3 a{color:inherit;text-decoration:none}
+.item h3 a:hover{text-decoration:underline}
+.item p{margin:5px 0 0;color:var(--grey);line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+.meta{margin-top:6px;font-size:13px;color:var(--grey);font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:600}
+.rm{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink)}
+.rm:hover{background:var(--chip)}
+.rm svg{width:18px;height:18px;fill:currentColor}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);
+  padding:10px 12px 10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.toast[hidden]{display:none}
+.toast button{all:unset;cursor:pointer;font-weight:700;padding:4px 8px;border-radius:6px}
+.toast button:focus-visible{outline:2px solid var(--panel)}
+.note{padding:18px 20px 30px;text-align:center;color:var(--grey);font-size:12.5px}
 @media(max-width:600px){
   header{padding:8px 12px}
   .brand{font-size:19px;gap:6px}
@@ -54,6 +75,8 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   .hero{padding:24px 12px 8px}
   .hero h1{font-size:22px}
   .empty{margin:20px 12px 40px;padding:26px 18px}
+  .item{padding:12px 4px 12px 12px;gap:6px}
+  .note{padding:16px 12px 26px}
 }
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}}
 </style>
@@ -66,20 +89,81 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   </header>
   <section class="hero">
     <h1>Notebook</h1>
-    <p class="when">Your own corner of MKT Flash</p>
+    <p class="when">Headlines you saved</p>
+    <p class="count" id="count" hidden></p>
   </section>
   <main>
-    <div class="empty">
+    <div id="list" hidden></div>
+    <p class="note" id="note" hidden>Saved on this device only. Clearing this browser's data removes them.</p>
+    <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg>
       <h2>Your Notebook is empty</h2>
-      <p>Soon you'll be able to keep headlines here to read later. We're building it now.</p>
+      <p>Tap the bookmark <svg style="width:15px;height:15px;vertical-align:-2px;opacity:1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg> on any headline to keep it here. Saved headlines stay on this device.</p>
       <a class="home" href="./">Back to the live feed</a>
     </div>
   </main>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
 </div>
 <script>
-// A clean address (like the Archive): show mktflash.in/notebook, never notebook.html.
-history.replaceState(null, "", location.pathname.replace(/notebook\.html$/, "notebook") + location.hash);
+{
+  // A clean address (like the Archive): show mktflash.in/notebook, never notebook.html.
+  history.replaceState(null, "", location.pathname.replace(/notebook\.html$/, "notebook") + location.hash);
+
+  // The saved headlines: localStorage "notebook", written by the bookmark on the live page
+  // (index.html nbToggle). Newest saved first. Nothing leaves this device.
+  const KEY = "notebook", TZ = "Asia/Kolkata";
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
+  const fWhen = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  const fDate = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  const load = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const save = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } };
+  const ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg>';
+
+  function render() {
+    const list = load();
+    $("#empty").hidden = list.length > 0;
+    $("#list").hidden = $("#note").hidden = $("#count").hidden = !list.length;
+    $("#count").innerHTML = `<b>${list.length.toLocaleString("en-IN")}</b> saved headline${list.length === 1 ? "" : "s"}`;
+    $("#list").innerHTML = list.map(it => {
+      const d = new Date(it.published);
+      const when = isNaN(d) ? "" : it.dateOnly ? fDate.format(d) : fWhen.format(d);
+      return `<article class="item" data-id="${esc(it.id)}"><div>
+        <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
+        ${it.summary ? `<p>${esc(it.summary)}</p>` : ""}
+        <div class="meta"><b>${esc(it.site)}</b>${when ? " · " + esc(when) : ""}</div>
+      </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
+    }).join("");
+  }
+
+  // Remove, with a few seconds to undo (it goes back in the same place).
+  let undo = null, timer = 0;
+  $("#list").addEventListener("click", e => {
+    const b = e.target.closest(".rm");
+    if (!b) return;
+    const list = load(), i = list.findIndex(x => x.id === b.closest(".item").dataset.id);
+    if (i < 0) return;
+    const [gone] = list.splice(i, 1);
+    if (!save(list)) return;
+    undo = { item: gone, at: i };
+    render();
+    $("#toastMsg").textContent = "Removed from Notebook";
+    $("#toast").hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { $("#toast").hidden = true; undo = null; }, 6000);
+  });
+  $("#undo").addEventListener("click", () => {
+    if (!undo) return;
+    const list = load();
+    if (!list.some(x => x.id === undo.item.id)) { list.splice(Math.min(undo.at, list.length), 0, undo.item); save(list); }
+    undo = null; $("#toast").hidden = true; clearTimeout(timer);
+    render();
+  });
+  // Saved or removed in another tab (the live page): show it here at once.
+  window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) render(); });
+  render();
+}
 </script>
 </body>
 </html>

@@ -339,6 +339,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .item:hover .acts,.acts:focus-within{opacity:1}
 .acts .icon{width:36px;height:36px}
 .acts .icon svg{width:18px;height:18px}
+.acts .save.on{color:var(--ink)}
+.acts .save.on svg{fill:currentColor}
 .fresh{animation:flash 3s}
 @keyframes flash{from{background:light-dark(#d9e6fc,#1e3354)}} /* blue: red is kept for important news */
 .none{color:var(--grey);padding:32px 20px}
@@ -584,6 +586,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <dl>
           <dt>Search</dt><dd>Filters the headlines on the page as you type (headline and summary).</dd>
           <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. On a computer it opens in a new tab, so your live page keeps running.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark. Kept on this device only.</dd>
           <dt>Sections</dt><dd>All, Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
           <dt><span class="gb">All topics</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
           <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want. All ticked = everything.</dd>
@@ -596,7 +599,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt>⚡ 40s</dt><dd>How long after publishing it reached you. Mostly the news site's own delay.</dd>
           <dt>Tags</dt><dd>Topics found in the headline, coloured by kind: <span class="tag corp">Company</span> <span class="tag pol">Policy &amp; economy</span> <span class="tag idx">Indices</span> <span class="tag glb">Global</span> <span class="tag com">Commodities</span> <span class="tag fx">Currency &amp; flows</span> <span class="tag sec">Sectors</span></dd>
           <dt><span class="gb">+2 more</span></dt><dd>The same story from other sites. Tap to see them.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></span> <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></dt><dd>Share the link, or copy the headline and link.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></span> <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg></span></dt><dd>Share the link (on a computer it copies the headline and link). The bookmark saves the headline to your Notebook.</dd>
         </dl>
       </div>
       <div class="gcard">
@@ -1142,7 +1145,36 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
 
   const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>';
-  const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+  const ICON_SAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg>';
+  // ---------- Notebook (18 Dec, owner): the bookmark on each headline saves it on this device ----------
+  // localStorage "notebook" = [{id, title, link, summary, site, published, dateOnly, tags, savedAt}], newest
+  // saved first. docs/notebook.html reads the same list (same site = same storage). Copy button removed
+  // (owner: Share does that job); the bookmark took its place.
+  const NB_KEY = "notebook";
+  const nbLoad = () => { try { const a = JSON.parse(localStorage.getItem(NB_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
+  let nbIds = new Set(nbLoad().map(x => x.id));
+  function nbToggle(it) {
+    const list = nbLoad(), i = list.findIndex(x => x.id === it.id);
+    if (i >= 0) list.splice(i, 1);
+    else list.unshift({ id: it.id, title: it.title, link: it.link, summary: it.summary || "", site: it.site,
+      published: it.date.toISOString(), dateOnly: !!it.dateOnly, tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString() });
+    try { localStorage.setItem(NB_KEY, JSON.stringify(list)); }
+    catch { toast("Couldn't save: this browser's storage is full"); return; }
+    nbIds = new Set(list.map(x => x.id));
+    nbMark();
+    toast(i >= 0 ? "Removed from Notebook" : "Saved to Notebook");
+  }
+  // Fill / empty the bookmarks in place (no redraw, so the page never moves).
+  function nbMark() {
+    for (const b of document.querySelectorAll('#feed [data-act="save"]')) {
+      const on = nbIds.has(b.closest(".item").dataset.id);
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on);
+      b.title = on ? "Saved in your Notebook (tap to remove)" : "Save to Notebook";
+    }
+  }
+  // Removed on the Notebook page (another tab)? Update the bookmarks here too.
+  window.addEventListener("storage", e => { if (e.key === NB_KEY || e.key === null) { nbIds = new Set(nbLoad().map(x => x.id)); nbMark(); } });
 
   // Search words highlighted in headlines and summaries. The text is split
   // around the matches first and each piece escaped, so it stays safe.
@@ -1193,7 +1225,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         </div>
         <div class="acts">
           <button class="icon" data-act="share" title="Share" aria-label="Share">${ICON_SHARE}</button>
-          <button class="icon" data-act="copy" title="Copy headline and link" aria-label="Copy">${ICON_COPY}</button>
+          ${nbIds.has(it.id) ? `<button class="icon save on" data-act="save" title="Saved in your Notebook (tap to remove)" aria-label="Save to Notebook" aria-pressed="true">${ICON_SAVE}</button>` : `<button class="icon save" data-act="save" title="Save to Notebook" aria-label="Save to Notebook" aria-pressed="false">${ICON_SAVE}</button>`}
         </div>
       </article>`;
     }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`) + olderHtml();
@@ -2040,11 +2072,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const it = items.find(x => x.id === b.closest(".item").dataset.id);
     if (!it) return;
     if (b.dataset.act === "dups") { expanded.has(it.id) ? expanded.delete(it.id) : expanded.add(it.id); renderFeed(); return; }
-    const text = `${it.title}\n${it.link}`;
-    if (b.dataset.act === "share" && navigator.share) {
+    if (b.dataset.act === "save") { nbToggle(it); return; }
+    if (b.dataset.act !== "share") return;
+    if (navigator.share) {
       try { await navigator.share({ title: it.title, url: it.link }); return; } catch (err) { if (err.name === "AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(b.dataset.act === "share" ? it.link : text); toast(b.dataset.act === "share" ? "Link copied" : "Headline and link copied"); }
+    // No share sheet (most laptops): copy the headline and link instead (what the old Copy button did).
+    try { await navigator.clipboard.writeText(`${it.title}\n${it.link}`); toast("Headline and link copied"); }
     catch { toast("Couldn't copy"); }
   });
 

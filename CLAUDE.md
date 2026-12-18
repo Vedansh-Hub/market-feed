@@ -368,6 +368,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   device-only saves first, then optional sync via a long random sync code in D1, no login. Ideas offered:
   saved headlines + own note (suggested first), watchlist words, folders, saved searches, export.
   Don't build them before the owner confirms. (Book = Notebook; the guide button is ⓘ.)
+  **Saved headlines (18 Dec, owner):** the Copy button on each headline was removed (owner: Share does
+  that; with no share sheet, Share now copies headline + link) and a bookmark (`data-act="save"`,
+  `nbToggle`, filled = saved) took its place. List = localStorage "notebook" (newest saved first; id,
+  title, link, summary, site, published, dateOnly, tags, savedAt), device only. notebook.html lists it,
+  remove with Undo; both pages follow each other via the "storage" event (no redraw on the live page).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
