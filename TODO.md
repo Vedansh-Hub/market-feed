@@ -30,7 +30,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - ~~3.1 Save v15~~ ✅
 - ~~3.2~~ → moved to **8. Later**
 - ~~3.3~~ → moved to **8. Later**
-- **3.4** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (This chat could not: deleting is blocked for it.)
+- ~~3.4~~ → moved to **8. Later**
 - ~~3.5~~ → moved to **8. Later**
 - ~~3.6 Speed review after a trading day (with 3.6a, 3.6b)~~ (cut, owner 18 Dec)
 - ~~3.7 Check `/stats` during market hours~~ (cut, owner 18 Dec)
@@ -48,15 +48,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - **4.6** Trending now
 - **4.7** Share as image
 - **4.8** Live chat (planned, on hold; plan in CLAUDE.md)
-- **4.9** Web analytics: count unique visitors (the site counts none today; the people icon is only "right now").
-  Options (owner to choose when we do it):
-  (a) **own count of unique devices** (Claude's pick): a random anonymous code kept in the browser, sent to the
-  hub only AFTER headlines load; private Worker address showing devices per day / week / month; no cookies
-  from other companies, nothing personal; phone + laptop = 2, cleared browser = new device; counts from go-live only.
-  (b) **Cloudflare Web Analytics** (free): needs a tracking script on the page (+ CSP change), sends data to
-  Cloudflare's server, gives visits / page views but not truly unique people.
-  Until then: Cloudflare dashboard → mktflash.in → Analytics & Logs → Traffic → "Unique visitors" (rough:
-  counts internet addresses, not people; includes UptimeRobot and GitHub checks).
+- ~~4.9~~ → moved to **8. Later**
 
 ## 5. Optional improvements
 - **5.1** Faster first opening (newest ~150 headlines first, then the rest)
@@ -71,7 +63,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
   "sources not responding" note for readers · page-refresh guard (GitHub absorbs it)
 
 ## 8. Later
-- **1.1** 2FA on Gmail, GitHub, Cloudflare, Hostinger
+(One list of everything parked for later, the owner's own tasks included.)
+- **1.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger
 - **2.4** More wrong tags: "Fed up…" (US FED), "wins gold" (GOLD), "SBI sanctions ₹500 crore loan"
   and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
   "…patent expiry…" (F&O), "Paddy yields hit by rain" (BONDS), "NCB seizes drugs" (PHARMA),
@@ -79,4 +72,14 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - **2.10** Tests for duplicate-merging (regroup) and market status; move TOPICS / SCORE_RULES into their own file loaded by the page and the tests
 - **3.2** Re-run the Merge check once the archive holds a few weeks of data
 - **3.3** After posting on X, check the preview card shows
+- **3.4** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (This chat could not: deleting is blocked for it.)
 - **3.5** Add NSE 2027 holidays to HOLIDAYS once published
+- **4.9** Web analytics: count unique visitors (the site counts none today; the people icon is only "right now").
+  Options (owner to choose when we do it):
+  (a) **own count of unique devices** (Claude's pick): a random anonymous code kept in the browser, sent to the
+  hub only AFTER headlines load; private Worker address showing devices per day / week / month; no cookies
+  from other companies, nothing personal; phone + laptop = 2, cleared browser = new device; counts from go-live only.
+  (b) **Cloudflare Web Analytics** (free): needs a tracking script on the page (+ CSP change), sends data to
+  Cloudflare's server, gives visits / page views but not truly unique people.
+  Until then: Cloudflare dashboard → mktflash.in → Analytics & Logs → Traffic → "Unique visitors" (rough:
+  counts internet addresses, not people; includes UptimeRobot and GitHub checks).
