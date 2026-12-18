@@ -121,6 +121,26 @@ for (const width of [360, 412, 1280]) {
     check(Math.abs(after - before) < 2, `Away card: the page doesn't move when it hides (${Math.round(before)} → ${Math.round(after)} px)`);
     await page.close();
   }
+  // 5. "You left here" and "new while you were reading" on the same spot (owner's
+  // screenshot, 18 Dec): nothing between them, so only one divider may show.
+  {
+    const page = await open(width);
+    await awayAndBack(page, now => mk("plain", 1, now + 90e3, 5e3));
+    await page.click('#away [data-away="close"]');
+    await page.check("#imp"); // Important only: the away headline is hidden, nothing new above the marker
+    await page.waitForTimeout(300);
+    await page.evaluate(() => scrollTo(0, 600)); // reading down the page
+    await page.waitForTimeout(300);
+    const t = Date.now() + 200e3; // later than anything on the feed (the page's clock runs 3 min ahead)
+    feed = { ...feed, items: [{ id: "hot0", title: "RBI cuts repo rate by 25 bps to 5.25%", link: "https://example.com/hot0", summary: "",
+      published: new Date(t).toISOString(), site: "Livemint", sources: ["Livemint"] }, ...feed.items] };
+    await page.waitForSelector("#more:not([hidden])", { timeout: 10000 });
+    await page.click("#more");
+    await page.waitForTimeout(500);
+    const dividers = await page.evaluate(() => [...document.querySelectorAll("#feed .since")].map(e => e.textContent));
+    check(dividers.length === 1 && /while you were reading/.test(dividers[0]), `One divider on the same spot (${dividers.join(" | ")})`);
+    await page.close();
+  }
 }
 check(!errors.length, `No page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 await browser.close();

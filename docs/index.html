@@ -1234,13 +1234,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const k = fDayKey.format(it.date);
       let head = k !== last ? `<h2 class="day">${esc(dayLabel(it.date))}</h2>` : "";
       last = k;
+      let liveHere = false;
       if (!liveMarked && it.date.getTime() < liveMark) {
-        liveMarked = true;
+        liveMarked = liveHere = true;
         head = `<p class="since" id="readHere">▲ ${liveAbove} new while you were reading · since ${esc(whenLabel(liveMark))}</p>` + head;
       }
       if (!marked && it.date.getTime() <= awayMark) {
         marked = true;
-        head = `<p class="since" id="leftHere">▲ ${above} new above · you left here at ${esc(whenLabel(awayMark))}</p>` + head;
+        // Both dividers on the same spot would count the same headlines twice:
+        // show only "new while you were reading" (the latest; once it tidies itself
+        // away, "you left here" comes back in its place).
+        if (!liveHere) head = `<p class="since" id="leftHere">▲ ${above} new above · you left here at ${esc(whenLabel(awayMark))}</p>` + head;
       }
       return head + `<article class="item${it.hot ? " hot" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
@@ -2027,7 +2031,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (what === "go") { if (awayImp) { awayImp = false; renderAway(); renderFeed(); } return goTo(b.dataset.id); }
     if (what === "jump") {
       if (awayImp) { awayImp = false; renderAway(); renderFeed(); }
-      const m = $("#leftHere");
+      const m = $("#leftHere") || $("#readHere"); // the two share a spot: only one shows
       if (!m) return toast("Your place is hidden by the filters");
       scrollToEl(m);
     }
