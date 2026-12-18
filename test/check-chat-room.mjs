@@ -64,7 +64,8 @@ ok(visitor.got[0].member === false && Array.isArray(visitor.got[0].msgs), "a vis
 let r = await say(visitor, "hello");
 ok(r.type === "held" && /approved members/.test(r.why), "a visitor can't post");
 r = await say(ravi, "Nifty looks strong today");
-ok(r.type === "ok" && visitor.got.some(m => m.type === "msg" && m.m.text === "Nifty looks strong today" && m.m.handle === "Ravi_K"), "a member's message reaches everyone, visitors too");
+ok(r.type === "ok" && visitor.got.some(m => m.type === "msg" && m.m.text === "Nifty looks strong today" && m.m.name === "Ravi K" && !("handle" in m.m) && /^[0-9a-f]{12}$/.test(m.m.u)), "a member's message reaches everyone, visitors too (name only, never the X handle)");
+ok(ravi.got[0].me.u && visitor.got.find(m => m.type === "msg").m.u === ravi.got[0].me.u && !JSON.stringify(visitor.got).includes("Ravi_K"), "the member's public id matches their own (for \"mine\"); visitors never see the handle");
 r = await say(ravi, "again");
 ok(r.type === "held" && /2 seconds/.test(r.why), "flood guard: 2 seconds between messages");
 // pretend time passes for the flood guard

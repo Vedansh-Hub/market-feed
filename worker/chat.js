@@ -38,10 +38,21 @@ const withKick = (res, ks, code = 4003) => { if (ks.length) res.headers.set("X-C
 const changes = r => r?.[0]?.meta?.changes ?? r?.changes ?? 1;
 
 // A display name: the reader's choice (owner, 18 Dec), 1-40 characters, no line breaks or
-// invisible control characters, spaces tidied. Their @handle is always shown beside it.
+// invisible control characters, spaces tidied. (Shown alone; the @handle is only seen by the admin.)
 export function cleanName(s) {
   const t = String(s ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim();
   return t.length >= 1 && t.length <= 40 ? t : null;
+}
+// Names are private-first since 18 Dec (owner): members pick any name, the X handle is only seen on
+// /admin. So a name must be unique (compared without case, spaces or punctuation) and must not pose
+// as MKT Flash or an official body.
+export const nameKey = s => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]/gu, "");
+const BLOCKED = /^(admin|administrator|mod|moderator|official|support|team|staff|system|sebi|rbi|nse|bse|amfi|irdai|govt|government|financeministry)$|mktflash|marketflash/;
+export const nameBlocked = s => { const k = nameKey(s); return !k || BLOCKED.test(k); };
+async function nameTaken(db, name, hlc) {
+  const key = nameKey(name);
+  const rows = await db.all("SELECT name, hlc FROM chat_codes WHERE (status = 'approved' OR (status = 'pending' AND created >= ?)) AND hlc != ?", Date.now() - EXPIRE_DAYS * 864e5, hlc || "");
+  return rows.some(r => nameKey(r.name) === key);
 }
 export function cleanHandle(s) {
   const t = String(s ?? "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "").replace(/[/?#].*$/, "");
@@ -79,12 +90,14 @@ export async function chatAnswer(db, request, url) {
     if (!handle) return reply({ error: "bad handle" }, 400);
     if (!name) return reply({ error: "bad name" }, 400);
     const hlc = handle.toLowerCase();
+    if (nameBlocked(name)) return reply({ error: "name not allowed" }, 400);
     const old = (await db.all("SELECT * FROM chat_codes WHERE k = ?", k))[0];
     if (old) return reply(publicStatus(old, now)); // asked twice (e.g. a double tap): same answer
     const ban = (await db.all("SELECT reason FROM chat_bans WHERE hlc = ?", hlc))[0];
     if (ban) return reply({ status: "banned", handle, reason: ban.reason || "" }, 403);
     const waiting = (await db.all("SELECT COUNT(*) AS n FROM chat_codes WHERE hlc = ? AND status = 'pending' AND created >= ?", hlc, now - EXPIRE_DAYS * 864e5))[0]?.n || 0;
     if (waiting >= MAX_PENDING_PER_HANDLE) return reply({ error: "too many requests for this handle" }, 429);
+    if (await nameTaken(db, name, hlc)) return reply({ error: "name taken" }, 409);
     for (let i = 0; i < 5; i++) {
       const rid = newRid();
       let r;
@@ -154,6 +167,7 @@ export async function adminAnswer(db, request, url, env) {
       const row = await byRid();
       if (!row) return reply({ error: "no such request" }, 404);
       if (row.status !== "pending" || row.created < cut) return reply({ error: `this request is ${publicStatus(row, now).status}` }, 409);
+      if (await nameTaken(db, row.name, row.hlc)) return reply({ error: `another member already uses the name "${row.name}": rename this request first` }, 409);
       if ((await db.all("SELECT 1 FROM chat_bans WHERE hlc = ?", row.hlc)).length) return reply({ error: "this handle is banned" }, 409);
       // One code per handle: approving a new request switches off that handle's older codes
       // (a new phone, a lost code) and its other waiting requests.
@@ -180,6 +194,7 @@ export async function adminAnswer(db, request, url, env) {
       const row = await byRid(), name = cleanName(b.name);
       if (!row) return reply({ error: "no such request" }, 404);
       if (!name) return reply({ error: "names are 1 to 40 characters" }, 400);
+      if (await nameTaken(db, name, row.hlc)) return reply({ error: "another member already uses that name" }, 409);
       await db.batch([["UPDATE chat_codes SET name = ? WHERE k = ?", [name, row.k]], log("rename", row.rid, row.handle, `${row.name} → ${name}`, now)]);
       return withKick(reply({ ok: true }), row.status === "approved" ? [row.k] : [], 4001); // 4001 = reconnect with the new name
     }
@@ -298,13 +313,26 @@ export class ChatRoom {
     this.q("CREATE TABLE IF NOT EXISTS reports (id INTEGER NOT NULL, hlc TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, hlc))");
     this.q("CREATE TABLE IF NOT EXISTS mutes (hlc TEXT PRIMARY KEY, handle TEXT, until INTEGER NOT NULL)");
     this.q("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
+    // Private names (owner, 18 Dec): readers never see X handles. Each member gets a random public id
+    // (for "is this mine?" and "hide this person"), stable across their codes and renames.
+    this.q("CREATE TABLE IF NOT EXISTS users (hlc TEXT PRIMARY KEY, u TEXT NOT NULL)");
+    try { this.q("ALTER TABLE msgs ADD COLUMN u TEXT"); } catch {} // already there
   }
   meta(k, v) {
     if (v === undefined) { const r = this.q("SELECT v FROM meta WHERE k = ?", k)[0]; return r ? JSON.parse(r.v) : null; }
     this.q("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", k, JSON.stringify(v));
   }
+  // What readers get: name + random id, never the X handle. The owner's page adds the handle (forAdmin).
   pub(r) {
-    return { id: r.id, at: r.at, name: r.name, handle: r.handle || "", text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}) };
+    return { id: r.id, at: r.at, name: r.name, u: r.u || (r.hlc ? this.uid(r.hlc) : ""), text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}) };
+  }
+  forAdmin(r) { return { ...this.pub(r), handle: r.handle || "" }; }
+  uid(hlc) {
+    const r = this.q("SELECT u FROM users WHERE hlc = ?", hlc)[0];
+    if (r) return r.u;
+    const u = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, "0")).join("");
+    this.q("INSERT OR IGNORE INTO users (hlc, u) VALUES (?, ?)", hlc, u);
+    return this.q("SELECT u FROM users WHERE hlc = ?", hlc)[0].u;
   }
   visible(before, n = FIRST) {
     const cut = Date.now() - KEEP_MS;
@@ -325,7 +353,7 @@ export class ChatRoom {
     this.meta("pruned", now);
   }
   add(m) {
-    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0)[0];
+    const r = this.q("INSERT INTO msgs (at, hlc, handle, name, text, link, official, u) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *", Date.now(), m.hlc || null, m.handle || "", m.name, m.text, m.link ? JSON.stringify(m.link) : null, m.official ? 1 : 0, m.hlc ? this.uid(m.hlc) : null)[0];
     const p = this.pub(r);
     this.all({ type: "msg", m: p });
     this.prune();
@@ -356,7 +384,7 @@ export class ChatRoom {
     const pair = new WebSocketPair();
     this.state.acceptWebSocket(pair[1], member ? ["m", "k:" + k, "h:" + hlc] : ["v"]);
     pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });
-    this.send(pair[1], { type: "hello", member, me: member ? { name, handle } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"),
+    this.send(pair[1], { type: "hello", member, me: member ? { name, u: this.uid(hlc) } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"),
       muted: member ? this.mutedUntil(hlc) : 0, msgs: this.visible(), oldest: Date.now() - KEEP_MS });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -410,9 +438,9 @@ export class ChatRoom {
     const now = Date.now();
     if (request.method === "GET") {
       const msgs = this.q("SELECT m.*, (SELECT COUNT(*) FROM reports r WHERE r.id = m.id) AS reports FROM msgs m WHERE m.deleted = 0 AND m.at >= ? ORDER BY m.id DESC LIMIT 300", now - KEEP_MS)
-        .map(r => ({ ...this.pub(r), hidden: r.hidden, reports: r.reports }));
+        .map(r => ({ ...this.forAdmin(r), hidden: r.hidden, reports: r.reports }));
       const reported = this.q("SELECT m.*, COUNT(r.hlc) AS reports, GROUP_CONCAT(r.hlc, ', ') AS by FROM msgs m JOIN reports r ON r.id = m.id WHERE m.deleted = 0 GROUP BY m.id ORDER BY MAX(r.at) DESC LIMIT 200")
-        .map(r => ({ ...this.pub(r), hidden: r.hidden, reports: r.reports, by: r.by }));
+        .map(r => ({ ...this.forAdmin(r), hidden: r.hidden, reports: r.reports, by: r.by }));
       const mutes = this.q("SELECT handle, until FROM mutes WHERE until > ? ORDER BY until", now);
       return json({ on: this.meta("on") !== false, pinned: this.meta("pinned"), msgs, reported, mutes, online: this.state.getWebSockets().length, members: this.state.getWebSockets("m").length });
     }

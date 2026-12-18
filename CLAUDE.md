@@ -456,7 +456,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   composer fixed at the bottom (Enter sends on desktop), "N new messages" pill, ws closed while hidden.
   Tests: test/check-chat-room.mjs (33 checks); local end-to-end with `wrangler dev --local` (D1 seeded with
   one article) + Playwright: 2 members + visitor + admin, all flows, no errors/overflow at 360/412/1280.
-  **Step 4 = main-page link-up (Worker code 27; live 18 Dec):** square bubble button with the logo's red bolt (owner's pick; Discuss = square bubble with lines)
+  **Step 4 = main-page link-up (Worker code 27; live 18 Dec):** square bubble button with the logo's red bolt (owner's pick; Discuss = square bubble with lines); private names = Worker code 28
   `#chatBtn` (`.nbbtn.chatbtn`) after Notebook with its own `.ssep` line, opens /chat via `openPage()`; phones'
   search placeholder becomes "Search" (≤400 px) to make room. Blue unread dot (`.cdot`): `chatUnread()` asks
   `GET /chat/last` ({id, at} of the newest visible message; the Worker caches it 60 s per location so the room
@@ -468,7 +468,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   while chatOk=1 (owner's rule (7)). Gentle hint under the bar for approved members without sync (`#syncHint`,
   ✕ = "chatSyncHintOff" for good; owner said yes) + the Chat code card points at Notebook sync.
   `.bar[hidden]`/`.synchint[hidden]` needed display:none (the bar used to stay visible on card views).
-  Not done: guide chapter, What's new line (ask the owner first).
+  **Private names (owner, 18 Dec, replaces "name + @handle shown"):** readers see only the chat name; the X handle
+  is only on /admin (room `forAdmin()` adds it; `pub()` never sends it). Each member has a random public id `u`
+  (room table `users` hlc→u, msgs.u) for "mine" and "Hide messages from <name>" (localStorage chatHidden = ids).
+  Names unique by `nameKey` (lowercase, letters/digits only) among approved + unexpired pending of OTHER handles;
+  `nameBlocked`: admin/mod/official/support/SEBI/RBI/NSE/BSE/… and anything containing "mktflash"/"marketflash"
+  (400 "name not allowed"; taken = 409). Approve and admin rename re-check uniqueness. Renames: only by the owner
+  on /admin (chosen over "once per 30 days"). The owner chats as a normal member; on a device where /admin is
+  unlocked (localStorage "adminKey"), chat.html shows "Post as MKT Flash" under the box → POST /chat/admin/room
+  {action:"post"} (Official badge); without membership the switch is forced on. What's new: chat line (owner said
+  yes, GUIDE_NEW 2026-12-18e); guide card "Finding news" has a Chat entry; owner's guide section 7.8.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

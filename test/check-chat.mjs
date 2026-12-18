@@ -62,6 +62,12 @@ ok(a.rows.length === 1 && a.rows[0].handle === "Ravi_K" && a.counts.members === 
 
 // Rename, revoke, reject
 ok((await act({ action: "rename", rid: ridA, name: "Ravi Kumar" }))[0] === 200 && (await me(k("a")))[1].name === "Ravi Kumar", "the owner can correct a display name");
+// Private names (owner, 18 Dec): unique, nobody posing as MKT Flash or an official body
+ok((await request(k("5"), "Someone_Else", "RAVI  kumar!"))[0] === 409, "a name another member uses is refused (capitals, spaces, punctuation ignored)");
+ok((await request(k("5"), "Someone_Else", "MKT Flash Team"))[0] === 400 && (await request(k("5"), "Someone_Else", "S.E.B.I"))[0] === 400 && (await request(k("5"), "Someone_Else", "Admin"))[0] === 400, "MKT Flash / SEBI / Admin-style names are refused");
+ok((await request(k("5"), "Someone_Else", "Ravi K Trader"))[0] === 200, "a different name is fine");
+ok((await act({ action: "rename", rid: ridA, name: "Ravi K Trader" }))[0] === 409, "the owner can't rename someone to a name another member asked for");
+ok((await request(k("6"), "Ravi_K", "Ravi Kumar"))[1].status === "pending", "the same X account may ask again under its own name");
 ok((await act({ action: "revoke", rid: ridA, reason: "lost phone" }))[0] === 200 && (await me(k("a")))[1].status === "revoked", "revoke switches a code off");
 const [, e] = await request(k("e"), "Neha_T", "Neha");
 ok((await act({ action: "reject", rid: e.rid, reason: "no DM received" }))[0] === 200, "reject");

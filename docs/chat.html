@@ -138,6 +138,8 @@ button:disabled{opacity:.55;cursor:default}
 .compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 .compose textarea:focus{outline:none;border-color:var(--ink)}
 .compose .send{min-height:44px}
+.asmf{display:inline-flex;align-items:center;gap:5px;margin-right:auto;color:var(--ink);cursor:pointer}
+.asmf input{margin:0;accent-color:#c0392f}
 .cinfo{display:flex;gap:8px;margin-top:4px;font-size:12px;color:var(--grey)}
 .cinfo .why{flex:1;color:var(--red);font-weight:600}
 .cinfo .n.over{color:var(--red);font-weight:700}
@@ -259,7 +261,7 @@ button:disabled{opacity:.55;cursor:default}
   function renderBar() {
     const s = me?.status || "none", b = $("#bar");
     let h = "";
-    if (s === "approved") h = `<span>Chatting as <b>${esc(me.name)}</b> ${xLink(me.handle)}</span><button type="button" data-v="account">Chat code</button>`;
+    if (s === "approved") h = `<span>Chatting as <b>${esc(me.name)}</b></span><button type="button" data-v="account">Chat code</button>`;
     else if (s === "pending") h = `<span><b>Waiting for approval</b> · request number <b>${esc(me.rid)}</b></span><button type="button" data-v="pending">Details</button>`;
     else if (s === "none" || s === "offline") h = `<span><b>Read-only.</b> Approved readers can post.</span><button class="main" type="button" data-v="form">Request to join</button>`;
     else h = `<span>${esc({ rejected: "Your request wasn't approved.", revoked: "Your chat code was switched off.", expired: "Your request expired.", banned: "This account can't post in the chat." }[s] || "")} Read-only for now.</span>${s !== "banned" ? `<button type="button" data-v="${esc(s)}">Details</button>` : ""}`;
@@ -275,14 +277,14 @@ button:disabled{opacity:.55;cursor:default}
     else if (s === "form") {
       h = `<div class="card"><h2>Ask to join</h2>
         <p>MKT Flash chat is open to readers the owner approves, so it stays free of spam. Anyone can read. It takes three steps to post:</p>
-        <ol class="steps"><li>Type your <b>X handle</b> and the <b>name</b> others will see.</li>
+        <ol class="steps"><li>Type your <b>X handle</b> and pick a <b>chat name</b>.</li>
           <li>You get a short <b>request number</b>. Send it by DM from that X account to ${MKT_X ? xLink(MKT_X) : "MKT Flash on X"}.</li>
           <li>Once approved, you can post here.</li></ol>
         <label for="handle">Your X handle</label>
         <div class="field"><span>@</span><input id="handle" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="your_handle"></div>
-        <label for="name">Name shown in chat</label>
+        <label for="name">Your chat name</label>
         <div class="field"><input class="solo" id="name" autocomplete="nickname" maxlength="40" placeholder="e.g. Ravi K"></div>
-        <p class="help">Your @handle always shows next to this name and links to your X profile.</p>
+        <p class="help">Any name you like: it's all others see. <b>Your X handle is only seen by the MKT Flash admin</b>, never shown in the chat. Names are unique, and only the admin can change one later.</p>
         <div class="err" id="err"></div>
         <div class="row"><button class="main" id="send" type="button">Request to join</button>${close}</div>
         <p class="fine">Already approved on another device? <button class="link" type="button" id="haveCode">Use my chat code</button></p></div>`;
@@ -300,11 +302,11 @@ button:disabled{opacity:.55;cursor:default}
         <div class="rid"><small>Request number</small><strong>${esc(me.rid)}</strong></div>
         <div class="row"><button class="main" id="copyDm" type="button">Copy DM text</button>${MKT_X ? `<a class="btn" href="https://x.com/${encodeURIComponent(MKT_X)}" target="_blank" rel="noopener">Open ${esc("@" + MKT_X)} on X</a>` : ""}</div>
         <p>Requests are usually reviewed once a day. This page updates by itself when you're approved. Requests not approved within 7 days expire.</p>
-        <p class="fine">Asked ${esc(fWhen.format(new Date(me.created)))} as <b>${esc(me.name)}</b> ${xLink(me.handle)}.${me.offline ? " · Can't reach MKT Flash right now; showing the last status." : ""}</p>
+        <p class="fine">Asked ${esc(fWhen.format(new Date(me.created)))} as <b>${esc(me.name)}</b> (@${esc(me.handle)}).${me.offline ? " · Can't reach MKT Flash right now; showing the last status." : ""}</p>
         <div class="row">${close}<button class="link" type="button" id="restart">Cancel request</button></div></div>`;
     } else if (s === "account") {
       h = `<div class="card"><span class="status ok">✓ Approved</span>
-        <div class="who"><b>${esc(me.name)}</b>${xLink(me.handle)}</div>
+        <div class="who"><b>${esc(me.name)}</b><span class="fine">X: @${esc(me.handle)} · only the admin sees this</span></div>
         <p>${ls.get("syncCode") ? "Sync is on: your other synced devices get this code by themselves. On any other device, enter it there:" : `Easiest: <a href="notebook#synchint">turn on sync in your Notebook</a> and this code follows you to your other devices. Or enter it there by hand:`} Chat → Request to join → "Use my chat code".</p>
         <div class="codebox"><small>Your chat code</small><code>${esc(code)}</code></div>
         <p class="fine"><b>Keep it private:</b> anyone with this code can chat as you. Never send it in a DM.</p>
@@ -357,7 +359,7 @@ button:disabled{opacity:.55;cursor:default}
   }
   function onMsg(d) {
     if (d.type === "hello") {
-      room = { on: d.on, pinned: d.pinned, muted: d.muted || 0 };
+      room = { on: d.on, pinned: d.pinned, muted: d.muted || 0 }; myU = d.me?.u || "";
       const first = !msgs.length;
       // Keep older messages we already loaded; take the room's latest as the truth for the rest.
       const fromId = d.msgs[0]?.id ?? Infinity;
@@ -369,7 +371,7 @@ button:disabled{opacity:.55;cursor:default}
       if (msgs.some(m => m.id === d.m.id)) return;
       const stick = atBottom();
       msgs.push(d.m); renderRoom(); markSeen();
-      if (stick || mine(d.m)) toBottom(); else if (!hidden.has((d.m.handle || "").toLowerCase())) { unseen++; showPill(); }
+      if (stick || mine(d.m)) toBottom(); else if (!hidden.has(d.m.u)) { unseen++; showPill(); }
     } else if (d.type === "older") {
       const h0 = document.documentElement.scrollHeight, y0 = scrollY;
       msgs = d.msgs.concat(msgs); if (d.msgs.length < 100) noOlder = true;
@@ -383,23 +385,24 @@ button:disabled{opacity:.55;cursor:default}
     else if (d.type === "held") { setWhy(d.why); sending(false); }
     else if (d.type === "reported") toast("Reported. Thanks: MKT Flash will look at it.");
   }
-  const mine = m => member() && (m.handle || "").toLowerCase() === me.handle.toLowerCase() && !m.official;
+  let myU = ""; // my random public id in the room (the hello says it); readers never see X handles
+  const mine = m => member() && !!myU && m.u === myU && !m.official;
   function showPill() { const p = $("#newpill"); p.textContent = `${unseen} new message${unseen === 1 ? "" : "s"} ↓`; p.hidden = false; }
   addEventListener("scroll", () => { if (unseen && atBottom()) { unseen = 0; $("#newpill").hidden = true; } }, { passive: true });
   $("#newpill").onclick = () => { unseen = 0; $("#newpill").hidden = true; toBottom(); };
 
   function msgHtml(m) {
     const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b></a>` : "";
-    const who = m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>${xLink(m.handle)}`;
+    const who = m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`;
     const menu = menuFor === m.id ? `<div class="menu" role="menu">
         ${member() && !mine(m) && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
-        ${!m.official && !mine(m) ? `<button type="button" data-act="hideUser">Hide messages from @${esc(m.handle)}</button>` : ""}
+        ${!m.official && !mine(m) ? `<button type="button" data-act="hideUser">Hide messages from ${esc(m.name)}</button>` : ""}
         <button type="button" data-act="copy">Copy text</button></div>` : "";
     return `<div class="m${mine(m) ? " mine" : ""}" data-id="${m.id}"><div class="mh">${who}<time datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST">${esc(fTime.format(m.at))}</time></div>
       ${m.text ? `<div class="mt">${esc(m.text)}</div>` : ""}${card}<button class="more" type="button" aria-label="More" aria-haspopup="menu" data-act="menu">⋯</button>${menu}</div>`;
   }
   function renderRoom() {
-    const shown = msgs.filter(m => m.official || !hidden.has((m.handle || "").toLowerCase()));
+    const shown = msgs.filter(m => m.official || !hidden.has(m.u));
     let h = noOlder || !msgs.length ? "" : `<button class="older" type="button" id="older">Show older messages</button>`, day = "";
     for (const m of shown) { const d = dayName(m.at); if (d !== day) { day = d; h += `<div class="day"><span>${esc(d)}</span></div>`; } h += msgHtml(m); }
     if (!shown.length) h += `<div class="gone">${ws ? "No messages yet. Say hello!" : "Connecting to the chat…"}</div>`;
@@ -412,16 +415,19 @@ button:disabled{opacity:.55;cursor:default}
     el.hidden = !p;
     el.innerHTML = p ? `<small>📌 Pinned by MKT Flash</small>${esc(p.text)}` : "";
   }
+  // The owner (owner, 18 Dec): chats as a normal member; on a device where /admin is unlocked, a switch
+  // under the box posts as "MKT Flash" (Official) through the admin's room controls instead.
+  const adminKey = () => ls.get("adminKey") || "";
   function renderCompose() {
-    const c = $("#compose"), inEl = $("#composeIn");
-    c.hidden = !member() || !!view;
+    const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
+    c.hidden = !(member() || boss) || !!view;
     if (c.hidden) return;
     const keep = $("#msgIn")?.value || "";
-    if (!room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
-    else if (room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
+    if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
+    else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
     else if ($("#msgIn")) return;
     else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
-      <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
+      <div class="cinfo">${boss ? `<label class="asmf"><input type="checkbox" id="asMf"${member() ? "" : " checked disabled"}> Post as <b>MKT Flash</b></label>` : ""}<span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
     if (t && discuss) { t.value = (keep ? keep + " " : "") + discuss + " "; discuss = ""; grow(t); count(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   }
@@ -430,10 +436,20 @@ button:disabled{opacity:.55;cursor:default}
   const count = () => { const t = $("#msgIn"), n = $("#n"); if (!t || !n) return; const len = t.value.replace(/\b(?:https?:\/\/|www\.)[^\s<>"']+/i, "").trim().length; n.textContent = len > MAX_LEN - 40 ? `${len}/${MAX_LEN}` : ""; n.classList.toggle("over", len > MAX_LEN); };
   const setWhy = w => { const e = $("#why"); if (e) e.textContent = w || ""; };
   const sending = on => { const b = $("#sendMsg"); if (b) b.disabled = on; };
-  function sendMsg() {
+  async function sendMsg() {
     const t = $("#msgIn"); if (!t) return;
     const text = t.value.trim();
     if (!text) return;
+    if ($("#asMf")?.checked) { // official post (owner's device)
+      sending(true); setWhy("");
+      try {
+        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text }) });
+        if (res.status === 401) setWhy("The admin key on this device no longer works: unlock /admin again.");
+        else if (!res.ok) setWhy("Couldn't post. Try again.");
+        else { t.value = ""; grow(t); count(); }
+      } catch { setWhy("Couldn't post. Check your connection."); }
+      sending(false); return;
+    }
     if (!ws || ws.readyState !== 1) return setWhy("Not connected. Trying again…");
     const cid = Math.random().toString(36).slice(2);
     t.dataset.cid = cid; sending(true); setWhy("");
@@ -459,7 +475,7 @@ button:disabled{opacity:.55;cursor:default}
       if (act === "menu") { menuFor = menuFor === m.id ? 0 : m.id; renderRoom(); return; }
       menuFor = 0;
       if (act === "report") { try { ws.send(JSON.stringify({ t: "report", id: m.id })); } catch { toast("Not connected right now"); } }
-      else if (act === "hideUser") { hidden.add(m.handle.toLowerCase()); ls.set("chatHidden", JSON.stringify([...hidden])); toast(`Hidden: @${m.handle}. Undo in Chat rules.`); }
+      else if (act === "hideUser") { hidden.add(m.u); ls.set("chatHidden", JSON.stringify([...hidden])); toast(`Hidden: ${m.name}. Undo in Chat rules.`); }
       else if (act === "copy") copy([m.text, m.link?.url].filter(Boolean).join(" "), "Copied");
       renderRoom(); return;
     }
@@ -478,6 +494,8 @@ button:disabled{opacity:.55;cursor:default}
         const k = await keyOf(c);
         const res = await fetch(API + "request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k, handle, name }) });
         const a = await res.json().catch(() => ({}));
+        if (res.status === 409) { b.disabled = false; return err("Someone already uses that name. Please pick another."); }
+        if (res.status === 400 && a.error === "name not allowed") { b.disabled = false; return err("That name isn't allowed (it looks like MKT Flash or an official body). Please pick another."); }
         if (res.status === 429) { b.disabled = false; return err(a.error?.includes("handle") ? "This handle already has 3 requests waiting. Please wait for those to be reviewed." : "Too many tries. Please wait a minute."); }
         if (res.status === 403 && a.status === "banned") { me = a; view = "banned"; render(); return; }
         if (!res.ok) throw 0;
