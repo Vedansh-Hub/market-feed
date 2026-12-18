@@ -373,7 +373,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `nbToggle`, filled = saved) took its place. List = localStorage "notebook" (newest saved first; id,
   title, link, summary, site, published, dateOnly, tags, savedAt), device only. notebook.html lists it,
   remove with Undo; both pages follow each other via the "storage" event (no redraw on the live page).
-  Red "Under Development" pill (`.dev`) on top of the Notebook page (owner): remove when the owner says it is done.
+  The red "Under Development" pill was removed 18 Dec (owner); its `.dev` CSS is still in notebook.html.
   **Personal sync (18 Dec, owner chose "sync everything personal", Worker code 24):** docs/sync.js (both pages)
   + worker/sync.js (`/sync`, table `sync` in the archive's D1, LIMIT_SYNC 120/min, never the hub). Code =
   16 Crockford base-32 chars (80 bits, `XXXX-XXXX-XXXX-XXXX`); the server only sees SHA-256("mktflash-sync:"+code).
