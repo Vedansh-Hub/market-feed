@@ -2329,9 +2329,29 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const r = await fetch(LIVE_URL + "chat/last", { cache: "no-store" });
       if (!r.ok) return;
       const a = await r.json();
-      $("#chatBtn .cdot").hidden = !(a.id > +(store("chatSeenId") || 0));
+      $("#chatBtn .cdot").hidden = store("chatWelcome") !== "1" && !(a.id > +(store("chatSeenId") || 0));
     } catch {}
   }
+  // Waiting to join the chat (owner, 18 Dec): readers used to learn they were approved only by opening the chat
+  // again. While a request waits (chatCode, no chatOk), ask /chat/me on the same schedule; once approved: Discuss
+  // buttons on, the chat button's dot + a toast. chat.html clears "chatWelcome" when the member opens the chat.
+  async function chatApproved() {
+    const c = store("chatCode");
+    if (!c || store("chatOk") === "1" || document.hidden) return;
+    try {
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-chat:" + c.replace(/-/g, "")));
+      const k = [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("");
+      const r = await fetch(LIVE_URL + "chat/me?k=" + k, { cache: "no-store" });
+      if (!r.ok || (await r.json()).status !== "approved") return;
+      store("chatOk", "1"); store("chatWelcome", "1");
+      $("#chatBtn .cdot").hidden = false; $("#chatBtn").title = "Chat: you're approved. Tap to say hi";
+      isMember = true; renderFeed();
+      toast("You're approved for the chat!", "Say hi →", "chat");
+    } catch {}
+  }
+  setTimeout(chatApproved, 6500);
+  setInterval(chatApproved, 5 * 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) chatApproved(); });
   setTimeout(chatUnread, 6000);                 // after the headlines, never in their way
   setInterval(chatUnread, 5 * 60e3);            // then every 5 minutes while the tab is open
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - chatChecked > 2 * 60e3) chatUnread(); });
