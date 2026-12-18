@@ -61,6 +61,7 @@ across 13 sources, newest first, with exact times in IST.
 
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
+  — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all
 - **Sync**: one private code (no login, no email) keeps your Notebook, settings and
   reading place the same on all your devices, instantly; the cloud button on every
   page shows the state (green check = synced, red cross = not synced) and opens the sync panel

@@ -91,6 +91,55 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .rm{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink)}
 .rm:hover{background:var(--chip)}
 .rm svg{width:18px;height:18px;fill:currentColor}
+/* Search + source filter (18 Dec, owner): one search box, then a row of chips (sources, "With notes").
+   Chips scroll sideways on phones, like the Archive's month chips. Neutral greys only. */
+.tools{padding:0 20px 12px}
+.tools[hidden]{display:none}
+.nbq{width:100%;font:inherit;font-size:15px;padding:9px 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+.chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font:inherit;font-size:13px;font-weight:600;min-height:32px;padding:3px 12px;border:1px solid var(--line);border-radius:16px;background:none;color:var(--grey);cursor:pointer;white-space:nowrap}
+.chips button span{font-weight:500;opacity:.75;margin-left:4px}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.none{padding:28px 20px;text-align:center;color:var(--grey);font-size:14px}
+.none[hidden]{display:none}
+mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
+/* New note (18 Dec, owner: "a notebook should take your own notes too"): a note not tied to any headline. */
+.newbtn{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:6px 16px 6px 12px;border:1px solid var(--ink);border-radius:19px;background:var(--ink);color:var(--panel);cursor:pointer}
+.newbtn svg{width:16px;height:16px}
+.newbtn:hover{opacity:.9}
+.item.mine .txt{margin:0;font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.item.mine .txt:first-line{font-weight:600}
+.item.new{background:var(--chip)}
+/* Labels (18 Dec, owner): your own words like "Watch" or "Research" on any headline or note; filter by them. */
+.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.lchip{display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:12.5px;font-weight:600;min-height:28px;padding:1px 10px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--ink);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lchip::before,.chips .lf::before{content:"#";color:var(--grey);font-weight:500}
+.lchip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.lchip[aria-pressed=true]::before{color:inherit}
+.lpick{margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.lpick .lrow{margin-top:0}
+.ladd{display:flex;gap:6px;margin-top:8px}
+.ladd input{flex:1;font:inherit;font-size:14px;padding:5px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);min-width:0}
+.lpick .ntact{margin-top:8px}
+.lpick small{color:var(--grey);font-size:12px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.chips .lf{color:var(--ink)}
+.chips .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
+/* Your own note on a saved headline (18 Dec, owner): synced with the bookmark. */
+.nt{margin-top:8px;padding:8px 12px;border-left:3px solid var(--grey);border-radius:0 8px 8px 0;background:var(--chip);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.nt small{display:block;margin-top:3px;color:var(--grey);font-size:12px;white-space:normal}
+.addnt{margin-top:6px;font:inherit;font-size:13px;font-weight:600;min-height:30px;padding:2px 10px 2px 8px;border:1px dashed var(--line);border-radius:15px;background:none;color:var(--grey);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.addnt:hover,.ntact button:hover{background:var(--chip)}
+.addnt svg{width:14px;height:14px}
+.ned{margin-top:8px}
+.ned textarea{display:block;width:100%;min-height:76px;resize:vertical;font:inherit;font-size:14px;line-height:1.5;padding:8px 12px;border:1px solid var(--grey);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ntact{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.ntact button{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:3px 14px;border:1px solid var(--line);border-radius:17px;background:none;color:var(--ink);cursor:pointer}
+.ntact .ok{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.ntact .ok:hover{background:var(--ink);opacity:.9}
+.ntact .del{margin-left:auto;color:var(--grey);border-color:transparent}
+.ntact .left{color:var(--grey);font-size:12px}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);
   padding:10px 12px 10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .toast[hidden]{display:none}
@@ -107,6 +156,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   .sync{padding:16px 12px 18px}
   .hint{margin:0 12px 12px;flex-wrap:wrap}
   .item{padding:12px 4px 12px 12px;gap:6px}
+  .tools{padding:0 12px 10px}
   .note{padding:16px 12px 26px}
 }
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}}
@@ -123,18 +173,24 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   </header>
   <section class="hero">
     <h1>Notebook</h1>
-    <p class="when">Headlines you saved</p>
+    <p class="when">Saved headlines and your own notes</p>
     <p class="count" id="count" hidden></p>
+    <button class="newbtn" id="newNote" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New note</button>
   </section>
   <main>
     <div class="hint" id="syncCard" hidden><p><b>Your Notebook lives only on this device.</b> Turn on sync and save the code: it puts your Notebook on your phone and laptop alike, and brings it back on a new device.</p><span class="hacts"><button type="button" class="main" data-hint="on">Turn on sync</button><button type="button" class="hx" data-hint="x" aria-label="Remind me later" title="Remind me in a month">✕</button></span></div>
     <div class="hint keep" id="keepCard" hidden><p><b>Keep your sync code safe.</b> It's the one key that brings back your Notebook, settings and chat membership on a new phone, or after clearing this browser.</p><span class="hacts"><button type="button" class="main" data-keep="save">Save my code</button><button type="button" class="hx" data-keep="x" aria-label="Remind me later" title="Remind me in a week">✕</button></span></div>
+    <div class="tools" id="tools" hidden>
+      <input class="nbq" id="nbq" type="search" placeholder="Search your Notebook" aria-label="Search your Notebook" maxlength="100" autocomplete="off">
+      <div class="chips" id="chips" role="group" aria-label="Filter"></div>
+    </div>
     <div id="list" hidden></div>
+    <p class="none" id="none" hidden></p>
     <p class="note" id="note" hidden>Saved on this device only. Clearing this browser's data removes them.</p>
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg>
       <h2>Your Notebook is empty</h2>
-      <p>Tap the bookmark <svg style="width:15px;height:15px;vertical-align:-2px;opacity:1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg> on any headline to keep it here. Saved headlines stay on this device, or on all your devices with sync (the cloud button above).</p>
+      <p>Tap the bookmark <svg style="width:15px;height:15px;vertical-align:-2px;opacity:1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg> on any headline to keep it here, or write your own note with <b>New note</b> above. It all stays on this device, or on all your devices with sync (the cloud button above).</p>
       <a class="home" href="./">Back to the live feed</a>
     </div>
   </main>
@@ -157,46 +213,302 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   const save = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } };
   const ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg>';
 
-  function render() {
-    const list = load();
-    $("#empty").hidden = list.length > 0;
-    $("#list").hidden = $("#note").hidden = $("#count").hidden = !list.length;
-    $("#count").innerHTML = `<b>${list.length.toLocaleString("en-IN")}</b> saved headline${list.length === 1 ? "" : "s"}`;
-    $("#list").innerHTML = list.map(it => {
-      const d = new Date(it.published);
-      const when = isNaN(d) ? "" : it.dateOnly ? fDate.format(d) : fWhen.format(d);
-      return `<article class="item" data-id="${esc(it.id)}"><div>
-        <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
-        ${it.summary ? `<p>${esc(it.summary)}</p>` : ""}
-        <div class="meta"><b>${esc(it.site)}</b>${when ? " · " + esc(when) : ""}</div>
-      </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
-    }).join("");
+  const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+  const TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>';
+  const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="fill:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  const NOTE_MAX = 1000, TEXT_MAX = 5000, LABEL_MAX = 24, LABELS_PER = 6;
+
+  // What's in the list (localStorage "notebook", all synced as nb:<id>):
+  //   saved headline: {id, title, link, summary, site, published, dateOnly, tags, savedAt, note?, noteAt?, labels?}
+  //   your own note:  {id: "note:<random>", kind: "note", text, savedAt, noteAt, labels?}  (18 Dec, owner)
+  const isNote = it => it.kind === "note";
+  const labelsOf = it => Array.isArray(it.labels) ? it.labels : [];
+  const lkey = l => String(l).toLowerCase();
+  const cleanLabel = l => String(l || "").replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, LABEL_MAX);
+  // Every label in the Notebook, most used first (same word in any capitals = one label).
+  function allLabels(list) {
+    const m = new Map();
+    for (const it of list) for (const l of labelsOf(it)) { const k = lkey(l); const e = m.get(k); e ? e.n++ : m.set(k, { name: l, n: 1 }); }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   }
 
-  // Remove, with a few seconds to undo (it goes back in the same place).
-  let undo = null, timer = 0;
-  $("#list").addEventListener("click", e => {
-    const b = e.target.closest(".rm");
-    if (!b) return;
-    const list = load(), i = list.findIndex(x => x.id === b.closest(".item").dataset.id);
-    if (i < 0) return;
+  // Search + filters (18 Dec, owner): every word must appear in the headline, summary, source, note or labels.
+  let q = "", src = "", lab = "", notesOnly = false;
+  let editing = null, stale = false; // an open editor: redraws wait until it closes (nothing typed is lost)
+  let picking = null, pickDraft = "", pickFocus = false; // the label picker open under one item
+  const words = () => q.toLowerCase().split(/\s+/).filter(Boolean);
+  const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Highlight the searched words; the text is split first and every piece escaped, so nothing unsafe gets in.
+  function hl(text) {
+    const w = words();
+    if (!w.length) return esc(text);
+    const re = new RegExp("(" + w.map(reEsc).join("|") + ")", "gi");
+    return String(text ?? "").split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
+  }
+  const matches = it => {
+    if (src && (isNote(it) || it.site !== src)) return false;
+    if (lab && !labelsOf(it).some(l => lkey(l) === lab)) return false;
+    if (notesOnly && !(isNote(it) || it.note)) return false;
+    const hay = [it.title, it.summary, it.site, it.note, it.text, labelsOf(it).join(" ")].join(" ").toLowerCase();
+    return words().every(w => hay.includes(w));
+  };
+  const plural = (n, one, many) => `<b>${n.toLocaleString("en-IN")}</b> ${n === 1 ? one : many}`;
+
+  function render() {
+    if (editing) { stale = true; return; }
+    stale = false;
+    const pi = document.querySelector(".lpick input"); if (pi) pickDraft = pi.value;
+    const list = load();
+    // Filters that no longer fit anything switch themselves off.
+    if (src && !list.some(x => !isNote(x) && x.site === src)) src = "";
+    if (lab && !list.some(x => labelsOf(x).some(l => lkey(l) === lab))) lab = "";
+    if (notesOnly && !list.some(x => isNote(x) || x.note)) notesOnly = false;
+    if (picking && !list.some(x => x.id === picking)) picking = null;
+    if (list.length < 2) { q = ""; src = ""; lab = ""; notesOnly = false; $("#nbq").value = ""; }
+    const shown = list.filter(matches), filtered = shown.length !== list.length;
+    $("#empty").hidden = list.length > 0;
+    $("#list").hidden = $("#note").hidden = $("#count").hidden = !list.length;
+    $("#tools").hidden = list.length < 2;
+    const nHead = list.filter(x => !isNote(x)).length, nMine = list.length - nHead;
+    $("#count").innerHTML = filtered
+      ? `<b>${shown.length.toLocaleString("en-IN")}</b> of ${list.length.toLocaleString("en-IN")} shown`
+      : [nHead ? plural(nHead, "saved headline", "saved headlines") : "", nMine ? plural(nMine, "note", "notes") : ""].filter(Boolean).join(" · ");
+    // Chips: All, Notes, your labels, then each source (most saved first). Hidden when there's nothing to choose.
+    const bySite = new Map();
+    for (const it of list) if (!isNote(it)) bySite.set(it.site, (bySite.get(it.site) || 0) + 1);
+    const nNotes = list.filter(x => isNote(x) || x.note).length;
+    const labels = allLabels(list);
+    const chips = [`<button type="button" data-chip="" aria-pressed="${!src && !lab && !notesOnly}">All</button>`];
+    if (nNotes) chips.push(`<button type="button" data-chip="notes" aria-pressed="${notesOnly}" title="Your notes, and headlines you wrote a note on">Notes<span>${nNotes}</span></button>`);
+    for (const l of labels) chips.push(`<button type="button" class="lf" data-chip="label" data-l="${esc(lkey(l.name))}" aria-pressed="${lab === lkey(l.name)}">${esc(l.name)}<span>${l.n}</span></button>`);
+    if (bySite.size > 1) {
+      if (chips.length > 1) chips.push('<i class="sep" aria-hidden="true"></i>');
+      for (const [site, n] of [...bySite].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))))
+        chips.push(`<button type="button" data-chip="site" data-site="${esc(site)}" aria-pressed="${src === site}">${esc(site)}<span>${n}</span></button>`);
+    }
+    $("#chips").innerHTML = chips.length > 1 ? chips.join("") : "";
+    $("#chips").hidden = chips.length < 2;
+    $("#none").hidden = !list.length || shown.length > 0;
+    $("#none").innerHTML = `Nothing in your Notebook matches${q ? ` “${esc(q)}”` : " this filter"}. <button type="button" class="addnt" data-act="clear" style="border-style:solid">Show all</button>`;
+    $("#list").innerHTML = shown.map(it => {
+      const nd = new Date(it.noteAt);
+      const lrow = `<div class="lrow">${labelsOf(it).map(l => `<button type="button" class="lchip" data-act="labf" data-l="${esc(lkey(l))}" title="Show everything labelled ${esc(l)}">${hl(l)}</button>`).join("")}
+        ${picking === it.id ? "" : `<button class="addnt" type="button" data-act="labels">${TAG}${labelsOf(it).length ? "Labels" : "Add label"}</button>`}</div>${picking === it.id ? pickerHtml(it, labels) : ""}`;
+      if (isNote(it)) {
+        const sd = new Date(it.savedAt);
+        const edited = !isNaN(nd) && Math.abs(nd - sd) > 60000;
+        return `<article class="item mine" data-id="${esc(it.id)}"><div>
+          <div class="nslot"><p class="txt" data-act="edit" role="button" tabindex="0" title="Edit your note">${hl(it.text)}</p></div>
+          <div class="meta"><b>Note</b>${isNaN(sd) ? "" : " · " + esc(fWhen.format(sd))}${edited ? " · edited " + esc(fWhen.format(nd)) : ""}</div>
+          ${lrow}
+        </div><button class="rm" type="button" title="Delete this note" aria-label="Delete this note">${BIN}</button></article>`;
+      }
+      const d = new Date(it.published);
+      const when = isNaN(d) ? "" : it.dateOnly ? fDate.format(d) : fWhen.format(d);
+      const note = it.note
+        ? `<div class="nt" data-act="edit" role="button" tabindex="0" title="Edit your note">${hl(it.note)}<small>Your note${isNaN(nd) ? "" : " · " + esc(fWhen.format(nd))}</small></div>`
+        : `<button class="addnt" type="button" data-act="edit">${PEN}Add note</button>`;
+      return `<article class="item" data-id="${esc(it.id)}"><div>
+        <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
+        ${it.summary ? `<p>${hl(it.summary)}</p>` : ""}
+        <div class="meta"><b>${hl(it.site)}</b>${when ? " · " + esc(when) : ""}</div>
+        <div class="nslot">${note}</div>
+        ${lrow}
+      </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
+    }).join("");
+    // A headline with no note yet: "Add note" and "Add label" sit side by side.
+    for (const a of document.querySelectorAll("#list .item:not(.mine)")) {
+      const add = a.querySelector('.nslot > .addnt'), row = a.querySelector(".lrow");
+      if (add && row) { row.prepend(add); a.querySelector(".nslot").remove(); }
+    }
+    if (pickFocus) { pickFocus = false; document.querySelector(".lpick input")?.focus(); }
+  }
+
+  // ---------- Labels ----------
+  function pickerHtml(it, labels) {
+    const mine = new Set(labelsOf(it).map(lkey));
+    const full = mine.size >= LABELS_PER;
+    return `<div class="lpick">
+      ${labels.length ? `<div class="lrow">${labels.map(l => `<button type="button" class="lchip" data-act="lab" data-l="${esc(l.name)}" aria-pressed="${mine.has(lkey(l.name))}">${esc(l.name)}</button>`).join("")}</div>` : `<small>Labels group your saves and notes, e.g. Watch, Research, Portfolio.</small>`}
+      <div class="ladd"><input type="text" maxlength="${LABEL_MAX}" placeholder="${full ? `Up to ${LABELS_PER} labels` : "New label"}" aria-label="New label" value="${esc(pickDraft)}" ${full ? "disabled" : ""}><button type="button" class="addnt" data-act="labadd" style="border-style:solid" ${full ? "disabled" : ""}>Add</button></div>
+      <div class="ntact"><button type="button" class="ok" data-act="labdone">Done</button></div>
+    </div>`;
+  }
+  function setLabels(id, fn) {
+    const list = load(), it = list.find(x => x.id === id); if (!it) return;
+    const next = fn(labelsOf(it).slice()).map(cleanLabel).filter(Boolean);
+    const seen = new Set(), out = [];
+    for (const l of next) if (!seen.has(lkey(l)) && out.length < LABELS_PER) { seen.add(lkey(l)); out.push(l); }
+    if (out.length) it.labels = out; else delete it.labels;
+    if (!save(list)) { toast("Couldn't save: this browser's storage is full"); return; }
+    S()?.now();
+  }
+  function addTyped(id) {
+    const input = document.querySelector(".lpick input"); if (!input) return;
+    const l = cleanLabel(input.value); if (!l) return;
+    // An existing label in other capitals is reused as it is.
+    const known = allLabels(load()).find(x => lkey(x.name) === lkey(l));
+    setLabels(id, a => [...a, known ? known.name : l]);
+    input.value = ""; pickDraft = ""; pickFocus = true;
+    render();
+  }
+
+  $("#nbq").addEventListener("input", e => { q = e.target.value.trim().slice(0, 100); render(); });
+  $("#chips").addEventListener("click", e => {
+    const b = e.target.closest("[data-chip]"); if (!b) return;
+    const c = b.dataset.chip;
+    if (c === "notes") notesOnly = !notesOnly;
+    else if (c === "site") src = src === b.dataset.site ? "" : b.dataset.site;
+    else if (c === "label") lab = lab === b.dataset.l ? "" : b.dataset.l;
+    else { src = ""; lab = ""; notesOnly = false; }
+    render();
+  });
+  $("#none").addEventListener("click", e => {
+    if (!e.target.closest('[data-act="clear"]')) return;
+    q = ""; src = ""; lab = ""; notesOnly = false; $("#nbq").value = ""; render();
+  });
+
+  // ---------- Notes (18 Dec, owner): your words under a saved headline, or a note of its own; synced ----------
+  function editorHtml(value, max, placeholder, del) {
+    return `<div class="ned"><textarea maxlength="${max}" aria-label="Your note" placeholder="${placeholder}"></textarea>
+      <div class="ntact"><button type="button" class="ok" data-act="nsave">Save</button><button type="button" data-act="ncancel">Cancel</button><span class="left"></span>
+      ${del ? `<button type="button" class="del" data-act="ndel">Delete note</button>` : ""}</div></div>`;
+  }
+  function wireEditor(slot, value, max) {
+    const ta = slot.querySelector("textarea");
+    ta.value = value || "";
+    const left = () => { const n = max - ta.value.length; slot.querySelector(".left").textContent = n < 150 ? `${n} left` : ""; };
+    const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 420) + "px"; };
+    ta.addEventListener("input", () => { left(); grow(); }); left();
+    ta.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.preventDefault(); closeEditor(false); }
+      else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); closeEditor(true); }
+    });
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); grow();
+  }
+  function openEditor(art) {
+    if (editing) closeEditor(false);
+    picking = null;
+    const it = load().find(x => x.id === art.dataset.id); if (!it) return;
+    editing = it.id;
+    let slot = art.querySelector(".nslot");
+    if (!slot) { slot = document.createElement("div"); slot.className = "nslot"; art.querySelector(".lrow").before(slot); art.querySelector('.lrow [data-act="edit"]')?.remove(); }
+    art.querySelector('.lrow [data-act="labels"]')?.setAttribute("hidden", "");
+    if (isNote(it)) { slot.innerHTML = editorHtml(it.text, TEXT_MAX, "Write your note", true); wireEditor(slot, it.text, TEXT_MAX); }
+    else { slot.innerHTML = editorHtml(it.note, NOTE_MAX, "Your note, e.g. why you saved it or what to check later", !!it.note); wireEditor(slot, it.note, NOTE_MAX); }
+  }
+  function newNote() {
+    if (editing) closeEditor(false);
+    picking = null;
+    editing = "new";
+    $("#empty").hidden = true; $("#none").hidden = true; $("#list").hidden = false;
+    const art = document.createElement("article");
+    art.className = "item mine new"; art.dataset.id = "new";
+    art.innerHTML = `<div><div class="nslot">${editorHtml("", TEXT_MAX, "Write a note: an idea, a level to watch, a to-do…", false)}</div>
+      ${lab ? `<div class="lrow"><span class="lchip" aria-pressed="true">${esc(allLabels(load()).find(l => lkey(l.name) === lab)?.name || "")}</span></div>` : ""}</div>`;
+    $("#list").prepend(art);
+    art.scrollIntoView({ block: "nearest" });
+    wireEditor(art.querySelector(".nslot"), "", TEXT_MAX);
+  }
+  $("#newNote").addEventListener("click", newNote);
+  const clean = (t, max) => String(t || "").replace(/\s+$/, "").replace(/^\s*\n/, "").slice(0, max);
+  const rid = () => { const b = new Uint8Array(9); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, "0")).join(""); };
+  // Save (or not), then redraw. An empty note = no note (a note of its own is deleted, with Undo).
+  function closeEditor(keep, text) {
+    const id = editing; if (!id) return;
+    const ta = document.querySelector(".ned textarea");
+    const value = text ?? (ta ? ta.value : "");
+    editing = null;
+    if (keep) {
+      const list = load(), now = new Date().toISOString();
+      if (id === "new") {
+        const v = clean(value, TEXT_MAX);
+        if (v) {
+          const it = { id: "note:" + rid(), kind: "note", text: v, savedAt: now, noteAt: now };
+          const l = allLabels(list).find(x => lkey(x.name) === lab); if (l) it.labels = [l.name];
+          list.unshift(it);
+          if (!save(list)) toast("Couldn't save: this browser's storage is full"); else S()?.now();
+        }
+      } else {
+        const i = list.findIndex(x => x.id === id), it = list[i];
+        if (it && isNote(it)) {
+          const v = clean(value, TEXT_MAX);
+          if (!v) removeAt(list, i);
+          else if (v !== it.text) { it.text = v; it.noteAt = now; if (!save(list)) toast("Couldn't save: this browser's storage is full"); else S()?.now(); }
+        } else if (it) {
+          const before = { note: it.note, noteAt: it.noteAt };
+          const v = clean(value, NOTE_MAX);
+          if (v !== (it.note || "")) {
+            if (v) { it.note = v; it.noteAt = now; } else { delete it.note; delete it.noteAt; }
+            if (!save(list)) toast("Couldn't save: this browser's storage is full");
+            else {
+              S()?.now();
+              if (!v) toast("Note deleted", () => {
+                const l = load(), x = l.find(y => y.id === id);
+                if (x && !x.note && before.note) { x.note = before.note; x.noteAt = before.noteAt; save(l); S()?.now(); }
+              });
+            }
+          }
+        }
+      }
+    }
+    render();
+  }
+  // Remove a saved headline or a note, with a few seconds to undo (it goes back in the same place, note, labels and all).
+  function removeAt(list, i) {
     const [gone] = list.splice(i, 1);
     if (!save(list)) return;
-    undo = { item: gone, at: i };
-    render();
     S()?.now(); // synced? send it right away
-    $("#toastMsg").textContent = "Removed from Notebook";
+    toast(isNote(gone) ? "Note deleted" : "Removed from Notebook", () => {
+      const l = load();
+      if (!l.some(x => x.id === gone.id)) { l.splice(Math.min(i, l.length), 0, gone); save(l); S()?.now(); }
+    });
+  }
+
+  // One toast for everything that can be undone.
+  let undoFn = null, timer = 0;
+  function toast(msg, fn) {
+    undoFn = fn || null;
+    $("#toastMsg").textContent = msg;
+    $("#undo").hidden = !fn;
     $("#toast").hidden = false;
     clearTimeout(timer);
-    timer = setTimeout(() => { $("#toast").hidden = true; undo = null; }, 6000);
-  });
+    timer = setTimeout(() => { $("#toast").hidden = true; undoFn = null; }, 6000);
+  }
   $("#undo").addEventListener("click", () => {
-    if (!undo) return;
-    const list = load();
-    if (!list.some(x => x.id === undo.item.id)) { list.splice(Math.min(undo.at, list.length), 0, undo.item); save(list); }
-    undo = null; $("#toast").hidden = true; clearTimeout(timer);
+    const f = undoFn; undoFn = null; $("#toast").hidden = true; clearTimeout(timer);
+    if (f) { f(); render(); }
+  });
+
+  $("#list").addEventListener("click", e => {
+    const a = e.target.closest("[data-act]");
+    const art = e.target.closest(".item");
+    if (a) {
+      const act = a.dataset.act, id = art?.dataset.id;
+      if (act === "edit") openEditor(art);
+      else if (act === "nsave") closeEditor(true);
+      else if (act === "ncancel") closeEditor(false);
+      else if (act === "ndel") closeEditor(true, "");
+      else if (act === "labels") { if (editing) closeEditor(false); picking = id; pickDraft = ""; pickFocus = !allLabels(load()).length; render(); }
+      else if (act === "labdone") { const l = cleanLabel(document.querySelector(".lpick input")?.value); if (l) addTyped(id); picking = null; pickDraft = ""; render(); }
+      else if (act === "labadd") addTyped(id);
+      else if (act === "lab") { const l = a.dataset.l; setLabels(id, arr => arr.some(x => lkey(x) === lkey(l)) ? arr.filter(x => lkey(x) !== lkey(l)) : [...arr, l]); render(); }
+      else if (act === "labf") { lab = a.dataset.l; picking = null; render(); scrollTo({ top: 0 }); }
+      return;
+    }
+    const b = e.target.closest(".rm");
+    if (!b) return;
+    if (editing) closeEditor(false);
+    const list = load(), i = list.findIndex(x => x.id === art.dataset.id);
+    if (i < 0) return;
+    removeAt(list, i);
     render();
-    S()?.now();
+  });
+  $("#list").addEventListener("keydown", e => {
+    if (e.target.matches?.(".lpick input") && e.key === "Enter") { e.preventDefault(); addTyped(e.target.closest(".item").dataset.id); return; }
+    if (e.target.matches?.(".lpick input") && e.key === "Escape") { picking = null; pickDraft = ""; render(); return; }
+    const n = e.target.closest?.('[data-act="edit"][role="button"]');
+    if (n && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openEditor(n.closest(".item")); }
   });
   // Saved or removed in another tab (the live page): show it here at once.
   window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) render(); });
