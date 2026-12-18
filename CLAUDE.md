@@ -392,6 +392,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   title, link, summary, site, published, dateOnly, tags, savedAt), device only. notebook.html lists it,
   remove with Undo; both pages follow each other via the "storage" event (no redraw on the live page).
   The red "Under Development" pill was removed 18 Dec (owner); its `.dev` CSS is still in notebook.html.
+  **Notes, labels, search (18 Dec evening, owner picked from a list; page-only + sync.js):** "Add note" under a saved
+  headline (`note`, `noteAt`, ≤1000 chars); "New note" button in the hero = a note of its own, same list:
+  `{id:"note:<18 hex>", kind:"note", text ≤5000, savedAt, noteAt, labels?}` (index.html only uses ids, so these never
+  touch the live page). Labels = `labels: [≤6 words ≤24 chars]` on any item (picker under the item; same word in other
+  capitals = one label). Search box + chips (All / Notes / #labels / sources) above the list; `editing` defers redraws
+  while an editor is open. sync.js now also sends EDITED bookmarks (scan compares the whole item, apply replaces it);
+  join keeps the copy with a note when both devices have the same headline. Test: /tmp-style local Playwright with
+  routes to worker/sync.js on node:sqlite (102 checks incl. two-device note/label sync); not in the repo.
   **Personal sync (18 Dec, owner chose "sync everything personal", Worker code 24):** docs/sync.js (both pages)
   + worker/sync.js (`/sync`, table `sync` in the archive's D1, LIMIT_SYNC 120/min, never the hub). Code =
   16 Crockford base-32 chars (80 bits, `XXXX-XXXX-XXXX-XXXX`); the server only sees SHA-256("mktflash-sync:"+code).

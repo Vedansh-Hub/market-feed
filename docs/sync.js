@@ -82,7 +82,8 @@
         if (!st.f.read || v.lastSeen > (st.f.read.v?.lastSeen || 0)) { st.p.read = st.f.read = { v, t: v.lastSeen }; found = true; }
         continue;
       }
-      if (name.startsWith("nb:") ? !st.f[name] || st.f[name].v === null : !same(st.f[name]?.v, v)) {
+      // Bookmarks: new ones, and since 18 Dec edited ones too (a note added or changed in the Notebook).
+      if (name.startsWith("nb:") ? !st.f[name] || st.f[name].v === null || !same(st.f[name].v, v) : !same(st.f[name]?.v, v)) {
         st.p[name] = st.f[name] = { v, t: now }; found = true;
       }
     }
@@ -116,6 +117,7 @@
         const id = name.slice(3), i = nb.findIndex(x => x.id === id);
         if (r.v === null) { if (i >= 0) nb.splice(i, 1); }
         else if (i < 0) nb.push(r.v);
+        else nb[i] = r.v; // edited on another device (its note)
         changed.notebook = true;
       }
     }
@@ -242,8 +244,14 @@
       ls.set("syncCodeKept", "1"); // the code now lives on two devices: that counts as kept
       // Their settings and reading place win; bookmarks from both devices are kept.
       const local = localFields();
-      for (const [name, r] of Object.entries(a.f || {})) if (!name.startsWith("nb:") || !(name in local)) st.f[name] = { v: r.v, t: r.t - 1 };
-      apply(a.f);
+      // A headline saved on both: the copy with a note wins (this device's if both have one), so no note is lost.
+      const take = {};
+      for (const [name, r] of Object.entries(a.f || {})) {
+        if (name.startsWith("nb:") && name in local && (local[name].note || !r.v?.note)) continue;
+        take[name] = r;
+        if (!name.startsWith("nb:") || !(name in local)) st.f[name] = { v: r.v, t: r.t - 1 };
+      }
+      apply(take);
       st.m = a.m || 0;
       ls.set("syncCode", code); save();
       started ? (cycle(), connect()) : start(0);
