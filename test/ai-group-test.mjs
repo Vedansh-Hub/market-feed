@@ -6,10 +6,10 @@
 //   3. links are joined into groups and compared with today's page rule (regroup in docs/index.html).
 // Workflow "Important AI check", models = "group-test".   ANTHROPIC_API_KEY=… node test/ai-group-test.mjs [count]
 import { apiClient } from "../worker/rate.js";
+import { keyWords, groupIndex, groupCandidates, pickSame, GROUP_MODEL } from "../worker/group.js";
 const WANT = +(process.argv[2] || 1000);
-const MODEL = process.env.GROUP_MODEL || "claude-haiku-5-5";
+const MODEL = process.env.GROUP_MODEL || GROUP_MODEL;
 const PRICE = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] }[MODEL];
-const WINDOW = 24 * 3600e3, MAX_CAND = 15;
 
 // ---- headlines (newest first from the archive, then oldest first) ----
 const set = [], seen = new Set();
@@ -29,41 +29,14 @@ while (set.length < WANT) {
 set.sort((a, b) => a.t - b.t);
 set.forEach((it, i) => it.i = i);
 
-// ---- words (same as the page's keyWords) ----
-const STOP = new Set(("a an the and or of to in on for at by with from as is are was were be been its it this that these those " +
-  "after before over under into amid says said say will may can could would should new up down out than more most less via vs per " +
-  "about against what why how who when where which while india indian").split(" "));
-const keyWords = title => [...new Set(title.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9.%₹$ ]+/g, " ").split(/\s+/)
-  .map(w => w.replace(/^\.+|\.+$/g, "")).filter(w => w.length > 1 && !STOP.has(w)))];
-for (const it of set) it.words = keyWords(it.title);
-const df = new Map();
-for (const it of set) for (const w of it.words) df.set(w, (df.get(w) || 0) + 1);
-const COMMON = Math.max(8, set.length * 0.02); // in more than 2% of headlines (nifty, stocks, rs…) = too common to match on
-const rare = w => (df.get(w) || 0) <= COMMON;
-
-// ---- step 1: free word filter ----
+// ---- step 1: free word filter (worker/group.js, the same code the Worker runs) ----
+for (const it of set) { it.id = String(it.i); it.published = new Date(it.t).toISOString(); it.words = keyWords(it.title); }
+const idx = groupIndex(set);
 let calls = 0;
-for (const it of set) {
-  const mine = new Set(it.words.filter(rare));
-  const cands = [];
-  for (let j = it.i - 1; j >= 0; j--) {
-    const o = set[j];
-    if (it.t - o.t > WINDOW) break;
-    if (o.site === it.site) continue;
-    const shared = o.words.filter(w => mine.has(w));
-    if (shared.length >= 2) cands.push({ o, score: shared.reduce((s, w) => s + 1 / Math.log(1 + df.get(w)), 0) });
-  }
-  it.cands = cands.sort((a, b) => b.score - a.score).slice(0, MAX_CAND).map(c => c.o);
-  if (it.cands.length) calls++;
-}
+for (const it of set) { it.cands = groupCandidates(it, idx); if (it.cands.length) calls++; }
 console.log(`${set.length} headlines, ${calls} need an AI call`);
 
 // ---- step 2: Haiku picks the same event ----
-const SYSTEM = `You group news headlines for an Indian markets news feed. You get one NEW headline and a numbered list of EARLIER headlines from other news sites. Say which earlier headline reports the SAME news event as the new one: the same specific happening (same announcement, deal, result, decision, incident or data release), just written by another site, possibly with different wording or numbers rounded differently.
-
-NOT the same event: the same company or topic but a different development; a follow-up, reaction, analysis or explainer about an event; market moves on different days or different indices; two different companies' results; a preview vs the actual result.
-
-If unsure, answer 0. Answer with only the number of the matching earlier headline, or 0.`;
 const client = apiClient(process.env.ANTHROPIC_API_KEY);
 const use = { in: 0, out: 0, cr: 0, cw: 0 };
 const ms = [];
@@ -72,27 +45,17 @@ const todo = set.filter(it => it.cands.length);
 async function lane() {
   while (k < todo.length) {
     const it = todo[k++];
-    const list = it.cands.map((o, n) => `${n + 1}. ${o.title} (${o.site})`).join("\n");
     const t0 = Date.now();
-    try {
-      const r = await client.messages.create({
-        model: MODEL, max_tokens: 1000, output_config: { effort: "low" },
-        system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: `NEW: ${it.title} (${it.site})\n\nEARLIER:\n${list}` }],
-      }, { timeout: 30e3 });
-      const u = r.usage || {};
-      use.in += u.input_tokens || 0; use.out += u.output_tokens || 0;
-      use.cr += u.cache_read_input_tokens || 0; use.cw += u.cache_creation_input_tokens || 0;
-      const n = parseInt((r.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim().match(/\d+/)?.[0] || "0", 10);
-      if (n >= 1 && n <= it.cands.length) it.link = it.cands[n - 1];
-    } catch (e) { fails++; if (fails < 4) console.log("fail", e.message); }
+    try { const n = await pickSame(client, it, it.cands, MODEL, use); if (n >= 0) it.link = it.cands[n]; }
+    catch (e) { fails++; if (fails < 4) console.log("fail", e.message); }
     ms.push(Date.now() - t0);
   }
 }
 await Promise.all(Array.from({ length: 8 }, lane));
+for (const it of set) if (it.link && it.link.link === it) it.link = null; // same-second pair: keep one direction
 
 // ---- groups (links point back in time; root = earliest) ----
-const root = it => { while (it.link) it = it.link; return it; };
+const root = it => { for (let n = 0; it.link && n < 50; n++) it = it.link; return it; };
 const groups = new Map();
 for (const it of set) { const r = root(it); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(it); }
 const multi = [...groups.values()].filter(g => g.length > 1).sort((a, b) => b.length - a.length || b[0].t - a[0].t);
