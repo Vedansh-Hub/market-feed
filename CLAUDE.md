@@ -574,6 +574,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   copy on laptops). Phones: swipe a bubble right >60 px = reply. `#newpill` is now a round ↓ button (shows when >400 px from the
   bottom) with a green count of new messages; sits above the composer (`--cbh`). Poll card: blue-tinted card, icon header,
   radio + "N votes P%" per option, leading option tinted, your vote green.
+  **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
+  aria-checked) with an icon, text and a green on/off switch; "Test sound" button (`data-n="test"`). A short preview sound
+  plays only when a switch turns ON (the old code read aria-pressed from the replaced element, so it beeped on OFF).
   **Chat icon signals (owner's design, 18 Dec):** number badge `.cnum` = messages since you last had the chat open
   (not your own; none for readers who never opened it); blue `.cdot` = one of them replies to you (or just approved);
   amber `.cadm` = join requests waiting (devices with adminKey; /chat/admin/list counts). `paintChat()` uses /chat/last's

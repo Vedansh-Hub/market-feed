@@ -504,6 +504,27 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 :root[data-theme=dark] .vopt.chk[aria-pressed=true]::before{filter:invert(1)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .vopt.chk[aria-pressed=true]::before{filter:invert(1)}}
 .vopt:disabled{opacity:.55;cursor:default}
+/* Notifications menu v2 (owner, 18 Dec: tick boxes were hard to see): icon, text, a clear on/off switch */
+.nopts{display:grid;gap:8px;padding:12px 0 4px}
+.nopt{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.nopt:hover{background:var(--chip)}
+.nopt[aria-checked=true]{border-color:light-dark(#9fd0ad,#2f6a42);background:light-dark(#f1faf3,#15241a)}
+.nopt:disabled{opacity:.55;cursor:default}
+.nopt .ni{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--chip);color:var(--grey)}
+.nopt[aria-checked=true] .ni{background:light-dark(#d3eedb,#1e3a2c);color:light-dark(#2f7637,#6cc287)}
+.nopt .ni svg{width:20px;height:20px}
+.nopt .nt{flex:1;min-width:0}
+.nopt b{display:block;font-size:15px;font-weight:650;line-height:1.3}
+.nopt small{display:block;margin-top:2px;color:var(--grey);font-size:13px;line-height:1.35}
+.nopt .sw{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:light-dark(#c9ccd1,#3a3f47);transition:background .2s}
+.nopt .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.nopt[aria-checked=true] .sw{background:#2f9e57}
+.nopt[aria-checked=true] .sw::after{transform:translateX(18px)}
+.nfoot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:8px 0 2px}
+.nfoot .bnote{flex:1 1 200px;margin:0}
+.nfoot .ntest{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1.5px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.nfoot .ntest:hover{background:var(--chip)}
+.nfoot .ntest svg{width:16px;height:16px}
 .vopt:disabled:hover{background:none}
 .bnote{margin:10px 2px 0;color:var(--grey);font-size:12.5px;line-height:1.45}
 .vopt b{font-weight:600}
@@ -2275,10 +2296,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function renderBellPanel() {
     const member = chatMember(), perm = "Notification" in window ? Notification.permission : "unsupported";
     $("#bellPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Notifications</span><button data-tp="done">Done</button></div>
-      <div class="tp-body"><div class="vopts">
-        <button class="vopt chk" data-n="imp" aria-pressed="${alerts}"><b>Important headlines</b><small>A sound and a pop-up for new important news</small></button>
-        <button class="vopt chk" data-n="chat" aria-pressed="${alertChat && member}"${member ? "" : " disabled"}><b>Replies and mentions in chat</b><small>${member ? "When someone replies to you or @mentions you" : "Join the chat to use this"}</small></button>
-      </div><p class="bnote">${perm === "denied" ? "Pop-ups are blocked for this site in your browser settings, so you'll only hear the sound. " : ""}Works while MKT Flash is open, also in a background tab.</p></div>`;
+      <div class="tp-body"><div class="nopts">
+        <button class="nopt" role="switch" data-n="imp" aria-checked="${alerts}"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="nt"><b>Important headlines</b><small>A sound and a pop-up for new important news</small></span><span class="sw" aria-hidden="true"></span></button>
+        <button class="nopt" role="switch" data-n="chat" aria-checked="${alertChat && member}"${member ? "" : " disabled"}><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="nt"><b>Replies and mentions in chat</b><small>${member ? "When someone replies to you or @mentions you" : "Join the chat to use this"}</small></span><span class="sw" aria-hidden="true"></span></button>
+      </div><div class="nfoot"><button type="button" class="ntest" data-n="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Test sound</button><p class="bnote">${perm === "denied" ? "Pop-ups are blocked for this site in your browser settings, so you'll only hear the sound. " : ""}Works while MKT Flash is open, also in a background tab.</p></div></div>`;
   }
   async function wakeAlerts() {
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); } catch {}
@@ -2289,11 +2310,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#bellPanel").addEventListener("click", async e => {
     e.stopPropagation();
     if (e.target.closest('[data-tp="done"]')) return openPicker("bell", false);
-    const o = e.target.closest(".vopt"); if (!o || o.disabled) return;
-    if (o.dataset.n === "imp") { alerts = !alerts; store("alerts", alerts ? "1" : "0"); toast(alerts ? "On: a sound for new important news" : "Important alerts off"); }
-    else { alertChat = !alertChat; store("alertChat", alertChat ? "1" : "0"); toast(alertChat ? "On: you'll hear when someone replies to you in chat" : "Chat reply alerts off"); chatPing(); }
+    if (e.target.closest('[data-n="test"]')) { await wakeAlerts(); toast("That's the alert sound"); return; }
+    const o = e.target.closest(".nopt"); if (!o || o.disabled) return;
+    let on;
+    if (o.dataset.n === "imp") { on = !alerts; alerts = !alerts; store("alerts", alerts ? "1" : "0"); toast(alerts ? "On: a sound for new important news" : "Important alerts off"); }
+    else { on = !alertChat; alertChat = !alertChat; store("alertChat", alertChat ? "1" : "0"); toast(alertChat ? "On: you'll hear when someone replies to you in chat" : "Chat reply alerts off"); chatPing(); }
     setBell(); renderBellPanel();
-    if (o.getAttribute("aria-pressed") === "true") await wakeAlerts();
+    if (on) await wakeAlerts(); // a short preview when turned ON; silent when turned off (owner: it was the other way round)
   });
 
   // Reply alerts: approved members with "Replies to you in chat" on keep one quiet connection to the chat room
