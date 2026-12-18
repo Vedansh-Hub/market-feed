@@ -208,8 +208,8 @@ export async function teachTable(db) {
 // important and what is notable, which it updates from time to time with its own learnings") ----------
 // D1 table ai_guide keeps every version. The newest one is added to the instructions for every rating.
 // It is rewritten by the model itself from: the owner's definition, the current guide, the owner's
-// marks (ai_teach) and its own recent decisions (archive items with `ai`). When: the Worker checks once
-// a day (scheduled, 20:30 UTC = 2 AM IST); due when there is no guide yet, when the newest is 7+ days
+// marks (ai_teach) and its own recent decisions (archive items with `ai`). When: the Worker checks every
+// hour at :30; due when there is no guide yet, when the newest is 7+ days
 // old, or when the owner made GUIDE_MARKS+ new marks since. The owner can also press "Rewrite now" on /admin.
 const GUIDE_DAYS = 7, GUIDE_MARKS = 20;
 export async function guideTable(db) {

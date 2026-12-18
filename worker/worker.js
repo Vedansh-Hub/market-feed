@@ -1003,10 +1003,11 @@ export default {
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
-    // Once a day (20:30 UTC = 2 AM IST): the importance guide is rewritten by the model when it is due
-    // (no guide yet, 7+ days old, or 20+ new owner marks). worker/rate.js rewriteGuide.
+    // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
+    // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
+    // worker/rate.js rewriteGuide.
     const t = new Date(event.scheduledTime);
-    if (env.RATER && t.getUTCHours() === 20 && t.getUTCMinutes() === 30)
+    if (env.RATER && t.getUTCMinutes() === 30)
       ctx.waitUntil(rater(env).fetch("https://rater/guide/write", { method: "POST", body: "{}" }).then(r => r.text()).then(x => console.log("guide:", x)).catch(e => console.log("guide failed:", e.message)));
   },
 };

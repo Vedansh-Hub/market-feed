@@ -309,7 +309,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per
   headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable; tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
   "owner"`, wins over Opus forever) → newest 150 marks are added to Opus's instructions (`withExamples`, refreshed
-  every 10 min / on teach). Test: test/check-rate.mjs. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
+  every 10 min / on teach). Test: test/check-rate.mjs.
+  **Summaries + importance guide (owner, 18 Dec, Worker code 39):** a red headline seen in the last 30 min (or one the
+  owner flags Important within a day) → hub `summarySoon` → Rater `/summary` → `fetchArticle` (8 s, articleBody JSON-LD or
+  <p> text, <500 chars = paywall/blocked → none; Business Standard blocks) → Opus 2-3 sentences → `ai.s` → page shows
+  "✦ Summary" instead of the RSS summary on red items (`.aisum`). Cap `AI_SUMMARY_MAX` (80/day). **Importance guide**
+  (owner: model-written, self-updating, so a new model inherits the knowledge): D1 `ai_guide` (every version kept), added
+  to the rating instructions after SYSTEM_OWNER and before the owner's marks (`withExamples(rows, guide)`); rewritten by
+  the model (`rewriteGuide`, GUIDE_WRITER) when due: none yet / 7+ days / 20+ new owner marks; checked hourly at :30 by the
+  cron; /admin → "AI guide" tab shows versions + "Rewrite now" (GET/POST /ai/guide, master key). Switching models = change
+  AI_MODEL; definition (repo) + guide + marks (D1) carry over. One-off: worker/opus-1000.js applied the 1,000-headline test
+  ratings to stored headlines on hub load (delete after ~20 Dec). Real check: workflow "Important AI check", models =
+  summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
