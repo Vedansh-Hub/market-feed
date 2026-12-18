@@ -1776,6 +1776,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function beep() {
     if (!audio) return;
     try {
+      if (audio.state === "suspended") audio.resume();
       const o = audio.createOscillator(), g = audio.createGain();
       o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
       g.gain.setValueAtTime(0.15, audio.currentTime);
@@ -1789,7 +1790,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!alerts || !hot.length) return;
     beep();
     if ("Notification" in window && Notification.permission === "granted") {
-      try { new Notification(hot.length === 1 ? "Important market news" : `${hot.length} important headlines`, { body: hot[0].title }); } catch {}
+      try { new Notification(hot.length === 1 ? "Important market news" : `${hot.length} important headlines`, { body: hot[0].title, silent: true }); } catch {}
     }
   }
 
@@ -2353,7 +2354,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     beep();
     if ("Notification" in window && Notification.permission === "granted") {
       try {
-        const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === pingMe ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id });
+        const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === pingMe ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id, silent: true });
         n.onclick = () => { try { window.focus(); } catch {} openPage("chat"); n.close(); };
       } catch {}
     }

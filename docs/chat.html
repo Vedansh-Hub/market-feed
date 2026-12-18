@@ -761,9 +761,9 @@ button:disabled{opacity:.55;cursor:default}
     if (+(ls.get("chatPinged") || 0) >= m.id) return;
     ls.set("chatPinged", String(m.id));
     if (!document.hidden || ls.get("alertChat") !== "1") return;
-    try { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.15, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4); o.start(); o.stop(audio.currentTime + 0.4); } catch {}
+    try { if (audio.state === "suspended") audio.resume(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.15, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4); o.start(); o.stop(audio.currentTime + 0.4); } catch {}
     if ("Notification" in window && Notification.permission === "granted") {
-      try { const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === myU ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id }); n.onclick = () => { try { window.focus(); } catch {} jumpTo(m.id); n.close(); }; } catch {}
+      try { const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === myU ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id, silent: true }); n.onclick = () => { try { window.focus(); } catch {} jumpTo(m.id); n.close(); }; } catch {}
     }
   }
   let myU = ""; // my random public id in the room (the hello says it); readers never see X handles
