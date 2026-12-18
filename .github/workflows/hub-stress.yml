@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save wrangler@4
+      - run: npm install --no-save wrangler@4.175.0  # same as deploys; 4.176 adds local tracing that overloads under thousands of sockets
       - name: Stress test
         run: |
           sudo prlimit --pid $$ --nofile=1048576:1048576 || true
