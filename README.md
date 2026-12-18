@@ -32,15 +32,20 @@ across 13 sources, newest first, with exact times in IST.
   publish-time order, and arrivals at the top aren't listed twice
 
 **Finding what matters**
-- **Important** news in red and **Notable** news in bronze, judged by Claude Opus about a second after
-  each headline arrives (headlines are never held back for it), with an **All / Notable / Important** switch.
-  The owner can teach it from their own devices; their marks win and become examples for Opus.
+- **Important** news in red and **Notable** news in bronze, judged by Claude Opus (the old keyword rules are gone),
+  with an **All · Important · Notable** switch showing today's counts. The owner can teach it from their own
+  devices (two flags per headline, admin only); their marks win and become examples for Opus, and Opus rewrites
+  its own "importance guide" once a week from what it learned, so a future model inherits the knowledge.
+- **Shown once final:** a new headline is held for a moment while its AI work runs (repeat check, rating, tags,
+  summary) and appears once, complete; plain ones in ~1-2 s, red ones in ~4-10 s, never more than 30 s
+  (anything unfinished then goes out as it is and updates live).
 - **AI summaries** under Important (Claude Sonnet, 3-5 sentences) and Notable (Claude Haiku, 2-3 sentences) headlines.
 - **Same story, shown once:** when several sites report the same event, Claude Haiku folds the copies under the first
   headline ("+3 sources"); a repeat is checked before it is rated, so it never costs a rating or sounds an alert.
-- 70+ topic tags from the headline, in 7 colour groups: company events,
-  policy & economy, indices & market, global, commodities
-  (**COMMODITY - GOLD**, **- OIL**…), money flows, sectors
+- Topic tags picked by Claude Haiku from the headline: 108 tags (the original 70 plus 38 specific ones
+  such as STEEL, SOLAR, EV, PSU BANKS, GST, FRAUD) and any commodity as **COMMODITY - NAME**, up to 4,
+  most specific first, in 7 colour groups: company events, policy & economy, indices & market, global,
+  commodities, money flows, sectors (keyword tags fill in when the AI isn't available)
 - Sections: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators
   (rupee/forex headlines have their own Forex section, like Commodities)
 - Topic and source pickers (coloured chips, several at once, search) and
@@ -97,6 +102,19 @@ across 13 sources, newest first, with exact times in IST.
   saved copy (GET /saved) ◀── the Worker's timer every 10 min: the newest 800
                      headlines, used only if the hub can't answer
 ```
+
+**The AI steps (Worker code 52).** Each new headline, before it is shown:
+1. A free word check (worker/group.js) looks for earlier headlines from other sites (24 h) sharing uncommon words.
+2. If there are any, **Claude Haiku** decides whether it is the same event; a repeat folds under the earliest
+   headline ("+N sources") and stops there (no rating, no summary, no alert sound).
+3. **Claude Opus** rates it Important (red), Notable (bronze) or normal (worker/rate.js); **Claude Haiku** picks its tags (worker/tags.js).
+4. Red ones get a 3-5 sentence summary by **Claude Sonnet** from the article; bronze ones 2-3 sentences by **Claude Haiku**.
+
+The AI runs in its own Cloudflare Durable Object ("Rater"), so the feed hub never waits on it beyond the 30 s limit; if the
+AI is down, headlines go out plain at once. Daily caps keep spending safe (ratings 2,500, repeat checks 1,500, tags 3,000,
+red summaries 80, bronze summaries 400). Estimated cost at ~800 headlines a day: ~$60-80 a month all in (estimates from tests).
+The owner's marks (D1 table `ai_teach`) and Opus's weekly importance guide (D1 table `ai_guide`, readable in /admin → AI guide)
+are kept on our side, so switching models keeps what it learned.
 
 - **`worker/worker.js`**: the feed list and the RSS reader. Runs on
   Cloudflare as the live source. Feeds marked `fast: true` (each site's
@@ -168,6 +186,7 @@ GitHub runs these automatically:
 | Page startup | by hand | Opens mktflash.in in a real browser: start-up timing, archive, installable |
 | Safari check | by hand | WebKit (Safari's engine) as iPhone 13, iPhone SE and desktop Safari; screenshots on branch `safari-shots` |
 | Hub stress test | by hand | Real Worker code on GitHub's machine with 1,000–10,000 simulated readers |
+| Important AI check | by hand | Runs the AI jobs on real headlines with the real API key (ratings, tags, summaries, same-story grouping) and writes a report |
 | Merge check | by hand | Lists every company-deal merge on real archive headlines, for review |
 | Probe feeds | by hand | Tests a list of candidate feeds |
 | Peek at a URL | by hand | Shows a page / headers / feed titles as GitHub's servers see them |
@@ -184,7 +203,8 @@ GitHub's servers (while the live Worker reads it fine) is shown as a warning.
 node test/check-page.mjs         # page script syntax
 node test/test-parser.mjs        # reader tests
 node test/check-tags.mjs         # topic tags on real headlines
-node test/check-rate.mjs         # Important by Claude Opus (rater + hub)
+node test/check-rate.mjs         # Important by Claude Opus (rater + hub, held until final)
+node test/check-group.mjs        # same-story grouping and the repeat check
 npx serve docs                   # open the page at http://localhost:3000
 # offline test: copy docs/ elsewhere, set LIVE_URL = "" in index.html and
 # copy test/sample-feed.json in as feed.json

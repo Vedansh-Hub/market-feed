@@ -2,7 +2,7 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
-them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026.
+them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026 (night).
 Background on everything is in CLAUDE.md; latest saved version: **v18** (18 Dec).
 
 ## 1. Now
@@ -19,8 +19,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v18** (18 Dec)
 - **2.6** Trending now
 - **2.7** Share as image
 - ~~**2.8** Invite-only chat~~ ✅ live 18 Dec (mktflash.in/chat, admin at /admin, chat button on the main page, messenger look)
-- **2.9** Important headlines rebuilt with Claude Haiku (rules first, Haiku confirms ~2 s later, off the delivery path). Parked by the owner 18 Dec ("later").
-- **2.10** More AI extras: why-it-matters, sector tags, briefs, archive Q&A (cap its cost)
+- ~~**2.9** Important headlines rebuilt with AI~~ ✅ live 18 Dec night: Claude Opus rates Important (red) / Notable (bronze), keyword rules deleted, owner's teach flags + weekly self-written importance guide; Sonnet/Haiku summaries; Haiku tags (108 + COMMODITY - X); Haiku same-story grouping before the rating; each headline held until final (max 30 s). ~$60-80/month estimated.
+- **2.10** More AI extras: briefs, archive Q&A (cap its cost) (why-it-matters = the summaries and finer tags are done, see 2.9)
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
 - **2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words
 
@@ -52,6 +52,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v18** (18 Dec)
 - **4.10** Move page hosting from GitHub Pages to Cloudflare Pages (some Indian internet providers block GitHub Pages: the owner's laptop on one provider couldn't open mktflash.in on 18 Dec while api.mktflash.in worked). Test address first (mktflash.pages.dev, open it on the blocked connection), then the owner adds mktflash.in as a custom domain in the Cloudflare dashboard; undo = put back the 4 GitHub A records.
 
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
+- **4.12** (~20 Dec) Delete worker/opus-1000.js (one-off: applied the 1,000-headline test ratings to stored headlines)
+- **4.13** (early Jan) Compare real AI spend (/admin, Anthropic bill) with the ~$60-80/month estimate; check grouping links on busy market days
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)
