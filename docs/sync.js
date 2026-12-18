@@ -14,7 +14,7 @@
 // (one code for everything, owner 18 Dec: joining the chat turns sync on, and the chat membership rides inside it).
 (() => {
   const API = "https://api.mktflash.in/sync";
-  const SETTINGS = ["theme", "view", "impOnly", "alerts", "guideSeen", "chatAdminHint"]; // chatAdminHint: only shows "Admin 🔒" on the chat page; the master key itself never syncs // what follows you between devices
+  const SETTINGS = ["theme", "view", "impOnly", "alerts", "guideSeen", "chatAdminHint", "syncCodeKept"]; // chatAdminHint: only shows "Admin 🔒" on the chat page; the master key itself never syncs // what follows you between devices
   const SCAN_EVERY = 1500;
   // Instant sync (18 Dec): while this page is open it keeps a live connection to its code's "room";
   // another device's save arrives as "changed" and is fetched at once. The regular check is then only
@@ -239,6 +239,7 @@
       const a = await res.json();
       code = c; key = k;
       st = { m: 0, f: {}, p: {} };
+      ls.set("syncCodeKept", "1"); // the code now lives on two devices: that counts as kept
       // Their settings and reading place win; bookmarks from both devices are kept.
       const local = localFields();
       for (const [name, r] of Object.entries(a.f || {})) if (!name.startsWith("nb:") || !(name in local)) st.f[name] = { v: r.v, t: r.t - 1 };

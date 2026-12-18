@@ -423,6 +423,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   join quietly and "away" starts at the newer place (`loadPrev`). `MKTSync.now()` returns a promise.
   Local two-browser tests (/tmp stand-in hub + sync server with ask relay): fresh open 25 new → 0; back from
   background, laptop in view: 0 new (old code: 4 new + 2 late); laptop closed before 1 more arrived: exactly 1 new.
+  **Keep your sync code (18 Dec, owner: "very important"; page-only):** setting `syncCodeKept` (synced, in
+  SETTINGS) = 1 once the code is copied / saved as file / shared / QR shown, or the device joined with it. Until
+  then, with sync on: Notebook card `#keepCard` ("Save my code" opens the box; ✕ = `keepLater` +7 days; hidden while
+  the box is open), an amber "Save this code now" line in the box, main page bookmark toast "Keep your sync code
+  safe →" (notebook#keep opens the box) at most once a day (`keepToastAt`), chat page `#keepHint` for synced
+  members (same ✕ rule). Guide card for the Notebook says the code brings back Notebook, settings and chat.
+  Without sync (owner, same evening): Notebook `#syncCard` and chat `#syncHint` say "turn on sync and save the
+  code"; their ✕ now means "again in 30 days" (stored as a time; old "1" values count as expired). Footer note
+  `.foot.synckey` above "Not investment advice" explains the code; its Notebook link (`#syncKeyLink`) opens
+  notebook#keep (sync on) or #synchint (off) via `openPage()`. `.nudge` style and #synchint unchanged.
   **Sync hints (18 Dec, owner: "not too pushy"; page-only):** while sync is off: (1) first bookmark ever
   (store "syncHinted") toast "Saved to Notebook" + link "Sync to your other devices →" (notebook#synchint);
   (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever
