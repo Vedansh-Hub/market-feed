@@ -12,6 +12,7 @@
 // the next day. One Rater object for everyone, near India.
 
 import { TAG_RULES, cleanTags } from "./tags.js";
+import { pickSame, GROUP_MODEL } from "./group.js";
 export const MODEL = "claude-opus-5-5";
 const DAILY_MAX = 2500;   // ~800 new headlines a day normally; Opus ≈ $0.0016 each → cap ≈ $4/day
 const PARALLEL = 4;       // ratings at once
@@ -19,6 +20,7 @@ const QUEUE_MAX = 400;    // more waiting than this (a flood after an outage): t
 const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
+const GROUP_MAX = 1500;   // same-story checks a day by Haiku (~400 a day; worker/group.js)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
 export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
 
@@ -134,7 +136,10 @@ export class Rater {
   take(kind) {
     const max = +this.env.AI_DAILY_MAX || DAILY_MAX;
     if (this.used.day !== day()) this.used = { day: day(), n: 0, s: 0 };
-    if (kind === "short") {
+    if (kind === "group") {
+      if ((this.used.ng || 0) >= (+this.env.AI_GROUP_MAX || GROUP_MAX)) return false;
+      this.used.ng = (this.used.ng || 0) + 1;
+    } else if (kind === "short") {
       if ((this.used.ns || 0) >= (+this.env.AI_SHORT_MAX || SHORT_MAX)) return false;
       this.used.ns = (this.used.ns || 0) + 1;
     } else if (kind === "sum") {
@@ -164,7 +169,8 @@ export class Rater {
         if (!this.take(job.kind)) return null;
         try {
           const model = this.env.AI_MODEL || MODEL;
-          const r = job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
+          const r = job.kind === "group" ? await pickSame(await this.getClient(), job, job.cands, this.env.GROUP_MODEL || GROUP_MODEL).then(n => n >= 0 ? job.cands[n].id : null)
+            : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
             : job.kind === "sum" ? await summarise(await this.getClient(), job, model)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
@@ -191,6 +197,18 @@ export class Rater {
       try { list = (await request.json()).slice(0, 30); } catch {}
       const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: it.short ? "short" : "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60), summary: String(it.summary || "").slice(0, 1000) }) })));
       return Response.json(out.filter(x => x.s));
+    }
+    if (url.pathname === "/group" && request.method === "POST") {
+      // [{id, title, site, cands: [{id, title, site}]}] → [{id, same}] (same = id of the earlier headline of the same event)
+      if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
+      let list = [];
+      try { list = (await request.json()).slice(0, 50); } catch {}
+      const clean = o => ({ id: String(o.id || ""), title: String(o.title || "").slice(0, 300), site: String(o.site || "").slice(0, 60) });
+      const out = await Promise.all(list.map(async it => {
+        const cands = (Array.isArray(it.cands) ? it.cands : []).slice(0, 15).map(clean).filter(o => o.id);
+        return { id: it.id, same: cands.length ? await this.run({ kind: "group", ...clean(it), cands }) : null };
+      }));
+      return Response.json(out.filter(x => x.same));
     }
     if (url.pathname === "/guide/write" && request.method === "POST") {
       // Rewrites the importance guide when it is due (or always, with {"force": true}).

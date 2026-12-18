@@ -1071,7 +1071,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const it of all) { it.group = it; it.dups = []; }
     for (const it of all) {
       let best = null, bestScore = 0;
-      if (!it.dateOnly) for (let i = firsts.length - 1; i >= 0; i--) {
+      // Haiku said it's the same event as an earlier headline (`g` = that story's first headline,
+      // worker/group.js): join that story, whichever headline of it is shown first here.
+      const linked = it.g && !it.dateOnly && byId.get(it.g);
+      if (linked && linked !== it && linked.group && linked.group !== it && linked.group.date <= it.date) best = linked.group;
+      if (!best && !it.dateOnly) for (let i = firsts.length - 1; i >= 0; i--) {
         const f = firsts[i];
         if (it.date - f.date > SAME_WINDOW) break;
         if (f.dateOnly || f.siteSet.has(it.site)) continue;
@@ -1089,6 +1093,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         const score = sharedW.length / (it.words.length + f.words.length - sharedW.length);
         if (distinctWords(sharedW).length >= DEAL_MIN_WORDS && score >= DEAL_OVERLAP && score > bestScore) { best = f; bestScore = score; }
       }
+      if (best && best.group !== best) best = best.group;
       if (best) { it.group = best; best.dups.push(it); best.siteSet.add(it.site); }
       else { it.siteSet = new Set([it.site]); firsts.push(it); }
     }
@@ -1515,7 +1520,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const others = it.dups.slice().sort((a, b) => a.date - b.date);
     const names = [...new Set(others.map(d => d.site))].join(", ");
     const open = expanded.has(it.id);
-    const btn = `<button class="dupbtn" data-act="dups" aria-expanded="${open}">+${others.length} more · ${esc(names)} ${open ? "▴" : "▾"}</button>`;
+    const btn = `<button class="dupbtn" data-act="dups" aria-expanded="${open}">+${others.length} ${others.length === 1 ? "source" : "sources"} · ${esc(names)} ${open ? "▴" : "▾"}</button>`;
     if (!open) return btn;
     return btn + `<ul class="dups">${others.map(d => `<li>
       <a href="${esc(safeUrl(d.link))}" target="_blank" rel="noopener"><b>${esc(d.site)}</b> · ${d.dateOnly ? "—" : fTime.format(d.date)}
@@ -1878,7 +1883,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function ingest(data) {
     for (const x of data.sites || []) knownSites.add(x);
     const incoming = [], reRated = [];
-    let floor = Infinity;
+    let floor = Infinity, regrouped = false;
     for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < floor) floor = it.date.getTime();
     for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, Date.parse(it.published));
     if (floor === Infinity) floor = -Infinity; // nothing timed to compare with: keep them all
@@ -1891,13 +1896,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         for (const s of it.sources) if (!had.sources.includes(s)) had.sources.push(s);
         // Important arrives a second after the headline (Opus), or the owner re-marked it.
         if (it.ai && JSON.stringify(it.ai) !== JSON.stringify(had.ai)) { had.ai = it.ai; setLevel(had); setTags(had); reRated.push(had); }
+        // Same story as an earlier headline (Haiku, a second or two later): fold it under that one.
+        if (it.g && it.g !== had.g) { had.g = it.g; regrouped = true; }
         continue;
       }
       byId.set(it.id, enrich(it));
       incoming.push(it);
     }
-    if (incoming.length || reRated.length) regroup();
+    if (incoming.length || reRated.length || regrouped) regroup();
     if (reRated.length) rated(reRated);
+    else if (regrouped) { renderFeed(); renderMore(); if (!$("#away").hidden) renderAway(); }
     return incoming;
   }
 

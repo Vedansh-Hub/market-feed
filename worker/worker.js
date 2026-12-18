@@ -11,6 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V } from "./rate.js";
+import { groupIndex, groupCandidates } from "./group.js";
 import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
@@ -476,6 +477,7 @@ export class Hub {
         // so a page that missed them would otherwise think it's up to date.
         this.push(list);
         this.rateSoon(toRate); // Important (Opus): after delivery, never waited for
+        this.groupSoon(toRate); // same story as an earlier headline? (Haiku, worker/group.js), same
       };
       const handle = (f, d) => {
         const prev = this.feedState.get(f.url) || { quietSince: now };
@@ -606,6 +608,38 @@ export class Hub {
     if (!this.env.RATER || !list.length) return;
     rater(this.env).fetch("https://rater/rate", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, site: it.site }))) })
       .then(r => r.ok ? r.json() : []).then(res => this.applyAi(res, false)).catch(() => {});
+  }
+  // Same-story grouping (owner, 18 Dec): new headlines with possible matches go to the Rater; Haiku's
+  // answer sets `g` = the id of the story's first headline, and the page shows the story once.
+  groupSoon(list) {
+    if (!this.env.RATER) return;
+    list = list.filter(it => it.seen && !it.dateOnly && !it.g);
+    if (!list.length) return;
+    const since = Date.now() - 26 * 3600e3;
+    const idx = groupIndex([...this.items.values()].filter(o => Date.parse(o.published) > since));
+    const jobs = list.map(it => ({ id: it.id, title: it.title, site: it.site,
+      cands: groupCandidates(it, idx).map(o => ({ id: o.id, title: o.title, site: o.site })) })).filter(j => j.cands.length);
+    for (let i = 0; i < jobs.length; i += 50)
+      rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(jobs.slice(i, i + 50)) })
+        .then(r => r.ok ? r.json() : []).then(res => this.applyGroup(res)).catch(() => {});
+  }
+  // [{id, same}] → `g` stored on the headline, version bumped, pushed.
+  applyGroup(res) {
+    const changed = [];
+    for (const r of res || []) {
+      const it = r && this.items.get(r.id), o = r && this.items.get(r.same);
+      if (!it || !o || it === o) continue;
+      const g = o.g || o.id;
+      if (g === it.id || it.g === g) continue; // never a loop
+      it.g = g;
+      changed.push(it);
+    }
+    if (!changed.length) return 0;
+    const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+    for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    this.bump();
+    this.push(changed);
+    return changed.length;
   }
   summarySoon(list) {
     if (!this.env.RATER || !list.length) return;

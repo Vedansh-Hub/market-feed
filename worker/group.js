@@ -18,6 +18,10 @@ export const keyWords = title => [...new Set(String(title).toLowerCase().replace
 // Round-ups list many stories at once ("Top10@10", "Buzzing stocks…", "11:11 | …"): never grouped.
 export const ROUNDUP = /\b(top ?\d+ ?@ ?\d+|buzzing stocks|stocks? to (watch|buy)|stocks in (news|focus|the news)|top (\d+|ten) (stocks|news|headlines|picks)|live updates?|live blog|check (the )?full list|full list|morning brief|evening brief|market wrap|news wrap|what changed today)\b|^\s*\d{1,2}:\d{2}\s*\|/i;
 
+// A price-move headline ("X shares jump 11% after order", "Wall St rises as…") is only grouped with other
+// price-move headlines, never with the news behind it (Haiku kept joining them in the 18 Dec test).
+export const MOVE = /\b(shares?|stocks?|share price|scrip|wall st(reet)?|sensex|nifty|dow( jones)?|nasdaq|s&p|markets?)\b[^.;:|]*?\b(jump|surg|rall|fall|fell|slid|slip|drop|tank|gain|soar|zoom|plung|climb|rise|rose|declin|spike|crash|sink|sank|tumbl|skid|end (higher|lower))/i;
+
 // Word counts over the recent headlines; build once per batch of new headlines.
 const wordsOf = new WeakMap(); // cache without touching the stored headline objects
 const wordsFor = o => { let w = wordsOf.get(o); if (!w) wordsOf.set(o, w = keyWords(o.title)); return w; };
@@ -32,10 +36,11 @@ export function groupIndex(recent) {
 export function groupCandidates(it, idx) {
   if (!it || ROUNDUP.test(it.title)) return [];
   const t = Date.parse(it.published);
+  const move = MOVE.test(it.title);
   const mine = new Set(keyWords(it.title).filter(w => (idx.df.get(w) || 0) <= idx.common));
   const out = [];
   for (const o of idx.pool) {
-    if (o === it || o.id === it.id || o.site === it.site) continue;
+    if (o === it || o.id === it.id || o.site === it.site || MOVE.test(o.title) !== move) continue;
     const ot = Date.parse(o.published);
     if (!(ot <= t) || t - ot > GROUP_WINDOW) continue;
     const shared = wordsFor(o).filter(w => mine.has(w));
