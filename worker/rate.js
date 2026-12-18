@@ -11,16 +11,21 @@
 // Cost guard: at most env.AI_DAILY_MAX (default DAILY_MAX) ratings per UTC day; then nothing until
 // the next day. One Rater object for everyone, near India.
 
-import { TAG_RULES, cleanTags } from "./tags.js";
+import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 export const MODEL = "claude-opus-5-5";
 const DAILY_MAX = 2500;   // ~800 new headlines a day normally; Opus ≈ $0.0016 each → cap ≈ $4/day
-const PARALLEL = 4;       // ratings at once
+const PARALLEL = 8;       // calls at once (ratings + tags)
 const QUEUE_MAX = 400;    // more waiting than this (a flood after an outage): the oldest are dropped
 const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
 export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
+// Topic tags (owner, 18 Dec: "tagging can be done by Haiku"): a second, cheap call next to the Opus rating, with
+// only the tag list (TAG_SYSTEM). Measured on 1,000 headlines: ~$4/month vs ~$55/month with the tag list inside
+// Opus's rating call. Cloudflare var TAG_MODEL = "same" puts the tags back into the Opus call.
+export const TAG_MODEL = "claude-haiku-5-5";
+const TAG_MAX = 3000;     // tag calls a day
 
 // The owner's own definition (18 Dec): important = big enough to make a difference.
 export const SYSTEM_OWNER = `You pick the important headlines for MKT FLASH, a live news feed read by Indian stock market investors.
@@ -49,8 +54,8 @@ export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
 // (D1 table ai_teach) as examples. All three live on OUR side, so a different model gets the same
 // knowledge the day it is switched on (owner, 18 Dec). `rows` = [{title, level}], newest first.
-export function withExamples(rows, guide = "") {
-  let sys = SYSTEM_TAGGED;
+export function withExamples(rows, guide = "", tagged = false) {
+  let sys = tagged ? SYSTEM_TAGGED : SYSTEM_OWNER;
   if (guide) sys += "\n\nThe MKT FLASH importance guide (written from experience with the owner's corrections; follow it):\n" + guide.slice(0, 12000);
   if (!rows.length) return sys;
   const name = { major: "major", notable: "notable", normal: "normal (not important)" };
@@ -72,6 +77,18 @@ export function readAnswer(text, site = "") {
 }
 
 // One headline → { l, w } or null. `client` = an Anthropic client.
+// Tags alone (TAG_SYSTEM) → [names] or null.
+export async function tagOne(client, title, site, model = TAG_MODEL) {
+  const res = await client.messages.create({
+    model, max_tokens: 1000,
+    output_config: { effort: "low" },
+    system: [{ type: "text", text: TAG_SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
+  });
+  if (res.stop_reason === "refusal") return null;
+  return readTags(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
+}
+
 export async function rateOne(client, system, title, site, model = MODEL) {
   const res = await client.messages.create({
     model, max_tokens: 2000,
@@ -123,8 +140,11 @@ export class Rater {
     } catch {} // no table yet: no examples
     try { if (this.env.ARCHIVE) guide = (await currentGuide(this.env.ARCHIVE))?.text || ""; } catch {}
     this.examplesAt = Date.now();
-    return (this.examples = withExamples(rows, guide));
+    return (this.examples = withExamples(rows, guide, this.tagsInRating()));
   }
+
+  // "same" = tags inside the Opus rating call (code 44); otherwise a separate call on TAG_MODEL.
+  tagsInRating() { return (this.env.TAG_MODEL || TAG_MODEL) === "same"; }
 
   async getClient() {
     return (this.client ||= apiClient(this.env.ANTHROPIC_API_KEY, this.env.AI_BASE_URL));
@@ -137,6 +157,9 @@ export class Rater {
     if (kind === "short") {
       if ((this.used.ns || 0) >= (+this.env.AI_SHORT_MAX || SHORT_MAX)) return false;
       this.used.ns = (this.used.ns || 0) + 1;
+    } else if (kind === "tag") {
+      if ((this.used.nt || 0) >= TAG_MAX) return false;
+      this.used.nt = (this.used.nt || 0) + 1;
     } else if (kind === "sum") {
       if ((this.used.s || 0) >= (+this.env.AI_SUMMARY_MAX || SUMMARY_MAX)) return false;
       this.used.s = (this.used.s || 0) + 1;
@@ -151,7 +174,7 @@ export class Rater {
   // Waits for a free slot, then rates. Resolves null when skipped, capped or failed.
   run(job) {
     return new Promise(resolve => {
-      this.queue.push({ ...job, resolve });
+      if (job.front) this.queue.unshift({ ...job, resolve }); else this.queue.push({ ...job, resolve });
       while (this.queue.length > QUEUE_MAX) this.queue.shift().resolve(null);
       this.pump();
     });
@@ -162,10 +185,12 @@ export class Rater {
       this.active++;
       (async () => {
         if (!this.take(job.kind)) return null;
+        job.started?.(); // a rating that got past the cap starts its tag call now
         try {
           const model = this.env.AI_MODEL || MODEL;
           const r = job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
             : job.kind === "sum" ? await summarise(await this.getClient(), job, model)
+            : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
           return r;
@@ -181,7 +206,17 @@ export class Rater {
       if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
       let list = [];
       try { list = (await request.json()).slice(0, 200); } catch {}
-      const out = await Promise.all(list.map(async it => ({ id: it.id, ai: await this.run({ title: String(it.title || "").slice(0, 500), site: String(it.site || "").slice(0, 60) }) })));
+      const sep = !this.tagsInRating();
+      const out = await Promise.all(list.map(async it => {
+        const job = { title: String(it.title || "").slice(0, 500), site: String(it.site || "").slice(0, 60) };
+        // Rating (Opus) and tags (Haiku) at the same time (the tag call starts once the rating passed the daily
+        // cap, ahead of the queue); tags join the rating's answer.
+        let tagP = null;
+        const ai = await this.run({ ...job, started: sep ? () => { tagP = this.run({ ...job, kind: "tag", front: true }); } : undefined });
+        const t = tagP ? await tagP : null;
+        if (ai && sep) ai.t = t || cleanTags([], job.site);
+        return { id: it.id, ai };
+      }));
       return Response.json(out.filter(x => x.ai));
     }
     if (url.pathname === "/summary" && request.method === "POST") {
