@@ -14,11 +14,17 @@ on:
       sizes:
         description: "Reader counts"
         default: "1000 5000 10000"
+      procs:
+        description: "Node processes for the simulated readers (split the load)"
+        default: "1"
+      stay:
+        description: "Seconds the readers stay connected"
+        default: "40"
 
 jobs:
   stress:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +35,10 @@ jobs:
       - run: npm install --no-save wrangler@4
       - name: Stress test
         run: |
-          ulimit -n 65536
+          ulimit -n 1048576 || ulimit -n 65536
+          sudo sysctl -w net.ipv4.ip_local_port_range="1024 65535" >/dev/null
+          sudo sysctl -w net.core.somaxconn=65535 >/dev/null
+          echo "CPUs: $(nproc), RAM: $(free -m | awk '/Mem/{print $2}') MB"
           node test/load-mockfeeds.cjs > /tmp/mock.log 2>&1 &
           for ref in ${{ inputs.refs }}; do
             rm -rf /tmp/w && mkdir -p /tmp/w && git --work-tree=/tmp/w checkout "origin/$ref" -- worker wrangler.toml 2>/dev/null || git --work-tree=/tmp/w checkout "$ref" -- worker wrangler.toml
@@ -38,8 +47,11 @@ jobs:
             (cd /tmp/w && npx --prefix "$GITHUB_WORKSPACE" wrangler dev --local --port 8787 --var MOCK_FEEDS:http://127.0.0.1:9100/ > /tmp/dev-$ref.log 2>&1 &)
             for i in $(seq 1 30); do curl -s -o /dev/null localhost:8787/ && break; sleep 1; done
             for n in ${{ inputs.sizes }}; do
-              echo "RESULT $ref $n $(timeout 300 node test/load-test.mjs $n 40 | tail -1)"
-              sleep 8
+              ( peak=0; while sleep 1; do r=$(ps -C workerd -o rss= | awk '{s+=$1} END{print int(s/1024)}'); [ "${r:-0}" -gt "$peak" ] && peak=$r && echo $peak > /tmp/peak; done ) & mon=$!
+              echo 0 > /tmp/peak
+              out=$(timeout 900 node --max-old-space-size=8192 test/load-test.mjs $n ${{ inputs.stay }} ${{ inputs.procs }} | tail -1)
+              kill $mon 2>/dev/null; echo "RESULT $ref $n $out hubServerPeakMB=$(cat /tmp/peak)"
+              sleep 15
             done
             pkill -f "wrangler dev" || true; sleep 3
           done
