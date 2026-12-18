@@ -332,7 +332,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **"How MKT Flash works" guide + book button (18 Dec, owner):** `#guide` section after the
   feed (before the footer) explains every button/label for new readers and has a **"What's new"**
   list for existing ones (owner: the button stays for good, to announce new features). Book button
-  `#guideBtn` right of Refresh on laptops/tablets; on phones (≤720 px) the status row had no room
+  `#guideBtn` right of Refresh (with its own thin `.vsep`, owner) on laptops/tablets; on phones (≤720 px) the status row had no room
   (measured: −3 px at 360 with Live), so `#guideBtnM` sits next to Archive instead. Tap = instant
   jump to the guide. **With every reader-visible feature: add a "What's new" line, update the
   matching card, and raise `GUIDE_NEW`** (date); readers whose `guideSeen` is older get a blue dot
