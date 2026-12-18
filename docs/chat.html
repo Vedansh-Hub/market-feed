@@ -179,13 +179,13 @@ button:disabled{opacity:.55;cursor:default}
 .atl button:hover,.atl button.sel{background:var(--chip)}
 .atl .av{width:26px;height:26px;font-size:12px}
 #room{padding:6px 0 calc(96px + env(safe-area-inset-bottom))}
-/* "Ravi is typing…" bubble at the bottom of the room, like WhatsApp (also named in the header) */
-.typrow{position:fixed;left:max(12px,calc(50vw - 430px));bottom:calc(var(--cbh,76px) + 10px);z-index:4;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 90px);color:var(--grey);font-size:12.5px;font-style:italic;pointer-events:none}
-.typrow[hidden]{display:none}
-.typrow #typwho{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:2px 8px;border-radius:10px;background:var(--panel)}
-.tbub{display:inline-flex;gap:4px;padding:10px 12px;border-radius:16px;background:var(--chip);box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.tbub i{width:7px;height:7px;border-radius:50%;background:var(--grey);animation:tdot 1.2s infinite ease-in-out}
-.tbub i:nth-child(2){animation-delay:.15s}.tbub i:nth-child(3){animation-delay:.3s}
+/* "Ravi is typing…" (owner, 18 Dec: no overlap): a message-like row at the end of the room, with the typer's
+   initial and a bubble with their name and three moving dots */
+.m.typm{pointer-events:none}
+.m.typm .bub{padding:5px 12px 8px}
+.tdots{display:flex;gap:4px;padding-top:5px}
+.tdots i{width:7px;height:7px;border-radius:50%;background:var(--grey);animation:tdot 1.2s infinite ease-in-out}
+.tdots i:nth-child(2){animation-delay:.15s}.tdots i:nth-child(3){animation-delay:.3s}
 @keyframes tdot{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .older{display:block;margin:10px auto 4px;min-height:36px;font-size:13px}
 /* Chat look (owner, 18 Dec: "like WhatsApp / Messenger"): others on the left with a coloured initial and
@@ -378,7 +378,6 @@ button:disabled{opacity:.55;cursor:default}
   <div class="poll" id="poll" hidden></div>
   <div class="conn" id="conn"></div>
   <main id="room" aria-live="polite"></main>
-  <div class="typrow" id="typrow" hidden><span class="tbub"><i></i><i></i><i></i></span><span id="typwho"></span></div>
   <button class="newpill" id="newpill" type="button" hidden aria-label="Go to the newest messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><b></b></button>
   <div class="stars" id="stars" hidden></div>
   <div class="stars find" id="find" hidden></div>
@@ -638,13 +637,24 @@ button:disabled{opacity:.55;cursor:default}
   // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
   // "Ravi is typing…" (like WhatsApp) takes the place of "N here" for a few seconds.
   const typers = new Map();
+  // The typing row lives at the end of the room (after the last message), so it never covers a message.
+  function typRow(list) {
+    const room = $("#room"); let r = $("#typrow");
+    if (!list.length) { r?.remove(); return; }
+    const stick = atBottom(), [u, t] = list[0], more = list.length > 1 ? ` +${list.length - 1}` : "";
+    if (!r) { r = document.createElement("div"); r.id = "typrow"; r.className = "m typm"; r.setAttribute("aria-hidden", "true"); }
+    r.style.setProperty("--h", hueOf(u));
+    r.innerHTML = `<span class="av">${esc(initial(t.name))}</span><div class="bub"><div class="mh"><b>${esc(t.name)}${more}</b></div><div class="tdots"><i></i><i></i><i></i></div></div>`;
+    if (r.parentNode !== room || room.lastElementChild !== r) room.append(r);
+    if (stick) toBottom();
+  }
   function renderHere() {
     const now = Date.now(), on = ws?.readyState === 1;
     for (const [u, t] of typers) if (t.until < now) typers.delete(u);
     const names = [...typers.values()].map(t => t.name), el = $("#here");
     el.classList.toggle("typing", on && names.length > 0);
     const who = names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : `${names.length} people are typing…`;
-    const tr = $("#typrow"); tr.hidden = !(on && names.length); if (!tr.hidden) $("#typwho").textContent = who;
+    typRow(on ? [...typers.entries()] : []);
     // Owner (18 Dec): the line just says how many are here ("● 2 online"); typing takes its place for a moment.
     $("#lstate").textContent = !on ? "Connecting…" : "";
     el.textContent = !on ? "" : names.length ? who : here > 0 ? `${here} online` : "Live";
@@ -825,7 +835,7 @@ button:disabled{opacity:.55;cursor:default}
       if (nl) h += `<div class="newline" id="newline">New messages</div>`;
       h += msgHtml(m, nl ? null : shown[i - 1], shown[i + 1]); });
     if (!shown.length) h += `<div class="gone">${ws ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>No messages yet. Say hello!` : "Connecting to the chat…"}</div>`;
-    $("#room").innerHTML = h;
+    $("#room").innerHTML = h; if (typers.size) renderHere();
     // A menu near the box at the bottom opens upwards.
     const mn = $("#room .menu"), box = $("#compose");
     if (mn && mn.getBoundingClientRect().bottom > (box.hidden ? innerHeight : box.getBoundingClientRect().top) - 8) mn.classList.add("up");

@@ -593,7 +593,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "slow", hello.slow, broadcast {type:"slow"}; members see a "🐢 Slow mode · 30 s" chip; `say` holds a message sooner than
   that with the seconds left. Welcome card `#welcome` (members, once per device: localStorage "chatWelcomeSeen"). Typing:
   the header line scrolls away at the bottom of the room (why the owner never saw "is typing"), so `#typrow` (dots bubble
-  + name) sits fixed above the composer. Toasts sit above the composer (`--cbh`, z-index 30).
+  + name) is a message-like row appended as the LAST child of #room (`typRow`; owner: a fixed overlay covered messages), re-added after each renderRoom. Toasts sit above the composer (`--cbh`, z-index 30).
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
   aria-checked) with an icon, text and a green on/off switch; "Test sound" button (`data-n="test"`). A short preview sound
   plays only when a switch turns ON (the old code read aria-pressed from the replaced element, so it beeped on OFF).
