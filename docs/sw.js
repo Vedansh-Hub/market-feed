@@ -3,7 +3,7 @@
 // Always the network first, so you never see old news while online; the
 // saved copy is used only when the network fails. Live updates from the
 // Cloudflare Worker (another site) are never touched.
-const CACHE = "market-flash-v2";
+const CACHE = "market-flash-v3";
 const SHELL = ["./", "index.html", "manifest.json", "favicon.svg", "favicon-32.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -26,8 +26,12 @@ self.addEventListener("fetch", e => {
   const key = url.pathname.endsWith("feed.json") ? new Request(url.origin + url.pathname)
     : req.mode === "navigate" ? new Request(isApp ? new URL("./", self.registration.scope) : url.origin + url.pathname)
     : req;
+  // Pages (navigations) always ask GitHub "has this changed?" (a tiny 304 answer if not) instead of
+  // using the browser's 10-minute copy, so a new version shows on the very next open (18 Dec, owner:
+  // visitors can't be expected to clear their browser data).
+  const net = req.mode === "navigate" ? fetch(new Request(req, { cache: "no-cache" })) : fetch(req);
   e.respondWith(
-    fetch(req).then(res => {
+    net.then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return res;
     }).catch(() => caches.match(key).then(hit => hit || Response.error()))

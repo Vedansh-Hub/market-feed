@@ -377,7 +377,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
-  way, or users get stale news. The install banner shows only when Chrome
+  way, or users get stale news. **Pages revalidate on every open (18 Dec, owner: "how would users know?"; sw.js
+  CACHE v3):** navigations are fetched with cache:"no-cache" (a 304 if unchanged), so GitHub's 10-minute
+  max-age no longer keeps an old page; tested old→new in Chromium: the next open after the new sw.js is
+  installed shows the newest page. (The one open that installs it can still show the old copy.) The install banner shows only when Chrome
   offers install (beforeinstallprompt) or on iPhone (Share → Add to Home
   Screen); "Not now" hides it for good (installDismissed), the Aa panel
   still offers it.
