@@ -73,6 +73,8 @@ button{font:inherit;color:inherit}
 /* Sync off + something saved (owner, 18 Dec): a small red cross in the check's place (blue dots = updates). */
 .nbbtn.nudge::after{background:light-dark(#c0392f,#e5534b) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") no-repeat center/8px}
 .search #q{max-width:560px}
+/* Thin lines between Search | Archive | Notebook (owner, 18 Dec); a later chat button gets one too */
+.search .ssep{height:22px}
 .search #q{padding-left:40px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px 50%/17px}
 #searchBtn{display:none}
 /* Light/dark toggle: shows the mode you'd switch to */
@@ -393,9 +395,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .mlong{display:none}
   .mshort{display:inline}
   .viewers svg{width:12px;height:12px}
-  .search{order:4;width:100%;flex:none;margin:2px 0 0}
-  .search #q{max-width:none;min-height:36px}
-  .archbtn{min-height:36px;padding:5px 12px}
+  .search{order:4;width:100%;flex:none;margin:2px 0 0;gap:6px}
+  .search #q{max-width:none;min-height:36px;padding-right:8px}
+  .archbtn{min-height:36px;padding:5px 10px}
   .nbbtn{width:36px;padding:0}
   /* Section (All ▾), Topics and Sources share one row */
   .filters{padding:8px 12px;gap:8px}
@@ -526,7 +528,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span class="vsep guidebtn" aria-hidden="true"></span>
       <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg><i class="upd" hidden></i></button>
     </div>
-    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a></div>
+    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <label class="switch" title="Show only important news">
