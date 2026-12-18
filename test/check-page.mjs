@@ -13,4 +13,9 @@ for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html"
     bad = true;
   }
 }
+// Plain script files the pages load.
+for (const file of ["docs/sync.js", "docs/sw.js"]) {
+  try { new Function(await readFile(file, "utf8")); console.log(`${file} OK`); }
+  catch (e) { console.error(`${file} has an error:`, e.message); bad = true; }
+}
 if (bad) process.exit(1);

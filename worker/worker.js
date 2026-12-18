@@ -7,6 +7,7 @@
 // Deployed by the "Deploy worker" GitHub workflow (see wrangler.toml).
 
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
+import { syncAnswer } from "./sync.js";
 
 // Sections shown as filter buttons, in this order.
 export const SECTIONS = ["Latest", "Markets", "Economy", "Forex", "Business", "Tech", "India", "Regulators"];
@@ -77,7 +78,7 @@ const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking
 const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io"];
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
-// Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 1000/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 300 new connections/min).
+// Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 1000/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 300 new connections/min, LIMIT_SYNC 120/min).
 const MAX_LIVE_PER_IP = 250;   // open live connections from one address (mobile networks share addresses; 40 until 17 Dec)
 const MAX_MSGS_PER_MIN = 10;   // messages one live connection may send a minute (a page sends 1; pings don't count)
 const MAX_MSG_BYTES = 1000;    // a page's message is ~60 bytes
@@ -259,8 +260,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18g (SEBI timed by first seen)";
-const CODE_SEQ = 23; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18h (personal sync)";
+const CODE_SEQ = 24; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -782,11 +783,18 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : env.LIMIT_FEED;
+    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname === "/sync" ? env.LIMIT_SYNC : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
     if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
+    // Personal sync (18 Dec, owner): Notebook + settings across devices, in the archive's D1
+    // database (worker/sync.js). Never touches the hub, so it can't slow headlines.
+    if (url.pathname === "/sync") {
+      if (!env.ARCHIVE) return refuse(503, "Sync is not available right now.", origin);
+      try { return stamp(await syncAnswer(d1(env.ARCHIVE), request, url), origin); }
+      catch (e) { console.log("sync failed:", e.message); return refuse(503, "Sync is not available right now.", origin); }
+    }
     return stamp(await toHub(env, request), origin);
   },
   // Cloudflare's timer, every minute: keeps the list fresh even when nobody is

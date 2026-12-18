@@ -67,6 +67,9 @@ button{font:inherit;color:inherit}
 /* Notebook (18 Dec, owner): a round book button right of Archive; opens the Notebook page. */
 .nbbtn{width:38px;padding:0;justify-content:center}
 .nbbtn svg{width:18px;height:18px}
+.nbbtn{position:relative}
+.nbbtn.synced::after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:2px solid var(--panel);
+  background:light-dark(#2f7637,#5fae68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center/9px}
 .search #q{max-width:560px}
 .search #q{padding-left:40px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px 50%/17px}
 #searchBtn{display:none}
@@ -969,6 +972,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     store("seenFrom", String(oldest));
   }
   let prevSeen = null, prevFrom = 0;
+  // Was this headline on the feed when you last left? The list may hold full ids (this device)
+  // or short fingerprints ("#…", from another device via sync, docs/sync.js tag()).
+  const idTag = id => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return "#" + (h >>> 0).toString(36); };
+  const wasSeen = id => prevSeen.has(id) || prevSeen.has(idTag(id));
   try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) { prevSeen = new Set(ids); prevFrom = +store("seenFrom") || 0; } } catch {}
   // On opening: headlines that weren't on the feed when you left, but are stamped
   // before you left (and within the stretch your feed held) arrived late meanwhile.
@@ -982,7 +989,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function settleOpening(list) {
     flagLateFrom(list);
     if (!openT || Date.now() - openT <= AWAY_MIN) return;
-    const awayNewOnes = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() > openT && !(prevSeen && prevSeen.has(it.id)));
+    const awayNewOnes = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() > openT && !(prevSeen && wasSeen(it.id)));
     if (!awayNewOnes.length) return;
     if (awayMark === openT) { for (const it of awayNewOnes) unread.add(it.id); awayBack = Math.max(awayBack, Date.now()); renderAway(); renderFeed(); }
     else showAway(openT);
@@ -994,7 +1001,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Late while away = stamped before you left but first seen after. The hub's
     // first-seen time says so exactly; without it, the saved list of IDs decides.
     const late = list.filter(it => it.group === it && !it.dateOnly && !justIn.includes(it) && it.date.getTime() < openT
-      && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !prevSeen.has(it.id) && it.date.getTime() >= prevFrom));
+      && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !wasSeen(it.id) && it.date.getTime() >= prevFrom));
     if (!late.length) return;
     for (const it of late) { unread.add(it.id); it.whileAway = true; }
     justIn = [...justIn, ...late].sort((a, b) => b.date - a.date);
@@ -1607,7 +1614,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // before you opened (slow sites like SEBI/RBI finish a moment after the first answer).
     const warming = !workerSettled && Date.now() - openedAt < WARMUP_MAX;
     // Also quiet: headlines the hub says it didn't see arrive ("seen": null, e.g. a newly added feed's existing ones).
-    const known = incoming.filter(it => !copies.includes(it) && ((prevSeen && prevSeen.has(it.id)) || it.seen === null || (warming && !it.dateOnly && it.date.getTime() < openedAt)));
+    const known = incoming.filter(it => !copies.includes(it) && ((prevSeen && wasSeen(it.id)) || it.seen === null || (warming && !it.dateOnly && it.date.getTime() < openedAt)));
     const fresh = incoming.filter(it => !copies.includes(it) && !known.includes(it));
     if (copies.length || known.length) { items.push(...copies, ...known); renderFeed(); }
     if (warming && known.length) settleOpening(known);
@@ -2143,6 +2150,24 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     store("theme", next);
     paintTheme();
   });
+  // Personal sync (docs/sync.js, 18 Dec): a tiny green check on the book button while sync is on;
+  // bookmarks and the theme changed on another device show here at once (other settings: next open).
+  const syncMark = () => {
+    const on = !!window.MKTSync?.code || !!(() => { try { return localStorage.getItem("syncCode"); } catch {} })();
+    $("#notebookBtn").classList.toggle("synced", on);
+    $("#notebookBtn").title = on ? "Notebook: your saved headlines (synced across your devices)" : "Notebook: your saved headlines";
+  };
+  syncMark();
+  addEventListener("load", () => window.MKTSync?.on(e => {
+    syncMark();
+    if (!e.changed) return;
+    if (e.changed.notebook) { nbIds = new Set(nbLoad().map(x => x.id)); nbMark(); }
+    if (e.changed.settings.includes("theme")) {
+      const t = store("theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      paintTheme();
+    }
+  }));
   tick();
   setInterval(tick, 1000);
 
@@ -2290,5 +2315,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
 }
 </script>
+<script src="sync.js" data-delay="2500" defer></script><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
 </body>
 </html>

@@ -374,6 +374,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   title, link, summary, site, published, dateOnly, tags, savedAt), device only. notebook.html lists it,
   remove with Undo; both pages follow each other via the "storage" event (no redraw on the live page).
   Red "Under Development" pill (`.dev`) on top of the Notebook page (owner): remove when the owner says it is done.
+  **Personal sync (18 Dec, owner chose "sync everything personal", Worker code 24):** docs/sync.js (both pages)
+  + worker/sync.js (`/sync`, table `sync` in the archive's D1, LIMIT_SYNC 120/min, never the hub). Code =
+  16 Crockford base-32 chars (80 bits, `XXXX-XXXX-XXXX-XXXX`); the server only sees SHA-256("mktflash-sync:"+code).
+  Fields: `set:theme|view|impOnly|alerts|guideSeen`, `nb:<id>` (null = removed), `read` = {lastSeen, seenFrom,
+  ids as "#fnv" tags; index.html `wasSeen()` accepts both}. Newest t wins per field (read: t = lastSeen);
+  server stamps `s`, devices ask "since s". Local changes found by a 1.5 s scan → pushed within ~2 s; other
+  devices pull every 30 s while visible + on returning to the tab + on pagehide push (keepalive). Join =
+  remote settings/read win, bookmarks union. Notebook page: cloud button (off / saving / synced ✓ / offline),
+  box with Turn on / I have a code / code + Copy / Save as file / Share / QR (docs/qr.js, vendored
+  qrcode-generator 1.4.4, loaded on demand; link …/notebook#sync=CODE). Main page: green check on the book
+  button; bookmarks + theme apply live, other settings on next open. Test: test/check-sync.mjs (server rules);
+  two-browser test was local (node server running worker/sync.js on node:sqlite).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

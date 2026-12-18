@@ -25,7 +25,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
-  --red:light-dark(#b83a34,#e07a72)}
+  --red:light-dark(#b83a34,#e07a72);--green:light-dark(#2f7637,#7cc485);--amber:light-dark(#9a6412,#e2b25a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -35,8 +35,37 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
 .brand em svg{width:.62em;height:.86em;flex:none}
-.back{margin-left:auto;min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.back{min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .back:hover{background:var(--chip)}
+/* Sync (18 Dec): cloud button states: off (grey), saving (arrow), synced (green check), offline / problem (amber, slashed). */
+.cloud{margin-left:auto;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:19px;background:none;color:var(--grey);cursor:pointer;padding:0}
+.cloud:hover{background:var(--chip)}
+.cloud svg{width:21px;height:21px}
+.cloud .i-check,.cloud .i-up,.cloud .i-off{display:none}
+.cloud[data-state=synced]{color:var(--green)}
+.cloud[data-state=synced] .i-check,.cloud[data-state=saving] .i-up{display:inline}
+.cloud[data-state=saving]{color:var(--ink)}
+.cloud[data-state=offline],.cloud[data-state=error],.cloud[data-state=missing]{color:var(--amber)}
+.cloud[data-state=offline] .i-off,.cloud[data-state=error] .i-off,.cloud[data-state=missing] .i-off{display:inline}
+.sync{margin:0;padding:18px 20px 20px;border-bottom:1px solid var(--line);background:var(--chip)}
+.sync h2{margin:0 0 4px;font-size:17px;letter-spacing:-.2px}
+.sync p{margin:6px 0 0;color:var(--grey);font-size:14px;line-height:1.55}
+.sync .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sync button,.sync .btn{font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:6px 16px;border:1px solid var(--line);border-radius:19px;background:var(--panel);color:var(--ink);cursor:pointer}
+.sync button:hover{border-color:var(--grey)}
+.sync button.main{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.sync button.link{border:0;background:none;padding:6px 0;color:var(--grey);font-weight:500;text-decoration:underline;min-height:0}
+.sync .codebox{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.sync .codebox small{display:block;color:var(--grey);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.sync .code{display:block;margin-top:4px;font:700 clamp(17px,5.4vw,22px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--ink);user-select:all;overflow-wrap:anywhere}
+.sync input{font:600 16px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;min-height:42px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:min(100%,290px)}
+.sync input:focus{outline:none;border-color:var(--ink)}
+.sync .msg{color:var(--ink);font-weight:600}
+.sync .msg.warn{color:var(--amber)}
+.sync .ok{color:var(--green)}
+.sync .qr{margin-top:12px;display:inline-block;padding:10px;background:#fff;border-radius:10px;line-height:0}
+.sync .qr img{width:180px;height:180px;image-rendering:pixelated}
+.sync .fine{font-size:12.5px}
 .hero{padding:36px 20px 18px;text-align:center}
 .hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.3px}
 /* Owner (18 Dec): a red note on top while the Notebook is being built. */
@@ -77,6 +106,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   .hero{padding:24px 12px 8px}
   .hero h1{font-size:22px}
   .empty{margin:20px 12px 40px;padding:26px 18px}
+  .sync{padding:16px 12px 18px}
   .item{padding:12px 4px 12px 12px;gap:6px}
   .note{padding:16px 12px 26px}
 }
@@ -87,8 +117,13 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 <div class="wrap">
   <header>
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <button class="cloud" id="cloudBtn" type="button" aria-expanded="false" aria-controls="syncBox" data-state="off" title="Sync is off: tap to use your Notebook on all your devices" aria-label="Sync">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/><path class="i-up" d="M12 16v-4.5m-2 2 2-2 2 2"/><path class="i-off" d="M4 4l16 16"/></svg>
+    </button>
     <a class="back" href="./">← Live feed</a>
   </header>
+  <!-- Personal sync (18 Dec, owner): the cloud button opens this box. Code in sync.js; the server part is worker/sync.js. -->
+  <section class="sync" id="syncBox" hidden aria-live="polite"></section>
   <section class="hero">
     <p class="dev">Under Development</p>
     <h1>Notebook</h1>
@@ -101,7 +136,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg>
       <h2>Your Notebook is empty</h2>
-      <p>Tap the bookmark <svg style="width:15px;height:15px;vertical-align:-2px;opacity:1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg> on any headline to keep it here. Saved headlines stay on this device.</p>
+      <p>Tap the bookmark <svg style="width:15px;height:15px;vertical-align:-2px;opacity:1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg> on any headline to keep it here. Saved headlines stay on this device, or on all your devices with sync (the cloud button above).</p>
       <a class="home" href="./">Back to the live feed</a>
     </div>
   </main>
@@ -166,7 +201,117 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   // Saved or removed in another tab (the live page): show it here at once.
   window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) render(); });
   render();
+
+  // ---------- Sync (18 Dec, owner): the cloud button and its box ----------
+  const S = () => window.MKTSync;
+  const fClock = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+  const linkFor = c => `${location.origin}${location.pathname.replace(/notebook(\.html)?$/, "")}notebook#sync=${c}`;
+  let view = "", note = "", joinCode = "";
+  // A link or QR from another device (…/notebook#sync=CODE): offer to connect this one.
+  const fromLink = (location.hash.match(/^#sync=([\w-]+)$/) || [])[1];
+  if (fromLink) { history.replaceState(null, "", location.pathname); joinCode = fromLink; view = "join"; }
+  const STATUS = {
+    synced: () => `<span class="ok">✓ Synced</span>${S().lastOk ? " · " + esc(fClock.format(new Date(S().lastOk))) : ""}`,
+    saving: () => "Saving…",
+    offline: () => `<span class="msg warn">You're offline: changes will sync when you're back online.</span>`,
+    error: () => `<span class="msg warn">Can't reach sync right now: trying again by itself.</span>`,
+    missing: () => `<span class="msg warn">This sync code no longer exists on the server.</span>`,
+  };
+  function paintCloud() {
+    const st = S()?.code ? S().status : "off";
+    const b = $("#cloudBtn");
+    b.dataset.state = st;
+    b.title = { off: "Sync is off: tap to use your Notebook on all your devices", synced: "Synced across your devices", saving: "Saving…",
+      offline: "Offline: will sync when you're back online", error: "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
+    $("#note").textContent = S()?.code ? "Synced across your devices with your sync code." : "Saved on this device only. Clearing this browser's data removes them.";
+  }
+  function box() {
+    const s = S(), el = $("#syncBox");
+    if (!s) { el.innerHTML = `<p>Sync is loading…</p>`; return; }
+    if (s.code) {
+      el.innerHTML = `<h2>Sync is on</h2>
+        <p>${(STATUS[s.status] || STATUS.saving)()}</p>
+        <div class="codebox"><small>Your sync code</small><span class="code" id="codeText">${esc(s.code)}</span></div>
+        <div class="row"><button type="button" data-do="copy">Copy</button><button type="button" data-do="file">Save as file</button>${navigator.share ? `<button type="button" data-do="share">Share</button>` : ""}<button type="button" data-do="qr">${view === "qr" ? "Hide QR" : "Show QR"}</button></div>
+        ${view === "qr" ? `<div class="qr" id="qrBox">Loading…</div><p class="fine">Scan it with the other device's camera: it opens MKT Flash there and connects.</p>` : ""}
+        ${note ? `<p class="msg">${esc(note)}</p>` : ""}
+        <p class="fine">Your Notebook, settings (theme, text size, Important only, alerts) and where you left off follow you to every device with this code. To add one: open the Notebook there, tap the cloud, then <b>I have a code</b>. Keep the code private: anyone with it can see and change your Notebook. Write it down or keep it on another device: it's how you get everything back after clearing this browser.</p>
+        <div class="row"><button type="button" class="link" data-do="off">Turn off sync on this device</button></div>`;
+      if (view === "qr") showQr(s.code);
+      return;
+    }
+    if (view === "join") {
+      el.innerHTML = `<h2>Connect this device</h2>
+        <p>Enter the sync code from your other device (Notebook → cloud button).</p>
+        <form class="row" id="joinForm" novalidate><input id="joinInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Sync code" value="${esc(joinCode)}"><button type="submit" class="main">Connect</button></form>
+        ${note ? `<p class="msg warn">${esc(note)}</p>` : ""}
+        <p class="fine">Your synced settings and reading place will be used here; bookmarks from both devices are kept.</p>
+        <div class="row"><button type="button" class="link" data-do="back">Back</button></div>`;
+      return;
+    }
+    el.innerHTML = `<h2>Sync across your devices</h2>
+      <p>Use your Notebook, settings and where you left off on your phone and laptop alike. No account needed: you get a private sync code.</p>
+      <div class="row"><button type="button" class="main" data-do="on">Turn on sync</button><button type="button" data-do="join">I have a code</button></div>
+      ${note ? `<p class="msg warn">${esc(note)}</p>` : ""}`;
+  }
+  function openBox(open) {
+    $("#syncBox").hidden = !open;
+    $("#cloudBtn").setAttribute("aria-expanded", open);
+    if (open) box();
+  }
+  $("#cloudBtn").addEventListener("click", () => { note = ""; if ($("#syncBox").hidden) { if (!S()?.code && view !== "join") view = ""; openBox(true); } else openBox(false); });
+  let qrLoading = null;
+  function showQr(c) {
+    qrLoading ||= new Promise((ok, fail) => { const t = document.createElement("script"); t.src = "qr.js"; t.onload = ok; t.onerror = fail; document.head.append(t); });
+    qrLoading.then(() => {
+      const q = qrcode(0, "M"); q.addData(linkFor(c)); q.make();
+      const box = $("#qrBox"); if (box) box.innerHTML = `<img alt="QR code for your sync code" src="${q.createDataURL(6, 0)}">`;
+    }).catch(() => { const box = $("#qrBox"); if (box) box.textContent = "Couldn't make the QR code."; });
+  }
+  $("#syncBox").addEventListener("submit", async e => {
+    e.preventDefault();
+    const input = $("#joinInput"); joinCode = input.value;
+    if (!S().normalize(joinCode)) { note = "That doesn't look like a sync code: 16 letters and numbers, like K7QF-2M9X-PR4T-8HZW."; return box(); }
+    note = ""; e.target.querySelector("button").textContent = "Connecting…";
+    const r = await S().join(joinCode);
+    note = { ok: "", "not found": "No sync found for this code. Check it and try again.", offline: "You're offline. Try again when you're connected.", "bad code": "That doesn't look like a sync code.", error: "Sync isn't available right now. Try again in a minute." }[r] ?? "";
+    if (r === "ok") { view = ""; note = "Connected: this device is now synced."; joinCode = ""; render(); }
+    box(); paintCloud();
+  });
+  $("#syncBox").addEventListener("click", async e => {
+    const b = e.target.closest("[data-do]"); if (!b) return;
+    const s = S(), act = b.dataset.do;
+    note = "";
+    if (act === "on") { b.textContent = "Turning on…"; b.disabled = true; await s.turnOn(); view = ""; }
+    else if (act === "join") view = "join";
+    else if (act === "back") view = "";
+    else if (act === "qr") view = view === "qr" ? "" : "qr";
+    else if (act === "copy") { try { await navigator.clipboard.writeText(s.code); note = "Code copied."; } catch { note = "Couldn't copy: select the code and copy it by hand."; } }
+    else if (act === "share") { try { await navigator.share({ title: "My MKT Flash sync code", text: `My MKT Flash sync code: ${s.code}`, url: linkFor(s.code) }); } catch {} }
+    else if (act === "file") {
+      const text = `MKT Flash sync code\n\n${s.code}\n\nTo connect a device: open ${location.origin}/notebook, tap the cloud button, then "I have a code".\nOr open this link on it: ${linkFor(s.code)}\n\nKeep this private: anyone with the code can see and change your Notebook.\n`;
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "mktflash-sync-code.txt"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      note = "Saved as mktflash-sync-code.txt.";
+    } else if (act === "off") {
+      if (!confirmOff) { confirmOff = true; b.textContent = "Tap again to turn off (your saved headlines stay here)"; return; }
+      confirmOff = false; s.off(); view = ""; note = "Sync is off on this device. Your other devices keep syncing.";
+    }
+    box(); paintCloud();
+  });
+  let confirmOff = false;
+  addEventListener("load", () => {
+    paintCloud();
+    if (view === "join") openBox(true);
+    S()?.on(e => {
+      paintCloud();
+      if (!$("#syncBox").hidden && (e.status || e.changed) && !document.activeElement?.closest("#syncBox form")) box();
+      if (e.changed?.notebook) render();
+      if (e.changed?.settings.includes("theme")) { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; }
+    });
+  });
 }
 </script>
+<script src="sync.js" defer></script>
 </body>
 </html>

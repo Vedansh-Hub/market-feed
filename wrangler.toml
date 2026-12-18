@@ -52,6 +52,11 @@ name = "LIMIT_LIVE"      # new live connections
 namespace_id = "1003"
 simple = { limit = 300, period = 60 }
 
+[[ratelimits]]
+name = "LIMIT_SYNC"      # personal sync (Notebook + settings across devices); a device asks ~2-4 times a minute
+namespace_id = "1004"
+simple = { limit = 120, period = 60 }
+
 # Cloudflare's timer: reads the feeds every minute even when nobody is connected
 # (and every 10 minutes refreshes the saved copy).
 [triggers]

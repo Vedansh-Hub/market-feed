@@ -1,0 +1,50 @@
+// Personal sync (worker/sync.js) on Node's built-in SQLite standing in for D1.
+//   node test/check-sync.mjs
+import { DatabaseSync } from "node:sqlite";
+import { syncAnswer, mergeFields } from "../worker/sync.js";
+
+const sql = new DatabaseSync(":memory:");
+const db = {
+  all: async (q, ...p) => sql.prepare(q).all(...p),
+  batch: async stmts => stmts.map(([q, p]) => ({ meta: { changes: Number(sql.prepare(q).run(...p).changes) } })),
+};
+let bad = 0;
+const ok = (cond, msg) => { console.log(`${cond ? "OK  " : "FAIL"} ${msg}`); if (!cond) bad++; };
+const k = "a".repeat(64);
+const get = async (since, key = k) => { const r = await syncAnswer(db, new Request(`https://x/sync?k=${key}&since=${since}`), new URL(`https://x/sync?k=${key}&since=${since}`)); return [r.status, await r.json()]; };
+const post = async body => { const r = await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify(body) }), new URL("https://x/sync")); return [r.status, await r.json()]; };
+
+ok((await get(0))[0] === 404, "unknown code → 404");
+ok((await get(0, "xyz"))[0] === 400, "malformed code → 400");
+ok((await post({ k, f: { "set:theme": { v: "dark", t: 1 } } }))[0] === 404, "writing to an unknown code without create → 404");
+let [st, a] = await post({ k, create: true, since: 0, f: { "set:theme": { v: "dark", t: 100 }, "nb:x1": { v: { id: "x1", title: "A" }, t: 100 } } });
+ok(st === 200 && a.f["set:theme"].v === "dark" && a.m > 0, "turn on sync: record created with both fields");
+const m1 = a.m;
+// Device B joins and adds a bookmark; device A gets only what changed since m1.
+[st, a] = await post({ k, since: m1, f: { "nb:x2": { v: { id: "x2", title: "B" }, t: 200 } } });
+ok(Object.keys(a.f).join() === "nb:x2", "a device gets only the changes since its last stamp");
+[st, a] = await get(0);
+ok(Object.keys(a.f).length === 3, "a new device gets everything");
+// Newer change wins, older loses, delete beats an older add.
+await post({ k, f: { "set:theme": { v: "light", t: 50 } } });
+ok((await get(0))[1].f["set:theme"].v === "dark", "an older theme change loses");
+await post({ k, f: { "nb:x1": { v: null, t: 300 } } });
+await post({ k, f: { "nb:x1": { v: { id: "x1" }, t: 250 } } });
+ok((await get(0))[1].f["nb:x1"].v === null, "a newer delete beats an older add");
+await post({ k, f: { "nb:x1": { v: { id: "x1", title: "again" }, t: 400 } } });
+ok((await get(0))[1].f["nb:x1"].v?.title === "again", "saving again later brings it back");
+// Bad field names are ignored; oversize bodies refused.
+await post({ k, f: { "evil": { v: 1, t: 999 }, "set:<script>": { v: 1, t: 999 } } });
+ok(!("evil" in (await get(0))[1].f), "unknown field names are ignored");
+ok((await post({ k, f: { "set:x": { v: "y".repeat(400000), t: 1e15 } } }))[0] === 413, "too-big upload refused");
+// Stamps always rise, even within the same millisecond.
+const before = (await get(0))[1].m;
+await post({ k, f: { "set:a": { v: "1", t: 1 }, "set:b": { v: "2", t: 1 } } });
+const after = await get(before);
+ok(Object.keys(after[1].f).length === 2 && new Set(Object.values(after[1].f).map(f => f.s)).size === 2 && after[1].m > before, "two changes in one upload get two different rising stamps");
+// Deleted bookmarks are forgotten after 90 days.
+const doc = { f: { "nb:old": { v: null, t: 1, s: 1 } }, m: 1 };
+mergeFields(doc, {}, Date.now());
+ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
+console.log(bad ? `\n${bad} check(s) failed` : "\nAll sync checks passed");
+process.exit(bad ? 1 : 0);
