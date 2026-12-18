@@ -67,6 +67,10 @@ label{display:block;margin-top:14px;font-size:13px;font-weight:600}
 .field input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:6px 12px 6px 4px;border:0;background:none;color:var(--ink);outline:none;width:100%}
 .field input.solo{padding-left:12px}
 .help{margin:5px 0 0;color:var(--grey);font-size:12.5px}
+.card .next{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--chip);color:var(--grey);font-size:13.5px;line-height:1.55}
+.next b{color:var(--ink)}
+.next ol{margin:4px 0 0;padding-left:20px}
+.next li{margin:2px 0}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 button,.btn{font:inherit;font-size:14px;font-weight:600;min-height:42px;padding:6px 18px;border:1px solid var(--line);border-radius:21px;background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 button:hover,.btn:hover{border-color:var(--grey)}
@@ -314,20 +318,22 @@ button:disabled{opacity:.55;cursor:default}
     const close = `<button type="button" class="link" id="closeCard">Back to the chat</button>`;
     if (!s) h = "";
     else if (s === "form") {
-      h = `<div class="card"><h2>Ask to join</h2>
-        <p>MKT Flash chat is open to readers the owner approves, so it stays free of spam. Anyone can read. It takes three steps to post:</p>
-        <ol class="steps"><li>Type your <b>X handle</b> and pick a <b>chat name</b>. ${ls.get("syncCode") ? "Your <b>sync code</b> is your key to the chat on every device." : "This also gives you a <b>sync code</b>: your key to the chat (and your Notebook) on every device."}</li>
-          <li>You get a short <b>request number</b>. Send it by DM from that X account to ${MKT_X ? xLink(MKT_X) : "MKT Flash on X"}.</li>
-          <li>Once approved, you can post here.</li></ol>
+      // Owner (18 Dec): "too complicated for a new user" → short intro, two fields with one-line hints, then
+      // "what happens next" in two steps. Sync code, name rules etc. come later (pending card, error messages).
+      const boss = !!adminKey();
+      h = `<div class="card"><h2>Join the chat</h2>
+        <p>Anyone can read. To post, you need a quick OK from MKT Flash. That keeps the chat free of spam.</p>
         <label for="handle">Your X handle</label>
         <div class="field"><span>@</span><input id="handle" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="your_handle"></div>
-        <label for="name">Your chat name</label>
+        <p class="help">Only the admin sees this. It's never shown in the chat.</p>
+        <label for="name">Your name in the chat</label>
         <div class="field"><input class="solo" id="name" autocomplete="nickname" maxlength="40" placeholder="e.g. Ravi K"></div>
-        <p class="help">Any name you like: it's all others see. <b>Your X handle is only seen by the MKT Flash admin</b>, never shown in the chat. Names are unique, and only the admin can change one later.</p>
-        ${adminKey() ? `<p class="help"><b>You're the admin on this device:</b> no DM needed, you're approved at once.</p>` : ""}
+        <p class="help">This is what others see. Pick any name.</p>
         <div class="err" id="err"></div>
-        <div class="row"><button class="main" id="send" type="button">${adminKey() ? "Join as admin" : "Request to join"}</button>${close}</div>
-        <p class="fine">Already in the chat on another device? <button class="link" type="button" id="haveCode">Use my sync code</button></p></div>`;
+        <div class="row"><button class="main" id="send" type="button">${boss ? "Join as admin" : "Request to join"}</button>${close}</div>
+        ${boss ? `<p class="next">You're the admin on this device, so you're in straight away.</p>`
+          : `<div class="next"><b>What happens next</b><ol><li>You get a short number.</li><li>Send it in a DM to ${MKT_X ? xLink(MKT_X) : "MKT Flash on X"} from your X account. You're usually approved within a day.</li></ol></div>`}
+        <p class="fine">Already joined on another phone or laptop? <button class="link" type="button" id="haveCode">Use my sync code</button></p></div>`;
     } else if (s === "have") {
       h = `<div class="card"><h2>Use your sync code</h2>
         <p>Find it on your other device: tap the cloud at the top of the chat or the Notebook. Your chat membership, Notebook and settings come across.</p>
