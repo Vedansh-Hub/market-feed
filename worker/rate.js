@@ -36,9 +36,12 @@ It can come from anywhere, good or bad, in India or the world, for example:
 Not important: routine daily market reports and small moves, ordinary company results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, polls and forecasts, routine notices and filings, small local news, sport, lifestyle, and follow-up stories that only repeat news that already broke.
 
 Levels: "major" = big news most investors should see now; "notable" = important for a sector or a group of investors; "normal" = everything else.
-${TAG_RULES}
+Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","sectors":["up to 3 affected sectors, or none"]}`;
 
-Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 3 names from the tag list"]}`;
+// The same instructions with topic tags (worker/tags.js). NOT live yet: only the "tags-test" workflow
+// uses it until the owner approves the new tag list.
+export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S]*$/, TAG_RULES +
+  '\n\nAnswer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 3 names from the tag list"]}');
 
 // The full instructions: the owner's definition (fixed, in this file), then the importance guide
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
@@ -59,9 +62,9 @@ export function readAnswer(text, site = "") {
     const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     if (!["major", "notable", "normal"].includes(o.level)) return null;
     const r = { l: o.level, w: o.level === "normal" ? "" : String(o.why || "").slice(0, 200) };
-    // Topic tags (TAGS in tags.js): always present once Claude answered, [] = no tag (the page then
-    // drops its instant keyword chips too).
-    r.t = cleanTags(o.tags, site);
+    // Topic tags (TAGS in tags.js), only when the instructions asked for them (SYSTEM_TAGGED):
+    // [] = no tag (the page then drops its instant keyword chips too).
+    if (Array.isArray(o.tags)) r.t = cleanTags(o.tags, site);
     return r;
   } catch { return null; }
 }
@@ -179,7 +182,7 @@ export class Rater {
       // [{id, title, link, site}] → [{id, s}] (only the ones summarised)
       if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
       let list = [];
-      try { list = (await request.json()).slice(0, 20); } catch {}
+      try { list = (await request.json()).slice(0, 30); } catch {}
       const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60) }) })));
       return Response.json(out.filter(x => x.s));
     }
@@ -253,7 +256,7 @@ export async function rewriteGuide(db, client, model, force = false) {
   } catch {}
   const name = { major: "Important", notable: "Notable", normal: "Not important" };
   const user = [
-    "THE OWNER'S DEFINITION (fixed):\n" + SYSTEM_OWNER.slice(0, SYSTEM_OWNER.indexOf("Also pick topic tags")).trim(),
+    "THE OWNER'S DEFINITION (fixed):\n" + SYSTEM_OWNER.slice(0, SYSTEM_OWNER.indexOf("Answer with only JSON")).trim(),
     "THE CURRENT GUIDE:\n" + (cur ? cur.text : "(none yet: write the first version)"),
     `THE OWNER'S MARKS (${marks.length}, newest first; "AI said" = what the AI had decided before the owner corrected it):\n` +
       (marks.map(m => `- ${name[m.level] || m.level}${m.ai && m.ai !== m.level ? ` (AI said ${name[m.ai] || m.ai})` : ""}: ${m.title} [${m.site || ""}]`).join("\n") || "(none yet)"),
@@ -307,10 +310,14 @@ export async function fetchArticle(link) {
   const html = (await res.text()).slice(0, 2e6);
   return articleText(html);
 }
-export const SUMMARY_SYSTEM = `You write very short summaries of news articles for MKT FLASH, read by Indian stock market investors.
-Write 2 or 3 short sentences, at most 60 words in all: what happened, the key numbers, and why it matters to markets if the article says so.
-Use your own words: never copy a sentence from the article, never quote more than a few words. Only facts from the article. No advice, no opinions.
+export const SUMMARY_SYSTEM = `You write the summary shown under an important headline on MKT FLASH, a live news feed read by Indian stock market investors. The reader has already read the headline.
+Write exactly 2 short sentences, 35 words at most in all:
+1. The key facts the headline does not already say: the main numbers, who, when, what comes next.
+2. What it means for investors: which sectors, stocks, rates or prices it affects and how, if the article supports it.
+Rules: plain words, your own wording. Do not repeat the headline. Do not retell the article's opening paragraph, and do not start with "X said" or a dateline. No quotes, no "on Friday"-style filler. Only facts from the article; no advice, no opinions.
 If the text is not the article for this headline (a paywall, a cookie or error page, a different story) or has too little to summarise, answer exactly: SKIP`;
+// Summaries are re-written when this number goes up (18 Dec: v1 read like the article's opening lines).
+export const SUMMARY_V = 2;
 export async function summarise(client, job, model = MODEL, read = fetchArticle) {
   let text = "";
   try { text = await read(job.link); } catch { return null; }
@@ -323,5 +330,11 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle)
   if (res.stop_reason === "refusal") return null;
   const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
   if (!out || /^SKIP\b/.test(out) || out.length < 40) return null;
-  return out.replace(/\s+/g, " ").slice(0, 450);
+  return wholeSentences(out.replace(/\s+/g, " "), 320);
+}
+// Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.
+export function wholeSentences(t, max) {
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return end > 60 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "") + "…";
 }

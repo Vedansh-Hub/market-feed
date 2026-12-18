@@ -115,5 +115,16 @@ const cg = await currentGuide(D1);
 check(cg.v === 2 && cg.marks === 1, "every version is kept; the newest is used");
 check(withExamples([], cg.text).includes("importance guide") && withExamples([], cg.text).includes("Wars, rate decisions"), "the guide goes into the instructions for every rating");
 
+// Summaries v2 (18 Dec: v1 read like the article's opening, cut mid-sentence on phones) + tags (not live yet)
+{
+  const { wholeSentences, SYSTEM_TAGGED } = await import("../worker/rate.js");
+  const long = "First sentence has some words in it and runs on a while. Second one is here with numbers 12% and more words. Third sentence goes past the limit for sure and keeps going on and on.";
+  const w = wholeSentences(long, 120);
+  check(w.endsWith(".") && w.length <= 120, "a long summary is cut at a sentence end, never mid-sentence");
+  check(!SYSTEM_OWNER.includes("Also pick topic tags") && SYSTEM_TAGGED.includes("Also pick topic tags") && SYSTEM_TAGGED.includes('"tags"'), "live instructions have no tags yet; the test copy does");
+  const a = readAnswer('{"level":"normal","why":"","tags":["IPO","nonsense","banks","IPO"]}', "RBI"), b = readAnswer('{"level":"normal","why":""}');
+  check(JSON.stringify(a.t) === '["RBI","IPO","BANKS"]' && b.t === undefined, "tags: only known names, RBI feed always RBI, max 3; none asked = none kept");
+}
+
 console.log(bad ? `\n${bad} check(s) WRONG` : "\nAll Important (Opus) checks passed");
 process.exit(bad ? 1 : 0);

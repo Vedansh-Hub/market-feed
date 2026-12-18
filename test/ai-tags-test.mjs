@@ -3,7 +3,7 @@
 // today's keyword tags. Report only: nothing on the site changes. Runs in GitHub Actions
 // ("Important AI check", models = "tags-test").   ANTHROPIC_API_KEY=… node test/ai-tags-test.mjs [count]
 import { readFile } from "node:fs/promises";
-import { apiClient, rateOne, SYSTEM_OWNER, MODEL } from "../worker/rate.js";
+import { apiClient, rateOne, SYSTEM_TAGGED, MODEL } from "../worker/rate.js";
 import { TAGS } from "../worker/tags.js";
 const WANT = +(process.argv[2] || 1000);
 const html = await readFile("docs/index.html", "utf8");
@@ -33,7 +33,7 @@ async function lane() {
   while (i < set.length) {
     const it = set[i++];
     const t0 = Date.now();
-    try { const r = await rateOne(client, SYSTEM_OWNER, it.title, it.site, MODEL); if (r) { it.lv = r.l; it.neu = r.t; } else fails++; }
+    try { const r = await rateOne(client, SYSTEM_TAGGED, it.title, it.site, MODEL); if (r) { it.lv = r.l; it.neu = r.t; } else fails++; }
     catch (e) { fails++; }
     ms.push(Date.now() - t0);
   }

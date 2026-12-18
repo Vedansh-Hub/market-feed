@@ -10,7 +10,7 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
-import { teachTable, guideTable, currentGuide } from "./rate.js";
+import { teachTable, guideTable, currentGuide, SUMMARY_V } from "./rate.js";
 import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
@@ -270,9 +270,9 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18y (summaries also for red headlines already on the feed)";
+const CODE = "2026-12-18z (summaries v2: 2 short sentences, facts + what it means; old ones redone)";
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 40; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 41; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -374,8 +374,9 @@ export class Hub {
     // Red headlines of the last day without an article summary yet (e.g. rated before summaries existed,
     // owner 18 Dec): ask for them once when the hub starts (newest 20; the daily cap still applies).
     const dayAgo = Date.now() - 864e5;
-    const noSum = [...this.items.values()].filter(it => it.ai?.l === "major" && !it.ai.s && it.link && Date.parse(it.published) > dayAgo)
-      .sort((a, b) => (a.published < b.published ? 1 : -1)).slice(0, 20);
+    // Also summaries written by an older version of the instructions (ai.sv < SUMMARY_V): redone.
+    const noSum = [...this.items.values()].filter(it => it.ai?.l === "major" && !(it.ai.s && it.ai.sv >= SUMMARY_V) && it.link && Date.parse(it.published) > dayAgo)
+      .sort((a, b) => (a.published < b.published ? 1 : -1)).slice(0, 30);
     if (noSum.length) setTimeout(() => this.summarySoon(noSum), 5000);
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
@@ -613,7 +614,7 @@ export class Hub {
     for (const r of res || []) {
       const it = r && this.items.get(r.id);
       if (!it || !it.ai || typeof r.s !== "string") continue;
-      it.ai = { ...it.ai, s: r.s.slice(0, 450) };
+      it.ai = { ...it.ai, s: r.s.slice(0, 450), sv: SUMMARY_V };
       changed.push(it);
     }
     if (!changed.length) return 0;
@@ -636,16 +637,16 @@ export class Hub {
         it = JSON.parse(row.json);
       }
       if (!owner && it.ai?.by === "owner") continue;
-      const s = it.ai?.s; // a summary already written stays
+      const s = it.ai?.s, sv = it.ai?.sv; // a summary already written stays
       it.ai = owner ? { l: r.ai.l, w: String(r.ai.w || it.ai?.w || "").slice(0, 200), by: "owner" } : { l: r.ai.l, w: r.ai.w || "" };
-      if (s) it.ai.s = s;
+      if (s) { it.ai.s = s; if (sv) it.ai.sv = sv; }
       changed.push(it);
     }
     if (!changed.length) return 0;
     // Red ones get a short summary of the article (owner, 18 Dec): new arrivals (seen in the last
     // 30 min), or recent ones (published in the last day) the owner just marked Important.
     const now = Date.now();
-    this.summarySoon(changed.filter(it => it.ai.l === "major" && !it.ai.s && it.link && this.items.has(it.id) &&
+    this.summarySoon(changed.filter(it => it.ai.l === "major" && !(it.ai.s && it.ai.sv >= SUMMARY_V) && it.link && this.items.has(it.id) &&
       (owner ? now - Date.parse(it.published) < 864e5 : it.seen && now - Date.parse(it.seen) < SUM_FRESH)));
     const rev = this.rev = Math.max(Date.now(), this.rev + 1);
     for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
