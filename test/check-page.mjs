@@ -2,12 +2,12 @@
 //   node test/check-page.mjs
 import { readFile } from "node:fs/promises";
 let bad = false;
-for (const file of ["docs/index.html", "docs/archive.html"]) {
+for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html"]) {
   const html = await readFile(file, "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   try {
     for (const js of scripts) new Function(js);
-    console.log(`${file === "docs/index.html" ? "Page" : "Archive page"} script OK (${scripts.length} script blocks)`);
+    console.log(`${file} script OK (${scripts.length} script blocks)`);
   } catch (e) {
     console.error(`${file} script has an error:`, e.message);
     bad = true;

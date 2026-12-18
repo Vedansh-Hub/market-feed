@@ -64,6 +64,9 @@ button{font:inherit;color:inherit}
 .search{order:10;flex:1 0 100%;display:flex;justify-content:center;align-items:center;gap:8px}
 .archbtn{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;background:var(--panel)}
 .archbtn:hover{background:var(--chip)}
+/* Notebook (18 Dec, owner): a round book button right of Archive; opens the Notebook page. */
+.nbbtn{width:38px;padding:0;justify-content:center}
+.nbbtn svg{width:18px;height:18px}
 .search #q{max-width:560px}
 .search #q{padding-left:40px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px 50%/17px}
 #searchBtn{display:none}
@@ -377,6 +380,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .search{order:4;width:100%;flex:none;margin:2px 0 0}
   .search #q{max-width:none;min-height:36px}
   .archbtn{min-height:36px;padding:5px 12px}
+  .nbbtn{width:36px;padding:0}
   /* Sections get a full-width swipeable row; Topics and Sources share the row below */
   .filters{padding:8px 12px;gap:8px;flex-wrap:wrap}
   .scroller{flex:1 0 100%}
@@ -493,7 +497,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span class="vsep guidebtn" aria-hidden="true"></span>
       <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg><i class="upd" hidden></i></button>
     </div>
-    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a></div>
+    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <label class="switch" title="Show only important news">
@@ -2009,14 +2013,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     e.preventDefault();
     openArchive(Date.now());
   });
+  // The Notebook opens like the Archive: a new tab on a laptop/desktop, the same view on a phone / the app.
+  $("#notebookBtn").addEventListener("click", e => { e.preventDefault(); openPage("notebook"); });
+  function openPage(url) {
+    const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;
+    if (phoneOrApp) location.href = url;
+    else window.open(url, "_blank", "noopener");
+  }
   // The end-of-feed link (long-open tab): the Archive from the newest trimmed headline down, with your search.
   function openArchive(until, words) {
     const u = new URLSearchParams({ until: new Date(until).toISOString() });
     if (words) u.set("q", words);
-    const url = "archive?" + u; // GitHub Pages serves archive.html at /archive (owner: no ".html" in addresses)
-    const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;
-    if (phoneOrApp) location.href = url;
-    else window.open(url, "_blank", "noopener");
+    openPage("archive?" + u); // GitHub Pages serves archive.html at /archive (owner: no ".html" in addresses)
   }
   $("#more").addEventListener("click", () => {
     reveal();
