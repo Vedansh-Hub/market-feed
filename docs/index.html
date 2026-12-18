@@ -536,6 +536,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <button id="trayBack" type="button" hidden>↩ Back to Arrived late</button>
   <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="dot" hidden></span></button>
   <p id="stale" class="stale" hidden></p>
+  <p id="siteDown" class="stale" hidden>Can't reach the MKT Flash website right now: showing the copy saved on this device. Headlines still arrive live.</p>
   <main id="feed"></main>
   <p class="foot" id="speed" hidden></p>
   <!-- "How MKT Flash works" (owner, 18 Dec): the ⓘ button in the top bar jumps here. Stays for everyone:
@@ -2197,11 +2198,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const UPDATE_EVERY = 15 * 60e3, UPDATE_ON_RETURN = 2 * 60e3;
   const pageUrl = new URL("./", location.href).href;
   let pageTag = null, lastUpdateCheck = 0;
+  // The same check also notices when the website itself can't be reached (18 Dec: a laptop on one
+  // internet provider couldn't reach GitHub Pages; the service worker quietly showed the saved copy).
+  // Then a note says so (#siteDown); it goes away once the website answers again.
   async function pageVersion() {
     try {
-      const res = await fetch(pageUrl, { method: "HEAD", cache: "no-store" });
+      const res = await fetch(pageUrl, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+      $("#siteDown").hidden = true;
       return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified")) : null;
-    } catch { return null; }
+    } catch { $("#siteDown").hidden = false; return null; }
   }
   // GitHub gives every file a new tag whenever ANYTHING is published to the
   // repository (notes, tests…), so a new tag alone doesn't mean a new page.

@@ -380,7 +380,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   way, or users get stale news. **Pages revalidate on every open (18 Dec, owner: "how would users know?"; sw.js
   CACHE v3):** navigations are fetched with cache:"no-cache" (a 304 if unchanged), so GitHub's 10-minute
   max-age no longer keeps an old page; tested old→new in Chromium: the next open after the new sw.js is
-  installed shows the newest page. (The one open that installs it can still show the old copy.) The install banner shows only when Chrome
+  installed shows the newest page. (The one open that installs it can still show the old copy.)
+  **"Can't reach the website" note (`#siteDown`, 18 Dec):** the 15-min HEAD check (`pageVersion`, now 15 s
+  timeout) shows it when the website itself fails (the sw then serves the saved copy); hides on success.
+  Cause found: the owner's laptop ISP couldn't reach GitHub Pages while api.mktflash.in (Cloudflare) worked. The install banner shows only when Chrome
   offers install (beforeinstallprompt) or on iPhone (Share → Add to Home
   Screen); "Not now" hides it for good (installDismissed), the Aa panel
   still offers it.
