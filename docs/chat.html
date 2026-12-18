@@ -31,6 +31,12 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
 .brand em svg{width:.62em;height:.86em;flex:none}
+.back.adm{margin-left:auto;padding:6px 12px;gap:5px}
+.back.adm + .back{margin-left:0}
+.back.adm b{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.back[hidden]{display:none}
+.back{white-space:nowrap}
+@media (max-width:400px){header{gap:8px;padding:12px 14px}.back{padding:6px 11px}.back.adm{padding:6px 10px}}
 .back{margin-left:auto;min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .back:hover{background:var(--chip)}
 .hero{padding:36px 20px 10px;text-align:center}
@@ -161,6 +167,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="wrap">
   <header>
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <a class="back adm" id="admLink" href="admin" hidden title="Chat admin">Admin</a>
     <a class="back" href="./">← Live feed</a>
   </header>
   <section class="hero">
@@ -516,6 +523,24 @@ button:disabled{opacity:.55;cursor:default}
     else if (id === "syncHintOff") { ls.set("chatSyncHintOff", "1"); $("#syncHint").hidden = true; }
   });
 
+  // Owner's shortcut (18 Dec): on a device where /admin is unlocked, "Admin" + waiting requests in the header.
+  // Synced devices only carry a harmless flag ("chatAdminHint", no powers): there it shows "Admin 🔒" and the
+  // admin page asks for the master key once. The key itself never leaves the device it was typed on.
+  async function adminLink() {
+    const a = $("#admLink"), k = adminKey();
+    if (!k && ls.get("chatAdminHint") !== "1") { a.hidden = true; return; }
+    a.hidden = false;
+    if (!k) { a.innerHTML = "Admin 🔒"; a.title = "Chat admin: type your master key once on this device"; return; }
+    try {
+      const res = await fetch(API + "admin/list?view=requests", { cache: "no-store", headers: { Authorization: "Bearer " + k } });
+      if (res.status === 401) { a.innerHTML = "Admin 🔒"; a.title = "The master key on this device no longer works: unlock again"; return; }
+      const n = res.ok ? (await res.json()).counts?.requests || 0 : 0;
+      a.innerHTML = "Admin" + (n ? ` <b>${n}</b>` : "");
+      a.title = n ? `Chat admin: ${n} join request${n === 1 ? "" : "s"} waiting` : "Chat admin";
+    } catch { a.innerHTML = "Admin"; }
+  }
+  adminLink(); setInterval(() => { if (!document.hidden) adminLink(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) adminLink(); });
   (async () => {
     renderRoom(); await check(); render(); schedule(); connect();
     if (discuss && !member()) { discuss = ""; toast("Only approved members can post. Tap Request to join."); }

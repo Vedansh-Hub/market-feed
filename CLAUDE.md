@@ -478,6 +478,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   unlocked (localStorage "adminKey"), chat.html shows "Post as MKT Flash" under the box → POST /chat/admin/room
   {action:"post"} (Official badge); without membership the switch is forced on. What's new: chat line (owner said
   yes, GUIDE_NEW 2026-12-18e); guide card "Finding news" has a Chat entry; owner's guide section 7.8.
+  **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
+  /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
+  "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
+  admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

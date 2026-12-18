@@ -186,7 +186,7 @@ nav b{font-variant-numeric:tabular-nums}
       const k = $("#keyIn").value.trim();
       if (!k) return;
       key = k;
-      try { await call("ping"); ls.set("adminKey", key); view = "requests"; await load(); } catch (err) { if (err.message !== "locked") $("#err").textContent = err.message; }
+      try { await call("ping"); ls.set("adminKey", key); ls.set("chatAdminHint", "1"); view = "requests"; await load(); } catch (err) { if (err.message !== "locked") $("#err").textContent = err.message; }
       return;
     }
     if (b.id === "forget") return lock("Locked. The key was removed from this device.");
