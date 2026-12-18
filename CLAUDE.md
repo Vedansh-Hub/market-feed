@@ -292,6 +292,20 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   and still pushes them; the page adds `seen: null` headlines quietly (not
   new, not late). Don't stop pushing them: the version code covers them, so
   a page that missed them would think it's up to date.
+- **THE AI FLOW AT A GLANCE (18 Dec night, Worker code 51; the detailed notes follow).** Per new headline, in order:
+  1. **Delivered first, plain** (stored + pushed); no AI step ever holds a headline back.
+  2. **Free word check** in the hub (worker/group.js, no AI, <1 ms): earlier headlines (24 h, other sites) sharing ≥2
+     uncommon words. None (~55%) → straight to step 4.
+  3. **Repeat check, Haiku 5.5** (`groupThenRate` → Rater `/group`, ~0.5 s): same event as an earlier headline → `g` link,
+     the page folds it under that story ("+N sources"); a repeat STOPS here (no rating, tags, summary or beep).
+  4. **Rating, Opus 5.5** (effort low, instructions = owner's definition + model-written guide + owner's newest 150 marks,
+     cached 1 hour): Important (red) / Notable (bronze) / normal. **Tags: Haiku 5.5** in a separate call (tags thread).
+  5. **Summaries:** red → **Sonnet 5.5**, 3-5 sentences ~60-100 words; bronze → **Haiku 5.5**, 2-3 sentences.
+  6. **Importance guide:** Opus rewrites it **once a week** (hourly due-check costs nothing) or on "Rewrite now" in /admin.
+  Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, tags 3,000, red summaries 80, bronze summaries 400.
+  Estimated monthly cost at ~800 headlines/day (from tests, not a bill): Opus rating ~$30-35 (less after repeats skip it),
+  guide in every rating ~$6, tags ~$4, red summaries ~$2.6, bronze summaries ~$1, repeat checks ~$1, guide rewrites ~$1.
+  Model per job: AI_MODEL (rating), TAG_MODEL, SUMMARY_MODEL, SHORT_MODEL, GROUP_MODEL (Cloudflare vars override the code).
 - **Important = Claude Opus (18 Dec, owner; Worker code 37; replaces the keyword rules, which were deleted
   with test/check-important.mjs).** Owner's definition (worker/rate.js `SYSTEM_OWNER`): news big enough to give
   investors an opportunity or a heads-up on a coming risk, India or world (geopolitics, policy/regulation/tax, big

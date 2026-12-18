@@ -32,9 +32,12 @@ across 13 sources, newest first, with exact times in IST.
   publish-time order, and arrivals at the top aren't listed twice
 
 **Finding what matters**
-- **Important** news in red and **Notable** news in yellow, judged by Claude Opus about a second after
+- **Important** news in red and **Notable** news in bronze, judged by Claude Opus about a second after
   each headline arrives (headlines are never held back for it), with an **All / Notable / Important** switch.
   The owner can teach it from their own devices; their marks win and become examples for Opus.
+- **AI summaries** under Important (Claude Sonnet, 3-5 sentences) and Notable (Claude Haiku, 2-3 sentences) headlines.
+- **Same story, shown once:** when several sites report the same event, Claude Haiku folds the copies under the first
+  headline ("+3 sources"); a repeat is checked before it is rated, so it never costs a rating or sounds an alert.
 - 70+ topic tags from the headline, in 7 colour groups: company events,
   policy & economy, indices & market, global, commodities
   (**COMMODITY - GOLD**, **- OIL**…), money flows, sectors
