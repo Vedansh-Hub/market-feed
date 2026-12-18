@@ -355,9 +355,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   list for existing ones (owner: the button stays for good, to announce new features). Book button
   `#guideBtn` right of Refresh (with its own thin `.vsep`, owner) on laptops/tablets; on phones (≤720 px) the status row had no room
   (measured: −3 px at 360 with Live), so `#guideBtnM` sits next to Archive instead. Tap = instant
-  jump to the guide. **With every reader-visible feature: add a "What's new" line, update the
-  matching card, and raise `GUIDE_NEW`** (date); readers whose `guideSeen` is older get a blue dot
-  on the book until they tap it.
+  jump to the guide. **What's new (owner, 18 Dec): ASK THE OWNER before adding any line.** No dates;
+  only the latest update's bullets show (`ul.gnow`); the history icon (`#gHistBtn`) opens
+  "Earlier updates" (`#gHist`) just below. New update: move the current `gnow` lines to the top of
+  `#gHist` as a new `<ul>`, write the new lines, update the matching card, raise `GUIDE_NEW` (any
+  later date string); readers whose `guideSeen` is older get a blue dot on the book until they tap it.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

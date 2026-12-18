@@ -100,7 +100,18 @@ button{font:inherit;color:inherit}
 .gnew h3,.gcard h3{margin:0 0 6px;font-size:14px;font-weight:700}
 .gnew ul{margin:0;padding:0;list-style:none;font-size:14px}
 .gnew li{padding:2px 0}
-.gnew li b{display:inline-block;min-width:52px;color:var(--grey);font-weight:600;font-variant-numeric:tabular-nums}
+.gnew ul,.ghist ul{list-style:disc;padding-left:20px}
+.gnewhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px -6px 2px 0}
+.gnewhead h3{margin:0}
+.ghistbtn{display:inline-flex;align-items:center;gap:5px;height:30px;min-width:30px;justify-content:center;padding:0;border:0;border-radius:15px;background:none;color:var(--grey);cursor:pointer}
+.ghistbtn:hover,.ghistbtn[aria-expanded=true]{background:light-dark(#dde8fa,#22324a);color:var(--ink)}
+.ghistbtn svg{width:17px;height:17px}
+.ghist{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:-6px 0 14px;font-size:14px;color:var(--grey)}
+.ghist[hidden]{display:none}
+.ghist h3{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--ink)}
+.ghist ul{margin:0;font-size:14px}
+.ghist ul+ul{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.ghist li{padding:2px 0}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
 .gcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .gcard dl{margin:0;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:7px 12px;font-size:14px;line-height:1.45}
@@ -533,13 +544,21 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <section id="guide" class="guide" aria-labelledby="guideTitle" tabindex="-1">
     <h2 id="guideTitle">How MKT Flash works</h2>
     <p class="glead">Live Indian market headlines from 32 news feeds, a few seconds after they are published. Free, no login. Here is what every button and label means.</p>
+    <!-- What's new (owner, 18 Dec): no dates; only the latest update here, older ones in the history box.
+         New update: move the current <ul class="gnow"> lines to the TOP of #gHist as a new <ul>,
+         put the new lines here, raise GUIDE_NEW. Ask the owner before adding any line. -->
     <div class="gnew">
-      <h3>What's new</h3>
+      <div class="gnewhead"><h3>What's new</h3><button id="gHistBtn" class="ghistbtn" type="button" aria-expanded="false" aria-controls="gHist" title="Earlier updates" aria-label="Earlier updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
+      <ul class="gnow">
+        <li>This guide: tap the book <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span> at the top any time to see how everything works and what's new.</li>
+        <li>The Archive now goes back a whole year: pick any month, day or your own dates.</li>
+      </ul>
+    </div>
+    <div id="gHist" class="ghist" hidden>
+      <h3>Earlier updates</h3>
       <ul>
-        <li><b>18 Dec</b> This guide: tap the book <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span> at the top any time.</li>
-        <li><b>18 Dec</b> The Archive now goes back a whole year, with a calendar to jump to any month, day or date range.</li>
-        <li><b>18 Dec</b> Archive search is faster: it now has its own database.</li>
-        <li><b>18 Dec</b> A tab left open for days keeps about 1,000 headlines; older ones are in the Archive.</li>
+        <li>Archive search is faster: it now has its own database.</li>
+        <li>A tab left open for days keeps about 1,000 headlines; older ones are in the Archive.</li>
       </ul>
     </div>
     <div class="ggrid">
@@ -567,7 +586,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <h3>Finding news</h3>
         <dl>
           <dt>Search</dt><dd>Filters the headlines on the page as you type (headline and summary).</dd>
-          <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days, with a calendar to pick a month, day or date range. On a computer it opens in a new tab, so your live page keeps running.</dd>
+          <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. On a computer it opens in a new tab, so your live page keeps running.</dd>
           <dt>Sections</dt><dd>All, Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
           <dt><span class="gb">All topics</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
           <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want. All ticked = everything.</dd>
@@ -2204,6 +2223,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     g.focus({ preventScroll: true });
   };
   $("#guideBtn").addEventListener("click", openGuide);
+  $("#gHistBtn").addEventListener("click", e => { // earlier updates, just below the What's new box
+    const open = $("#gHist").hidden;
+    $("#gHist").hidden = !open;
+    e.currentTarget.setAttribute("aria-expanded", open);
+  });
   $("#guideBtnM").addEventListener("click", openGuide);
   $("#refreshBtn").addEventListener("click", async () => {
     const b = $("#refreshBtn");
