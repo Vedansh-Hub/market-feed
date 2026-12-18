@@ -10,7 +10,7 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
-import { teachTable } from "./rate.js";
+import { teachTable, guideTable, currentGuide } from "./rate.js";
 import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
@@ -270,8 +270,9 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18w (Opus ratings from the test run applied)";
-const CODE_SEQ = 38; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18x (summaries of Important articles + importance guide)";
+const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
+const CODE_SEQ = 39; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -595,6 +596,27 @@ export class Hub {
     rater(this.env).fetch("https://rater/rate", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, site: it.site }))) })
       .then(r => r.ok ? r.json() : []).then(res => this.applyAi(res, false)).catch(() => {});
   }
+  summarySoon(list) {
+    if (!this.env.RATER || !list.length) return;
+    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site }))) })
+      .then(r => r.ok ? r.json() : []).then(res => this.applySummary(res)).catch(() => {});
+  }
+  // [{id, s}] → stored on the headline's `ai`, version bumped, pushed.
+  applySummary(res) {
+    const changed = [];
+    for (const r of res || []) {
+      const it = r && this.items.get(r.id);
+      if (!it || !it.ai || typeof r.s !== "string") continue;
+      it.ai = { ...it.ai, s: r.s.slice(0, 450) };
+      changed.push(it);
+    }
+    if (!changed.length) return 0;
+    const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+    for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    this.bump();
+    this.push(changed);
+    return changed.length;
+  }
   // [{id, ai: {l, w}}] → stored, version bumped, pushed. The owner's own marks (by: "owner") win over Opus.
   applyAi(res, owner) {
     const changed = [];
@@ -608,10 +630,17 @@ export class Hub {
         it = JSON.parse(row.json);
       }
       if (!owner && it.ai?.by === "owner") continue;
+      const s = it.ai?.s; // a summary already written stays
       it.ai = owner ? { l: r.ai.l, w: String(r.ai.w || it.ai?.w || "").slice(0, 200), by: "owner" } : { l: r.ai.l, w: r.ai.w || "" };
+      if (s) it.ai.s = s;
       changed.push(it);
     }
     if (!changed.length) return 0;
+    // Red ones get a short summary of the article (owner, 18 Dec): new arrivals (seen in the last
+    // 30 min), or recent ones (published in the last day) the owner just marked Important.
+    const now = Date.now();
+    this.summarySoon(changed.filter(it => it.ai.l === "major" && !it.ai.s && it.link && this.items.has(it.id) &&
+      (owner ? now - Date.parse(it.published) < 864e5 : it.seen && now - Date.parse(it.seen) < SUM_FRESH)));
     const rev = this.rev = Math.max(Date.now(), this.rev + 1);
     for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
     this.bump();
@@ -804,6 +833,22 @@ async function aiAnswer(request, env, url) {
   const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
   if (auth !== "ok") return out({ error: auth }, auth === "not set up" ? 503 : 401);
   if (url.pathname === "/ai/status") return env.RATER ? rater(env).fetch("https://rater/status") : out({ error: "not set up" }, 503);
+  // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
+  // POST {"action":"rewrite"} = the model rewrites it now (takes up to a minute or two).
+  if (url.pathname === "/ai/guide") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    await guideTable(env.ARCHIVE);
+    if (request.method === "POST") {
+      if (!env.RATER) return out({ error: "not set up" }, 503);
+      const r = await rater(env).fetch("https://rater/guide/write", { method: "POST", body: JSON.stringify({ force: true }) });
+      return out(await r.json().catch(() => ({ ok: false })));
+    }
+    const v = +url.searchParams.get("v") || 0;
+    const cur = v ? await env.ARCHIVE.prepare("SELECT v, at, model, text, marks, note FROM ai_guide WHERE v = ?").bind(v).first() : await currentGuide(env.ARCHIVE);
+    const list = (await env.ARCHIVE.prepare("SELECT v, at, model, marks, note FROM ai_guide ORDER BY v DESC LIMIT 60").all()).results;
+    let marks = 0; try { await teachTable(env.ARCHIVE); marks = (await env.ARCHIVE.prepare("SELECT COUNT(*) AS n FROM ai_teach").first()).n; } catch {}
+    return out({ guide: cur || null, versions: list, marks });
+  }
   if (url.pathname !== "/ai/teach" || request.method !== "POST") return out({ error: "not here" }, 404);
   let b = {}; try { b = await request.json(); } catch {}
   const level = ["major", "notable", "normal"].includes(b.level) ? b.level : null;
@@ -958,5 +1003,10 @@ export default {
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
+    // Once a day (20:30 UTC = 2 AM IST): the importance guide is rewritten by the model when it is due
+    // (no guide yet, 7+ days old, or 20+ new owner marks). worker/rate.js rewriteGuide.
+    const t = new Date(event.scheduledTime);
+    if (env.RATER && t.getUTCHours() === 20 && t.getUTCMinutes() === 30)
+      ctx.waitUntil(rater(env).fetch("https://rater/guide/write", { method: "POST", body: "{}" }).then(r => r.text()).then(x => console.log("guide:", x)).catch(e => console.log("guide failed:", e.message)));
   },
 };

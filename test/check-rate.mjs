@@ -4,7 +4,7 @@
 //   node test/check-rate.mjs
 import { DatabaseSync } from "node:sqlite";
 import { Hub } from "../worker/worker.js";
-import { Rater, readAnswer, withExamples, SYSTEM_OWNER } from "../worker/rate.js";
+import { Rater, readAnswer, withExamples, SYSTEM_OWNER, articleText, summarise, rewriteGuide, currentGuide } from "../worker/rate.js";
 process.removeAllListeners("warning");
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log((ok ? "ok    | " : "WRONG | ") + what); };
@@ -50,8 +50,10 @@ const db = new DatabaseSync(":memory:");
 const sent = [];
 const sock = { readyState: 1, send: m => sent.push(JSON.parse(m)) };
 let release; const gate = new Promise(r => release = r);
+const sumAsked = [];
 const env = { RATER: { idFromName: () => "id", get: () => ({ fetch: async (url, init) => {
   const list = JSON.parse(init.body); await gate;
+  if (url.includes("summary")) { sumAsked.push(...list); return new Response(JSON.stringify(list.map(it => ({ id: it.id, s: "Short summary of " + it.title })))); }
   return new Response(JSON.stringify(list.map(it => ({ id: it.id, ai: { l: /war/i.test(it.title) ? "major" : "normal", w: "why" } }))));
 } }) } };
 let xml = "<rss><channel></channel></rss>";
@@ -72,12 +74,46 @@ check(again !== first && again.items[0].ai?.l === "major", "about a second later
 const stored = JSON.parse(db.prepare("SELECT json FROM items WHERE id = 'https://x/war'").get().json);
 check(stored.ai?.l === "major", "the mark is stored (and copied to the Archive by its new change number)");
 check(!hub.items.get("https://x/old").ai, "headlines that weren't seen arriving aren't sent to Opus");
+check(sumAsked.length === 1 && sumAsked[0].link === "https://x/war", "a new red headline is sent for an article summary");
+check(hub.items.get("https://x/war").ai.s === "Short summary of War breaks out in region" && sent.at(-1).items[0].ai?.s, "the summary is stored and pushed");
 const v = hub.v;
 const r = await hub.fetch(new Request("https://hub/ai", { method: "POST", body: JSON.stringify([{ id: "https://x/war", ai: { l: "normal" } }]) }));
 check((await r.json()).changed === 1 && hub.items.get("https://x/war").ai.by === "owner" && hub.items.get("https://x/war").ai.l === "normal", "the owner's mark replaces Opus's");
 check(hub.v !== v, "…and changes the version code (pages that only poll pick it up)");
+check(hub.items.get("https://x/war").ai.s, "the owner's mark keeps the summary already written");
 hub.applyAi([{ id: "https://x/war", ai: { l: "major" } }], false);
 check(hub.items.get("https://x/war").ai.l === "normal", "a later Opus answer never overrides the owner");
+
+// 4. Article text and summaries
+const ld = `<html><script type="application/ld+json">{"@type":"NewsArticle","articleBody":"${"RBI raised the repo rate by 50 basis points to 6.5%. ".repeat(12)}"}</script><p>menu</p></html>`;
+check(articleText(ld).startsWith("RBI raised the repo rate"), "article text from the page's structured data (articleBody)");
+const ps = `<nav><p>Home | Markets | Economy and other long menu text here</p></nav>` + Array.from({ length: 8 }, (_, i) => `<p>Paragraph ${i} of the story with enough words to count &amp; more.</p>`).join("") + `<footer><p>Copyright notice that is long enough to count</p></footer>`;
+const pt = articleText(ps);
+check(pt.includes("Paragraph 7") && pt.includes("& more") && !pt.includes("Home | Markets") && !pt.includes("Copyright"), "otherwise the page's paragraphs, without menus and footers");
+const sumClient = text => ({ messages: { create: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text }] }) } });
+const long = async () => "x ".repeat(400);
+check(await summarise(sumClient("RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates."), { title: "t", link: "https://a" }, "m", long) === "RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates.", "a summary is written from the article");
+check(await summarise(sumClient("SKIP"), { title: "t", link: "https://a" }, "m", long) === null, "SKIP (paywall / wrong page) = no summary");
+check(await summarise(sumClient("never called"), { title: "t", link: "https://a" }, "m", async () => "short paywall text") === null, "too little article text (paywall) = no summary, no AI call");
+
+// 5. The importance guide (D1 shim on node:sqlite)
+const gdb = new DatabaseSync(":memory:");
+const D1 = { prepare(sql) { const st = gdb.prepare(sql); let args = []; const o = {
+  bind: (...a) => { args = a; return o; }, first: async () => st.all(...args)[0] ?? null,
+  all: async () => ({ results: st.all(...args) }), run: async () => st.run(...args) }; return o; } };
+gdb.exec("CREATE TABLE items (id TEXT PRIMARY KEY, published TEXT, json TEXT, text TEXT)");
+gdb.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run("w", new Date().toISOString(), JSON.stringify({ title: "War breaks out", ai: { l: "major", w: "risk" } }));
+let guidePrompt = "";
+const gClient = { messages: { create: async b => { guidePrompt = b.messages[0].content; return { stop_reason: "end_turn", content: [{ type: "text", text: "1. Important (red)\n" + "Wars, rate decisions and bans. ".repeat(20) }] }; } } };
+const g1 = await rewriteGuide(D1, gClient, "claude-test");
+check(g1.ok && g1.v === 1 && guidePrompt.includes("War breaks out") && guidePrompt.includes("THE OWNER'S DEFINITION"), "no guide yet: the model writes the first one from the definition and its decisions");
+check((await rewriteGuide(D1, gClient, "claude-test")).reason === "not due", "a fresh guide is not rewritten before it is due");
+gdb.prepare("INSERT INTO ai_teach VALUES (?, ?, ?, ?, ?, ?)").run("m1", "Gold up 0.1%", "X", "normal", "notable", Date.now());
+const g2 = await rewriteGuide(D1, gClient, "claude-test", true);
+check(g2.ok && g2.v === 2 && guidePrompt.includes("Not important (AI said Notable): Gold up 0.1%"), "rewrite on request; the owner's corrections are in the evidence");
+const cg = await currentGuide(D1);
+check(cg.v === 2 && cg.marks === 1, "every version is kept; the newest is used");
+check(withExamples([], cg.text).includes("importance guide") && withExamples([], cg.text).includes("Wars, rate decisions"), "the guide goes into the instructions for every rating");
 
 console.log(bad ? `\n${bad} check(s) WRONG` : "\nAll Important (Opus) checks passed");
 process.exit(bad ? 1 : 0);

@@ -131,7 +131,7 @@ nav b{font-variant-numeric:tabular-nums}
   const when = t => t ? fWhen.format(new Date(t)) : "";
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
-  const VIEWS = [["requests", "Requests"], ["room", "Room"], ["reports", "Reports"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]];
+  const VIEWS = [["requests", "Requests"], ["room", "Room"], ["reports", "Reports"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"], ["guide", "AI guide"]];
   let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Log out" forgets it.
@@ -144,6 +144,24 @@ nav b{font-variant-numeric:tabular-nums}
     if (!res.ok) throw new Error(a.error || (res.status === 429 ? "Too many tries. Wait a minute." : `Error ${res.status}`));
     return a;
   }
+  // The importance guide (AI): written and rewritten by the model itself from your flags (worker/rate.js).
+  const AI_API = API.replace(/chat\/admin\/$/, "ai/");
+  let guideV = 0, guideBusy = false;
+  async function callAi(path, body) {
+    const res = await fetch(AI_API + path, { method: body ? "POST" : "GET", cache: "no-store", headers: { Authorization: "Bearer " + key, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const a = await res.json().catch(() => ({}));
+    if (res.status === 401) { lock("That key didn't work."); throw new Error("locked"); }
+    if (!res.ok) throw new Error(a.error || `Error ${res.status}`);
+    return a;
+  }
+  function guideHtml() {
+    const g = data.guide, vs = data.versions || [];
+    const head = g ? `<div class="meta">Version ${g.v} · ${esc(when(g.at))} · written by ${esc(g.model || "")} · ${esc(g.note || "")} · based on ${g.marks || 0} of your flags</div>` : "";
+    return `<div class="post"><div class="l1"><span>${data.marks || 0} flags from you so far. Rewritten by the model every 7 days, or sooner after 20 new flags.</span>
+        <button type="button" class="main" data-a="guideRewrite"${guideBusy ? " disabled" : ""}>${guideBusy ? "Writing… (about a minute)" : "Rewrite now"}</button></div></div>
+      ${g ? `${head}<div class="it"><div class="txt" style="white-space:pre-wrap">${esc(g.text)}</div></div>` : `<div class="empty">No guide yet. The first one is written tonight at 2 AM, or tap Rewrite now.</div>`}
+      ${vs.length > 1 ? `<div class="bar"><span>Earlier versions:</span>${vs.map(x => `<button type="button" data-a="guideV" data-v="${x.v}" aria-pressed="${x.v === (g && g.v)}">v${x.v} · ${esc(when(x.at))}</button>`).join("")}</div>` : ""}`;
+  }
   function lock(msg = "") {
     key = null; ls.set("adminKey", null); $("#top").hidden = true;
     $("#app").innerHTML = `<div class="lock"><h1>Chat admin</h1><p>Enter your master key. It is the <b>ADMIN_KEY</b> secret you set in Cloudflare. This device will remember it until you tap Log out.</p>
@@ -153,7 +171,8 @@ nav b{font-variant-numeric:tabular-nums}
   }
   async function load() {
     try {
-      if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
+      if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
+      else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
       else { data = await call(`list?view=${view}`); counts = data.counts || counts; }
       loaded = Date.now(); render();
     }
@@ -198,6 +217,12 @@ nav b{font-variant-numeric:tabular-nums}
         <div class="acts"><button class="main" type="button" data-a="post">Post</button><button type="button" data-a="postPin">Post and pin</button></div>
         ${roomInfo.mutes.length ? `<div class="meta">Muted: ${roomInfo.mutes.map(m => `@${esc(m.handle)} until ${esc(when(m.until))} <button type="button" data-a="unmute" data-h="${esc(m.handle)}">Unmute</button>`).join(" · ")}</div>` : ""}
       </div>` : "";
+    if (view === "guide") {
+      $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
+        <div class="bar"><span>What the AI has learnt about Important and Notable. It is kept in our database, so a new model gets it too.</span></div>${guideHtml()}
+        <p class="note">Updated ${esc(when(loaded))}</p>`;
+      return;
+    }
     $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
       <div class="bar"><span>${esc(help)}</span>${view === "banned" ? `<button type="button" data-a="banAsk">Ban a handle…</button>` : ""}</div>
       ${roomTop}${FINDABLE.includes(view) && data.rows.length > 1 ? `<div class="find"><input id="find" type="search" placeholder="Search name, @handle or number" aria-label="Search" value="${esc(q)}" autocomplete="off"><small id="findN"></small></div>` : ""}<div class="list" id="list"></div>
@@ -242,9 +267,16 @@ nav b{font-variant-numeric:tabular-nums}
       const n = $(".note"); if (n) { n.textContent = "Updated just now · refreshes every minute while open"; n.classList.add("fresh"); }
       return;
     }
-    if (b.dataset.view) { view = b.dataset.view; armed = null; openRow = null; q = ""; data = { counts: data?.counts, rows: [] }; return load(); }
+    if (b.dataset.view) { guideV = 0; view = b.dataset.view; armed = null; openRow = null; q = ""; data = { counts: data?.counts, rows: [] }; return load(); }
     const a = b.dataset.a;
     if (!a) return;
+    if (a === "guideV") { guideV = +b.dataset.v; return load(); }
+    if (a === "guideRewrite") {
+      guideBusy = true; render();
+      try { const r = await callAi("guide", { action: "rewrite" }); guideV = 0; guideBusy = false; await load(); if (!r.ok) alertRow($(".post"), "Not rewritten: " + (r.reason || "unknown")); }
+      catch (err) { guideBusy = false; if (err.message !== "locked") { render(); alertRow($(".post"), err.message); } }
+      return;
+    }
     const it = b.closest(".it"), rid = it?.dataset.rid, handle = it?.dataset.handle;
     if (a === "more") { const k = rid || handle; openRow = openRow === k ? null : k; armed = null; return renderList(); }
     if (a === "cancel") return renderList();
@@ -282,7 +314,7 @@ nav b{font-variant-numeric:tabular-nums}
   function toastRow(el, msg) { if (!el) return; const d = document.createElement("div"); d.className = "meta"; d.textContent = msg; el.append(d); }
   function alertRow(el, msg) { const d = document.createElement("div"); d.className = "err"; d.textContent = msg; el.append(d); }
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "keyIn") $("#unlock").click(); });
-  setInterval(() => { if (key && !document.hidden && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
+  setInterval(() => { if (key && !document.hidden && view !== "guide" && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
   key ? load() : lock();
