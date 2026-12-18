@@ -14,7 +14,7 @@ check(readAnswer('{"level":"major","why":"RBI hikes","sectors":[]}')?.l === "maj
 check(readAnswer('Sure: {"level":"notable","why":"x"} done')?.l === "notable", "text around the JSON is ignored");
 check(readAnswer('{"level":"normal","why":"something"}').w === "", "normal has no why line");
 check(readAnswer('{"level":"huge"}') === null && readAnswer("no json") === null, "anything unexpected = no rating (stays plain)");
-check(withExamples([]) === (await import("../worker/rate.js")).SYSTEM_TAGGED, "no owner marks: the owner's definition (with the tag list) alone");
+check(withExamples([]) === SYSTEM_OWNER && withExamples([], "", true) === (await import("../worker/rate.js")).SYSTEM_TAGGED, "no owner marks: the owner's definition alone (with the tag list only when tags ride in the rating call)");
 const ex = withExamples([{ title: "China bans tungsten exports", level: "major" }, { title: "Gold falls 0.2%", level: "normal" }]);
 check(ex.includes("- major: China bans tungsten exports") && ex.includes("normal (not important): Gold falls 0.2%"), "owner marks are added as examples");
 
@@ -23,17 +23,22 @@ const store = new Map();
 const state = { storage: { get: async k => store.get(k), put: async (k, v) => store.set(k, v) }, blockConcurrencyWhile: f => f() };
 let calls = 0, inFlight = 0, maxInFlight = 0;
 const rater = new Rater(state, { ANTHROPIC_API_KEY: "test", AI_DAILY_MAX: "3" });
-rater.client = { messages: { create: async ({ messages }) => {
-  calls++; inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+let tagCalls = 0, tagModel = "";
+rater.client = { messages: { create: async ({ messages, model }) => {
+  inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
   await new Promise(r => setTimeout(r, 20)); inFlight--;
   const t = messages[0].content;
+  if (model !== "claude-opus-5-5") { tagCalls++; tagModel = model; return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ tags: /war/i.test(t) ? ["GEOPOLITICS", "nonsense"] : /gold/i.test(t) ? ["Commodity - gold"] : [] }) }] }; }
+  calls++;
   return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ level: /war|ban/i.test(t) ? "major" : /rbi/i.test(t) ? "notable" : "normal", why: "w" }) }] };
 } } };
 const ask = list => rater.fetch(new Request("https://rater/rate", { method: "POST", body: JSON.stringify(list) })).then(r => r.json());
 const out = await ask([{ id: "a", title: "War breaks out", site: "X" }, { id: "b", title: "RBI tweaks rule", site: "X" }, { id: "c", title: "Gold flat", site: "X" }, { id: "d", title: "China ban", site: "X" }, { id: "e", title: "x", site: "X" }]);
 check(out.find(x => x.id === "a")?.ai.l === "major" && out.find(x => x.id === "b")?.ai.l === "notable" && out.find(x => x.id === "c")?.ai.l === "normal", "rated: important / notable / neither");
 check(calls === 3 && out.length === 3, `daily cap: only 3 of 5 were sent to Opus (sent ${calls})`);
-check(maxInFlight <= 4, "never more than 4 at once");
+check(maxInFlight <= 8, "never more than 8 calls at once");
+check(tagCalls === 3 && tagModel === "claude-haiku-5-5", `tags: a separate Haiku call next to each rating (${tagCalls} on ${tagModel})`);
+check(JSON.stringify(out.find(x => x.id === "a")?.ai.t) === '["GEOPOLITICS"]' && JSON.stringify(out.find(x => x.id === "c")?.ai.t) === '["COMMODITY - GOLD"]' && JSON.stringify(out.find(x => x.id === "b")?.ai.t) === "[]", "Haiku's tags join the Opus rating (unknown names dropped, open commodity kept, none = [])");
 const st = await (await rater.fetch(new Request("https://rater/status"))).json();
 check(st.today.n === 3 && st.cap === 3, "status shows today's count and the cap");
 const nokey = new Rater(state, {});
@@ -124,7 +129,7 @@ check(withExamples([], cg.text).includes("importance guide") && withExamples([],
   const long = "First sentence has some words in it and runs on a while. Second one is here with numbers 12% and more words. Third sentence goes past the limit for sure and keeps going on and on.";
   const w = wholeSentences(long, 120);
   check(w.endsWith(".") && w.length <= 120, "a long summary is cut at a sentence end, never mid-sentence");
-  check(withExamples([]).includes("Also pick topic tags") && withExamples([]).includes('"tags"') && !SYSTEM_OWNER.includes("Also pick topic tags"), "live instructions ask for tags (owner's tag rework); the plain definition doesn't");
+  check(withExamples([], "", true).includes("Also pick topic tags") && withExamples([], "", true).includes('"tags"') && !withExamples([]).includes("Also pick topic tags"), "tags inside the rating call only with TAG_MODEL=same; otherwise the rating prompt has no tag list");
   const a = readAnswer('{"level":"normal","why":"","tags":["IPO","nonsense","banks","IPO"]}', "RBI"), b = readAnswer('{"level":"normal","why":""}');
   check(JSON.stringify(a.t) === '["RBI","IPO","BANKS"]' && b.t === undefined, "tags: only known names, RBI feed always RBI, known names only; none asked = none kept");
   const c = readAnswer('{"level":"notable","why":"x","tags":["Commodity - uranium","SOLAR","COMMODITY - X1","GOLD","RENEWABLES","PSU"]}');

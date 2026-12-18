@@ -139,3 +139,13 @@ export function cleanTags(list, site = "") {
   }
   return out.slice(0, 4);
 }
+
+// Tags on their own, for a separate cheaper model (owner, 18 Dec: "tagging can be done by Haiku"). Answer = {"tags":[…]}.
+export const TAG_SYSTEM = `You tag headlines for MKT FLASH, a live news feed read by Indian stock market investors. Readers skim by these tags. Judge only the headline.
+${TAG_RULES}
+
+Answer with only JSON: {"tags":["0 to 4 names from the tag list"]}`;
+export function readTags(text, site = "") {
+  try { const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); return Array.isArray(o.tags) ? cleanTags(o.tags, site) : null; }
+  catch { return null; }
+}
