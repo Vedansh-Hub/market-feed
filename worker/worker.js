@@ -177,6 +177,20 @@ export function parseDate(s) {
   return { date: isNaN(d) ? null : d, dateOnly: false };
 }
 
+// A date-only headline (SEBI: a day, no time) would sit at midnight, mid-feed or below
+// everything. Once Market Flash has seen it arrive (`seen`), that moment is the best time
+// we have: it becomes the headline's time (`seenTime: true`), so it lands on top with a real
+// time (owner, 18 Dec). Only if seen on its own date or the day after; otherwise (or never
+// seen arriving: `seen` null) it stays date-only. Returns true if it changed the headline.
+export function timeFromSeen(it) {
+  if (!it.dateOnly || !it.seen) return false;
+  const gap = Date.parse(it.seen) - Date.parse(it.published);
+  if (!(gap >= 0 && gap < 2 * 864e5)) return false;
+  it.published = it.seen;
+  delete it.dateOnly;
+  it.seenTime = true;
+  return true;
+}
 
 // Reads one RSS feed. `feed` is an entry of FEEDS (site and section).
 export function parseFeed(xml, feed, limit = Infinity) {
@@ -245,8 +259,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18f (365-day archive, month strip)";
-const CODE_SEQ = 22; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18g (SEBI timed by first seen)";
+const CODE_SEQ = 23; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -320,13 +334,18 @@ export class Hub {
     this.sql.exec("CREATE INDEX IF NOT EXISTS items_rev ON items (rev, id)");
     this.rev = this.sql.exec("SELECT MAX(rev) AS m FROM items").toArray()[0]?.m || 0;
     // Only the last few days in memory (the live list); the archive (KEEP_DAYS, 90 days) stays in the database.
-    const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
+    const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString(), fixed = [];
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
       const it = JSON.parse(r.json);
       delete it.image; // pictures are no longer sent (review 2.5); older stored headlines still had one
       // A story can't be published after we first saw it: undo re-stamps stored before 17 Dec.
       if (it.seen && it.published > it.seen) it.published = it.seen;
+      if (timeFromSeen(it)) fixed.push(it); // SEBI items stored at midnight before 18 Dec
       this.items.set(it.id, it);
+    }
+    if (fixed.length) { // store them once with their new time (and a new change number, so the archive copies it)
+      const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+      for (const it of fixed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
     }
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
@@ -445,11 +464,13 @@ export class Hub {
             // Keep the EARLIEST time seen. Sites (e.g. CNBC) re-stamp a story with a later time when they
             // update it; following that would push old stories back to the top (owner's rule: strict
             // publish-time order). A correction to an earlier time (e.g. a time-zone fix) still applies.
-            if (it.published < had.published) { had.published = it.published; touched = true; }
+            // (Not for a SEBI item timed by when we saw it: the feed's midnight isn't a correction.)
+            if (!had.seenTime && it.published < had.published) { had.published = it.published; touched = true; }
             if (touched) { sortSections(had.sources); changed.push(had); if (!outChanged.includes(had)) outChanged.push(had); }
             continue;
           }
           it.seen = firstRead || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
+          timeFromSeen(it); // SEBI (date only): its time = when we first saw it
           delete it.fast;
           this.items.set(it.id, it);
           if (it.seen) { fresh.push(it); outFresh.push(it); } else { quiet.push(it); outQuiet.push(it); } // new feed's old headlines: "seen": null, added quietly

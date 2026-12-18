@@ -327,7 +327,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the whole feed, were added below everything and never left. Now `ingest` skips a date-only
   item from a past IST day that is older than every timed headline on the feed
   (`outsideFeed`); today's are always kept; ones inside the feed's span stay in place.
-  Page-only fix, no Worker deploy. Test: check-dateonly.mjs.
+  **And (owner chose, same day, Worker code 23):** the hub gives a date-only item the time it
+  was first seen (`timeFromSeen`: `published = seen`, `dateOnly` removed, `seenTime: true`) when
+  seen on its date or the day after; so new SEBI items land on top with a real time (tooltip
+  says it's when MKT Flash saw it; no ⚡ figure). A re-sent copy never moves it back to
+  midnight. Stored midnight ones are converted on hub start and re-saved (new rev → D1).
+  Items never seen arriving (`seen` null) stay date-only ("—"). This is the one exception to
+  "never stamp arrival time": SEBI gives no time at all. Tests: check-dateonly(-hub).mjs.
 - Headlines without a readable date are **skipped**, never stamped "now"
   (Livemint once served an undated feed; old stories showed as new).
 - **Offline copy on the device (18 Dec, review 2.6, owner chose option A):** the
@@ -431,7 +437,8 @@ node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old 
 node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
                               # tints; away card hides once all seen without moving the page
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
-node test/check-dateonly.mjs  # past-day SEBI (date-only) items older than the feed are left out
+node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
+node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
