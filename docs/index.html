@@ -2158,7 +2158,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!ok || !LIVE_URL) await addHistory(true); // hub unreachable: the saved history, labelled with its age
     renderStale();
     if (!items.length) $("#feed").innerHTML = `<p class="none">Can't load headlines right now. Retrying…</p>`;
-    await syncReadFirst(); // sync on: your other devices' reading place first (≤1.5 s)
+    // Live connection first (owner, 18 Dec evening: reload felt slower): it used to wait for the reading-place
+    // question below (up to 1.5 s with sync on), so "Live", the people count and new headlines came late.
+    scheduleLive();
+    connectLive();
+    setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
+    await syncReadFirst(); // sync on: your other devices' reading place first (≤1.5 s; only the away card waits)
     const lastSeen = +store("lastSeen") || 0;
     flagLateOnOpen(lastSeen);
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
@@ -2166,9 +2171,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     setInterval(() => {
       trimOld(); saveSeen(); saveDeviceCopy();
     }, 60e3); // phones may close the app without warning; trim a long-open tab
-    scheduleLive();
-    connectLive();
-    setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
   }
 
   // ---------- Events ----------
