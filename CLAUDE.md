@@ -542,6 +542,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   when the tab was hidden (cleared when you send); $RELIANCE / #NIFTY → chip linking archive?q=WORD. Phones: no ⋯,
   tap the bubble for the menu; menus near the box open upwards. Admin device: "Delete for everyone (admin)" in the menu.
   Tests: check-chat-room.mjs (+15 checks); browser flow test was local (/tmp stand-in WebSocket).
+  **Approval alert (owner, 18 Dec):** while a request is pending (chatCode set, chatOk not "1"), the main page asks
+  /chat/me 6.5 s after opening, every 5 min and on returning (`chatApproved`); once approved it sets chatOk + "chatWelcome",
+  shows the chat button's blue dot and the toast "You're approved for the chat! Say hi →"; chat.html's `autoSync()` greets
+  once ("You're in. Say hi!") and clears chatWelcome. The Safari check also opens /chat (room connected, join card, no
+  sideways scroll; never sends a request).
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the

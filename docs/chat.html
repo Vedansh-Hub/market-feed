@@ -435,6 +435,8 @@ button:disabled{opacity:.55;cursor:default}
   // off in the Notebook signs the device out of the chat (sync.js off()).
   let autoTried = false;
   async function autoSync() {
+    // Approved while away: the main page set "chatWelcome" (dot + toast there); greet once here.
+    if (member() && ls.get("chatWelcome") === "1") { ls.set("chatWelcome", null); toast("You're in. Say hi!"); }
     if (autoTried || !member() || ls.get("syncCode") || !window.MKTSync) return;
     autoTried = true;
     await MKTSync.turnOn(); paintCloud();
