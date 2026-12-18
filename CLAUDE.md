@@ -438,6 +438,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever
   the Notebook has something and sync is off (`syncMark`, run from `nbMark`); tapping it opens notebook#synchint; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
   (4) opening with #synchint pulses the cloud + bubble for 6 s. Green check replaces all of it while sync is on.
+- **Sync cloud + sync panel on every page (18 Dec evening, owner: sync is the login for everything, it shouldn't
+  live inside the Notebook):** docs/syncpanel.js (loaded after sync.js on index, notebook, chat) builds a small panel
+  (`#syncPanel`, fixed, hangs under the cloud, veil behind; Esc/✕/veil closes): status, code + Copy / Save as file /
+  Share / QR, "I have a code", Turn off (two taps, warns about chat). Any `[data-sync-cloud]` element opens it and is
+  painted: data-state (off/synced/saving/offline/error/missing) + data-nudge while off with Notebook items or chatOk
+  (red cross). Main page: `#syncBtn` (`.refresh.cloudbtn`) right of ⓘ with its own `.vsep`; the check/cross moved
+  there from the book button. Links `#syncpanel` (toasts, footer note) open it in place; #sync=CODE / #keep / #synchint
+  work on any page with the panel. Event `mktsyncpanel` {open} / {changed} lets pages repaint (Notebook cards, chat
+  membership, bookmarks). Notebook's old inline #syncBox is gone. "Save this code now" = calm card, red heading +
+  thin red edge only (owner found amber irritating and a full red box too harsh).
+  **Market status label (same day, owner: to make room):** "Markets open" / "Markets closed" / "Pre-open" /
+  "Closing session" on every screen; times live in the tooltip (`marketStatus` returns [kind, label, detail]).
+  Measured at 320/360/412 with Live + "99": status row fits, cloud inside the screen.
 - **Back from Archive/Notebook without reconnecting (18 Dec, owner):** on phones/app those pages replace the
   live page. Leaving (`pagehide`): the live socket is closed politely (`parkLive`; an open one stops bfcache) and
   the whole feed + filters + reading place go in sessionStorage "returnCopy" (`saveReturnCopy`). Back from
@@ -516,6 +529,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   a member device removes chatCode + chatOk = that device leaves the chat (comes back with "Use my sync code"; an
   open chat tab follows via the storage event). set:chatCode still rides inside sync only once approved. New device: join form → "Use my sync code" → `MKTSync.join` → chatCode arrives → member. A chatCode arriving
   later through sync (MKTSync.on, settings incl. chatCode) is picked up live. Request number for the X DM unchanged.
+  **Chat look (owner, 18 Dec evening: "like WhatsApp / Messenger"; page-only):** bubbles; others left with a coloured
+  initial (`hueOf(u)`, 8 calm hues; MKT Flash = red bolt + Official), own messages right in soft green; same person
+  within 5 min on one day = grouped (`joins`; name on the first, avatar on the last); time inside the bubble (`.tm`);
+  ⋯ shows on hover (faint on touch); compact header with "● Live / Connecting…" (`liveState`); round composer +
+  arrow Send. Owner (18 Dec): no screenshots needed any more, still ask before publishing.
+  **Chat features (owner: "build all", 18 Dec evening, Worker code 31):** Reply (`say` with `re`; msgs.reply = small
+  copy {id,name,u,text≤140,official}; tap the quote = jump + flash; admin "post" takes `re` too); delete own within
+  10 min (`{t:"del"}`, two taps; `remove()` also marks replies `gone`); reactions 👍 🔥 😂 (table reacts, `{t:"react"}`
+  toggles, broadcast {type:"react", re, by, e, on}; hello has `mine`); "N here" = open chat sockets (hello `here`,
+  then {type:"here"} via a 2 s DO alarm after joins/leaves); "New messages" line from chatSeenId at open / last id
+  when the tab was hidden (cleared when you send); $RELIANCE / #NIFTY → chip linking archive?q=WORD. Phones: no ⋯,
+  tap the bubble for the menu; menus near the box open upwards. Admin device: "Delete for everyone (admin)" in the menu.
+  Tests: check-chat-room.mjs (+15 checks); browser flow test was local (/tmp stand-in WebSocket).
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the

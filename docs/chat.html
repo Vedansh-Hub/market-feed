@@ -108,8 +108,13 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}}
 
 /* ---- The room (steps 2 + 3) ---- */
-.hero{padding:22px 20px 6px}
-.hero h1{font-size:24px}
+.hero{display:flex;align-items:center;gap:12px;padding:16px 20px 6px;text-align:left}
+.hero h1{margin:0;font-size:20px;line-height:1.2}
+.hero .when{font-size:13px;line-height:1.4}
+.hicon{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.hicon svg{width:24px;height:24px}
+.ldot{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--grey);vertical-align:1px}
+.ldot.on{background:var(--green)}
 .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 20px 0;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);font-size:14px}
 .bar span{flex:1 1 200px;color:var(--grey)}
 .bar span b{color:var(--ink)}
@@ -135,34 +140,85 @@ button:disabled{opacity:.55;cursor:default}
 .pin small{display:block;color:var(--grey);font-size:12px;font-weight:700;white-space:normal}
 #room{padding:6px 0 calc(96px + env(safe-area-inset-bottom))}
 .older{display:block;margin:10px auto 4px;min-height:36px;font-size:13px}
-.day{position:sticky;top:0;z-index:1;margin:10px 0 2px;text-align:center;pointer-events:none}
-.day span{display:inline-block;padding:2px 12px;border-radius:11px;background:var(--panel);border:1px solid var(--line);color:var(--grey);font-size:12px;font-weight:700;pointer-events:auto}
-.m{position:relative;padding:7px 52px 7px 20px}
-.m:hover{background:light-dark(#f7f6f3,#1b1e23)}
-.mh{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 7px;font-size:13.5px;line-height:1.4}
-.mh b{font-weight:700}
-.mh a{color:var(--grey);font-weight:600;text-decoration:none;font-size:13px}
-.mh a:hover{text-decoration:underline}
-.mh time{color:var(--grey);font-size:12px;font-variant-numeric:tabular-nums}
-.off{font-size:11px;font-weight:800;letter-spacing:.03em;padding:0 6px;border-radius:5px;background:var(--ink);color:var(--panel)}
-.mt{margin-top:1px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.mine .mh b::after{content:" (you)";font-weight:500;color:var(--grey)}
-.lc{display:block;margin-top:6px;max-width:520px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-decoration:none}
-.lc:hover{border-color:var(--grey)}
+/* Chat look (owner, 18 Dec: "like WhatsApp / Messenger"): others on the left with a coloured initial and
+   bubble, your own on the right in a soft green bubble, back-to-back messages from one person grouped, time
+   inside the bubble. Calm colours only: red stays for the MKT Flash brand (Official) and important headlines. */
+.day{position:sticky;top:0;z-index:1;margin:12px 0 6px;text-align:center;pointer-events:none}
+.day span{display:inline-block;padding:3px 12px;border-radius:11px;background:var(--chip);color:var(--grey);font-size:12px;font-weight:700;pointer-events:auto;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.m{position:relative;display:flex;align-items:flex-end;gap:8px;padding:6px 20px 0}
+.m.cont{padding-top:2px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;
+  background:light-dark(hsl(var(--h) 38% 88%),hsl(var(--h) 22% 26%));color:light-dark(hsl(var(--h) 45% 30%),hsl(var(--h) 50% 80%))}
+.av.offav{background:#c0392f}
+.av.offav svg{width:13px;height:18px}
+.m.next .av{visibility:hidden}
+.bub{position:relative;max-width:min(560px,78%);padding:6px 11px 5px;border-radius:18px;background:var(--chip);box-shadow:0 1px 1px rgba(0,0,0,.05)}
+.m:not(.mine):not(.next) .bub{border-bottom-left-radius:5px}
+.m.cont:not(.mine) .bub{border-top-left-radius:5px}
+.m.mine{flex-direction:row-reverse}
+.m.mine .av{display:none}
+.m.mine .bub{background:light-dark(#d9f0df,#1e3a2c)}
+.m.mine:not(.next) .bub{border-bottom-right-radius:5px}
+.m.mine.cont .bub{border-top-right-radius:5px}
+.mh{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;margin-bottom:1px;font-size:13px;line-height:1.35}
+.mh b{font-weight:700;color:light-dark(hsl(var(--h) 45% 34%),hsl(var(--h) 55% 74%))}
+.offc .mh b{color:var(--ink)}
+.off{font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:0 6px;border-radius:5px;background:#c0392f;color:#fff}
+.mt{font-size:15px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.tm{float:right;margin:6px 0 -3px 12px;color:var(--grey);font-size:11px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm.solo{float:none;display:block;text-align:right;margin:3px 0 0}
+.lc{display:block;margin:4px 0 2px;padding:8px 11px;border-left:3px solid light-dark(#9aa1a9,#5b626b);border-radius:6px 10px 10px 6px;background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.18));color:var(--ink);text-decoration:none}
+.lc:hover{background:light-dark(#fff,rgba(0,0,0,.28))}
 .lc small{display:block;color:var(--grey);font-size:12px;font-weight:600}
 .lc b{display:block;font-size:14.5px;font-weight:600;line-height:1.4}
-.more{position:absolute;top:4px;right:10px;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--grey);font-size:18px;line-height:1;padding:0;min-height:0;opacity:.75}
+.more{flex:none;align-self:center;width:32px;height:32px;border:0;border-radius:16px;background:none;color:var(--grey);font-size:18px;line-height:1;padding:0;min-height:0;opacity:0}
+.m:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:.8}
+/* Phones: no ⋯ on every message (clutter); tap the bubble for the menu, like WhatsApp / Messenger */
+@media (hover:none){.more{display:none}.bub{cursor:pointer}}
+.menu.up{top:auto;bottom:calc(100% - 4px)}
 .more:hover{background:var(--chip);opacity:1}
-.menu{position:absolute;z-index:5;right:10px;top:40px;min-width:220px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.menu{position:absolute;z-index:5;left:60px;top:calc(100% - 2px);min-width:220px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.m.mine .menu{left:auto;right:20px}
 .menu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;min-height:40px;font-weight:500}
 .menu button:hover{background:var(--chip)}
-.gone{padding:30px 20px;text-align:center;color:var(--grey);font-size:14px}
+.menu button.danger{color:var(--red)}
+.menu .rrow{display:flex;gap:4px;padding:2px 2px 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.menu .rrow button{width:auto;flex:1;justify-content:center;font-size:20px;min-height:42px;padding:0;text-align:center}
+.menu .rrow button.on{background:var(--chip);box-shadow:inset 0 0 0 1.5px var(--grey)}
+/* Reply (owner, 18 Dec): a small copy of the message answered, tap = jump to it */
+.rq{display:block;width:100%;min-height:0;margin:2px 0 4px;padding:4px 9px;border:0;border-left:3px solid light-dark(hsl(var(--qh) 45% 45%),hsl(var(--qh) 50% 65%));border-radius:6px;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.06));color:var(--ink);text-align:left;font-size:13px;font-weight:400;line-height:1.35;cursor:pointer}
+.rq:hover{border-color:light-dark(hsl(var(--qh) 45% 35%),hsl(var(--qh) 50% 75%))}
+.rq b{display:block;font-size:12.5px;color:light-dark(hsl(var(--qh) 45% 34%),hsl(var(--qh) 55% 74%))}
+.rq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--grey)}
+.rq i{color:var(--grey)}
+.m.flash .bub{animation:flash 1.4s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px light-dark(#9aa1a9,#5b626b)}100%{box-shadow:0 1px 1px rgba(0,0,0,.05)}}
+/* Quick reactions under the bubble: tap to add / take back (members) */
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 1px}
+.rx button{min-height:26px;height:26px;padding:0 8px;gap:4px;border:1px solid var(--line);border-radius:13px;background:var(--panel);font-size:13px;font-weight:600;color:var(--grey)}
+.rx button.on{border-color:light-dark(#7aa886,#4f8a5e);color:var(--ink);background:light-dark(#eef7f0,#1b2f23)}
+.rx button:disabled{opacity:1;cursor:default}
+/* $RELIANCE / #NIFTY: a chip that searches the Archive */
+.tag{font-weight:650;color:var(--ink);text-decoration:none;padding:0 4px;border-radius:5px;background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.09))}
+.tag:hover{text-decoration:underline}
+/* "New messages" line: where you stopped reading */
+.newline{display:flex;align-items:center;gap:10px;margin:12px 20px 4px;color:light-dark(#1f6feb,#6ea8fe);font-size:12px;font-weight:700}
+.newline::before,.newline::after{content:"";flex:1;height:1px;background:currentColor;opacity:.45}
+/* Replying-to bar above the box */
+.rbar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:5px 4px 5px 10px;border-left:3px solid var(--grey);border-radius:6px;background:var(--chip);font-size:13px}
+.rbar div{flex:1;line-height:1.35}
+.rbar b{display:block;font-size:12.5px}
+.rbar span{display:block;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar button{flex:none;min-height:32px;width:32px;padding:0;justify-content:center;border:0;background:none;color:var(--grey);font-size:16px}
+.gone{padding:48px 20px;text-align:center;color:var(--grey);font-size:14px}
+.gone svg{display:block;margin:0 auto 10px;width:40px;height:40px;opacity:.5}
 .compose{position:fixed;left:0;right:0;bottom:0;z-index:4;pointer-events:none}
 .compose .in{max-width:900px;margin:0 auto;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);pointer-events:auto}
 .crow{display:flex;align-items:flex-end;gap:8px}
-.compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 16px;border:1.5px solid var(--line);border-radius:22px;background:var(--chip);color:var(--ink)}
 .compose textarea:focus{outline:none;border-color:var(--ink)}
-.compose .send{min-height:44px}
+.compose .send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
+.compose .send svg{width:20px;height:20px;margin-left:2px}
 .asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
 .compose.offmode textarea{border-color:#c0392f}
 .asmf input{width:16px;height:16px}
@@ -176,10 +232,15 @@ button:disabled{opacity:.55;cursor:default}
 .conn{margin:8px 20px 0;color:var(--amber);font-size:13px;font-weight:600}
 .conn:empty{display:none}
 @media(max-width:600px){
-  .hero{padding:16px 12px 2px}
+  .hero{padding:12px 12px 2px;gap:10px}
+  .hicon{width:38px;height:38px}
   .bar,.tools,.pin,.conn{margin-left:12px;margin-right:12px}
-  .m{padding:7px 46px 7px 12px}
-  .more{right:4px}
+  .m{padding:5px 8px 0 12px;gap:6px}
+  .m.cont{padding-top:2px}
+  .bub{max-width:80%}
+  .av{width:28px;height:28px;font-size:13px}
+  .menu{left:46px}
+  .m.mine .menu{right:12px}
   .compose .in{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 }
 </style>
@@ -188,13 +249,14 @@ button:disabled{opacity:.55;cursor:default}
 <div class="wrap">
   <header>
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
-    <a class="cloud" id="cloudLink" href="notebook#synchint" title="Sync is off: tap to turn it on in your Notebook" aria-label="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/></svg></a>
+    <a class="cloud" id="cloudLink" data-sync-cloud aria-controls="syncPanel" href="notebook#synchint" title="Sync is off: tap to turn it on in your Notebook" aria-label="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/></svg></a>
     <a class="back adm" id="admLink" href="admin" hidden title="Chat admin">Admin</a>
     <a class="back" href="./">← Live<span class="lf2"> feed</span></a>
   </header>
   <section class="hero">
-    <h1>Chat</h1>
-    <p class="when">Talk markets with other MKT Flash readers · invite-only</p>
+    <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span>
+    <div class="htext"><h1>Chat</h1>
+    <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span> · Talk markets with other readers · invite-only</p></div>
   </section>
   <div class="bar" id="bar" hidden></div>
     <div id="card" aria-live="polite"></div>
@@ -291,11 +353,14 @@ button:disabled{opacity:.55;cursor:default}
     c.href = on ? (ls.get("syncCodeKept") === "1" ? "notebook" : "notebook#keep") : "notebook#synchint";
     c.title = on ? "Synced: your Notebook and chat follow you to your other devices" : nudge ? "Sync is off: you can chat only on this device. Tap to turn it on." : "Sync is off: tap to turn it on in your Notebook";
   }
-  addEventListener("storage", e => {
+  const onStore = e => {
     if (e.key === "syncCode" || e.key === null) paintCloud();
     // Sync turned off in the Notebook (another tab) = this device leaves the chat (sync.js off()).
     if ((e.key === "chatCode" || e.key === null) && code && !ls.get("chatCode")) { code = null; key = null; me = { status: "none" }; view = null; render(); schedule(); reconnect(); }
-  });
+  };
+  addEventListener("storage", onStore);
+  // The sync panel (syncpanel.js) turned sync on/off or joined a code in THIS tab: same as another tab doing it.
+  addEventListener("mktsyncpanel", e => { if (e.detail.changed) onStore({ key: null }); });
 
   // The slim line above the room: who you are here, or how to join.
   function renderBar() {
@@ -387,6 +452,12 @@ button:disabled{opacity:.55;cursor:default}
 
   // ---------- the room ----------
   let ws = null, wsTimer = 0, pingTimer = 0, backoff = 1000, room = { on: true, pinned: null, muted: 0 }, msgs = [], noOlder = false, unseen = 0, menuFor = 0;
+  // Chat features (owner, 18 Dec evening): reply, delete own (10 min), reactions, people here, "New messages" line.
+  let replyTo = null, myReacts = new Set(), here = 0, delArm = 0, leftId = 0;
+  const seenAtOpen = ls.get("chatSeenId"); // null = never opened the chat: no "New messages" line
+  let unreadFrom = 0;
+  const REACTIONS = ["👍", "🔥", "😂"], DELETE_OWN_MS = 10 * 60000;
+  const NEWTAB = matchMedia("(hover:hover) and (pointer:fine)").matches; // Archive opens in a new tab on laptops (like the live page)
   let hidden = new Set((() => { try { return JSON.parse(ls.get("chatHidden") || "[]"); } catch { return []; } })());
   const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
   const toBottom = () => scrollTo(0, document.documentElement.scrollHeight);
@@ -397,19 +468,31 @@ button:disabled{opacity:.55;cursor:default}
     const url = WS + (member() && key ? `?k=${key}` : "");
     let s; try { s = new WebSocket(url); } catch { return retry(); }
     ws = s;
-    s.onopen = () => { backoff = 1000; $("#conn").textContent = ""; clearInterval(pingTimer); pingTimer = setInterval(() => { try { s.send("ping"); } catch {} }, 50000); };
+    s.onopen = () => { backoff = 1000; $("#conn").textContent = ""; liveState(true); clearInterval(pingTimer); pingTimer = setInterval(() => { try { s.send("ping"); } catch {} }, 50000); };
     s.onmessage = e => { if (e.data !== "pong") { try { onMsg(JSON.parse(e.data)); } catch {} } };
     s.onclose = async e => {
       if (ws !== s) return;
-      ws = null; clearInterval(pingTimer);
+      ws = null; clearInterval(pingTimer); liveState(false);
       if (e.code === 4001 || e.code === 4003) { await check(); view = null; render(); backoff = 500; } // renamed / switched off: see the new status
       if (!document.hidden) { $("#conn").textContent = msgs.length ? "Reconnecting…" : ""; retry(); }
     };
   }
+  function liveState(on) { $("#ldot").classList.toggle("on", on); $("#lstate").textContent = on ? "Live" : "Connecting…"; if (!on) here = 0; renderHere(); }
+  // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
+  function renderHere() { $("#here").textContent = ws?.readyState === 1 && here > 0 ? ` · ${here} here` : ""; }
+  // Re-render without moving what's on screen (reactions can change a bubble's height).
+  function keepPlace(fn) {
+    const els = [...document.querySelectorAll("#room .m")], top = els.find(e => e.getBoundingClientRect().bottom > 0);
+    const y0 = top?.getBoundingClientRect().top, stick = atBottom(), id = top?.dataset.id;
+    fn();
+    if (stick) return toBottom();
+    const now = id && document.querySelector(`#room .m[data-id="${id}"]`);
+    if (now) scrollBy(0, now.getBoundingClientRect().top - y0);
+  }
   function retry() { clearTimeout(wsTimer); wsTimer = setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 30000); }
   function reconnect() { const s = ws; ws = null; try { s?.close(1000, "again"); } catch {} connect(); }
   document.addEventListener("visibilitychange", async () => {
-    if (document.hidden) { const s = ws; ws = null; clearInterval(pingTimer); try { s?.close(1000, "hidden"); } catch {} }
+    if (document.hidden) { leftId = msgs.at(-1)?.id || 0; unreadFrom = 0; const s = ws; ws = null; clearInterval(pingTimer); liveState(false); try { s?.close(1000, "hidden"); } catch {} }
     else { if (me?.status === "pending") { await check(); render(); } connect(); }
     schedule();
   });
@@ -423,13 +506,20 @@ button:disabled{opacity:.55;cursor:default}
   function onMsg(d) {
     if (d.type === "hello") {
       room = { on: d.on, pinned: d.pinned, muted: d.muted || 0 }; myU = d.me?.u || "";
-      const first = !msgs.length;
+      myReacts = new Set((d.mine || []).map(([id, e]) => id + "|" + e)); here = d.here || 0; renderHere();
+      const first = !msgs.length, back = leftId;
       // Keep older messages we already loaded; take the room's latest as the truth for the rest.
       const fromId = d.msgs[0]?.id ?? Infinity;
       msgs = msgs.filter(m => m.id < fromId).concat(d.msgs);
       noOlder = noOlder && msgs.length > d.msgs.length || d.msgs.length < 100 && !msgs.some(m => m.id < fromId);
+      // "New messages" line: on opening (since the last visit) and on coming back to the tab.
+      const since = back || (first && seenAtOpen !== null ? +seenAtOpen : 0);
+      if (since) { unreadFrom = msgs.find(m => m.id > since && !mine(m))?.id || unreadFrom; }
+      leftId = 0;
       renderRoom(); renderPin(); renderCompose(); markSeen();
-      if (first) toBottom();
+      const line = $("#newline");
+      if (line && (first || back)) { scrollTo(0, Math.max(0, line.getBoundingClientRect().top + scrollY - innerHeight / 3)); if (atBottom()) toBottom(); }
+      else if (first) toBottom();
     } else if (d.type === "msg") {
       if (msgs.some(m => m.id === d.m.id)) return;
       const stick = atBottom();
@@ -439,13 +529,24 @@ button:disabled{opacity:.55;cursor:default}
       const h0 = document.documentElement.scrollHeight, y0 = scrollY;
       msgs = d.msgs.concat(msgs); if (d.msgs.length < 100) noOlder = true;
       renderRoom(); scrollTo(0, y0 + document.documentElement.scrollHeight - h0);
-    } else if (d.type === "del" || d.type === "hide") { msgs = msgs.filter(m => m.id !== d.id); renderRoom(); }
+    } else if (d.type === "del" || d.type === "hide") {
+      msgs = msgs.filter(m => m.id !== d.id);
+      if (d.type === "del") for (const m of msgs) if (m.reply?.id === d.id) m.reply = { ...m.reply, text: "", gone: 1 };
+      if (replyTo?.id === d.id) { replyTo = null; renderReply(); }
+      renderRoom();
+    }
+    else if (d.type === "react") {
+      const m = msgs.find(x => x.id === d.id); if (m) m.re = d.re || null;
+      if (d.by && d.by === myU) myReacts[d.on ? "add" : "delete"](d.id + "|" + d.e);
+      if (m) keepPlace(renderRoom);
+    }
+    else if (d.type === "here") { here = d.n || 0; renderHere(); }
     else if (d.type === "show") { if (!msgs.some(m => m.id === d.m.id)) { msgs.push(d.m); msgs.sort((a, b) => a.id - b.id); renderRoom(); } }
     else if (d.type === "pin") { room.pinned = d.pinned; renderPin(); }
     else if (d.type === "state") { room.on = d.on; renderCompose(); }
     else if (d.type === "muted") { room.muted = d.until; renderCompose(); }
-    else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); } setWhy(""); sending(false); }
-    else if (d.type === "held") { setWhy(d.why); sending(false); }
+    else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); replyTo = null; renderReply(); if (unreadFrom) { unreadFrom = 0; renderRoom(); } } setWhy(""); sending(false); }
+    else if (d.type === "held") { if (d.cid !== undefined) { setWhy(d.why); sending(false); } else toast(d.why); }
     else if (d.type === "reported") toast("Reported. Thanks: MKT Flash will look at it.");
   }
   let myU = ""; // my random public id in the room (the hello says it); readers never see X handles
@@ -454,24 +555,73 @@ button:disabled{opacity:.55;cursor:default}
   addEventListener("scroll", () => { if (unseen && atBottom()) { unseen = 0; $("#newpill").hidden = true; } }, { passive: true });
   $("#newpill").onclick = () => { unseen = 0; $("#newpill").hidden = true; toBottom(); };
 
-  function msgHtml(m) {
+  // A calm colour per person (from their random public id), the same on every device.
+  const hueOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [200, 160, 280, 30, 330, 120, 240, 50][h % 8]; };
+  const initial = n => (String(n || "?").trim().match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase();
+  const BOLT = `<svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>`;
+  const who = m => m.official ? "@mkt" : m.u;
+  // Messages from one person within 5 minutes on the same day sit together (one name, one avatar).
+  const joins = (a, b) => a && b && who(a) === who(b) && dayName(a.at) === dayName(b.at) && Math.abs(b.at - a.at) < 5 * 60000;
+  function msgHtml(m, prev, next) {
+    const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST">${esc(fTime.format(m.at))}</time>`;
     const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b></a>` : "";
-    const who = m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`;
+    const me = mine(m), cont = joins(prev, m), more = joins(m, next);
+    const head = me || cont ? "" : `<div class="mh">${m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`}</div>`;
+    const av = m.official ? `<span class="av offav" aria-hidden="true">${BOLT}</span>` : `<span class="av" aria-hidden="true">${esc(initial(m.name))}</span>`;
+    const canPost = (member() || !!adminKey()) && (room.on || !!adminKey());
+    const ownDel = me && Date.now() - m.at < DELETE_OWN_MS;
     const menu = menuFor === m.id ? `<div class="menu" role="menu">
-        ${member() && !mine(m) && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
-        ${!m.official && !mine(m) ? `<button type="button" data-act="hideUser">Hide messages from ${esc(m.name)}</button>` : ""}
-        <button type="button" data-act="copy">Copy text</button></div>` : "";
-    return `<div class="m${mine(m) ? " mine" : ""}" data-id="${m.id}"><div class="mh">${who}<time datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST">${esc(fTime.format(m.at))}</time></div>
-      ${m.text ? `<div class="mt">${esc(m.text)}</div>` : ""}${card}<button class="more" type="button" aria-label="More" aria-haspopup="menu" data-act="menu">⋯</button>${menu}</div>`;
+        ${member() ? `<div class="rrow">${REACTIONS.map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}" aria-label="React ${e}">${e}</button>`).join("")}</div>` : ""}
+        ${canPost ? `<button type="button" data-act="reply">Reply</button>` : ""}
+        <button type="button" data-act="copy">Copy text</button>
+        ${ownDel ? `<button type="button" class="danger" data-act="delOwn">${delArm === m.id ? "Tap again to delete for everyone" : "Delete"}</button>` : ""}
+        ${member() && !me && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
+        ${!m.official && !me ? `<button type="button" data-act="hideUser">Hide messages from ${esc(m.name)}</button>` : ""}
+        ${adminKey() && !ownDel ? `<button type="button" class="danger" data-act="delAdmin">${delArm === m.id ? "Tap again: delete (admin)" : "Delete for everyone (admin)"}</button>` : ""}</div>` : "";
+    const q = m.reply, quote = q ? `<button type="button" class="rq" data-act="jump" data-to="${q.id}" style="--qh:${q.official ? 0 : hueOf(q.u)}"><b>${esc(q.official ? "MKT Flash" : q.name)}</b>${q.gone ? `<i>Message deleted</i>` : `<span>${esc(q.text)}</span>`}</button>` : "";
+    const re = m.re && Object.keys(m.re).length ? `<div class="rx">${REACTIONS.filter(e => m.re[e]).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
+    const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc"].filter(Boolean).join(" ");
+    return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
   }
   function renderRoom() {
     const shown = msgs.filter(m => m.official || !hidden.has(m.u));
     let h = noOlder || !msgs.length ? "" : `<button class="older" type="button" id="older">Show older messages</button>`, day = "";
-    for (const m of shown) { const d = dayName(m.at); if (d !== day) { day = d; h += `<div class="day"><span>${esc(d)}</span></div>`; } h += msgHtml(m); }
-    if (!shown.length) h += `<div class="gone">${ws ? "No messages yet. Say hello!" : "Connecting to the chat…"}</div>`;
+    const nlAt = unreadFrom ? shown.find(x => x.id >= unreadFrom)?.id : 0;
+    shown.forEach((m, i) => { const d = dayName(m.at); if (d !== day) { day = d; h += `<div class="day"><span>${esc(d)}</span></div>`; }
+      const nl = !!unreadFrom && m.id === nlAt;
+      if (nl) h += `<div class="newline" id="newline">New messages</div>`;
+      h += msgHtml(m, nl ? null : shown[i - 1], shown[i + 1]); });
+    if (!shown.length) h += `<div class="gone">${ws ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>No messages yet. Say hello!` : "Connecting to the chat…"}</div>`;
     $("#room").innerHTML = h;
+    // A menu near the box at the bottom opens upwards.
+    const mn = $("#room .menu"), box = $("#compose");
+    if (mn && mn.getBoundingClientRect().bottom > (box.hidden ? innerHeight : box.getBoundingClientRect().top) - 8) mn.classList.add("up");
     const n = hidden.size, note = $("#hiddenNote");
     note.hidden = !n; note.innerHTML = n ? `You've hidden ${n} ${n === 1 ? "person" : "people"}. <button class="link" type="button" id="unhide">Show everyone again</button>` : "";
+  }
+  // Message text: $RELIANCE / #NIFTY become chips that search the Archive (owner, 18 Dec).
+  const TAG_RE = /(^|[\s(])([$#])([A-Za-z][A-Za-z0-9&]{1,19})(?![A-Za-z0-9&])/g;
+  function fmt(text) {
+    let out = "", last = 0;
+    for (const x of text.matchAll(TAG_RE)) {
+      const at = x.index + x[1].length;
+      out += esc(text.slice(last, at)) + `<a class="tag" href="archive?q=${encodeURIComponent(x[3])}"${NEWTAB ? ` target="_blank" rel="noopener"` : ""} title="Search headlines for ${esc(x[3])}">${esc(x[2] + x[3])}</a>`;
+      last = at + x[2].length + x[3].length;
+    }
+    return out + esc(text.slice(last));
+  }
+  function renderReply() {
+    const inEl = $("#composeIn"); if (!inEl) return;
+    let bar = $("#rbar");
+    if (!replyTo || !$("#msgIn")) { bar?.remove(); return; }
+    if (!bar) { bar = document.createElement("div"); bar.id = "rbar"; bar.className = "rbar"; inEl.prepend(bar); }
+    bar.style.borderLeftColor = replyTo.official ? "#c0392f" : `hsl(${hueOf(replyTo.u)} 45% 50%)`;
+    bar.innerHTML = `<div><b>Replying to ${esc(replyTo.official ? "MKT Flash" : replyTo.name)}</b><span>${esc(replyTo.text || replyTo.link?.title || "")}</span></div><button type="button" id="noReply" aria-label="Cancel reply">✕</button>`;
+  }
+  function jumpTo(id) {
+    const el = document.querySelector(`#room .m[data-id="${id}"]`);
+    if (!el) return toast(noOlder ? "That message is no longer in the chat" : "That message is further up: tap \"Show older messages\"");
+    el.scrollIntoView({ block: "center" }); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
   function renderPin() {
     const p = room.pinned, el = $("#pin");
@@ -502,10 +652,11 @@ button:disabled{opacity:.55;cursor:default}
     if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
     else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
     else if ($("#msgIn") && c.dataset.mode === `${boss}${member()}`) return;
-    else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
+    else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
     offMode();
+    renderReply();
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
     if (t && discuss) { t.value = (keep ? keep + " " : "") + discuss + " "; discuss = ""; grow(t); count(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   }
@@ -521,17 +672,17 @@ button:disabled{opacity:.55;cursor:default}
     if (official()) { // official post (owner's device)
       sending(true); setWhy("");
       try {
-        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text }) });
+        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text, ...(replyTo ? { re: replyTo.id } : {}) }) });
         if (res.status === 401) setWhy("The admin key on this device no longer works: unlock /admin again.");
         else if (!res.ok) setWhy("Couldn't post. Try again.");
-        else { t.value = ""; grow(t); count(); }
+        else { t.value = ""; grow(t); count(); replyTo = null; renderReply(); }
       } catch { setWhy("Couldn't post. Check your connection."); }
       sending(false); return;
     }
     if (!ws || ws.readyState !== 1) return setWhy("Not connected. Trying again…");
     const cid = Math.random().toString(36).slice(2);
     t.dataset.cid = cid; sending(true); setWhy("");
-    ws.send(JSON.stringify({ t: "say", text, cid }));
+    ws.send(JSON.stringify({ t: "say", text, cid, ...(replyTo ? { re: replyTo.id } : {}) }));
     setTimeout(() => sending(false), 4000);
   }
   document.addEventListener("change", e => { if (e.target.id === "asMf") { asOff = e.target.checked; offMode(); } });
@@ -540,25 +691,42 @@ button:disabled{opacity:.55;cursor:default}
     if (e.target.id === "msgIn" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); sendMsg(); }
     else if (e.key === "Enter" && e.target.matches("#card input")) $("#send, #useCode")?.click();
     else if (e.key === "Escape" && menuFor) { menuFor = 0; renderRoom(); }
+    else if (e.key === "Escape" && replyTo && e.target.id === "msgIn") { replyTo = null; renderReply(); }
   });
 
+  const TOUCH = matchMedia("(hover:none)").matches;
   document.addEventListener("click", async e => {
+    // Phones: a tap on a message bubble (not on its links or buttons) opens its menu.
+    if (TOUCH && !menuFor && e.target.closest("#room .bub") && !e.target.closest("a,button")) {
+      const id = +e.target.closest(".m").dataset.id; if (getSelection()?.toString()) return;
+      menuFor = id; delArm = 0; renderRoom(); return;
+    }
     const b = e.target.closest("button");
-    if (menuFor && !e.target.closest(".menu") && b?.dataset.act !== "menu") { menuFor = 0; renderRoom(); if (!b) return; }
+    if (menuFor && !e.target.closest(".menu") && b?.dataset.act !== "menu") { menuFor = 0; delArm = 0; renderRoom(); if (!b) return; }
     if (!b) return;
     const id = b.id, act = b.dataset.act, v = b.dataset.v;
     if (v) { view = v; render(); scrollTo(0, 0); if (v === "form") $("#handle")?.focus(); return; }
     if (act) {
       const m = msgs.find(x => x.id === +b.closest(".m").dataset.id);
       if (!m) return;
-      if (act === "menu") { menuFor = menuFor === m.id ? 0 : m.id; renderRoom(); return; }
-      menuFor = 0;
+      if (act === "menu") { menuFor = menuFor === m.id ? 0 : m.id; delArm = 0; renderRoom(); return; }
+      if (act === "jump") return jumpTo(+b.dataset.to);
+      if ((act === "delOwn" || act === "delAdmin") && delArm !== m.id) { delArm = m.id; renderRoom(); return; } // two taps
+      menuFor = 0; delArm = 0;
+      if (act === "react") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "react", id: m.id, e: b.dataset.e })); else toast("Not connected right now"); }
+      else if (act === "reply") { replyTo = m; renderRoom(); renderReply(); $("#msgIn")?.focus(); return; }
+      else if (act === "delOwn") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "del", id: m.id })); else toast("Not connected right now"); }
+      else if (act === "delAdmin") {
+        fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: m.id }) })
+          .then(r => toast(r.ok ? "Deleted for everyone" : r.status === 401 ? "The admin key on this device no longer works" : "Couldn't delete")).catch(() => toast("Couldn't delete: check your connection"));
+      }
       if (act === "report") { try { ws.send(JSON.stringify({ t: "report", id: m.id })); } catch { toast("Not connected right now"); } }
       else if (act === "hideUser") { hidden.add(m.u); ls.set("chatHidden", JSON.stringify([...hidden])); toast(`Hidden: ${m.name}. Undo in Chat rules.`); }
       else if (act === "copy") copy([m.text, m.link?.url].filter(Boolean).join(" "), "Copied");
       renderRoom(); return;
     }
     if (id === "sendMsg") return sendMsg();
+    if (id === "noReply") { replyTo = null; renderReply(); $("#msgIn")?.focus(); return; }
     if (id === "older") { if (ws?.readyState === 1 && msgs.length) ws.send(JSON.stringify({ t: "older", before: msgs[0].id })); return; }
     if (id === "unhide") { hidden.clear(); ls.set("chatHidden", null); renderRoom(); return; }
     if (id === "closeCard") { view = null; render(); return; }
@@ -639,6 +807,7 @@ button:disabled{opacity:.55;cursor:default}
   })();
 }
 </script>
-<script src="sync.js" defer></script><!-- one code for everything: the chat membership rides inside sync (owner, 18 Dec) -->
+<script src="sync.js" defer></script>
+<script src="syncpanel.js" defer></script><!-- the cloud opens the sync panel here (Notebook thread, owner 18 Dec) --><!-- one code for everything: the chat membership rides inside sync (owner, 18 Dec) -->
 </body>
 </html>
