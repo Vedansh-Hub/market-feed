@@ -402,8 +402,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Cost estimate given to the owner: ~$0.15/month at 1k synced users, ~$2–3 at 10k (polling would be ~$6/$80).
   **Sync hints (18 Dec, owner: "not too pushy"; page-only):** while sync is off: (1) first bookmark ever
   (store "syncHinted") toast "Saved to Notebook" + link "Sync to your other devices →" (notebook#synchint);
-  (2) small blue dot on the book button (`.nbbtn.nudge`) after each new bookmark, gone after 6 h (`nbNudge`,
-  NUDGE_FOR) or when the Notebook is opened from it; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
+  (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever
+  the Notebook has something and sync is off (`syncMark`, run from `nbMark`); tapping it opens notebook#synchint; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
   (4) opening with #synchint pulses the cloud + bubble for 6 s. Green check replaces all of it while sync is on.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
