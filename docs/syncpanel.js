@@ -5,8 +5,8 @@
 //
 // Page hooks:
 //   any element with [data-sync-cloud]  gets data-state (off | synced | saving | offline | error | missing) and
-//                                       data-nudge="1" while sync is off but something here deserves it (Notebook
-//                                       items or chat membership: the red cross); clicking it opens the panel.
+//                                       data-nudge="1" while sync is off (the red cross; owner: on every unsynced
+//                                       device); clicking it opens the panel.
 //   MKTSyncPanel.open(view?, anchor?)   view "" (default) or "join"; anchor = the button to hang under.
 //   window event "mktsyncpanel"         {detail: {open: bool} | {changed: true}} so pages can repaint.
 //   Links: #sync=CODE (QR / file link) opens "connect this device"; #keep opens the panel when sync is on (save-your-code
@@ -24,11 +24,7 @@
   const linkFor = c => `${location.origin}${root}notebook#sync=${c}`;
   const kept = () => ls.get("syncCodeKept") === "1";
   const markKept = () => { ls.set("syncCodeKept"); S()?.now(); };
-  const nudged = () => {
-    if (S()?.code) return false;
-    try { if ((JSON.parse(localStorage.getItem("notebook") || "[]") || []).length) return true; } catch {}
-    return ls.get("chatOk") === "1";
-  };
+  const nudged = () => !S()?.code; // owner (18 Dec): every device without sync shows the red cross on the cloud
   const CLOUD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg>';
 
   // ---- look: uses each page's colour variables (same names on all pages), with fallbacks ----
@@ -151,7 +147,7 @@
     for (const c of document.querySelectorAll("[data-sync-cloud]")) {
       c.dataset.state = st;
       if (n) c.dataset.nudge = "1"; else delete c.dataset.nudge;
-      c.title = st === "off" ? (n ? "Sync is off: your Notebook and chat are only on this device. Tap to turn it on." : "Sync: use MKT Flash on all your devices")
+      c.title = st === "off" ? "Sync is off: your Notebook, settings and chat are only on this device. Tap to turn it on."
         : { synced: "Synced across your devices: tap for your sync code", saving: "Saving…", offline: "Offline: will sync when you're back online",
             error: "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
     }
