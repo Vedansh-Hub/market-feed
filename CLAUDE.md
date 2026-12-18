@@ -395,6 +395,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Pages call `MKTSync.now()` right after a bookmark/theme change. Local two-browser test (ws stand-in):
   phone bookmark → laptop Notebook ~70 ms; without the live connection the 30 s fallback took ~31 s.
   Cost estimate given to the owner: ~$0.15/month at 1k synced users, ~$2–3 at 10k (polling would be ~$6/$80).
+  **Sync hints (18 Dec, owner: "not too pushy"; page-only):** while sync is off: (1) first bookmark ever
+  (store "syncHinted") toast "Saved to Notebook" + link "Sync to your other devices →" (notebook#synchint);
+  (2) small blue dot on the book button (`.nbbtn.nudge`) after each new bookmark, gone after 6 h (`nbNudge`,
+  NUDGE_FOR) or when the Notebook is opened from it; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
+  (4) opening with #synchint pulses the cloud + bubble for 6 s. Green check replaces all of it while sync is on.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

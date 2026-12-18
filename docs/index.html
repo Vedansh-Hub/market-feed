@@ -68,6 +68,7 @@ button{font:inherit;color:inherit}
 .nbbtn{width:38px;padding:0;justify-content:center}
 .nbbtn svg{width:18px;height:18px}
 .nbbtn{position:relative}
+.nbbtn.nudge::after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6);box-shadow:0 0 0 2px var(--panel)}
 .nbbtn.synced::after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:2px solid var(--panel);
   background:light-dark(#2f7637,#5fae68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center/9px}
 .search #q{max-width:560px}
@@ -349,6 +350,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .fresh{animation:flash 3s}
 @keyframes flash{from{background:light-dark(#d9e6fc,#1e3354)}} /* blue: red is kept for important news */
 .none{color:var(--grey);padding:32px 20px}
+#toast.linked{pointer-events:auto;text-align:center;line-height:1.6;max-width:calc(100vw - 32px)}
+#toast .tlink{color:inherit;font-weight:700;text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:8px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 .foot{padding:20px;color:var(--grey);font-size:13px}
@@ -1164,6 +1167,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // saved first. docs/notebook.html reads the same list (same site = same storage). Copy button removed
   // (owner: Share does that job); the bookmark took its place.
   const NB_KEY = "notebook";
+  const NUDGE_FOR = 6 * 3600e3; // how long the "sync?" dot stays after a bookmark (sync off)
+  const syncOn = () => !!window.MKTSync?.code || !!store("syncCode");
   const nbLoad = () => { try { const a = JSON.parse(localStorage.getItem(NB_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
   let nbIds = new Set(nbLoad().map(x => x.id));
   function nbToggle(it) {
@@ -1176,7 +1181,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     nbIds = new Set(list.map(x => x.id));
     nbMark();
     window.MKTSync?.now(); // synced? send it right away (instant sync)
-    toast(i >= 0 ? "Removed from Notebook" : "Saved to Notebook");
+    if (i >= 0) toast("Removed from Notebook");
+    else if (!syncOn()) {
+      // Sync hints (owner, 18 Dec: helpful, never pushy). The first bookmark ever: the toast offers sync
+      // once. Every new bookmark: a small dot on the book button for a few hours (gone once the Notebook
+      // is opened); opening it from there points at the cloud. With sync on: the green check instead.
+      store("nbNudge", String(Date.now() + NUDGE_FOR));
+      syncMark();
+      if (!store("syncHinted")) { store("syncHinted", "1"); toast("Saved to Notebook", "Sync to your other devices →", "notebook#synchint"); }
+      else toast("Saved to Notebook");
+    } else toast("Saved to Notebook");
   }
   // Fill / empty the bookmarks in place (no redraw, so the page never moves).
   function nbMark() {
@@ -1539,12 +1553,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return `<p class="older">Older headlines are in the <a href="archive" data-archive="${trimmedBefore}">Archive</a> · this page keeps the newest ${KEEP_MAX.toLocaleString("en-IN")}</p>`;
   }
 
-  function toast(msg) {
+  function toast(msg, linkText, href) {
     const t = $("#toast");
     t.textContent = msg;
+    if (linkText) { // a toast with a link stays a little longer and can be tapped
+      const a = document.createElement("a"); a.href = href; a.textContent = linkText; a.className = "tlink";
+      t.append(document.createElement("br"), a);
+    }
+    t.classList.toggle("linked", !!linkText);
     t.classList.add("show");
     clearTimeout(toast.h);
-    toast.h = setTimeout(() => t.classList.remove("show"), 1800);
+    toast.h = setTimeout(() => t.classList.remove("show"), linkText ? 5000 : 1800);
   }
 
   function beep() {
@@ -2060,7 +2079,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     openArchive(Date.now());
   });
   // The Notebook opens like the Archive: a new tab on a laptop/desktop, the same view on a phone / the app.
-  $("#notebookBtn").addEventListener("click", e => { e.preventDefault(); openPage("notebook"); });
+  $("#notebookBtn").addEventListener("click", e => {
+    e.preventDefault();
+    const nudged = $("#notebookBtn").classList.contains("nudge");
+    if (nudged) { store("nbNudge", "0"); syncMark(); }
+    openPage(nudged ? "notebook#synchint" : "notebook"); // from the dot: the Notebook points at the cloud
+  });
+  $("#toast").addEventListener("click", e => { // the toast's "Sync to your other devices →" opens the Notebook like the button
+    const a = e.target.closest(".tlink"); if (!a) return;
+    e.preventDefault(); $("#toast").classList.remove("show"); openPage(a.getAttribute("href"));
+  });
   function openPage(url) {
     const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;
     if (phoneOrApp) location.href = url;
@@ -2154,12 +2182,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   // Personal sync (docs/sync.js, 18 Dec): a tiny green check on the book button while sync is on;
   // bookmarks and the theme changed on another device show here at once (other settings: next open).
-  const syncMark = () => {
-    const on = !!window.MKTSync?.code || !!(() => { try { return localStorage.getItem("syncCode"); } catch {} })();
-    $("#notebookBtn").classList.toggle("synced", on);
-    $("#notebookBtn").title = on ? "Notebook: your saved headlines (synced across your devices)" : "Notebook: your saved headlines";
-  };
+  function syncMark() {
+    const on = syncOn(), nudge = !on && +store("nbNudge") > Date.now();
+    const b = $("#notebookBtn");
+    b.classList.toggle("synced", on);
+    b.classList.toggle("nudge", nudge);
+    b.title = on ? "Notebook: your saved headlines (synced across your devices)"
+      : nudge ? "Notebook: your saved headlines (tip: sync them to your other devices)" : "Notebook: your saved headlines";
+  }
   syncMark();
+  setInterval(syncMark, 60000); // the dot fades away by itself
   addEventListener("load", () => window.MKTSync?.on(e => {
     syncMark();
     if (!e.changed) return;
