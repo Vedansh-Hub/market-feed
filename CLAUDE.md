@@ -404,6 +404,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   each tab has its own list, search and chips (labels, + sources on Headlines; tap a chip again = off; no All/Notes
   chips); "New note" shows only on the Notes tab. **Text size follows the feed's Aa setting** (localStorage "view",
   default compact; same sizes as index.html's :root[data-view=…]; Headlines only hides summaries, notes stay full).
+  **Creative pass (owner, 18 Dec: "show some creativity"):** a headline's note = sticky note (`.nt`: warm amber paper,
+  "✎ MY NOTE" + time header). Notes tab = cards (`.card`, `#list.grid`: auto-fill 230 px columns, one column on phones),
+  first line = bold title (`.ttl`), body clamped to 9 lines; colour per note (`it.color` yellow/green/blue/pink/purple/
+  orange, dots in the editor, `COLORS`); pin (`it.pinned`, "Pinned"/"Others" headings); card footer = time + pin/label/
+  delete. Labels have a stable colour dot (`lhue`, FNV hash over 8 hues). "Take a note…" bar (≥601 px) and red round +
+  button (`.fab`, ≤600 px; toast lifts above it) on the Notes tab; empty Notes tab = three tilted cards + "Write your first
+  note". `#list[hidden]` needs !important (grid display beat [hidden]).
   **Personal sync (18 Dec, owner chose "sync everything personal", Worker code 24):** docs/sync.js (both pages)
   + worker/sync.js (`/sync`, table `sync` in the archive's D1, LIMIT_SYNC 120/min, never the hub). Code =
   16 Crockford base-32 chars (80 bits, `XXXX-XXXX-XXXX-XXXX`); the server only sees SHA-256("mktflash-sync:"+code).

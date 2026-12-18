@@ -81,7 +81,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 /* Saved headlines: newest saved first. */
 .count{margin:10px 0 0;color:var(--grey);font-size:13px}
 .count b{color:var(--ink)}
-#list[hidden],.empty[hidden],.chips[hidden]{display:none}
+#list[hidden],.empty[hidden],.chips[hidden]{display:none!important}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px 12px 14px 20px;border-bottom:1px solid var(--line)}
 .item:first-child{border-top:1px solid var(--line)}
 .item h3{margin:0;font-size:16px;font-weight:600;line-height:1.45}
@@ -118,7 +118,6 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 .newbtn svg{width:16px;height:16px}
 .newbtn:hover{opacity:.9}
 .item.mine .txt{margin:0;font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
-.item.mine .txt:first-line{font-weight:600}
 .item.new{background:var(--chip)}
 /* Labels (18 Dec, owner): your own words like "Watch" or "Research" on any headline or note; filter by them. */
 .lrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
@@ -136,8 +135,6 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 .chips .lf{color:var(--ink)}
 .chips .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
 /* Your own note on a saved headline (18 Dec, owner): synced with the bookmark. */
-.nt{margin-top:8px;padding:8px 12px;border-left:3px solid var(--grey);border-radius:0 8px 8px 0;background:var(--chip);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
-.nt small{display:block;margin-top:3px;color:var(--grey);font-size:12px;white-space:normal}
 .addnt{margin-top:6px;font:inherit;font-size:13px;font-weight:600;min-height:30px;padding:2px 10px 2px 8px;border:1px dashed var(--line);border-radius:15px;background:none;color:var(--grey);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .addnt:hover,.ntact button:hover{background:var(--chip)}
 .addnt svg{width:14px;height:14px}
@@ -165,6 +162,81 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 :root[data-view=headlines] .item > div > p{display:none}
 :root[data-view=headlines] .item.mine .txt,:root[data-view=headlines] .nt{font-size:13.5px}
 :root[data-view=headlines] .meta{margin-top:2px;font-size:11.5px}
+/* ===== Notebook look, round 2 (owner, 18 Dec: "give colour, show some creativity") ===== */
+/* A note under a saved headline = a small sticky note: warm paper, amber edge, ✎ header. */
+.nt{margin-top:10px;padding:8px 12px 10px;border:0;border-left:3px solid light-dark(#e0a526,#c99a3a);border-radius:4px 10px 10px 4px;
+  background:light-dark(#fdf3d0,#3a3220);color:light-dark(#3d3420,#efe3c4);font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;
+  box-shadow:0 1px 2px light-dark(rgba(120,90,20,.12),rgba(0,0,0,.3))}
+.nt .nth{display:flex;align-items:center;gap:5px;margin-bottom:3px;color:light-dark(#9a6b0c,#e2b25a);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:normal}
+.nt .nth svg{width:12px;height:12px}
+.nt .nth time{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none;opacity:.85}
+.nt:hover{filter:brightness(.98)}
+/* Note colours (Keep-style), soft in both themes. "" = plain paper. */
+.card{--nc:var(--panel);--nb:var(--line)}
+.card[data-color=yellow]{--nc:light-dark(#fff4c2,#3d3519);--nb:light-dark(#f0dc8a,#5a4d22)}
+.card[data-color=green]{--nc:light-dark(#dff3e4,#1f3626);--nb:light-dark(#b5dfc0,#2f5238)}
+.card[data-color=blue]{--nc:light-dark(#dcebfb,#1c2c40);--nb:light-dark(#b4d1f2,#2d4562)}
+.card[data-color=pink]{--nc:light-dark(#fbe0ea,#3e2230);--nb:light-dark(#f0b9cc,#5c3247)}
+.card[data-color=purple]{--nc:light-dark(#ebe3fa,#2d2640);--nb:light-dark(#d0c2f0,#443a60)}
+.card[data-color=orange]{--nc:light-dark(#fde5d2,#3f2a1b);--nb:light-dark(#f3c39d,#5e3f28)}
+/* The Notes tab: cards in a grid on wide screens, stacked on phones. */
+#list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:6px 20px 10px;align-items:start}
+.ghead{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:6px 2px -2px;color:var(--grey);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ghead svg{width:13px;height:13px}
+:root .item.card{display:flex;flex-direction:column;gap:0;padding:14px 14px 8px 16px;border:1px solid var(--nb);border-radius:14px;background:var(--nc);
+  box-shadow:0 1px 2px rgba(0,0,0,.06);transition:box-shadow .15s,transform .15s;min-height:96px}
+.item.card:first-child{border-top:1px solid var(--nb)}
+.item.card:hover{box-shadow:0 4px 14px light-dark(rgba(0,0,0,.10),rgba(0,0,0,.45))}
+.item.card.pinned{box-shadow:0 2px 8px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.35))}
+.item.card.editing{grid-column:1/-1}
+.card .txt{margin:0;cursor:text;overflow-wrap:anywhere}
+.card .ttl{display:block;font-size:16px;font-weight:700;line-height:1.35;letter-spacing:-.1px;margin-bottom:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .body{display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;font-size:14.5px;line-height:1.55;color:light-dark(#3f4247,#c6c9cd)}
+.card .lrow{margin-top:10px}
+.card .lrow:empty{display:none}
+.cfoot{display:flex;align-items:center;gap:2px;margin-top:8px;color:var(--grey);font-size:12px;font-variant-numeric:tabular-nums}
+.cfoot time{flex:1}
+.cbtn{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:17px;background:none;color:var(--grey);cursor:pointer;padding:0}
+.cbtn svg{width:17px;height:17px}
+.cbtn:hover{background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));color:var(--ink)}
+.cbtn[aria-pressed=true]{color:var(--ink)}
+.cbtn[aria-pressed=true] svg{fill:currentColor}
+.card.editing .cfoot,.card.editing .lrow [data-act]{display:none}
+@media(hover:hover){.card .cfoot .cbtn{opacity:.55}.card:hover .cfoot .cbtn,.card .cfoot .cbtn:focus-visible,.card .cbtn[aria-pressed=true]{opacity:1}}
+.card .ned textarea{background:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.2));border-color:var(--nb);font-size:15px}
+.card .ned textarea::first-line{font-weight:700}
+.card .lchip{background:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.07));border-color:transparent}
+/* Colour dots in the note editor. */
+.cdots{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.cdots button{width:26px;height:26px;border-radius:50%;border:1.5px solid light-dark(rgba(0,0,0,.18),rgba(255,255,255,.22));cursor:pointer;padding:0;background:var(--panel)}
+.cdots button[data-c=yellow]{background:#f5dc72}.cdots button[data-c=green]{background:#9fd8ad}
+.cdots button[data-c=blue]{background:#9cc5f0}.cdots button[data-c=pink]{background:#f0a9c2}
+.cdots button[data-c=purple]{background:#c3aef0}.cdots button[data-c=orange]{background:#f3b88a}
+.cdots button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+/* Labels get a colour of their own (always the same for the same word): a dot before the name. */
+.lchip::before,.chips .lf::before{content:"";width:8px;height:8px;border-radius:50%;flex:none;margin-right:3px;background:var(--lc,var(--grey))}
+.chips .lf{display:inline-flex;align-items:center}
+.lchip[aria-pressed=true]::before,.chips .lf[aria-pressed=true]::before{box-shadow:0 0 0 1.5px var(--panel)}
+/* "Take a note…" bar (laptops) and the round + button (phones), Notes tab only. */
+.takenote{display:flex;align-items:center;gap:10px;width:calc(100% - 40px);max-width:560px;margin:2px auto 14px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);
+  color:var(--grey);font:inherit;font-size:15px;text-align:left;cursor:text;box-shadow:0 1px 4px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.4))}
+.takenote:hover{border-color:var(--grey)}
+.takenote svg{width:18px;height:18px;flex:none}
+.takenote .dots{margin-left:auto;display:flex;gap:4px}
+.takenote .dots i{width:10px;height:10px;border-radius:50%}
+.fab{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));z-index:6;width:58px;height:58px;border:0;border-radius:18px;background:#c0392f;color:#fff;
+  display:none;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(192,57,47,.35),0 2px 6px rgba(0,0,0,.2)}
+.fab svg{width:26px;height:26px}
+.takenote[hidden],.fab[hidden]{display:none!important}
+@media(max-width:600px){.takenote{display:none}.fab{display:grid}body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px)}#list.grid{padding:4px 12px 90px;gap:10px}}
+/* Empty Notes tab: three little coloured cards. */
+.estack{position:relative;width:120px;height:78px;margin:4px auto 6px}
+.estack i{position:absolute;top:8px;width:58px;height:64px;border-radius:9px;border:1px solid light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.estack i::before,.estack i::after{content:"";position:absolute;left:9px;right:12px;height:5px;border-radius:3px;background:light-dark(rgba(0,0,0,.18),rgba(255,255,255,.25));top:12px}
+.estack i::after{top:24px;right:22px;opacity:.6}
+.estack i:nth-child(1){left:2px;transform:rotate(-9deg);background:light-dark(#dcebfb,#1c2c40)}
+.estack i:nth-child(2){left:31px;top:2px;z-index:1;background:light-dark(#fff4c2,#3d3519)}
+.estack i:nth-child(3){left:60px;transform:rotate(8deg);background:light-dark(#dff3e4,#1f3626)}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);
   padding:10px 12px 10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .toast[hidden]{display:none}
@@ -204,7 +276,6 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       <button type="button" role="tab" id="tabN" data-tab="n" aria-selected="false">Notes<span id="nN"></span></button>
     </div>
     <p class="count" id="count" hidden></p>
-    <button class="newbtn" hidden id="newNote" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New note</button>
   </section>
   <main>
     <div class="hint" id="syncCard" hidden><p><b>Your Notebook lives only on this device.</b> Turn on sync and save the code: it puts your Notebook on your phone and laptop alike, and brings it back on a new device.</p><span class="hacts"><button type="button" class="main" data-hint="on">Turn on sync</button><button type="button" class="hx" data-hint="x" aria-label="Remind me later" title="Remind me in a month">✕</button></span></div>
@@ -213,13 +284,14 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       <input class="nbq" id="nbq" type="search" placeholder="Search your Notebook" aria-label="Search your Notebook" maxlength="100" autocomplete="off">
       <div class="chips" id="chips" role="group" aria-label="Filter"></div>
     </div>
+    <button class="takenote" id="takeNote" type="button" data-new hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Take a note…<span class="dots" aria-hidden="true"><i style="background:#f2c94c"></i><i style="background:#6fcf97"></i><i style="background:#56a3f0"></i><i style="background:#ee8fb0"></i></span></button>
     <div id="list" hidden></div>
     <p class="none" id="none" hidden></p>
-    <p class="note" id="note" hidden>Saved on this device only. Clearing this browser's data removes them.</p>
     <div class="empty" id="emptyN" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-      <h2>No notes yet</h2>
-      <p>Tap <b>New note</b> above to write an idea, a level to watch or a to-do. Notes stay on this device, or on all your devices with sync.</p>
+      <div class="estack" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h2>Your notes live here</h2>
+      <p>Jot down a level to watch, a trade idea or a to-do. Give each note a colour, pin the important ones, add labels. Notes stay on this device, or on all your devices with sync.</p>
+      <button class="home" type="button" data-new style="border-color:var(--ink);background:var(--ink);color:var(--panel);cursor:pointer;font:inherit;font-weight:600;font-size:14px">+ Write your first note</button>
     </div>
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg>
@@ -227,7 +299,9 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       <p>Tap the bookmark <svg style="width:15px;height:15px;vertical-align:-2px;opacity:1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg> on any headline to keep it here. Saved headlines stay on this device, or on all your devices with sync (the cloud button above).</p>
       <a class="home" href="./">Back to the live feed</a>
     </div>
+    <p class="note" id="note" hidden>Saved on this device only. Clearing this browser's data removes them.</p>
   </main>
+  <button class="fab" id="fab" type="button" data-new hidden title="New note" aria-label="New note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
 </div>
 <script>
@@ -250,6 +324,13 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
   const TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>';
   const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="fill:none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  const PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4z"/><path d="M12 14v6"/></svg>';
+  // Note colours (owner, 18 Dec): "" = plain. Stored as it.color on a note of its own; synced with it.
+  const COLORS = [["", "Plain"], ["yellow", "Yellow"], ["green", "Green"], ["blue", "Blue"], ["pink", "Pink"], ["purple", "Purple"], ["orange", "Orange"]];
+  const okColor = c => COLORS.some(x => x[0] === c && c) ? c : "";
+  // Each label gets one of six colours, always the same for the same word.
+  const LHUES = ["#d4a017", "#3a9b5b", "#3b7dd8", "#d0587e", "#8a63d2", "#e07b39", "#1f9aa5", "#8c6d4f"];
+  const lhue = l => { let h = 2166136261; for (const c of lkey(l)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return LHUES[h % LHUES.length]; };
   const NOTE_MAX = 1000, TEXT_MAX = 5000, LABEL_MAX = 24, LABELS_PER = 6;
 
   // What's in the list (localStorage "notebook", all synced as nb:<id>):
@@ -304,7 +385,9 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     $("#nH").textContent = nHead ? nHead.toLocaleString("en-IN") : "";
     $("#nN").textContent = nMine ? nMine.toLocaleString("en-IN") : "";
     $("#tabH").setAttribute("aria-selected", tab === "h"); $("#tabN").setAttribute("aria-selected", tab === "n");
-    $("#newNote").hidden = tab !== "n";
+    $("#takeNote").hidden = $("#fab").hidden = tab !== "n" || !list.length;
+    document.body.classList.toggle("hasfab", tab === "n" && list.length > 0);
+    $("#list").classList.toggle("grid", tab === "n");
     $("#empty").hidden = tab !== "h" || list.length > 0;
     $("#emptyN").hidden = tab !== "n" || list.length > 0;
     $("#list").hidden = $("#count").hidden = !list.length;
@@ -319,7 +402,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const labels = allLabels(list);
     const pickLabels = allLabels(all); // the picker offers every label you use, in either tab
     const chips = [];
-    for (const l of labels) chips.push(`<button type="button" class="lf" data-chip="label" data-l="${esc(lkey(l.name))}" aria-pressed="${lab === lkey(l.name)}">${esc(l.name)}<span>${l.n}</span></button>`);
+    for (const l of labels) chips.push(`<button type="button" class="lf" style="--lc:${lhue(l.name)}" data-chip="label" data-l="${esc(lkey(l.name))}" aria-pressed="${lab === lkey(l.name)}">${esc(l.name)}<span>${l.n}</span></button>`);
     if (bySite.size > 1) {
       if (chips.length) chips.push('<i class="sep" aria-hidden="true"></i>');
       for (const [site, n] of [...bySite].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))))
@@ -329,23 +412,32 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     $("#chips").hidden = !chips.length;
     $("#none").hidden = !list.length || shown.length > 0;
     $("#none").innerHTML = `Nothing in your Notebook matches${q ? ` “${esc(q)}”` : " this filter"}. <button type="button" class="addnt" data-act="clear" style="border-style:solid">Show all</button>`;
-    $("#list").innerHTML = shown.map(it => {
+    // Notes tab: pinned notes first (newest first inside each group), with small headings when both kinds exist.
+    const ordered = tab === "n" ? [...shown.filter(x => x.pinned), ...shown.filter(x => !x.pinned)] : shown;
+    const nPinned = tab === "n" ? shown.filter(x => x.pinned).length : 0;
+    $("#list").innerHTML = ordered.map((it, i) => {
       const nd = new Date(it.noteAt);
-      const lrow = `<div class="lrow">${labelsOf(it).map(l => `<button type="button" class="lchip" data-act="labf" data-l="${esc(lkey(l))}" title="Show everything labelled ${esc(l)}">${hl(l)}</button>`).join("")}
+      const chipsHtml = labelsOf(it).map(l => `<button type="button" class="lchip" style="--lc:${lhue(l)}" data-act="labf" data-l="${esc(lkey(l))}" title="Show everything labelled ${esc(l)}">${hl(l)}</button>`).join("");
+      const lrow = `<div class="lrow">${chipsHtml}
         ${picking === it.id ? "" : `<button class="addnt" type="button" data-act="labels">${TAG}${labelsOf(it).length ? "Labels" : "Add label"}</button>`}</div>${picking === it.id ? pickerHtml(it, pickLabels) : ""}`;
       if (isNote(it)) {
-        const sd = new Date(it.savedAt);
-        const edited = !isNaN(nd) && Math.abs(nd - sd) > 60000;
-        return `<article class="item mine" data-id="${esc(it.id)}"><div>
-          <div class="nslot"><p class="txt" data-act="edit" role="button" tabindex="0" title="Edit your note">${hl(it.text)}</p></div>
-          <div class="meta"><b>Note</b>${isNaN(sd) ? "" : " · " + esc(fWhen.format(sd))}${edited ? " · edited " + esc(fWhen.format(nd)) : ""}</div>
-          ${lrow}
-        </div><button class="rm" type="button" title="Delete this note" aria-label="Delete this note">${BIN}</button></article>`;
+        const sd = new Date(it.savedAt), last = isNaN(nd) ? sd : nd;
+        const [first, ...rest] = String(it.text || "").split("\n");
+        const head = nPinned && nPinned < ordered.length && (i === 0 || i === nPinned)
+          ? `<div class="ghead">${i === 0 ? PIN + "Pinned" : "Others"}</div>` : "";
+        return `${head}<article class="item mine card${it.pinned ? " pinned" : ""}" data-id="${esc(it.id)}" data-color="${okColor(it.color)}">
+          <div class="nslot"><div class="txt" data-act="edit" role="button" tabindex="0" title="Edit your note"><span class="ttl">${hl(first)}</span>${rest.join("\n").trim() ? `<span class="body">${hl(rest.join("\n").replace(/^\s*\n/, ""))}</span>` : ""}</div></div>
+          <div class="lrow">${chipsHtml}</div>${picking === it.id ? pickerHtml(it, pickLabels) : ""}
+          <div class="cfoot"><time title="${isNaN(sd) ? "" : "Written " + esc(fWhen.format(sd))}">${isNaN(last) ? "" : (last - sd > 60000 ? "Edited " : "") + esc(fWhen.format(last))}</time>
+            <button class="cbtn" type="button" data-act="pin" aria-pressed="${!!it.pinned}" title="${it.pinned ? "Unpin" : "Pin to the top"}" aria-label="${it.pinned ? "Unpin" : "Pin to the top"}">${PIN}</button>
+            <button class="cbtn" type="button" data-act="labels" title="Labels" aria-label="Labels">${TAG}</button>
+            <button class="cbtn rm" type="button" title="Delete this note" aria-label="Delete this note">${BIN}</button></div>
+        </article>`;
       }
       const d = new Date(it.published);
       const when = isNaN(d) ? "" : it.dateOnly ? fDate.format(d) : fWhen.format(d);
       const note = it.note
-        ? `<div class="nt" data-act="edit" role="button" tabindex="0" title="Edit your note">${hl(it.note)}<small>Your note${isNaN(nd) ? "" : " · " + esc(fWhen.format(nd))}</small></div>`
+        ? `<div class="nt" data-act="edit" role="button" tabindex="0" title="Edit your note"><span class="nth">${PEN}My note${isNaN(nd) ? "" : `<time>${esc(fWhen.format(nd))}</time>`}</span>${hl(it.note)}</div>`
         : `<button class="addnt" type="button" data-act="edit">${PEN}Add note</button>`;
       return `<article class="item" data-id="${esc(it.id)}"><div>
         <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
@@ -368,7 +460,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const mine = new Set(labelsOf(it).map(lkey));
     const full = mine.size >= LABELS_PER;
     return `<div class="lpick">
-      ${labels.length ? `<div class="lrow">${labels.map(l => `<button type="button" class="lchip" data-act="lab" data-l="${esc(l.name)}" aria-pressed="${mine.has(lkey(l.name))}">${esc(l.name)}</button>`).join("")}</div>` : `<small>Labels group your saves and notes, e.g. Watch, Research, Portfolio.</small>`}
+      ${labels.length ? `<div class="lrow">${labels.map(l => `<button type="button" class="lchip" style="--lc:${lhue(l.name)}" data-act="lab" data-l="${esc(l.name)}" aria-pressed="${mine.has(lkey(l.name))}">${esc(l.name)}</button>`).join("")}</div>` : `<small>Labels group your saves and notes, e.g. Watch, Research, Portfolio.</small>`}
       <div class="ladd"><input type="text" maxlength="${LABEL_MAX}" placeholder="${full ? `Up to ${LABELS_PER} labels` : "New label"}" aria-label="New label" value="${esc(pickDraft)}" ${full ? "disabled" : ""}><button type="button" class="addnt" data-act="labadd" style="border-style:solid" ${full ? "disabled" : ""}>Add</button></div>
       <div class="ntact"><button type="button" class="ok" data-act="labdone">Done</button></div>
     </div>`;
@@ -406,8 +498,9 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   });
 
   // ---------- Notes (18 Dec, owner): your words under a saved headline, or a note of its own; synced ----------
-  function editorHtml(value, max, placeholder, del) {
-    return `<div class="ned"><textarea maxlength="${max}" aria-label="Your note" placeholder="${placeholder}"></textarea>
+  function editorHtml(value, max, placeholder, del, color) {
+    const dots = color === undefined ? "" : `<div class="cdots" role="group" aria-label="Note colour">${COLORS.map(([c, n]) => `<button type="button" data-act="ncolor" data-c="${c}" aria-pressed="${c === color}" title="${n}" aria-label="${n}"></button>`).join("")}</div>`;
+    return `<div class="ned"><textarea maxlength="${max}" aria-label="Your note" placeholder="${placeholder}"></textarea>${dots}
       <div class="ntact"><button type="button" class="ok" data-act="nsave">Save</button><button type="button" data-act="ncancel">Cancel</button><span class="left"></span>
       ${del ? `<button type="button" class="del" data-act="ndel">Delete note</button>` : ""}</div></div>`;
   }
@@ -431,7 +524,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     let slot = art.querySelector(".nslot");
     if (!slot) { slot = document.createElement("div"); slot.className = "nslot"; art.querySelector(".lrow").before(slot); art.querySelector('.lrow [data-act="edit"]')?.remove(); }
     art.querySelector('.lrow [data-act="labels"]')?.setAttribute("hidden", "");
-    if (isNote(it)) { slot.innerHTML = editorHtml(it.text, TEXT_MAX, "Write your note", true); wireEditor(slot, it.text, TEXT_MAX); }
+    art.classList.add("editing");
+    if (isNote(it)) { slot.innerHTML = editorHtml(it.text, TEXT_MAX, "Title on the first line, then your note", true, okColor(it.color)); wireEditor(slot, it.text, TEXT_MAX); }
     else { slot.innerHTML = editorHtml(it.note, NOTE_MAX, "Your note, e.g. why you saved it or what to check later", !!it.note); wireEditor(slot, it.note, NOTE_MAX); }
   }
   function newNote() {
@@ -440,14 +534,16 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     editing = "new";
     $("#empty").hidden = $("#emptyN").hidden = $("#none").hidden = true; $("#list").hidden = false;
     const art = document.createElement("article");
-    art.className = "item mine new"; art.dataset.id = "new";
-    art.innerHTML = `<div><div class="nslot">${editorHtml("", TEXT_MAX, "Write a note: an idea, a level to watch, a to-do…", false)}</div>
-      ${lab ? `<div class="lrow"><span class="lchip" aria-pressed="true">${esc(allLabels(load()).find(l => lkey(l.name) === lab)?.name || "")}</span></div>` : ""}</div>`;
+    art.className = "item mine card new editing"; art.dataset.id = "new"; art.dataset.color = "";
+    const ln = lab ? allLabels(load()).find(l => lkey(l.name) === lab)?.name || "" : "";
+    art.innerHTML = `<div class="nslot">${editorHtml("", TEXT_MAX, "Title on the first line, then your note: a level to watch, an idea, a to-do…", false, "")}</div>
+      ${ln ? `<div class="lrow"><span class="lchip" style="--lc:${lhue(ln)}" aria-pressed="true">${esc(ln)}</span></div>` : ""}`;
+    $("#list").classList.add("grid");
     $("#list").prepend(art);
     art.scrollIntoView({ block: "nearest" });
     wireEditor(art.querySelector(".nslot"), "", TEXT_MAX);
   }
-  $("#newNote").addEventListener("click", newNote);
+  document.addEventListener("click", e => { if (e.target.closest("[data-new]")) newNote(); });
   // Tabs: each keeps its own list; search and filters start fresh when you switch.
   $(".tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-tab]"); if (!b || b.dataset.tab === tab) return;
@@ -463,6 +559,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const id = editing; if (!id) return;
     const ta = document.querySelector(".ned textarea");
     const value = text ?? (ta ? ta.value : "");
+    const color = okColor(document.querySelector('.ned .cdots [aria-pressed="true"]')?.dataset.c || "");
     editing = null;
     if (keep) {
       const list = load(), now = new Date().toISOString();
@@ -470,6 +567,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
         const v = clean(value, TEXT_MAX);
         if (v) {
           const it = { id: "note:" + rid(), kind: "note", text: v, savedAt: now, noteAt: now };
+          if (color) it.color = color;
           const l = allLabels(list).find(x => lkey(x.name) === lab); if (l) it.labels = [l.name];
           list.unshift(it);
           if (!save(list)) toast("Couldn't save: this browser's storage is full"); else S()?.now();
@@ -479,7 +577,11 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
         if (it && isNote(it)) {
           const v = clean(value, TEXT_MAX);
           if (!v) removeAt(list, i);
-          else if (v !== it.text) { it.text = v; it.noteAt = now; if (!save(list)) toast("Couldn't save: this browser's storage is full"); else S()?.now(); }
+          else if (v !== it.text || color !== okColor(it.color)) {
+            if (v !== it.text) { it.text = v; it.noteAt = now; }
+            if (color) it.color = color; else delete it.color;
+            if (!save(list)) toast("Couldn't save: this browser's storage is full"); else S()?.now();
+          }
         } else if (it) {
           const before = { note: it.note, noteAt: it.noteAt };
           const v = clean(value, NOTE_MAX);
@@ -537,6 +639,16 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       else if (act === "labels") { if (editing) closeEditor(false); picking = id; pickDraft = ""; pickFocus = !allLabels(load()).length; render(); }
       else if (act === "labdone") { const l = cleanLabel(document.querySelector(".lpick input")?.value); if (l) addTyped(id); picking = null; pickDraft = ""; render(); }
       else if (act === "labadd") addTyped(id);
+      else if (act === "ncolor") { // preview at once; saved with the note
+        for (const d of a.parentNode.children) d.setAttribute("aria-pressed", d === a);
+        art.dataset.color = a.dataset.c; art.querySelector("textarea")?.focus();
+      }
+      else if (act === "pin") {
+        const list = load(), it = list.find(x => x.id === id); if (!it) return;
+        if (it.pinned) delete it.pinned; else it.pinned = true;
+        if (save(list)) S()?.now();
+        render();
+      }
       else if (act === "lab") { const l = a.dataset.l; setLabels(id, arr => arr.some(x => lkey(x) === lkey(l)) ? arr.filter(x => lkey(x) !== lkey(l)) : [...arr, l]); render(); }
       else if (act === "labf") { lab = a.dataset.l; picking = null; render(); scrollTo({ top: 0 }); }
       return;
