@@ -11,6 +11,7 @@
 // Cost guard: at most env.AI_DAILY_MAX (default DAILY_MAX) ratings per UTC day; then nothing until
 // the next day. One Rater object for everyone, near India.
 
+import { TAG_RULES, cleanTags } from "./tags.js";
 export const MODEL = "claude-opus-5-5";
 const DAILY_MAX = 2500;   // ~800 new headlines a day normally; Opus ≈ $0.0016 each → cap ≈ $4/day
 const PARALLEL = 4;       // ratings at once
@@ -35,7 +36,9 @@ It can come from anywhere, good or bad, in India or the world, for example:
 Not important: routine daily market reports and small moves, ordinary company results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, polls and forecasts, routine notices and filings, small local news, sport, lifestyle, and follow-up stories that only repeat news that already broke.
 
 Levels: "major" = big news most investors should see now; "notable" = important for a sector or a group of investors; "normal" = everything else.
-Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","sectors":["up to 3 affected sectors, or none"]}`;
+${TAG_RULES}
+
+Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 3 names from the tag list"]}`;
 
 // The full instructions: the owner's definition (fixed, in this file), then the importance guide
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
@@ -51,11 +54,15 @@ export function withExamples(rows, guide = "") {
 }
 
 // Reads Claude's answer. Anything unexpected = no rating (the headline stays unmarked).
-export function readAnswer(text) {
+export function readAnswer(text, site = "") {
   try {
     const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     if (!["major", "notable", "normal"].includes(o.level)) return null;
-    return { l: o.level, w: o.level === "normal" ? "" : String(o.why || "").slice(0, 200) };
+    const r = { l: o.level, w: o.level === "normal" ? "" : String(o.why || "").slice(0, 200) };
+    // Topic tags (TAGS in tags.js): always present once Claude answered, [] = no tag (the page then
+    // drops its instant keyword chips too).
+    r.t = cleanTags(o.tags, site);
+    return r;
   } catch { return null; }
 }
 
@@ -68,7 +75,7 @@ export async function rateOne(client, system, title, site, model = MODEL) {
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
   });
   if (res.stop_reason === "refusal") return null;
-  return readAnswer(res.content.filter(b => b.type === "text").map(b => b.text).join(""));
+  return readAnswer(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
 }
 
 const day = () => new Date().toISOString().slice(0, 10);
@@ -221,7 +228,7 @@ export async function currentGuide(db) {
 }
 
 export const GUIDE_WRITER = `You keep the importance guide for MKT FLASH, a live news feed read by Indian stock market investors.
-An AI reads this guide, together with the owner's definition below, before it judges every new headline as "major" (shown to readers as Important, red), "notable" (Notable, orange) or "normal". That AI may be a different model from you, so the guide must be complete on its own.
+An AI reads this guide, together with the owner's definition below, before it judges every new headline as "major" (shown to readers as Important, red), "notable" (Notable, bronze) or "normal". That AI may be a different model from you, so the guide must be complete on its own.
 
 Rewrite the WHOLE guide now, improved with what the evidence teaches:
 - The owner's definition and the owner's own marks always win. Where the AI's decisions disagree with the owner's marks, work out the owner's rule and write it down.
@@ -246,7 +253,7 @@ export async function rewriteGuide(db, client, model, force = false) {
   } catch {}
   const name = { major: "Important", notable: "Notable", normal: "Not important" };
   const user = [
-    "THE OWNER'S DEFINITION (fixed):\n" + SYSTEM_OWNER.slice(0, SYSTEM_OWNER.indexOf("Answer with only JSON")).trim(),
+    "THE OWNER'S DEFINITION (fixed):\n" + SYSTEM_OWNER.slice(0, SYSTEM_OWNER.indexOf("Also pick topic tags")).trim(),
     "THE CURRENT GUIDE:\n" + (cur ? cur.text : "(none yet: write the first version)"),
     `THE OWNER'S MARKS (${marks.length}, newest first; "AI said" = what the AI had decided before the owner corrected it):\n` +
       (marks.map(m => `- ${name[m.level] || m.level}${m.ai && m.ai !== m.level ? ` (AI said ${name[m.ai] || m.ai})` : ""}: ${m.title} [${m.site || ""}]`).join("\n") || "(none yet)"),
