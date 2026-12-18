@@ -735,7 +735,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <div class="gcard">
         <h3>Your buttons</h3>
         <dl>
-          <dt><span class="gb">All · Notable · Important</span></dt><dd>An AI (Claude) reads every new headline about a second after it arrives and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones bronze. The switch at the top shows all headlines, notable and important ones, or important ones only.</dd>
+          <dt><span class="gb">All · Important · Notable</span></dt><dd>An AI (Claude) reads every new headline and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones bronze. The switch at the top shows all headlines, important ones only, or notable and important ones. The number next to Important and Notable is how many there were today.</dd>
           <dt><span class="gb">Aa</span></dt><dd>Text size: Large, Normal, Compact or Headlines only (no summaries, the most headlines per screen).</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span> Theme</dt><dd>Switches between light and dark.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Alerts: a sound when important news arrives (or someone replies to you in the chat), while MKT Flash is open. No pop-ups.</dd>
@@ -757,9 +757,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <h3>Reading a headline</h3>
         <dl>
           <dt>Time</dt><dd>When the publisher put it out, in IST. The feed is always in publish-time order, newest first.</dd>
-          <dt>⚡ 40s</dt><dd>How long after publishing it reached you. Mostly the news site's own delay.</dd>
-          <dt>Tags</dt><dd>Up to 4 topics per headline, picked by AI (keyword tags show at once and are corrected a second later), coloured by kind: <span class="tag corp">Company</span> <span class="tag pol">Policy &amp; economy</span> <span class="tag idx">Indices</span> <span class="tag glb">Global</span> <span class="tag com">Commodities</span> <span class="tag fx">Currency &amp; flows</span> <span class="tag sec">Sectors</span></dd>
-          <dt><span class="gb">+2 more</span></dt><dd>The same story from other sites. Tap to see them.</dd>
+          <dt>⚡ 40s</dt><dd>How long after publishing it reached you. Mostly the news site's own delay, plus a few seconds while the AI checks it (below).</dd>
+          <dt>Shown once final</dt><dd>A new headline appears once the AI has checked it: whether it's a repeat of a story you already have, how important it is, its tags and, for red and bronze ones, a summary. Usually 1 to 10 seconds, never more than 30. So it arrives complete and doesn't change colour or jump after you've read it.</dd>
+          <dt><span class="gb">✦ AI summary</span></dt><dd>Under <span class="gred">important</span> headlines, a 3 to 5 sentence summary of the article: the facts beyond the headline and what it means. Notable ones get a shorter 2 to 3 sentence summary. Written by AI from the article; tap the headline for the full story.</dd>
+          <dt>Tags</dt><dd>Up to 4 topics per headline, picked by AI, the most specific first (Gold rather than Metals, Steel, Solar, PSU banks…), coloured by kind: <span class="tag corp">Company</span> <span class="tag pol">Policy &amp; economy</span> <span class="tag idx">Indices</span> <span class="tag glb">Global</span> <span class="tag com">Commodities</span> <span class="tag fx">Currency &amp; flows</span> <span class="tag sec">Sectors</span></dd>
+          <dt><span class="gb">+2 sources</span></dt><dd>The same news from other sites. The AI spots repeats and folds them under the first headline, even hours later, so you read each story once. Tap to see them.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg></span> <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg></span></dt><dd>Share opens a small menu: copy the headline and link, send it to WhatsApp or X, or (approved chat members) share it in the chat with your comment. The bookmark saves the headline to your Notebook.</dd>
         </dl>
       </div>
@@ -779,7 +781,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt>App</dt><dd>Install it from the Aa menu (or on iPhone: Share, then Add to Home Screen).</dd>
           <dt>Offline</dt><dd>With no connection you see the last saved headlines, clearly labelled with their time.</dd>
           <dt>Privacy</dt><dd>No login, no cookies, no tracking. Your settings stay on your device.</dd>
-          <dt>Tags</dt><dd>Tags are matched by keywords and "Important" is judged by an AI, not by an editor, so now and then one can be off.</dd>
+          <dt>AI</dt><dd>Importance, tags, summaries and repeats are judged by an AI, not an editor, so now and then one can be off. Not investment advice.</dd>
         </dl>
       </div>
     </div>
