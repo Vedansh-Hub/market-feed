@@ -146,7 +146,8 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     <p class="count" id="count" hidden></p>
   </section>
   <main>
-    <div class="hint" id="syncCard" hidden><p><b>Your Notebook lives only on this device.</b> Turn on sync to use it on your phone and laptop alike.</p><span class="hacts"><button type="button" class="main" data-hint="on">Turn on sync</button><button type="button" class="hx" data-hint="x" aria-label="Don't show this again" title="Don't show this again">✕</button></span></div>
+    <div class="hint" id="syncCard" hidden><p><b>Your Notebook lives only on this device.</b> Turn on sync and save the code: it puts your Notebook on your phone and laptop alike, and brings it back on a new device.</p><span class="hacts"><button type="button" class="main" data-hint="on">Turn on sync</button><button type="button" class="hx" data-hint="x" aria-label="Remind me later" title="Remind me in a month">✕</button></span></div>
+    <div class="hint keep" id="keepCard" hidden><p><b>Keep your sync code safe.</b> It's the one key that brings back your Notebook, settings and chat membership on a new phone, or after clearing this browser.</p><span class="hacts"><button type="button" class="main" data-keep="save">Save my code</button><button type="button" class="hx" data-keep="x" aria-label="Remind me later" title="Remind me in a week">✕</button></span></div>
     <div id="list" hidden></div>
     <p class="note" id="note" hidden>Saved on this device only. Clearing this browser's data removes them.</p>
     <div class="empty" id="empty" hidden>
@@ -241,17 +242,24 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     b.dataset.state = st;
     b.title = { off: "Sync is off: tap to use your Notebook on all your devices", synced: "Synced across your devices", saving: "Saving…",
       offline: "Offline: will sync when you're back online", error: "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
-    let off = false; try { off = !!localStorage.getItem("syncCardOff"); } catch {}
+    // ✕ = again in a month (owner, 18 Dec: a gentle reminder; it used to be "never again", stored as "1")
+    let off = false; try { const v = +localStorage.getItem("syncCardOff") || 0; off = v > 1 && Date.now() < v; } catch {}
     $("#syncCard").hidden = !!S()?.code || off || !load().length;
+    // Sync on but the code never saved anywhere (owner, 18 Dec: "very important"): a reminder until it is
+    // (Copy / Save as file / Share / QR, or connecting another device). ✕ = again in a week.
+    $("#keepCard").hidden = !S()?.code || kept() || !$("#syncBox").hidden || Date.now() < (+localStorage.getItem("keepLater") || 0);
     $("#note").textContent = S()?.code ? "Synced across your devices with your sync code." : "Saved on this device only. Clearing this browser's data removes them.";
   }
   let confirmOff = false;
+  const kept = () => { try { return localStorage.getItem("syncCodeKept") === "1"; } catch { return true; } };
+  const markKept = () => { try { localStorage.setItem("syncCodeKept", "1"); } catch {} S()?.now(); };
   function box() {
     const s = S(), el = $("#syncBox");
     if (!s) { el.innerHTML = `<p>Sync is loading…</p>`; return; }
     if (s.code) {
       el.innerHTML = `<h2>Sync is on</h2>
         <p>${(STATUS[s.status] || STATUS.saving)()}</p>
+        ${kept() ? "" : `<p class="msg warn"><b>Save this code now</b> (Copy, Save as file or QR). It's the only way to get your Notebook and chat membership back on a new device.</p>`}
         <div class="codebox"><small>Your sync code</small><span class="code" id="codeText">${esc(s.code)}</span></div>
         <div class="row"><button type="button" data-do="copy">Copy</button><button type="button" data-do="file">Save as file</button>${navigator.share ? `<button type="button" data-do="share">Share</button>` : ""}<button type="button" data-do="qr">${view === "qr" ? "Hide QR" : "Show QR"}</button></div>
         ${view === "qr" ? `<div class="qr" id="qrBox">Loading…</div><p class="fine">Scan it with the other device's camera: it opens MKT Flash there and connects.</p>` : ""}
@@ -279,15 +287,21 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     $("#syncBox").hidden = !open;
     $("#cloudBtn").setAttribute("aria-expanded", open);
     if (open) box();
+    paintCloud(); // the "keep your code" card hides while the box is open
   }
+  $("#keepCard").addEventListener("click", e => {
+    const b = e.target.closest("[data-keep]"); if (!b) return;
+    if (b.dataset.keep === "x") { try { localStorage.setItem("keepLater", String(Date.now() + 7 * 864e5)); } catch {} paintCloud(); return; }
+    view = ""; note = ""; openBox(true); $("#syncBox").scrollIntoView({ block: "nearest" });
+  });
   $("#syncCard").addEventListener("click", e => {
     const b = e.target.closest("[data-hint]"); if (!b) return;
-    if (b.dataset.hint === "x") { try { localStorage.setItem("syncCardOff", "1"); } catch {} paintCloud(); return; }
+    if (b.dataset.hint === "x") { try { localStorage.setItem("syncCardOff", String(Date.now() + 30 * 864e5)); } catch {} paintCloud(); return; }
     view = ""; note = ""; openBox(true); $("#syncBox [data-do=on]")?.focus(); $("#syncCard").hidden = true;
   });
   // Opened from the book button's dot (…/notebook#synchint): point at the cloud for a few seconds.
-  const pointAtCloud = location.hash === "#synchint";
-  if (pointAtCloud) history.replaceState(null, "", location.pathname);
+  const pointAtCloud = location.hash === "#synchint", openKeep = location.hash === "#keep"; // #keep: "save your code" reminders
+  if (pointAtCloud || openKeep) history.replaceState(null, "", location.pathname);
   function point() {
     if (S()?.code) return;
     const c = $("#cloudBtn");
@@ -326,14 +340,14 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     if (act === "on") { b.textContent = "Turning on…"; b.disabled = true; await s.turnOn(); view = ""; }
     else if (act === "join") view = "join";
     else if (act === "back") view = "";
-    else if (act === "qr") view = view === "qr" ? "" : "qr";
-    else if (act === "copy") { try { await navigator.clipboard.writeText(s.code); note = "Code copied."; } catch { note = "Couldn't copy: select the code and copy it by hand."; } }
-    else if (act === "share") { try { await navigator.share({ title: "My MKT Flash sync code", text: `My MKT Flash sync code: ${s.code}`, url: linkFor(s.code) }); } catch {} }
+    else if (act === "qr") { view = view === "qr" ? "" : "qr"; if (view) markKept(); }
+    else if (act === "copy") { try { await navigator.clipboard.writeText(s.code); note = "Code copied. Keep it somewhere safe, like your notes or password app."; markKept(); } catch { note = "Couldn't copy: select the code and copy it by hand."; } }
+    else if (act === "share") { try { await navigator.share({ title: "My MKT Flash sync code", text: `My MKT Flash sync code: ${s.code}`, url: linkFor(s.code) }); markKept(); } catch {} }
     else if (act === "file") {
       const text = `MKT Flash sync code\n\n${s.code}\n\nTo connect a device: open ${location.origin}/notebook, tap the cloud button, then "I have a code".\nOr open this link on it: ${linkFor(s.code)}\n\nKeep this private: anyone with the code can see and change your Notebook.\n`;
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "mktflash-sync-code.txt"; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      note = "Saved as mktflash-sync-code.txt.";
+      note = "Saved as mktflash-sync-code.txt."; markKept();
     } else if (act === "off") {
       // Owner (18 Dec): warn first and show the code to save. Sync is the chat's login: off = this device leaves the
       // chat; the same code later brings chat access back (no new request).
@@ -349,7 +363,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   });
   addEventListener("load", () => {
     paintCloud();
-    if (view === "join") openBox(true);
+    if (view === "join" || (openKeep && S()?.code)) openBox(true);
     else if (pointAtCloud) point();
     S()?.on(e => {
       paintCloud();
