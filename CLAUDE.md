@@ -400,6 +400,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   while an editor is open. sync.js now also sends EDITED bookmarks (scan compares the whole item, apply replaces it);
   join keeps the copy with a note when both devices have the same headline. Test: /tmp-style local Playwright with
   routes to worker/sync.js on node:sqlite (102 checks incl. two-device note/label sync); not in the repo.
+  **Two tabs (owner, same evening: "no need for All"):** "Saved headlines" | "Notes" (`tab`, localStorage "nbTab");
+  each tab has its own list, search and chips (labels, + sources on Headlines; tap a chip again = off; no All/Notes
+  chips); "New note" shows only on the Notes tab. **Text size follows the feed's Aa setting** (localStorage "view",
+  default compact; same sizes as index.html's :root[data-view=…]; Headlines only hides summaries, notes stay full).
   **Personal sync (18 Dec, owner chose "sync everything personal", Worker code 24):** docs/sync.js (both pages)
   + worker/sync.js (`/sync`, table `sync` in the archive's D1, LIMIT_SYNC 120/min, never the hub). Code =
   16 Crockford base-32 chars (80 bits, `XXXX-XXXX-XXXX-XXXX`); the server only sees SHA-256("mktflash-sync:"+code).
