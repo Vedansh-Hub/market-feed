@@ -61,8 +61,8 @@ for (const [name, opts] of [
   cp.on("pageerror", e => errors.push("chat page error: " + e.message));
   cp.on("console", m => { if (m.type() === "error") errors.push("chat console: " + m.text().slice(0, 160)); });
   await cp.goto(SITE + "chat");
-  const room = await cp.waitForFunction(() => document.querySelector("#room")?.children.length > 0, null, { timeout: 15000 }).then(() => true, () => false);
-  ok(room, `Chat room loads (${await cp.evaluate(() => document.querySelector("#room")?.children.length || 0)} items)`);
+  const room = await cp.waitForFunction(() => { const r = document.querySelector("#room"); return r?.children.length > 0 && !/connecting/i.test(r.textContent); }, null, { timeout: 15000 }).then(() => true, () => false);
+  ok(room, `Chat room connects (${await cp.evaluate(() => document.querySelector("#room")?.children.length || 0)} items; ${(await cp.textContent("#room")).trim().slice(0, 60)})`);
   await cp.getByRole("button", { name: /request to join/i }).first().click({ timeout: 5000 }).catch(() => {});
   const form = await cp.waitForSelector("#handle", { timeout: 5000 }).then(() => true, () => false);
   const chatWide = await cp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
