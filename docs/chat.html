@@ -105,7 +105,11 @@ button:disabled{opacity:.55;cursor:default}
 .synchint button{border:0;background:none;color:var(--grey);font-size:16px;width:32px;height:32px;cursor:pointer}
 .bar button{min-height:36px;padding:4px 14px;font-size:13.5px}
 .bar a{color:var(--grey);font-weight:600;text-decoration:none}
-.rules{margin:10px 20px 0;font-size:13px;color:var(--grey)}
+.tools{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;margin:10px 20px 0}
+.rules{flex:1 1 auto;font-size:13px;color:var(--grey)}
+.tright{display:flex;align-items:center;min-height:32px;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+.tright:empty{display:none}
+.tright button{min-height:32px;height:32px;padding:3px 12px;font-size:13px}
 .rules summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
 .rules summary::-webkit-details-marker{display:none}
 .rules summary::before{content:"▸";color:var(--grey);font-size:11px}
@@ -144,9 +148,8 @@ button:disabled{opacity:.55;cursor:default}
 .compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 .compose textarea:focus{outline:none;border-color:var(--ink)}
 .compose .send{min-height:44px}
-.asrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;font-size:13px;color:var(--grey)}
-.asrow b{color:var(--ink)}
-.asmf{display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:28px}
+.asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
+.compose.offmode textarea{border-color:#c0392f}
 .asmf input{width:16px;height:16px}
 .asmf input{margin:0;accent-color:#c0392f}
 .cinfo{display:flex;gap:8px;margin-top:4px;font-size:12px;color:var(--grey)}
@@ -159,7 +162,7 @@ button:disabled{opacity:.55;cursor:default}
 .conn:empty{display:none}
 @media(max-width:600px){
   .hero{padding:16px 12px 2px}
-  .bar,.rules,.pin,.conn{margin-left:12px;margin-right:12px}
+  .bar,.tools,.pin,.conn{margin-left:12px;margin-right:12px}
   .m{padding:7px 46px 7px 12px}
   .more{right:4px}
   .compose .in{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
@@ -180,12 +183,12 @@ button:disabled{opacity:.55;cursor:default}
   <div class="bar" id="bar" hidden></div>
   <div class="synchint" id="syncHint" hidden><span>Chat from your other devices too: <a href="notebook#synchint">turn on sync in your Notebook</a> and your chat code goes with it.</span><button type="button" id="syncHintOff" aria-label="Don't show again">✕</button></div>
   <div id="card" aria-live="polite"></div>
-  <details class="rules" id="rules"><summary>Chat rules</summary><ul>
+  <div class="tools"><details class="rules" id="rules"><summary>Chat rules</summary><ul>
     <li>Market talk only. Be civil.</li>
     <li>No buy, sell or target calls. Nothing here is investment advice.</li>
     <li>Links: only articles from the MKT Flash feed.</li>
     <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
-    <li id="hiddenNote" hidden></li></ul></details>
+    <li id="hiddenNote" hidden></li></ul></details><div class="tright" id="tright"></div></div>
   <div class="pin" id="pin" hidden></div>
   <div class="conn" id="conn"></div>
   <main id="room" aria-live="polite"></main>
@@ -271,11 +274,14 @@ button:disabled{opacity:.55;cursor:default}
   function renderBar() {
     const s = me?.status || "none", b = $("#bar");
     let h = "";
-    if (s === "approved") h = `<span>Chatting as <b>${esc(me.name)}</b></span><button type="button" data-v="account">Chat code</button>`;
+    // Members: no bar (owner, 18 Dec: "waste of space"); Chat code sits next to Chat rules (renderTools).
+    if (s === "approved") h = "";
+    else if (adminKey() && (s === "none" || s === "offline")) h = `<span>Posting as <b>MKT Flash</b> <span class="off">Official</span></span><button type="button" data-v="form">Join as admin</button>`;
     else if (s === "pending") h = `<span><b>Waiting for approval</b> · request number <b>${esc(me.rid)}</b></span><button type="button" data-v="pending">Details</button>`;
     else if (s === "none" || s === "offline") h = `<span><b>Read-only.</b> Approved readers can post.</span><button class="main" type="button" data-v="form">Request to join</button>`;
     else h = `<span>${esc({ rejected: "Your request wasn't approved.", revoked: "Your chat code was switched off.", expired: "Your request expired.", banned: "This account can't post in the chat." }[s] || "")} Read-only for now.</span>${s !== "banned" ? `<button type="button" data-v="${esc(s)}">Details</button>` : ""}`;
-    b.innerHTML = h; b.hidden = !!view;
+    b.innerHTML = h; b.hidden = !!view || !h;
+    renderTools();
     $("#syncHint").hidden = !!view || s !== "approved" || !!ls.get("syncCode") || !!ls.get("chatSyncHintOff");
   }
   const dmText = () => `Hi MKT Flash, my chat request number is ${me.rid}`;
@@ -427,8 +433,21 @@ button:disabled{opacity:.55;cursor:default}
     el.innerHTML = p ? `<small>📌 Pinned by MKT Flash</small>${esc(p.text)}` : "";
   }
   // The owner (owner, 18 Dec): chats as a normal member; on a device where /admin is unlocked, a switch
-  // under the box posts as "MKT Flash" (Official) through the admin's room controls instead.
+  // at the top posts as "MKT Flash" (Official) through the admin's room controls instead.
   const adminKey = () => ls.get("adminKey") || "";
+  // "Post as MKT Flash" lives at the top, next to Chat rules (owner, 18 Dec: "I want it up"); the box shows
+  // which mode is on (red edge + placeholder). Not a member yet: always official.
+  let asOff = false;
+  const official = () => !!adminKey() && (!member() || asOff);
+  function offMode() {
+    const c = $("#compose"), t = $("#msgIn"), on = official();
+    c.classList.toggle("offmode", on);
+    if (t) t.placeholder = on ? "Message as MKT Flash" : "Message";
+  }
+  function renderTools() {
+    const el = $("#tright");
+    el.innerHTML = member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}<button type="button" data-v="account">Chat code</button>` : "";
+  }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
     c.hidden = !(member() || boss) || !!view;
@@ -437,11 +456,10 @@ button:disabled{opacity:.55;cursor:default}
     if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
     else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
     else if ($("#msgIn") && c.dataset.mode === `${boss}${member()}`) return;
-    else inEl.innerHTML = `${boss ? `<div class="asrow">${member()
-        ? `<label class="asmf"><input type="checkbox" id="asMf"> Post as <b>MKT Flash</b> <span class="off">Official</span></label>`
-        : `<input type="checkbox" id="asMf" checked hidden><span>Posting as <b>MKT Flash</b> <span class="off">Official</span> · <button class="link" type="button" data-v="form">Join as admin</button> to also post as yourself</span>`}</div>` : ""}<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
+    else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
+    offMode();
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
     if (t && discuss) { t.value = (keep ? keep + " " : "") + discuss + " "; discuss = ""; grow(t); count(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   }
@@ -454,7 +472,7 @@ button:disabled{opacity:.55;cursor:default}
     const t = $("#msgIn"); if (!t) return;
     const text = t.value.trim();
     if (!text) return;
-    if ($("#asMf")?.checked) { // official post (owner's device)
+    if (official()) { // official post (owner's device)
       sending(true); setWhy("");
       try {
         const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text }) });
@@ -470,6 +488,7 @@ button:disabled{opacity:.55;cursor:default}
     ws.send(JSON.stringify({ t: "say", text, cid }));
     setTimeout(() => sending(false), 4000);
   }
+  document.addEventListener("change", e => { if (e.target.id === "asMf") { asOff = e.target.checked; offMode(); } });
   document.addEventListener("input", e => { if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); } });
   document.addEventListener("keydown", e => {
     if (e.target.id === "msgIn" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); sendMsg(); }

@@ -32,6 +32,10 @@ header{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:
 .brand em svg{width:.62em;height:.86em;flex:none}
 .tag{font-size:13px;font-weight:700;color:var(--grey)}
 .top{margin-left:auto;display:flex;gap:6px}
+.tochat{margin-left:auto;min-height:40px;display:inline-flex;align-items:center;padding:6px 14px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
+.tochat:hover{background:var(--chip)}
+.tochat + .top{margin-left:0}
+@media (max-width:400px){header{gap:6px}.tag{display:none}.tochat{padding:6px 12px}}
 button{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);cursor:pointer}
 button:hover{border-color:var(--grey)}
 button.main{background:var(--ink);border-color:var(--ink);color:var(--panel)}
@@ -88,6 +92,7 @@ nav b{font-variant-numeric:tabular-nums}
   <header>
     <a class="brand" href="./">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <span class="tag">Chat admin</span>
+    <a class="tochat" href="chat" title="Back to the chat">← Chat</a>
     <div class="top" id="top" hidden><button type="button" id="refresh" title="Refresh" aria-label="Refresh">↻</button><button type="button" id="forget">Lock</button></div>
   </header>
   <div id="app"></div>

@@ -479,6 +479,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   unlocked (localStorage "adminKey"), chat.html shows "Post as MKT Flash" under the box → POST /chat/admin/room
   {action:"post"} (Official badge); without membership the row above the box says "Posting as MKT Flash · Join as admin" (owner: switch goes ABOVE the box; the composer rebuilds when membership changes, `c.dataset.mode`). What's new: chat line (owner said
   yes, GUIDE_NEW 2026-12-18e); guide card "Finding news" has a Chat entry; owner's guide section 7.8.
+  **Chat page tidy (owner, 18 Dec evening):** members get no "Chatting as" bar (waste of space); "Chat code" and,
+  on the admin's device, the "Post as MKT Flash" tick sit on the Chat rules row (`.tools`, `#tright`, `renderTools`),
+  state `asOff`/`official()`; the box gets a red edge + "Message as MKT Flash" placeholder while it's on. Admin device
+  not joined: the bar says "Posting as MKT Flash · Join as admin". /admin has "← Chat" in its header (`.tochat`; ≤400 px
+  hides the "Chat admin" tag to fit).
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
