@@ -32,7 +32,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
 .brand em svg{width:.62em;height:.86em;flex:none}
 /* Sync cloud (owner, 18 Dec): same look as the Notebook's cloud. Green check = sync on; for members without sync a
-   small red cross (like the book button on the main page): their chat code lives only on this device. Tap = Notebook sync. */
+   small red cross (like the book button on the main page): their membership lives only on this device. Tap = Notebook sync. */
 .cloud{margin-left:auto;position:relative;flex:none;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:19px;color:var(--grey);text-decoration:none}
 .cloud:hover{background:var(--chip)}
 .cloud svg{width:21px;height:21px}
@@ -193,8 +193,7 @@ button:disabled{opacity:.55;cursor:default}
     <p class="when">Talk markets with other MKT Flash readers · invite-only</p>
   </section>
   <div class="bar" id="bar" hidden></div>
-  <div class="synchint" id="syncHint" hidden><span>Chat from your other devices too: <a href="notebook#synchint">turn on sync in your Notebook</a> and your chat code goes with it.</span><button type="button" id="syncHintOff" aria-label="Don't show again">✕</button></div>
-  <div id="card" aria-live="polite"></div>
+    <div id="card" aria-live="polite"></div>
   <div class="tools"><details class="rules" id="rules"><summary>Chat rules</summary><ul>
     <li>Market talk only. Be civil.</li>
     <li>No buy, sell or target calls. Nothing here is investment advice.</li>
@@ -285,7 +284,7 @@ button:disabled{opacity:.55;cursor:default}
     const c = $("#cloudLink"), on = !!ls.get("syncCode"), nudge = !on && member();
     c.classList.toggle("on", on); c.classList.toggle("nudge", nudge);
     c.href = on ? "notebook" : "notebook#synchint";
-    c.title = on ? "Synced across your devices (your chat code too)" : nudge ? "Not synced: your chat code is only on this device. Tap to turn on sync in your Notebook." : "Sync is off: tap to turn it on in your Notebook";
+    c.title = on ? "Synced: your Notebook and chat follow you to your other devices" : nudge ? "Sync is off: you can chat only on this device. Tap to turn it on." : "Sync is off: tap to turn it on in your Notebook";
   }
   addEventListener("storage", e => { if (e.key === "syncCode" || e.key === null) paintCloud(); });
 
@@ -293,15 +292,14 @@ button:disabled{opacity:.55;cursor:default}
   function renderBar() {
     const s = me?.status || "none", b = $("#bar");
     let h = "";
-    // Members: no bar (owner, 18 Dec: "waste of space"); Chat code sits next to Chat rules (renderTools).
+    // Members: no bar (owner, 18 Dec: "waste of space").
     if (s === "approved") h = "";
     else if (adminKey() && (s === "none" || s === "offline")) h = `<span>Posting as <b>MKT Flash</b> <span class="off">Official</span></span><button type="button" data-v="form">Join as admin</button>`;
     else if (s === "pending") h = `<span><b>Waiting for approval</b> · request number <b>${esc(me.rid)}</b></span><button type="button" data-v="pending">Details</button>`;
     else if (s === "none" || s === "offline") h = `<span><b>Read-only.</b> Approved readers can post.</span><button class="main" type="button" data-v="form">Request to join</button>`;
-    else h = `<span>${esc({ rejected: "Your request wasn't approved.", revoked: "Your chat code was switched off.", expired: "Your request expired.", banned: "This account can't post in the chat." }[s] || "")} Read-only for now.</span>${s !== "banned" ? `<button type="button" data-v="${esc(s)}">Details</button>` : ""}`;
+    else h = `<span>${esc({ rejected: "Your request wasn't approved.", revoked: "Your membership was switched off.", expired: "Your request expired.", banned: "This account can't post in the chat." }[s] || "")} Read-only for now.</span>${s !== "banned" ? `<button type="button" data-v="${esc(s)}">Details</button>` : ""}`;
     b.innerHTML = h; b.hidden = !!view || !h;
     renderTools();
-    $("#syncHint").hidden = !!view || s !== "approved" || !!ls.get("syncCode") || !!ls.get("chatSyncHintOff");
     paintCloud();
   }
   const dmText = () => `Hi MKT Flash, my chat request number is ${me.rid}`;
@@ -324,11 +322,11 @@ button:disabled{opacity:.55;cursor:default}
         ${adminKey() ? `<p class="help"><b>You're the admin on this device:</b> no DM needed, you're approved at once.</p>` : ""}
         <div class="err" id="err"></div>
         <div class="row"><button class="main" id="send" type="button">${adminKey() ? "Join as admin" : "Request to join"}</button>${close}</div>
-        <p class="fine">Already approved on another device? <button class="link" type="button" id="haveCode">Use my chat code</button></p></div>`;
+        <p class="fine">Already in the chat on another device? <button class="link" type="button" id="haveCode">Use my sync code</button></p></div>`;
     } else if (s === "have") {
-      h = `<div class="card"><h2>Use your chat code</h2>
-        <p>Find it on your other device: Chat → "Chat code".</p>
-        <label for="codeIn">Chat code</label>
+      h = `<div class="card"><h2>Use your sync code</h2>
+        <p>Find it on your other device: tap the cloud at the top of the chat or the Notebook. Your chat membership, Notebook and settings come across.</p>
+        <label for="codeIn">Sync code</label>
         <div class="field"><input class="solo" id="codeIn" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.05em"></div>
         <div class="err" id="err"></div>
         <div class="row"><button class="main" id="useCode" type="button">Continue</button>${close}</div></div>`;
@@ -341,15 +339,8 @@ button:disabled{opacity:.55;cursor:default}
         <p>Requests are usually reviewed once a day. This page updates by itself when you're approved. Requests not approved within 7 days expire.</p>
         <p class="fine">Asked ${esc(fWhen.format(new Date(me.created)))} as <b>${esc(me.name)}</b> (@${esc(me.handle)}).${me.offline ? " · Can't reach MKT Flash right now; showing the last status." : ""}</p>
         <div class="row">${close}<button class="link" type="button" id="restart">Cancel request</button></div></div>`;
-    } else if (s === "account") {
-      h = `<div class="card"><span class="status ok">✓ Approved</span>
-        <div class="who"><b>${esc(me.name)}</b><span class="fine">X: @${esc(me.handle)} · only the admin sees this</span></div>
-        <p>${ls.get("syncCode") ? "Sync is on: your other synced devices get this code by themselves. On any other device, enter it there:" : `Easiest: <a href="notebook#synchint">turn on sync in your Notebook</a> and this code follows you to your other devices. Or enter it there by hand:`} Chat → Request to join → "Use my chat code".</p>
-        <div class="codebox"><small>Your chat code</small><code>${esc(code)}</code></div>
-        <p class="fine"><b>Keep it private:</b> anyone with this code can chat as you. Never send it in a DM.</p>
-        <div class="row"><button type="button" id="copyCode">Copy code</button>${close}</div></div>`;
     } else if (["rejected", "revoked", "expired", "banned"].includes(s)) {
-      const title = { rejected: "Request not approved", revoked: "This chat code was switched off", expired: "Request expired", banned: "This account can't join the chat" }[s];
+      const title = { rejected: "Request not approved", revoked: "Membership switched off", expired: "Request expired", banned: "This account can't join the chat" }[s];
       const why = { rejected: "", revoked: "This happens when you were approved again on another device, or MKT Flash switched it off.", expired: "It wasn't approved within 7 days.", banned: "" }[s];
       h = `<div class="card"><span class="status no">● ${esc(title)}</span>
         ${why ? `<p>${esc(why)}</p>` : ""}${me.reason ? `<p>Reason: <b>${esc(me.reason)}</b></p>` : ""}
@@ -357,7 +348,25 @@ button:disabled{opacity:.55;cursor:default}
     }
     $("#card").innerHTML = h;
   }
-  function render() { renderBar(); renderCard(); renderCompose(); }
+  function render() { renderBar(); renderCard(); renderCompose(); autoSync(); }
+  // One code for everything (owner, 18 Dec): once you're a member, sync turns on by itself so your membership
+  // (the hidden chat code, sync.js "set:chatCode") follows you. Not if you switched sync off yourself.
+  let autoTried = false;
+  async function autoSync() {
+    if (autoTried || !member() || ls.get("syncCode") || ls.get("syncUserOff") || !window.MKTSync) return;
+    autoTried = true;
+    await MKTSync.turnOn(); paintCloud();
+    toast("Sync is on: your chat and Notebook follow you. Tap the cloud for your sync code.");
+  }
+  addEventListener("load", () => {
+    autoSync();
+    // A membership arriving from another device through sync (e.g. sync joined in the Notebook): pick it up.
+    window.MKTSync?.on(e => {
+      if (!e.changed?.settings?.includes("chatCode")) return;
+      const c = normalize(ls.get("chatCode"));
+      if (c && c !== code) { code = c; key = null; check().then(() => { view = null; render(); schedule(); reconnect(); }); }
+    });
+  });
 
   // ---------- the room ----------
   let ws = null, wsTimer = 0, pingTimer = 0, backoff = 1000, room = { on: true, pinned: null, muted: 0 }, msgs = [], noOlder = false, unseen = 0, menuFor = 0;
@@ -466,7 +475,7 @@ button:disabled{opacity:.55;cursor:default}
   }
   function renderTools() {
     const el = $("#tright");
-    el.innerHTML = member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}<button type="button" data-v="account">Chat code</button>` : "";
+    el.innerHTML = member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "";
   }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
@@ -562,17 +571,25 @@ button:disabled{opacity:.55;cursor:default}
       } catch { b.disabled = false; err("Couldn't send. Check your connection and try again."); }
     } else if (id === "haveCode") { view = "have"; render(); $("#codeIn").focus(); }
     else if (id === "useCode") {
-      const c = normalize($("#codeIn").value);
-      if (!c) return $("#err").textContent = "A chat code has 16 letters and numbers, like K7QF-2M9X-PR4T-8HZW.";
-      const keep = [code, key, me]; code = c; key = null; await check();
-      if (me.status === "none" || me.status === "offline") { const bad = me.status; [code, key, me] = keep; $("#err").textContent = bad === "offline" ? "Can't reach MKT Flash right now." : "That code isn't known. Check it and try again."; return; }
-      ls.set("chatCode", c); view = null; render(); schedule(); reconnect();
+      // One code for everything (owner, 18 Dec): the sync code brings the chat membership with it.
+      const e = $("#err"), b = $("#useCode");
+      if (!window.MKTSync) return e.textContent = "Still loading. Try again in a moment.";
+      const typed = $("#codeIn").value;
+      if (!MKTSync.normalize(typed)) return e.textContent = "A sync code has 16 letters and numbers, like K7QF-2M9X-PR4T-8HZW.";
+      b.disabled = true; e.textContent = "";
+      const r = await MKTSync.join(typed);
+      b.disabled = false;
+      if (r !== "ok") return e.textContent = { offline: "Can't reach MKT Flash right now.", "not found": "That sync code isn't known. Check it and try again." }[r] || "Something went wrong. Try again.";
+      paintCloud();
+      const c = normalize(ls.get("chatCode"));
+      if (!c) return e.textContent = "Synced! But this code doesn't carry a chat membership yet. Open the chat on your other device once, then try again.";
+      code = c; key = null; await check(); view = null; render(); schedule(); reconnect();
+      if (member()) toast("You're in. Chat away!");
     } else if (id === "copyDm") copy(dmText(), "DM text copied");
     else if (id === "restart") {
       // Start over with a fresh code (the old request simply expires).
       code = null; key = null; ls.set("chatCode", null); me = { status: "none" }; view = "form"; render(); schedule(); reconnect();
-    } else if (id === "copyCode") copy(code, "Chat code copied");
-    else if (id === "syncHintOff") { ls.set("chatSyncHintOff", "1"); $("#syncHint").hidden = true; }
+    }
   });
 
   // Owner's shortcut (18 Dec): on a device where /admin is unlocked, "Admin" + waiting requests in the header.
@@ -599,5 +616,6 @@ button:disabled{opacity:.55;cursor:default}
   })();
 }
 </script>
+<script src="sync.js" defer></script><!-- one code for everything: the chat membership rides inside sync (owner, 18 Dec) -->
 </body>
 </html>

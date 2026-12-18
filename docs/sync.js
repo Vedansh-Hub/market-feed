@@ -10,7 +10,8 @@
 // The code never leaves the device: the server only gets a SHA-256 fingerprint of it.
 // Talks to the Worker's /sync (worker/sync.js, the archive's D1 database), never the hub.
 //
-// Used by index.html (green check on the book button, bookmarks, theme) and notebook.html.
+// Used by index.html (green check on the book button, bookmarks, theme), notebook.html and chat.html
+// (one code for everything, owner 18 Dec: joining the chat turns sync on, and the chat membership rides inside it).
 (() => {
   const API = "https://api.mktflash.in/sync";
   const SETTINGS = ["theme", "view", "impOnly", "alerts", "guideSeen", "chatAdminHint"]; // chatAdminHint: only shows "Admin 🔒" on the chat page; the master key itself never syncs // what follows you between devices
@@ -220,7 +221,7 @@
     async turnOn() {
       code = normalize(newCode()); key = null;
       st = { m: 0, f: {}, p: {}, create: true }; // create the record on the first successful send (even if offline now)
-      ls.set("syncCode", code); save();
+      ls.set("syncCode", code); ls.set("syncUserOff", null); save();
       setStatus("saving");
       busy = false; await cycle(true);
       started ? connect() : start(SCAN_EVERY);
@@ -243,7 +244,7 @@
       for (const [name, r] of Object.entries(a.f || {})) if (!name.startsWith("nb:") || !(name in local)) st.f[name] = { v: r.v, t: r.t - 1 };
       apply(a.f);
       st.m = a.m || 0;
-      ls.set("syncCode", code); save();
+      ls.set("syncCode", code); ls.set("syncUserOff", null); save();
       started ? (cycle(), connect()) : start(0);
       return "ok";
     },
@@ -252,6 +253,7 @@
       disconnect();
       code = null; key = null;
       ls.set("syncCode", null); ls.set("syncState", null);
+      ls.set("syncUserOff", "1"); // the chat page won't switch it back on by itself
       st = { m: 0, f: {}, p: {} };
       setStatus("off");
     },
