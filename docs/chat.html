@@ -188,7 +188,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="wrap">
   <header>
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
-    <a class="cloud" id="cloudLink" href="notebook#synchint" title="Sync is off: tap to turn it on in your Notebook" aria-label="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/></svg></a>
+    <a class="cloud" id="cloudLink" data-sync-cloud aria-controls="syncPanel" href="notebook#synchint" title="Sync is off: tap to turn it on in your Notebook" aria-label="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/></svg></a>
     <a class="back adm" id="admLink" href="admin" hidden title="Chat admin">Admin</a>
     <a class="back" href="./">← Live<span class="lf2"> feed</span></a>
   </header>
@@ -291,11 +291,14 @@ button:disabled{opacity:.55;cursor:default}
     c.href = on ? (ls.get("syncCodeKept") === "1" ? "notebook" : "notebook#keep") : "notebook#synchint";
     c.title = on ? "Synced: your Notebook and chat follow you to your other devices" : nudge ? "Sync is off: you can chat only on this device. Tap to turn it on." : "Sync is off: tap to turn it on in your Notebook";
   }
-  addEventListener("storage", e => {
+  const onStore = e => {
     if (e.key === "syncCode" || e.key === null) paintCloud();
     // Sync turned off in the Notebook (another tab) = this device leaves the chat (sync.js off()).
     if ((e.key === "chatCode" || e.key === null) && code && !ls.get("chatCode")) { code = null; key = null; me = { status: "none" }; view = null; render(); schedule(); reconnect(); }
-  });
+  };
+  addEventListener("storage", onStore);
+  // The sync panel (syncpanel.js) turned sync on/off or joined a code in THIS tab: same as another tab doing it.
+  addEventListener("mktsyncpanel", e => { if (e.detail.changed) onStore({ key: null }); });
 
   // The slim line above the room: who you are here, or how to join.
   function renderBar() {
@@ -637,6 +640,7 @@ button:disabled{opacity:.55;cursor:default}
   })();
 }
 </script>
-<script src="sync.js" defer></script><!-- one code for everything: the chat membership rides inside sync (owner, 18 Dec) -->
+<script src="sync.js" defer></script>
+<script src="syncpanel.js" defer></script><!-- the cloud opens the sync panel here (Notebook thread, owner 18 Dec) --><!-- one code for everything: the chat membership rides inside sync (owner, 18 Dec) -->
 </body>
 </html>
