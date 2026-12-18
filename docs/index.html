@@ -939,6 +939,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       (top.length ? `<p class="aw-top"><span class="n">Most covered:</span>${top.map(([t, n]) =>
         `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span><span class="n">${n}</span>`).join("")}</p>` : "");
   }
+  // The away card hides itself once every headline it counted has been seen
+  // (scrolled through), without moving the headline you're reading.
+  function awayTidy() {
+    const el = $("#away");
+    if (el.hidden || !awayMark || awayImp) return;
+    if (awayNew().some(it => unread.has(it.id))) return;
+    const line = $(".top").getBoundingClientRect().bottom; // the headline you're reading stays put
+    const top = window.scrollY > 0 && [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > line);
+    const keep = top && { id: top.dataset.id, top: top.getBoundingClientRect().top };
+    el.hidden = true;
+    if (keep) {
+      const a = [...document.querySelectorAll("#feed .item")].find(e => e.dataset.id === keep.id);
+      const d = a ? a.getBoundingClientRect().top - keep.top : 0;
+      if (Math.abs(d) >= 1) window.scrollBy(0, d);
+    }
+  }
   // Unread dots fade once a headline has been on screen for a moment.
   // A headline counts as seen only if it stays on screen for 1.2 s (not when the page just scrolls past it).
   const seenTimers = new Map();
@@ -947,7 +963,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const el = e.target;
       if (e.isIntersecting) {
         if (!seenTimers.has(el)) seenTimers.set(el, setTimeout(() => {
-          seenTimers.delete(el); unread.delete(el.dataset.id); el.classList.remove("unread"); seenWatch.unobserve(el); traySeen(el.dataset.id); liveTidy();
+          seenTimers.delete(el); unread.delete(el.dataset.id); el.classList.remove("unread"); seenWatch.unobserve(el); traySeen(el.dataset.id); liveTidy(); awayTidy();
         }, 1200));
       } else if (seenTimers.has(el)) { clearTimeout(seenTimers.get(el)); seenTimers.delete(el); }
     }
@@ -1747,7 +1763,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const b = e.target.closest("[data-away]");
     if (!b) return;
     const what = b.dataset.away;
-    if (what === "close") { $("#away").hidden = true; if (awayImp) { awayImp = false; renderFeed(); } return; } // the marker stays
+    if (what === "close") { // closing = done with them: their blue tint goes too (the "you left here" marker stays)
+      for (const it of awayNew()) for (const x of [it, ...it.dups]) unread.delete(x.id);
+      $("#away").hidden = true; awayImp = false; renderFeed(); return;
+    }
     if (what === "imp") { awayImp = !awayImp; renderAway(); renderFeed(); return; }
     if (what === "go") { if (awayImp) { awayImp = false; renderAway(); renderFeed(); } return goTo(b.dataset.id); }
     if (what === "jump") {
@@ -1763,8 +1782,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const j = e.target.closest("[data-ji]");
     if (!j) return;
     const what = j.dataset.ji;
-    if (what === "close") { // closing = acknowledged: their blue tint goes too
-      for (const it of justIn) unread.delete(it.id);
+    if (what === "close") { // closing = acknowledged: every story it listed loses its blue tint at once,
+      // whichever copy of the story the feed shows (a later merge can change which one is on top)
+      for (const it of justIn) for (const x of [it, it.group, ...it.group.dups, ...it.dups]) unread.delete(x.id);
       justIn = []; trayOpen = false; trayVisit = null; $("#trayBack").hidden = true; renderFeed();
     }
     else if (what === "more") { trayOpen = !trayOpen; renderFeed(); }

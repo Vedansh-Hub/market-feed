@@ -1,0 +1,130 @@
+// Blue "unread" tint: closing "Arrived late" or the "While you were away" card
+// clears the tint of the headlines they listed, and the away card hides itself
+// once every headline it counted has been seen (scrolled through).
+//   node test/check-tray.mjs   (needs playwright + chromium)
+// Runs the page from a local copy of docs/ with test/sample-feed.json as its
+// feed (LIVE_URL "" so it reads feed.json; re-read every 3 s to feed arrivals).
+import { createRequire } from "module";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import http from "http";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mkt-tray-"));
+fs.cpSync(path.join(root, "docs"), dir, { recursive: true });
+fs.rmSync(path.join(dir, "sw.js"), { force: true });
+let html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+html = html.replace(/const LIVE_URL = "[^"]*";/, 'const LIVE_URL = "";').replace(/const HISTORY_EVERY = [^;]+;/, "const HISTORY_EVERY = 3000;");
+fs.writeFileSync(path.join(dir, "index.html"), html);
+const base = JSON.parse(fs.readFileSync(path.join(root, "test/sample-feed.json"), "utf8"));
+const newest = Date.parse(base.items[0].published);
+const WORDS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"];
+const mk = (p, n, t0, step) => Array.from({ length: n }, (_, i) => ({
+  id: p + i, title: `Zylophone ${p} widget ${WORDS[i]} quarterly filing number ${i}`, link: `https://example.com/${p}${i}`,
+  summary: "", published: new Date(t0 - i * step).toISOString(), site: "Livemint", sources: ["Livemint"] }));
+
+let feed = base;
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png" };
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(req.url.split("?")[0]);
+  if (u.endsWith("/feed.json")) { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(feed)); }
+  const f = path.join(dir, u === "/" ? "index.html" : u);
+  if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
+  fs.createReadStream(f).pipe(res);
+}).listen(0);
+const URL0 = `http://localhost:${server.address().port}/index.html`;
+
+let failed = 0;
+const check = (ok, what) => { console.log(`${ok ? "OK  " : "FAIL"} ${what}`); if (!ok) failed++; };
+const browser = await chromium.launch();
+const errors = [];
+async function open(width) {
+  feed = base;
+  const page = await browser.newPage({ viewport: { width, height: 780 } });
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(URL0);
+  await page.waitForSelector(".item");
+  return page;
+}
+const tinted = page => page.evaluate(() => [...document.querySelectorAll("#feed .item.unread")].map(e => e.dataset.id));
+// Hide the tab, let headlines arrive, come back 3 minutes "later" (Date.now shifted).
+async function awayAndBack(page, items) {
+  await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
+  feed = { ...base, items: [...items(Date.now()), ...base.items] };
+  await page.waitForTimeout(4000);
+  await page.evaluate(() => { const r = Date.now; Date.now = () => r() + 180e3; Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
+  await page.waitForTimeout(2500);
+}
+
+for (const width of [360, 412, 1280]) {
+  console.log(`\n— ${width} px`);
+  // 1. Late arrivals at the top of the page → "Arrived late" with 7 rows; close it.
+  {
+    const page = await open(width);
+    feed = { ...base, items: [...mk("late", 7, newest - 20 * 60e3, 7 * 60e3), ...base.items] };
+    await page.waitForSelector(".justin", { timeout: 10000 });
+    await page.click(".justin .ji-toggle"); // "Show all 7": the list scrolls inside the box
+    const before = await tinted(page);
+    check(before.filter(id => id.startsWith("late")).length === 7, `Arrived late: 7 late headlines tinted (${before.length})`);
+    await page.click(".justin .ji-x");
+    await page.waitForTimeout(300);
+    check(!(await page.locator(".justin").count()), "Arrived late: closes on ×");
+    check((await tinted(page)).length === 0, "Arrived late: closing clears every tint, none scrolled past");
+    await page.close();
+  }
+  // 2. Away card: close it → its headlines lose their tint; the "you left here" marker stays.
+  {
+    const page = await open(width);
+    await awayAndBack(page, now => mk("away", 6, now + 90e3, 5e3));
+    check(await page.locator("#away").isVisible(), "Away card shows after coming back");
+    check((await tinted(page)).filter(id => id.startsWith("away")).length === 6, "Away card: 6 new headlines tinted");
+    await page.click('#away [data-away="close"]');
+    await page.waitForTimeout(300);
+    check(!(await page.locator("#away").isVisible()), "Away card: closes on ×");
+    check((await tinted(page)).length === 0, "Away card: closing clears the tints");
+    check(await page.locator("#leftHere").count() === 1, "Away card: 'you left here' marker stays");
+    await page.close();
+  }
+  // 3. Away card hides itself once all its headlines have been seen (each on screen 1.2 s).
+  {
+    const page = await open(width);
+    await awayAndBack(page, now => mk("seen", 6, now + 90e3, 5e3));
+    check(await page.locator("#away").isVisible(), "Away card shows (auto-hide test)");
+    await page.click('#away [data-away="jump"]'); // "Where I left off", then read upwards
+    await page.waitForTimeout(1500);
+    for (let i = 0; i < 40 && (await tinted(page)).length; i++) {
+      await page.evaluate(() => scrollBy(0, -200));
+      await page.waitForTimeout(1400);
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(1500);
+    check((await tinted(page)).length === 0, "Away card: all its headlines seen while scrolling");
+    check(!(await page.locator("#away").isVisible()), "Away card: hides itself once all are seen");
+    await page.close();
+  }
+  // 4. The card hides while scrolled past it: the headline you're reading must not move.
+  {
+    const page = await open(width);
+    await awayAndBack(page, now => mk("hold", 3, now + 90e3, 5e3));
+    // Scroll so the card is just above the screen and the 3 new headlines are on it.
+    await page.evaluate(() => { const a = document.querySelector("#away"), top = document.querySelector(".top").getBoundingClientRect().bottom;
+      scrollBy(0, a.getBoundingClientRect().bottom - top + 2); });
+    const pos = () => page.evaluate(() => document.querySelector('#feed .item[data-id="hold2"]')?.getBoundingClientRect().top);
+    const before = await pos();
+    await page.waitForTimeout(2500);
+    const hidden = !(await page.locator("#away").isVisible());
+    check(hidden, "Away card: hides once seen, also when scrolled past it");
+    const after = await pos();
+    check(Math.abs(after - before) < 2, `Away card: the page doesn't move when it hides (${Math.round(before)} → ${Math.round(after)} px)`);
+    await page.close();
+  }
+}
+check(!errors.length, `No page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
+await browser.close();
+server.close();
+fs.rmSync(dir, { recursive: true, force: true });
+console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");
+process.exit(failed ? 1 : 0);

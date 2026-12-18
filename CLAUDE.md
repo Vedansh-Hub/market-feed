@@ -297,7 +297,9 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   published between leaving (`awayMark`) and returning (`awayBack`). The
   "All N important" button is a *temporary* filter (`awayImp`) — never touch
   the saved `impOnly` from it. Closing the card keeps the "you left here"
-  marker (`#leftHere`). Unread dots (`unread` set) fade after 1.2 s on screen.
+  marker (`#leftHere`) and clears the blue tint of its headlines (owner, 18 Dec).
+  The card **hides itself** once every headline it counted has been seen
+  (`awayTidy`, from the seen-timer), keeping the headline being read in place. Unread dots (`unread` set) fade after 1.2 s on screen.
   Long jumps scroll instantly (smooth scrolling 60 screens takes too long).
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
   new headlines go to `pending` behind the blue floating pill (`#more`,
@@ -337,7 +339,8 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   wait): added quietly, no ⚡ figure, no speed record; `settleOpening()` still
   sorts them against the saved list (late → tray "while away"; published
   after you left → the away card).
-  **Closing the tray (×) = acknowledged**: its headlines lose the blue tint.
+  **Closing the tray (×) = acknowledged**: its headlines lose the blue tint at
+  once, whichever copy of the story the feed shows (owner, 18 Dec).
   The divider goes under the ones that landed on top (`liveMark`).
   Many late ones: the tray shows 4 lines + "Show all N" (list scrolls inside
   the box); tapping a line jumps to it and "↩ Back to Arrived late"
@@ -358,6 +361,8 @@ node test/test-parser.mjs     # RSS reader (23 checks; picture links are no long
 node test/check-tags.mjs      # 50 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
+node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
+                              # tints; away card hides once all seen without moving the page
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
