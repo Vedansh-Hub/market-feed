@@ -481,7 +481,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
-  admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key).
+  admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

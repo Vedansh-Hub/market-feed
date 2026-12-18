@@ -292,8 +292,9 @@ button:disabled{opacity:.55;cursor:default}
         <label for="name">Your chat name</label>
         <div class="field"><input class="solo" id="name" autocomplete="nickname" maxlength="40" placeholder="e.g. Ravi K"></div>
         <p class="help">Any name you like: it's all others see. <b>Your X handle is only seen by the MKT Flash admin</b>, never shown in the chat. Names are unique, and only the admin can change one later.</p>
+        ${adminKey() ? `<p class="help"><b>You're the admin on this device:</b> no DM needed, you're approved at once.</p>` : ""}
         <div class="err" id="err"></div>
-        <div class="row"><button class="main" id="send" type="button">Request to join</button>${close}</div>
+        <div class="row"><button class="main" id="send" type="button">${adminKey() ? "Join as admin" : "Request to join"}</button>${close}</div>
         <p class="fine">Already approved on another device? <button class="link" type="button" id="haveCode">Use my chat code</button></p></div>`;
     } else if (s === "have") {
       h = `<div class="card"><h2>Use your chat code</h2>
@@ -506,7 +507,13 @@ button:disabled{opacity:.55;cursor:default}
         if (res.status === 429) { b.disabled = false; return err(a.error?.includes("handle") ? "This handle already has 3 requests waiting. Please wait for those to be reviewed." : "Too many tries. Please wait a minute."); }
         if (res.status === 403 && a.status === "banned") { me = a; view = "banned"; render(); return; }
         if (!res.ok) throw 0;
-        code = c; key = k; ls.set("chatCode", c); me = a; view = "pending"; render(); schedule();
+        code = c; key = k; ls.set("chatCode", c); me = a;
+        // The owner on a device where /admin is unlocked: approve their own request at once (no DM needed).
+        if (adminKey() && a.rid) {
+          const ok = await fetch(API + "admin/act", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve", rid: a.rid }) }).then(r => r.ok).catch(() => false);
+          if (ok) { await check(); view = null; render(); schedule(); reconnect(); adminLink(); toast("You're in, as the admin. Chat away!"); return; }
+        }
+        view = "pending"; render(); schedule();
       } catch { b.disabled = false; err("Couldn't send. Check your connection and try again."); }
     } else if (id === "haveCode") { view = "have"; render(); $("#codeIn").focus(); }
     else if (id === "useCode") {
