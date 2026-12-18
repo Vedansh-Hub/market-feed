@@ -67,6 +67,19 @@ name = "LIMIT_SYNC"      # personal sync (Notebook + settings across devices); a
 namespace_id = "1004"
 simple = { limit = 120, period = 60 }
 
+[[ratelimits]]
+name = "LIMIT_CHAT"      # chat: join requests and "what's my status?" checks (a waiting page asks ~4 times a minute)
+namespace_id = "1005"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_ADMIN"     # the owner's admin page (each wrong master-key guess counts too)
+namespace_id = "1006"
+simple = { limit = 60, period = 60 }
+
+# The chat admin's master key is a Cloudflare SECRET named ADMIN_KEY (dashboard → Workers →
+# market-flash → Settings → Variables and Secrets). Never put it in this file: the repo is public.
+
 # Cloudflare's timer: reads the feeds every minute even when nobody is connected
 # (and every 10 minutes refreshes the saved copy).
 [triggers]

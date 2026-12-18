@@ -408,6 +408,22 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever
   the Notebook has something and sync is off (`syncMark`, run from `nbMark`); tapping it opens notebook#synchint; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
   (4) opening with #synchint pulses the cloud + bubble for 6 s. Green check replaces all of it while sync is on.
+- **Invite-only chat (18 Dec, owner; plan https://claude.ai/artifact/A9bv6n88BtQ3oHmfgDzqh1). Step 1 = join
+  requests + admin page (Worker code 26, branch only until the owner says merge):** worker/chat.js, tables
+  chat_codes / chat_bans / chat_log in the archive's D1 (never the hub). docs/chat.html (/chat): device makes a
+  secret chat code (Crockford 16, localStorage "chatCode"; server sees SHA-256("mktflash-chat:"+code)), reader
+  types X handle + display name, gets a 6-char public REQUEST NUMBER to DM from that X account to MKT Flash's X
+  account (`MKT_X` in chat.html, empty until the owner creates it; never DM the code). Page polls /chat/me every
+  15 s while pending. docs/admin.html (/admin, not linked, noindex): master key = Cloudflare SECRET `ADMIN_KEY`
+  (owner adds it; never in repo/chat), kept in that device's localStorage "adminKey" ("Lock" forgets it);
+  tabs Requests / Members / Closed / Banned / Log; approve, reject (+reason), rename, revoke, ban/unban (two taps).
+  Rules: approving a request revokes that handle's other codes; max 3 waiting per handle; pending expires after
+  7 days; banned handle can't request. LIMIT_CHAT 60/min, LIMIT_ADMIN 60/min (wrong keys count). CORS allows
+  the Authorization header. Owner's decisions: no word filters (basic checks only: 280 chars, flood guard),
+  links only to feed-site articles, name = user's choice + @handle linking to X, one room, 7-day history,
+  visitors read-only, open all day, complaints by X DM only, chat code rides with sync only once approved,
+  chat button after Notebook with a `.ssep` line (step 4), Haiku may approve requests later.
+  Test: test/check-chat.mjs (34 checks, node:sqlite). Local two-browser test: node server running chat.js.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -500,6 +516,7 @@ node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late /
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
+node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
