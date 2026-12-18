@@ -267,8 +267,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18t (chat: search, slow mode)";
-const CODE_SEQ = 35; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18u (chat: 30-day history)";
+const CODE_SEQ = 36; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).

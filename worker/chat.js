@@ -228,7 +228,7 @@ export async function adminAnswer(db, request, url, env) {
 
 // =====================================================================================
 // Steps 2 + 3 (18 Dec): the chat room itself.
-// One Durable Object ("ChatRoom", binding CHATROOM, name "main", near India) holds the last 7 days
+// One Durable Object ("ChatRoom", binding CHATROOM, name "main", near India) holds the last 30 days
 // of messages in its own small database and every open chat page's live connection (hibernating
 // WebSockets: between messages the room sleeps and costs almost nothing). Never the headline hub.
 //
@@ -241,7 +241,7 @@ export async function adminAnswer(db, request, url, env) {
 // MKT Flash feed (looked up in the archive; shown as a headline card). 3 reports from different
 // members hide a message until the owner looks at it.
 // =====================================================================================
-const KEEP_MS = 7 * 864e5;           // history: 7 days (owner)
+const KEEP_MS = 30 * 864e5;          // history: 30 days (owner, 18 Dec; was 7)
 const MAX_LEN = 280;
 const GAP_MS = 2000, PER_MIN = 8;    // flood guard per member
 const REPORTS_TO_HIDE = 3;
@@ -483,7 +483,7 @@ export class ChatRoom {
     if (typeof data !== "string" || data.length > 4000 || a.n > SOCKET_MSGS_PER_MIN) { try { ws.close(1008, "too much"); } catch {} return; }
     let b; try { b = JSON.parse(data); } catch { ws.serializeAttachment(a); return; }
     if (b.t === "search") {
-      // Search the room's 7 days (anyone who can read): words in the text or the chat name, newest first, 50 max.
+      // Search the room's 30 days (anyone who can read): words in the text or the chat name, newest first, 50 max.
       const q = String(b.q || "").trim().slice(0, 60), words = q.toLowerCase().split(/\s+/).filter(w => w.length >= 2).slice(0, 5);
       let msgs = [];
       if (words.length) {

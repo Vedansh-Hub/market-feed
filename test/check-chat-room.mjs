@@ -138,9 +138,11 @@ const newest = rdb.prepare("SELECT max(id) AS id FROM msgs WHERE deleted = 0 AND
 ok(last.id === newest && last.at > 0, "/last gives the newest visible message (for the unread dot)");
 ok(Array.isArray(last.recent) && last.recent.at(-1)[0] === newest && last.recent.length <= 100 && last.recent.every(x => x.length === 4), "/last also lists the newest messages as [id, author, replied-to] (for the chat icon's number)");
 
-// 7 days kept
+// 30 days kept (owner, 18 Dec; was 7)
 rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 8 * 864e5, hist[0].id);
-ok(!(await join(null)).got[0].msgs.some(m => m.id === hist[0].id), "messages older than 7 days are not sent");
+ok((await join(null)).got[0].msgs.some(m => m.id === hist[0].id), "an 8-day-old message is still sent (30 days kept)");
+rdb.prepare("UPDATE msgs SET at = ? WHERE id = ?").run(Date.now() - 31 * 864e5, hist[0].id);
+ok(!(await join(null)).got[0].msgs.some(m => m.id === hist[0].id), "messages older than 30 days are not sent");
 
 // ---- Chat features (owner, 18 Dec evening): replies, delete own, reactions, people here ----
 const p1 = await join({ k: "d".repeat(64), handle: "pia", name: "Pia" });

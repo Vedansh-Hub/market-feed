@@ -242,9 +242,12 @@ button:disabled{opacity:.55;cursor:default}
 .m.flash .bub{animation:flash 1.4s ease}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px light-dark(#9aa1a9,#5b626b)}100%{box-shadow:0 1px 1px rgba(0,0,0,.05)}}
 /* Quick reactions under the bubble: tap to add / take back (members) */
-.rx{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 1px}
-.rx button{min-height:26px;height:26px;padding:0 8px;gap:4px;border:1px solid var(--line);border-radius:13px;background:var(--panel);font-size:13px;font-weight:600;color:var(--grey)}
-.rx button.on{border-color:light-dark(#7aa886,#4f8a5e);color:var(--ink);background:light-dark(#eef7f0,#1b2f23)}
+.rx{position:absolute;bottom:-17px;left:8px;z-index:2;display:flex;align-items:center;padding:1px 2px;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.18);white-space:nowrap}
+.m.mine .rx{left:auto;right:8px}
+.m.hasrx{margin-bottom:15px}
+.m.hasrx .bub{padding-bottom:9px}
+.rx button{min-height:22px;height:22px;padding:0 5px;gap:3px;border:0;border-radius:11px;background:none;font-size:12.5px;font-weight:600;color:var(--grey)}
+.rx button.on{color:var(--ink);background:light-dark(#e2f2e6,#1f3a29)}
 .rx button:disabled{opacity:1;cursor:default}
 /* $RELIANCE / #NIFTY: a chip that searches the Archive */
 .tag{font-weight:650;color:var(--ink);text-decoration:none;padding:0 4px;border-radius:5px;background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.09))}
@@ -566,7 +569,7 @@ button:disabled{opacity:.55;cursor:default}
   // ---------- the room ----------
   let ws = null, wsTimer = 0, pingTimer = 0, backoff = 1000, room = { on: true, pinned: null, muted: 0 }, msgs = [], noOlder = false, unseen = 0, menuFor = 0;
   // Chat features (owner, 18 Dec evening): reply, delete own (10 min), reactions, people here, "New messages" line.
-  // Starred messages (like WhatsApp; kept on this device, a copy so they outlive the room's 7 days).
+  // Starred messages (like WhatsApp; kept on this device, a copy so they outlive the room's 30 days).
   let stars = []; try { stars = JSON.parse(ls.get("chatStars") || "[]"); } catch {}
   const saveStars = () => { ls.set("chatStars", stars.length ? JSON.stringify(stars) : null); renderTools(); };
   function renderStars(open) {
@@ -575,7 +578,7 @@ button:disabled{opacity:.55;cursor:default}
     el.innerHTML = `<div class="sbox" role="dialog" aria-label="Starred messages"><h2><span>★ Starred messages</span><button type="button" id="starsX" aria-label="Close">✕</button></h2>
       ${stars.length ? stars.map(x => `<div class="si"><button type="button" class="sgo" data-sgo="${x.id}"><small>${esc(x.name)} · ${esc(fWhen.format(x.at))}</small>${esc(x.text || "")}${x.link ? `${x.text ? "<br>" : ""}<b>${esc(x.link.title)}</b>` : ""}</button><button type="button" class="sx" data-sx="${x.id}" aria-label="Unstar" title="Unstar">✕</button></div>`).join("") : `<p class="snone">Nothing starred yet. Tap a message (on a laptop: its ⋯) and choose Star.</p>`}</div>`;
   }
-  // Search the chat (owner, 18 Dec): the room searches its 7 days; tap a result = jump there (older pages load).
+  // Search the chat (owner, 18 Dec): the room searches its 30 days; tap a result = jump there (older pages load).
   let findQ = "", found = [], findT = 0, wantId = 0, wantTries = 0;
   function renderFind(open) {
     const el = $("#find");
@@ -589,7 +592,7 @@ button:disabled{opacity:.55;cursor:default}
     const r = $("#findR"); if (!r) return;
     const words = findQ.toLowerCase().split(/\s+/).filter(w => w.length >= 2);
     const mark = t => { let h = esc(t); for (const w of words) h = h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), x => `<mark>${x}</mark>`); return h; };
-    r.innerHTML = !words.length ? `<p class="snone">Type at least 2 letters. Searches the last 7 days.</p>`
+    r.innerHTML = !words.length ? `<p class="snone">Type at least 2 letters. Searches the last 30 days.</p>`
       : !found.length ? `<p class="snone">${ws?.readyState === 1 ? "Nothing found." : "Not connected right now."}</p>`
       : `<p class="snone">${found.length === 50 ? "Newest 50 matches" : found.length + " match" + (found.length === 1 ? "" : "es")}</p>` + found.map(m => `<div class="si"><button type="button" class="sgo" data-fgo="${m.id}"><small>${esc(m.official ? "MKT Flash" : m.name)} · ${esc(fWhen.format(m.at))}</small>${mark(m.text || "")}${m.link ? `${m.text ? "<br>" : ""}<b>${mark(m.link.title)}</b>` : ""}</button></div>`).join("");
   }
@@ -823,7 +826,7 @@ button:disabled{opacity:.55;cursor:default}
         ${adminKey() && !ownDel ? `<button type="button" class="danger" data-act="delAdmin">${delArm === m.id ? "Tap again: delete (admin)" : "Delete for everyone (admin)"}</button>` : ""}</div>` : "";
     const q = m.reply, quote = q ? `<button type="button" class="rq" data-act="jump" data-to="${q.id}" style="--qh:${q.official ? 0 : hueOf(q.u)}"><b>${esc(q.official ? "MKT Flash" : q.name)}</b>${q.gone ? `<i>Message deleted</i>` : `<span>${esc(q.text)}</span>`}</button>` : "";
     const re = m.re && Object.keys(m.re).length ? `<div class="rx">${Object.keys(m.re).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
-    const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc"].filter(Boolean).join(" ");
+    const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc", re && "hasrx"].filter(Boolean).join(" ");
     return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text, m.ats)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
   }
   function renderRoom() {
