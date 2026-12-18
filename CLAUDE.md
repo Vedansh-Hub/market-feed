@@ -540,7 +540,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Chat look (owner, 18 Dec evening: "like WhatsApp / Messenger"; page-only):** bubbles; others left with a coloured
   initial (`hueOf(u)`, 8 calm hues; MKT Flash = red bolt + Official), own messages right in soft green; same person
   within 5 min on one day = grouped (`joins`; name on the first, avatar on the last); time inside the bubble (`.tm`);
-  ⋯ shows on hover (faint on touch); compact header with "● Live / Connecting…" (`liveState`); round composer +
+  ⋯ shows on hover (faint on touch); compact header "● 2 online" (owner: only the count; "Connecting…" while offline, typing replaces it; `liveState`); round composer +
   arrow Send. Owner (18 Dec): no screenshots needed any more, still ask before publishing.
   **Chat features (owner: "build all", 18 Dec evening, Worker code 31):** Reply (`say` with `re`; msgs.reply = small
   copy {id,name,u,text≤140,official}; tap the quote = jump + flash; admin "post" takes `re` too); delete own within

@@ -363,7 +363,7 @@ button:disabled{opacity:.55;cursor:default}
   <section class="hero">
     <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span>
     <div class="htext"><h1>Chat</h1>
-    <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span> · Talk markets with other readers · invite-only</p></div>
+    <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span></p></div>
   </section>
   <div class="bar" id="bar" hidden></div>
     <div id="card" aria-live="polite"></div>
@@ -634,7 +634,7 @@ button:disabled{opacity:.55;cursor:default}
   // Day labels stick just under the pinned top bar.
   const setHh = () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
   setHh(); addEventListener("resize", setHh);
-  function liveState(on) { $("#ldot").classList.toggle("on", on); $("#lstate").textContent = on ? "Live" : "Connecting…"; if (!on) here = 0; renderHere(); }
+  function liveState(on) { $("#ldot").classList.toggle("on", on); if (!on) here = 0; renderHere(); }
   // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
   // "Ravi is typing…" (like WhatsApp) takes the place of "N here" for a few seconds.
   const typers = new Map();
@@ -645,7 +645,9 @@ button:disabled{opacity:.55;cursor:default}
     el.classList.toggle("typing", on && names.length > 0);
     const who = names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : `${names.length} people are typing…`;
     const tr = $("#typrow"); tr.hidden = !(on && names.length); if (!tr.hidden) $("#typwho").textContent = who;
-    el.textContent = !on ? "" : names.length === 1 ? ` · ${names[0]} is typing…` : names.length === 2 ? ` · ${names[0]} and ${names[1]} are typing…` : names.length > 2 ? ` · ${names.length} people are typing…` : here > 0 ? ` · ${here} here` : "";
+    // Owner (18 Dec): the line just says how many are here ("● 2 online"); typing takes its place for a moment.
+    $("#lstate").textContent = !on ? "Connecting…" : "";
+    el.textContent = !on ? "" : names.length ? who : here > 0 ? `${here} online` : "Live";
   }
   // Re-render without moving what's on screen (reactions can change a bubble's height).
   function keepPlace(fn) {
