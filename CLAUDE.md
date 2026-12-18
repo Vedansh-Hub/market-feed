@@ -138,6 +138,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   range (`?from=&to=` as YYYY-MM-DD); month header (`.mhead`, sticky top 0) + day header with count
   (`.day`, sticky top 34px). Neutral greys only (red = important on the live page).
   If the answer isn't `from:"d1"` (hub fallback) the strip hides and periods are dropped.
+  **Address without ".html" (owner, 18 Dec):** all links say `archive` (GitHub Pages
+  serves archive.html there); old `archive.html` links still work and the page rewrites
+  its address to `/archive?…` (until/q/m/d stay, so a refresh shows the same view).
+  Safari check reads the count from `#sum` (or `#status` on the hub fallback).
   Tested locally with 115k headlines over 360 days at 360/412/1280 + dark: no overflow,
   no errors; check-archive.mjs also checks counts add up and periods are exact.
 - Opening: the page asks the hub without `since` (newest 800); the saved copy

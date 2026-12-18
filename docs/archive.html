@@ -150,7 +150,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // The snapshot time: when the archive was opened (kept in the address, so a refresh shows the same snapshot).
   const params = new URLSearchParams(location.search);
   let until = Date.parse(params.get("until"));
-  if (isNaN(until)) { until = Date.now(); params.set("until", new Date(until).toISOString()); history.replaceState(null, "", "?" + params); }
+  if (isNaN(until)) { until = Date.now(); params.set("until", new Date(until).toISOString()); }
+  // A clean address (owner, 18 Dec): GitHub Pages serves this page at /archive too, so drop ".html"
+  // from old links; the snapshot time and the search stay in it (a refresh shows the same thing).
+  history.replaceState(null, "", location.pathname.replace(/archive\.html$/, "archive") + "?" + params);
   const lastDay = fKey.format(new Date(until));
   let q = params.get("q") || "";
   $("#q").value = q;
