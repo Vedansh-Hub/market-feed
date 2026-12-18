@@ -68,10 +68,15 @@ button{font:inherit;color:inherit}
 .nbbtn{width:38px;padding:0;justify-content:center}
 .nbbtn svg{width:18px;height:18px}
 .nbbtn{position:relative}
-.nbbtn.synced::after,.nbbtn.nudge::after{content:"";position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:2px solid var(--panel);
-  background:light-dark(#2f7637,#5fae68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center/9px}
-/* Sync off + something saved (owner, 18 Dec): a small red cross in the check's place (blue dots = updates). */
-.nbbtn.nudge::after{background:light-dark(#c0392f,#e5534b) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") no-repeat center/8px}
+/* Sync cloud (owner, 18 Dec: sync is the login for everything, so it sits in the top bar next to ⓘ and opens the
+   sync panel in place, docs/syncpanel.js). Green check = synced; red cross = sync off with saved headlines or a chat
+   membership on this device only (was on the book button until 18 Dec). */
+.cloudbtn svg{width:19px;height:19px}
+.cloudbtn[data-state=synced]{color:var(--green,light-dark(#2f7637,#5fae68))}
+.cloudbtn[data-state=offline],.cloudbtn[data-state=error],.cloudbtn[data-state=missing]{color:light-dark(#9a6412,#e2b25a)}
+.cloudbtn[data-state=synced]::after,.cloudbtn[data-nudge]::after{content:"";position:absolute;right:-1px;bottom:0;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--panel);
+  background:light-dark(#2f7637,#5fae68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center/8px}
+.cloudbtn[data-nudge]::after{background:light-dark(#c0392f,#e5534b) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") no-repeat center/7px}
 /* Chat (owner, 18 Dec; step 4): round bubble button after Notebook, own thin line before it.
    Blue dot = new messages since you last looked (blue = updates; red = important). */
 .chatbtn .cbolt{fill:#c0392f;stroke:#c0392f;stroke-width:1} /* owner's pick (18 Dec): bubble with the logo's bolt, same fixed red as the logo */
@@ -540,6 +545,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <button id="refreshBtn" class="refresh" type="button" title="Refresh MKT Flash" aria-label="Refresh MKT Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i class="upd" hidden></i></button>
       <span class="vsep guidebtn" aria-hidden="true"></span>
       <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg><i class="upd" hidden></i></button>
+      <span class="vsep" aria-hidden="true"></span>
+      <button id="syncBtn" class="refresh cloudbtn" type="button" data-sync-cloud data-state="off" aria-controls="syncPanel" aria-expanded="false" aria-label="Sync" title="Sync: use MKT Flash on all your devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></button>
     </div>
     <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="archbtn nbbtn chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cdot" hidden></span></a></div>
     <div class="tools">
@@ -595,7 +602,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="gnew">
       <div class="gnewhead"><h3>What's new</h3><button id="gHistBtn" class="ghistbtn" type="button" aria-expanded="false" aria-controls="gHist" title="Earlier updates" aria-label="Earlier updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
       <ul class="gnow">
-        <li><span class="gred">Your sync code is your key: save it (Notebook → cloud) to bring back your Notebook, settings and chat on a new phone or browser.</span></li>
+        <li><span class="gred">Your sync code is your key: save it (the cloud at the top, next to ⓘ) to bring back your Notebook, settings and chat on a new phone or browser.</span></li>
+        <li>Sync now has its own cloud at the top, next to ⓘ: tap it on any page for your code, without leaving where you are.</li>
       </ul>
     </div>
     <div id="gHist" class="ghist" hidden>
@@ -624,11 +632,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <h3>The top bar</h3>
         <dl>
           <dt>Clock</dt><dd>Indian time (IST). All times on the site are IST.</dd>
-          <dt><span class="gb gmkt">Market status</span></dt><dd>Whether NSE/BSE are open, and when they open or close. Green = open, amber = pre-open or closing session, grey = closed.</dd>
+          <dt><span class="gb gmkt">Market status</span></dt><dd>Markets open or Markets closed (NSE/BSE). Pre-open is 9:00 to 9:15 AM, the closing session 3:30 to 4 PM. Hover or long-press it for when they next open or close. Green = open, amber = pre-open or closing session, grey = closed.</dd>
           <dt><span class="gb glive">Live</span></dt><dd>Connected: new headlines appear by themselves, no need to refresh. <b>Connecting…</b> = starting up; <b>Delayed</b> = the connection dropped and the page is retrying.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span> Number</dt><dd>How many people are reading MKT Flash right now.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span> Refresh</dt><dd>Reloads the site. A <span class="gdot"></span> blue dot means a newer version is out: tap to get it.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg></span> Info</dt><dd>Brings you here. A blue dot means something new was added to the list above.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></span> Sync</dt><dd>Your Notebook, settings, chat and where you left off on all your devices, with a private sync code instead of an account. Green check = synced; red cross = sync is off and your saved headlines or chat are only on this device. <span class="gred">Save your sync code somewhere safe: it's the one key that brings back your Notebook, settings and chat membership on a new device.</span></dd>
         </dl>
       </div>
       <div class="gcard">
@@ -645,7 +654,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <dl>
           <dt>Search</dt><dd>Filters the headlines on the page as you type (headline and summary).</dd>
           <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. On a computer it opens in a new tab, so your live page keeps running.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark. Kept on this device; turn on sync (the cloud in your Notebook) to have it on all your devices. A green check means sync is on. <span class="gred">Save your sync code somewhere safe: it's the one key that brings back your Notebook, settings and chat membership on a new device.</span></dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark. Kept on this device; turn on sync (the cloud at the top) to have it on all your devices.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked.</dd>
           <dt>Sections (All ▾)</dt><dd>Tap “All” to pick one section: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
           <dt><span class="gb">All topics</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
@@ -684,7 +693,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     </div>
   </section>
   <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US), Financial Times (India), NDTV Profit, RBI and SEBI. Each item links to the original article. Times in IST. “Important” and topic tags are matched by keywords, not editorial judgement.</p>
-  <p class="foot synckey"><b>Your sync code is your key.</b> MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (the cloud in your <a href="notebook#synchint" id="syncKeyLink">Notebook</a>) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
+  <p class="foot synckey"><b>Your sync code is your key.</b> MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to ⓘ) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
   <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>
 </div>
@@ -1249,14 +1258,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (i >= 0) toast("Removed from Notebook");
     else if (!syncOn()) {
       // Sync hints (owner, 18 Dec: helpful, never pushy). The first bookmark ever: the toast offers sync
-      // once. While sync is off and the Notebook has something: a small red cross on the book button
-      // (syncMark, run by nbMark); opening it from there points at the cloud. With sync on: the green check.
-      if (!store("syncHinted")) { store("syncHinted", "1"); toast("Saved to Notebook", "Sync to your other devices →", "notebook#synchint"); }
+      // once. While sync is off and the Notebook has something: a small red cross on the cloud next to ⓘ
+      // (syncMark, run by nbMark). With sync on: the green check. Toast links open the sync panel in place.
+      if (!store("syncHinted")) { store("syncHinted", "1"); toast("Saved to Notebook", "Sync to your other devices →", "#syncpanel"); }
       else toast("Saved to Notebook");
     } else if (store("syncCodeKept") !== "1" && Date.now() - (+store("keepToastAt") || 0) > 864e5) {
       // Sync on, but the code was never saved anywhere (owner, 18 Dec: "very important"): at most once a day.
       store("keepToastAt", String(Date.now()));
-      toast("Saved to Notebook", "Keep your sync code safe →", "notebook#keep");
+      toast("Saved to Notebook", "Keep your sync code safe →", "#syncpanel");
     } else toast("Saved to Notebook");
   }
   // Fill / empty the bookmarks in place (no redraw, so the page never moves).
@@ -2309,12 +2318,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     e.preventDefault();
     openArchive(Date.now());
   });
-  $("#syncKeyLink").addEventListener("click", e => { e.preventDefault(); openPage(syncOn() ? "notebook#keep" : "notebook#synchint"); });
+  // The footer's sync note and the toasts' "sync" links open the sync panel right here (docs/syncpanel.js).
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href="#syncpanel"]');
+    if (!a) return;
+    e.preventDefault();
+    window.MKTSyncPanel?.open("", $("#syncBtn"));
+  });
   // The Notebook opens like the Archive: a new tab on a laptop/desktop, the same view on a phone / the app.
   $("#notebookBtn").addEventListener("click", e => {
     e.preventDefault();
-    const nudged = $("#notebookBtn").classList.contains("nudge");
-    openPage(nudged ? "notebook#synchint" : "notebook"); // from the dot: the Notebook points at the cloud
+    openPage("notebook");
   });
   // Chat (step 4): opens like the Archive. The blue dot = messages newer than the last one you saw
   // there (chat.html keeps "chatSeenId"). Shown only to readers who have opened the chat before.
@@ -2399,31 +2413,29 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const dur = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
   function marketStatus(now) {
     const t = istNow(now);
-    // [kind, full text (laptops), short text (phones, so the status row fits next to Live and the people count)]
+    // [kind, label, detail]. Owner (18 Dec): the label is just "Markets open" / "Markets closed" (+ "Pre-open",
+    // "Closing session"), on every screen, to free room in the top row (the sync cloud); the times are in the tooltip.
     if (tradingDay(t)) {
-      if (t.min < 540) return ["closed", `Indian markets closed · open in ${dur(555 - t.min)}`, `Opens in ${dur(555 - t.min)}`];
-      if (t.min < 555) return ["pre", `Indian markets pre-open · open in ${dur(555 - t.min)}`, "Pre-open · till 9:15"];
-      if (t.min < 930) return ["open", `Indian markets open · close in ${dur(930 - t.min)}`, `Open · ${dur(930 - t.min)} left`];
-      if (t.min < 960) return ["post", "Indian markets closing session · till 4:00 PM", "Closing · till 4 PM"];
+      if (t.min < 540) return ["closed", "Markets closed", `Indian markets closed · open in ${dur(555 - t.min)}`];
+      if (t.min < 555) return ["pre", "Pre-open", `Indian markets pre-open · open in ${dur(555 - t.min)}`];
+      if (t.min < 930) return ["open", "Markets open", `Indian markets open · close in ${dur(930 - t.min)}`];
+      if (t.min < 960) return ["post", "Closing session", "Indian markets closing session · till 4:00 PM"];
     }
     for (let i = 1; i <= 14; i++) {
       const n = istNow(new Date(now.getTime() + i * 864e5));
-      if (tradingDay(n)) return ["closed", `Indian markets closed${HOLIDAYS.includes(t.date) ? " (holiday)" : ""} · open ${i === 1 ? "tomorrow" : n.wd} 9:15 AM`,
-        HOLIDAYS.includes(t.date) ? `Holiday · opens ${n.wd}` : `Opens ${i === 1 ? "tmrw" : n.wd} 9:15`];
+      if (tradingDay(n)) return ["closed", "Markets closed", `Indian markets closed${HOLIDAYS.includes(t.date) ? " (holiday)" : ""} · open ${i === 1 ? "tomorrow" : n.wd} 9:15 AM`];
     }
-    return ["closed", "Indian markets closed", "Closed"];
+    return ["closed", "Markets closed", "Indian markets closed"];
   }
   let lastMkt = "";
   function renderMarket(d) {
-    const [kind, text, short] = marketStatus(d);
-    if (kind + text === lastMkt) return;
-    lastMkt = kind + text;
+    const [kind, label, detail] = marketStatus(d);
+    if (kind + detail === lastMkt) return;
+    lastMkt = kind + detail;
     const el = $("#mkt");
     el.className = "mkt " + kind;
-    // Phones show the short text ("Opens tmrw 9:15"; shortened 18 Dec so the ⓘ fits next to Refresh) so the clock,
-    // status, Live and the viewer count fit on one line.
-    el.innerHTML = `<span class="mlong">${text}</span><span class="mshort">${short}</span>`;
-    el.title = `${text} (NSE and BSE equity market hours, in Indian time)`;
+    el.textContent = label;
+    el.title = `${detail} (NSE and BSE equity market hours, in Indian time)`;
   }
 
   const tick = () => { const d = new Date(); const hms = fTime.format(d); $("#clock").innerHTML = `<span class="cdate">${fClock.format(d)} · </span>${hms.slice(0, 5)}<span class="csec">${hms.slice(5)}</span><span class="cist"> IST</span>`; renderMarket(d); };
@@ -2444,17 +2456,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     paintTheme();
     window.MKTSync?.now();
   });
-  // Personal sync (docs/sync.js, 18 Dec): a tiny green check on the book button while sync is on;
-  // bookmarks and the theme changed on another device show here at once (other settings: next open).
-  function syncMark() {
-    const on = syncOn(), nudge = !on && nbIds.size > 0; // red cross: saved headlines that aren't synced
-    const b = $("#notebookBtn");
-    b.classList.toggle("synced", on);
-    b.classList.toggle("nudge", nudge);
-    b.title = on ? "Notebook: your saved headlines (synced across your devices)"
-      : nudge ? "Notebook: your saved headlines (not synced; tap the cloud in your Notebook to sync)" : "Notebook: your saved headlines";
-  }
+  // Personal sync (docs/sync.js, 18 Dec): the cloud next to ⓘ shows a green check while sync is on and a red cross
+  // while it's off with saved headlines (docs/syncpanel.js paints it; it was on the book button until 18 Dec evening).
+  // Bookmarks and the theme changed on another device show here at once (other settings: next open).
+  function syncMark() { window.MKTSyncPanel?.paint(); }
   syncMark();
+  addEventListener("mktsyncpanel", e => { if (e.detail.open) $("#toast").classList.remove("show"); if (e.detail.changed) { nbIds = new Set(nbLoad().map(x => x.id)); nbMark(); } });
   addEventListener("load", () => window.MKTSync?.on(e => {
     // Another device of yours just opened and asks where you're reading: you're here now (only an open page in view answers).
     if (e.ask) { if (!document.hidden && items.length) { store("lastSeen", String(Date.now())); saveSeen(); window.MKTSync.now(); } return; }
@@ -2581,7 +2588,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // ⓘ button (owner, 18 Dec; was a book): jumps to "How MKT Flash works" at the end of the page.
   // GUIDE_NEW = date of the newest "What's new" line; raise it with every new line and
   // readers who haven't opened the guide since get a blue dot on the ⓘ.
-  const GUIDE_NEW = "2026-12-18f"; // any later string works ("c" = third update that day)
+  const GUIDE_NEW = "2026-12-18g"; // any later string works ("c" = third update that day)
   const guideDot = () => { let s = ""; try { s = localStorage.getItem("guideSeen") || ""; } catch {} for (const d of document.querySelectorAll("#guideBtn .upd")) d.hidden = s >= GUIDE_NEW; };
   guideDot();
   const openGuide = () => {
@@ -2614,6 +2621,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
 }
 </script>
-<script src="sync.js" data-delay="2500" defer></script><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
+<script src="sync.js" data-delay="2500" defer></script>
+<script src="syncpanel.js" defer></script><!-- the cloud next to ⓘ: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
 </body>
 </html>

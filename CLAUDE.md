@@ -438,6 +438,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever
   the Notebook has something and sync is off (`syncMark`, run from `nbMark`); tapping it opens notebook#synchint; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
   (4) opening with #synchint pulses the cloud + bubble for 6 s. Green check replaces all of it while sync is on.
+- **Sync cloud + sync panel on every page (18 Dec evening, owner: sync is the login for everything, it shouldn't
+  live inside the Notebook):** docs/syncpanel.js (loaded after sync.js on index, notebook, chat) builds a small panel
+  (`#syncPanel`, fixed, hangs under the cloud, veil behind; Esc/✕/veil closes): status, code + Copy / Save as file /
+  Share / QR, "I have a code", Turn off (two taps, warns about chat). Any `[data-sync-cloud]` element opens it and is
+  painted: data-state (off/synced/saving/offline/error/missing) + data-nudge while off with Notebook items or chatOk
+  (red cross). Main page: `#syncBtn` (`.refresh.cloudbtn`) right of ⓘ with its own `.vsep`; the check/cross moved
+  there from the book button. Links `#syncpanel` (toasts, footer note) open it in place; #sync=CODE / #keep / #synchint
+  work on any page with the panel. Event `mktsyncpanel` {open} / {changed} lets pages repaint (Notebook cards, chat
+  membership, bookmarks). Notebook's old inline #syncBox is gone. "Save this code now" = calm card, red heading +
+  thin red edge only (owner found amber irritating and a full red box too harsh).
+  **Market status label (same day, owner: to make room):** "Markets open" / "Markets closed" / "Pre-open" /
+  "Closing session" on every screen; times live in the tooltip (`marketStatus` returns [kind, label, detail]).
+  Measured at 320/360/412 with Live + "99": status row fits, cloud inside the screen.
 - **Back from Archive/Notebook without reconnecting (18 Dec, owner):** on phones/app those pages replace the
   live page. Leaving (`pagehide`): the live socket is closed politely (`parkLive`; an open one stops bfcache) and
   the whole feed + filters + reading place go in sessionStorage "returnCopy" (`saveReturnCopy`). Back from
