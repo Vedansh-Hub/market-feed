@@ -264,7 +264,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Sections dropdown (18 Dec, owner: "we badly need space"):** the section buttons (Markets, Economy…)
   moved into a picker on the "All ▾" pill (`#secBtn`/`#secPanel`, `renderSecPanel`, one choice, closes on
   tap, counts per section). Phones: All / Topics / Sources share ONE row (was two, ~42 px saved); at ≤400 px
-  with a section chosen, "All topics/sources" read "Topics/Sources" (`.lf`/`.ls`). Desktop row is mostly free
+  with a section chosen, "All topics/sources" read "Topics/Sources" (`.lf`/`.ls`); at ≤350 px (iPhone SE) always the short labels, smaller pills. Desktop row is mostly free
   for new features. Narrow bottom sheets (incl. Aa) now span the full phone width.
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.

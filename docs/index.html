@@ -418,6 +418,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   /* A section name is chosen ("Commodities"): "All topics/sources" shorten to "Topics/Sources" so all fit */
   .filters:has(#secBtn.on) .pill .lf{display:none}
   .filters:has(#secBtn.on) .pill .ls{display:inline}
+}
+@media(max-width:350px){
+  /* Very small phones (iPhone SE, 320 px): always the short labels */
+  .filters .pill .lf{display:none}
+  .filters .pill .ls{display:inline}
+  .filters{gap:6px}
+  .filters .pill{padding:5px 9px;font-size:13px;gap:4px}
+  .filters .tpk,.filters .tpk:first-child{flex:1 1 auto}
   .mkt,.livetag{padding:2px 6px}
 }
 @media(max-width:340px){
