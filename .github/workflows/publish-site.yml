@@ -33,7 +33,6 @@ jobs:
         run: node test/check-page.mjs
       - name: Topic tags on real headlines
         run: node test/check-tags.mjs
-      - name: Important-only score
       - name: Wire summaries
         run: node test/check-summaries.mjs
       - name: Long-open tab trim
