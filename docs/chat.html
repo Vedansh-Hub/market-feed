@@ -145,21 +145,30 @@ button:disabled{opacity:.55;cursor:default}
 .pin small{display:block;color:var(--grey);font-size:12px;font-weight:700;white-space:normal}
 .pin .unpin{flex:none;min-height:32px;height:32px;padding:0 10px;font-size:12.5px}
 /* Daily poll (owner, 18 Dec): the admin starts it, members vote, everyone sees the results */
-.poll{margin:10px 20px 0;padding:10px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.poll .pq{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:700;margin-bottom:8px}
-.poll .pq small{font-size:12px;font-weight:600;color:var(--grey)}
-.poll .po{position:relative;display:flex;align-items:center;width:100%;min-height:40px;margin:0 0 6px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;overflow:hidden;font-size:14px;font-weight:600;color:var(--ink);text-align:left;justify-content:flex-start}
-.poll .po i{position:absolute;inset:0 auto 0 0;background:var(--chip);z-index:0}
-.poll .po span,.poll .po em{position:relative;z-index:1}
-.poll .po em{margin-left:auto;font-style:normal;color:var(--grey);font-variant-numeric:tabular-nums}
-.poll .po.on{border-color:light-dark(#7aa886,#4f8a5e)}
-.poll .po.on i{background:light-dark(#d9f0df,#1e3a2c)}
-.poll .po.on span::after{content:" ✓"}
+.poll{--pt:light-dark(#eef3fb,#18212e);--pb:light-dark(#c8d7ee,#2d3d55);--pf:light-dark(#d6e3f7,#24344b);margin:10px 20px 0;padding:12px 14px 12px;border:1.5px solid var(--pb);border-radius:16px;background:var(--pt);box-shadow:0 2px 10px rgba(31,95,191,.08)}
+.poll .pq{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.poll .pi{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:light-dark(#1f5fbf,#3b7be0);color:#fff}
+.poll .pi svg{width:19px;height:19px}
+.poll .pq div{flex:1;min-width:0}
+.poll .pq small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:light-dark(#1f5fbf,#7fb0ff)}
+.poll .pq b{display:block;font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.poll .pq .pst{flex:none;padding:2px 8px;border-radius:8px;background:var(--panel);color:var(--grey);font-size:11.5px;font-weight:700}
+.poll .po{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 7px;padding:0 12px;border:1.5px solid var(--pb);border-radius:12px;background:var(--panel);overflow:hidden;font-size:14.5px;font-weight:600;color:var(--ink);text-align:left;justify-content:flex-start}
+.poll .po:not(:disabled):hover{border-color:light-dark(#1f5fbf,#5b8fe0)}
+.poll .po i{position:absolute;inset:0 auto 0 0;background:var(--pf);z-index:0;transition:width .35s ease}
+.poll .po span,.poll .po em,.poll .po .rad{position:relative;z-index:1}
+.poll .po .rad{flex:none;width:18px;height:18px;border:2px solid light-dark(#9fb3d1,#4b6283);border-radius:50%;display:grid;place-items:center;font-size:11px;font-style:normal;color:#fff}
+.poll .po em{margin-left:auto;font-style:normal;color:var(--grey);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.poll .po em b{color:var(--ink);font-weight:700;margin-left:6px}
+.poll .po.on{border-color:light-dark(#3d8f55,#4f8a5e)}
+.poll .po.on i{background:light-dark(#d3eedb,#1e3a2c)}
+.poll .po.on .rad{background:light-dark(#2f9e57,#3d8f55);border-color:transparent}
+.poll .po.lead:not(.on) i{background:light-dark(#c4d6f3,#2a3f5e)}
 .poll .po:disabled{opacity:1;cursor:default}
-.poll .pf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--grey)}
+.poll .pf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:2px;font-size:12.5px;color:var(--grey)}
 .poll .pf button{min-height:30px;height:30px;padding:0 10px;font-size:12.5px}
 .poll .pf .pgap{flex:1}
-.poll input{width:100%;font:inherit;font-size:15px;min-height:40px;margin:0 0 6px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink)}
+.poll input{width:100%;font:inherit;font-size:15px;min-height:40px;margin:0 0 6px;padding:6px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
 .poll .perr{color:var(--red);font-weight:600}
 /* @mentions: highlighted names; your own name stands out a little more */
 .at{font-weight:650;color:light-dark(#1f5fbf,#7fb0ff)}
@@ -251,10 +260,42 @@ button:disabled{opacity:.55;cursor:default}
 .emobtn{flex:none;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;justify-content:center;background:none;color:var(--grey)}
 .emobtn:hover,.emobtn[aria-expanded=true]{background:var(--chip);color:var(--ink)}
 .emobtn svg{width:24px;height:24px}
-.emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;max-height:186px;overflow-y:auto;margin:0 0 8px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.emo{display:flex;flex-direction:column;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
 .emo[hidden]{display:none}
-.emo button{min-height:42px;height:42px;padding:0;border:0;border-radius:10px;background:none;font-size:22px;justify-content:center}
-.emo button:hover{background:var(--chip)}
+/* Emoji picker like WhatsApp (owner, 18 Dec): search, Recent, category tabs, one scrolling grid */
+.emo .ehead{display:flex;align-items:center;gap:6px;padding:6px 6px 0}
+.emo .ehead b{flex:1;font-size:13px;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emo .ehead input{flex:1;min-width:0;font:inherit;font-size:15px;min-height:36px;padding:4px 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--chip);color:var(--ink)}
+.emo .ehead button{flex:none;width:36px;min-height:36px;height:36px;padding:0;justify-content:center;border:0;background:none;color:var(--grey);font-size:16px}
+.emo .etabs{display:flex;gap:0;padding:4px 4px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.emo .etabs button{flex:1 0 auto;min-width:36px;min-height:36px;height:36px;padding:0 4px;border:0;border-bottom:2.5px solid transparent;border-radius:0;background:none;font-size:19px;justify-content:center;filter:grayscale(.7);opacity:.75}
+.emo .etabs button.on{border-bottom-color:var(--ink);filter:none;opacity:1}
+.emo .egrid{height:220px;overflow-y:auto;padding:2px 6px 6px;overscroll-behavior:contain}
+.emo h6{margin:8px 4px 2px;font-size:12px;font-weight:700;color:var(--grey)}
+.emo .eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+.emo .eg button{min-height:40px;height:40px;padding:0;border:0;border-radius:10px;background:none;font-size:24px;line-height:1;justify-content:center}
+.emo .eg button:hover{background:var(--chip)}
+.emo .enone{padding:24px 8px;text-align:center;color:var(--grey);font-size:13.5px}
+.menu .rrow .more2{font-size:18px;color:var(--grey);font-weight:600}
+.tm .tick{margin-left:3px;color:light-dark(#3d8f55,#6cc287)}
+.tm .ed{font-style:italic;margin-right:4px}
+.tm .st{color:#d4a017;margin-right:3px}
+.m.swipe .bub{transition:none}
+.m .bub{transition:transform .18s ease}
+.typing{color:light-dark(#2f7637,#6cc287);font-style:italic}
+/* Starred messages (device only) */
+.stars{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:light-dark(rgba(20,22,26,.18),rgba(0,0,0,.45))}
+.stars[hidden]{display:none}
+.stars .sbox{width:min(560px,100vw);max-height:75dvh;overflow:auto;padding:12px 14px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;background:var(--panel);box-shadow:0 -8px 30px rgba(0,0,0,.2)}
+@media(min-width:700px){.stars{align-items:center}.stars .sbox{border-radius:16px}}
+.stars h2{display:flex;align-items:center;margin:0 0 8px;font-size:17px}
+.stars h2 span{flex:1}
+.stars h2 button{width:36px;min-height:36px;padding:0;justify-content:center;border:0;background:none;color:var(--grey);font-size:18px}
+.stars .si{display:flex;align-items:flex-start;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.stars .si .sgo{flex:1;display:block;min-height:0;padding:2px 4px;border:0;background:none;text-align:left;font-weight:400;color:var(--ink);font-size:14px;line-height:1.4}
+.stars .si small{display:block;color:var(--grey);font-size:12px;font-weight:600}
+.stars .si .sx{flex:none;width:34px;min-height:34px;padding:0;justify-content:center;border:0;background:none;color:var(--grey)}
+.stars .snone{color:var(--grey);font-size:14px;padding:12px 0}
 .compose .send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
 .compose .send svg{width:20px;height:20px;margin-left:2px}
 .asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
@@ -265,7 +306,10 @@ button:disabled{opacity:.55;cursor:default}
 .cinfo .why{flex:1;color:var(--red);font-weight:600}
 .cinfo .n.over{color:var(--red);font-weight:700}
 .cnote{margin:0;padding:4px 0;color:var(--grey);font-size:13.5px;text-align:center}
-.newpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:5;min-height:36px;padding:4px 16px;border:0;border-radius:18px;background:#1f6feb;color:#fff;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.newpill{position:fixed;right:max(16px,calc(50vw - 434px));bottom:calc(var(--cbh,76px) + 12px);z-index:5;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--grey);box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.newpill svg{width:22px;height:22px}
+.newpill b{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#2f9e57;color:#fff;font-size:11.5px;line-height:20px;text-align:center}
+.newpill b:empty{display:none}
 .newpill[hidden],.bar[hidden],.synchint[hidden]{display:none}
 .conn{margin:8px 20px 0;color:var(--amber);font-size:13px;font-weight:600}
 .conn:empty{display:none}
@@ -308,7 +352,8 @@ button:disabled{opacity:.55;cursor:default}
   <div class="poll" id="poll" hidden></div>
   <div class="conn" id="conn"></div>
   <main id="room" aria-live="polite"></main>
-  <button class="newpill" id="newpill" type="button" hidden>New messages ↓</button>
+  <button class="newpill" id="newpill" type="button" hidden aria-label="Go to the newest messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><b></b></button>
+  <div class="stars" id="stars" hidden></div>
   <div class="compose" id="compose" hidden><div class="in" id="composeIn"></div></div>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
@@ -494,10 +539,19 @@ button:disabled{opacity:.55;cursor:default}
   // ---------- the room ----------
   let ws = null, wsTimer = 0, pingTimer = 0, backoff = 1000, room = { on: true, pinned: null, muted: 0 }, msgs = [], noOlder = false, unseen = 0, menuFor = 0;
   // Chat features (owner, 18 Dec evening): reply, delete own (10 min), reactions, people here, "New messages" line.
-  let replyTo = null, myReacts = new Set(), here = 0, delArm = 0, leftId = 0;
+  // Starred messages (like WhatsApp; kept on this device, a copy so they outlive the room's 7 days).
+  let stars = []; try { stars = JSON.parse(ls.get("chatStars") || "[]"); } catch {}
+  const saveStars = () => { ls.set("chatStars", stars.length ? JSON.stringify(stars) : null); renderTools(); };
+  function renderStars(open) {
+    const el = $("#stars"); if (!open) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = `<div class="sbox" role="dialog" aria-label="Starred messages"><h2><span>★ Starred messages</span><button type="button" id="starsX" aria-label="Close">✕</button></h2>
+      ${stars.length ? stars.map(x => `<div class="si"><button type="button" class="sgo" data-sgo="${x.id}"><small>${esc(x.name)} · ${esc(fWhen.format(x.at))}</small>${esc(x.text || "")}${x.link ? `${x.text ? "<br>" : ""}<b>${esc(x.link.title)}</b>` : ""}</button><button type="button" class="sx" data-sx="${x.id}" aria-label="Unstar" title="Unstar">✕</button></div>`).join("") : `<p class="snone">Nothing starred yet. Tap a message (on a laptop: its ⋯) and choose Star.</p>`}</div>`;
+  }
+  let editOf = null, replyTo = null, myReacts = new Set(), here = 0, delArm = 0, leftId = 0;
   const seenAtOpen = ls.get("chatSeenId"); // null = never opened the chat: no "New messages" line
   let unreadFrom = 0;
-  const REACTIONS = ["👍", "🔥", "😂"], DELETE_OWN_MS = 10 * 60000;
+  const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"], DELETE_OWN_MS = 10 * 60000, EDIT_OWN_MS = 15 * 60000;
   const NEWTAB = matchMedia("(hover:hover) and (pointer:fine)").matches; // Archive opens in a new tab on laptops (like the live page)
   let hidden = new Set((() => { try { return JSON.parse(ls.get("chatHidden") || "[]"); } catch { return []; } })());
   const atBottom = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 120;
@@ -523,7 +577,15 @@ button:disabled{opacity:.55;cursor:default}
   setHh(); addEventListener("resize", setHh);
   function liveState(on) { $("#ldot").classList.toggle("on", on); $("#lstate").textContent = on ? "Live" : "Connecting…"; if (!on) here = 0; renderHere(); }
   // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
-  function renderHere() { $("#here").textContent = ws?.readyState === 1 && here > 0 ? ` · ${here} here` : ""; }
+  // "Ravi is typing…" (like WhatsApp) takes the place of "N here" for a few seconds.
+  const typers = new Map();
+  function renderHere() {
+    const now = Date.now(), on = ws?.readyState === 1;
+    for (const [u, t] of typers) if (t.until < now) typers.delete(u);
+    const names = [...typers.values()].map(t => t.name), el = $("#here");
+    el.classList.toggle("typing", on && names.length > 0);
+    el.textContent = !on ? "" : names.length === 1 ? ` · ${names[0]} is typing…` : names.length === 2 ? ` · ${names[0]} and ${names[1]} are typing…` : names.length > 2 ? ` · ${names.length} people are typing…` : here > 0 ? ` · ${here} here` : "";
+  }
   // Re-render without moving what's on screen (reactions can change a bubble's height).
   function keepPlace(fn) {
     const els = [...document.querySelectorAll("#room .m")], top = els.find(e => e.getBoundingClientRect().bottom > 0);
@@ -579,6 +641,7 @@ button:disabled{opacity:.55;cursor:default}
     } else if (d.type === "msg") {
       if (msgs.some(m => m.id === d.m.id)) return;
       const stick = atBottom();
+      if (typers.delete(d.m.u)) renderHere();
       msgs.push(d.m); renderRoom(); markSeen(); replyPing(d.m);
       if (stick || mine(d.m)) toBottom(); else if (!hidden.has(d.m.u)) { unseen++; showPill(); }
     } else if (d.type === "older") {
@@ -593,17 +656,19 @@ button:disabled{opacity:.55;cursor:default}
     }
     else if (d.type === "react") {
       const m = msgs.find(x => x.id === d.id); if (m) m.re = d.re || null;
-      if (d.by && d.by === myU) myReacts[d.on ? "add" : "delete"](d.id + "|" + d.e);
+      if (d.by && d.by === myU) { for (const k of [...myReacts]) if (k.startsWith(d.id + "|")) myReacts.delete(k); if (d.on) myReacts.add(d.id + "|" + d.e); }
       if (m) keepPlace(renderRoom);
     }
     else if (d.type === "here") { here = d.n || 0; renderHere(); }
+    else if (d.type === "typing") { if (d.u !== myU && !hidden.has(d.u)) { typers.set(d.u, { name: d.name, until: Date.now() + 4500 }); renderHere(); setTimeout(renderHere, 4600); } }
+    else if (d.type === "edit") { const i = msgs.findIndex(x => x.id === d.m.id); if (i >= 0) { msgs[i] = { ...msgs[i], ...d.m }; keepPlace(renderRoom); replyPing(d.m); } }
     else if (d.type === "show") { if (!msgs.some(m => m.id === d.m.id)) { msgs.push(d.m); msgs.sort((a, b) => a.id - b.id); renderRoom(); } }
     else if (d.type === "pin") { room.pinned = d.pinned; renderPin(); }
     else if (d.type === "poll") { if (d.fresh || d.poll?.id !== poll?.id) myVote = null; poll = d.poll; renderPoll(); renderTools(); }
     else if (d.type === "myVote") { if (d.poll === poll?.id) { myVote = d.opt; renderPoll(); } }
     else if (d.type === "state") { room.on = d.on; renderCompose(); }
     else if (d.type === "muted") { room.muted = d.until; renderCompose(); }
-    else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); replyTo = null; renderReply(); share = null; renderShare(); atList(); if (unreadFrom) { unreadFrom = 0; renderRoom(); } } setWhy(""); sending(false); }
+    else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); replyTo = null; editOf = null; renderReply(); share = null; renderShare(); atList(); if (unreadFrom) { unreadFrom = 0; renderRoom(); } } setWhy(""); sending(false); }
     else if (d.type === "held") { if (d.cid !== undefined) { setWhy(d.why); sending(false); } else toast(d.why); }
     else if (d.type === "reported") toast("Reported. Thanks: MKT Flash will look at it.");
   }
@@ -624,8 +689,30 @@ button:disabled{opacity:.55;cursor:default}
   }
   let myU = ""; // my random public id in the room (the hello says it); readers never see X handles
   const mine = m => member() && !!myU && m.u === myU && !m.official;
-  function showPill() { const p = $("#newpill"); p.textContent = `${unseen} new message${unseen === 1 ? "" : "s"} ↓`; p.hidden = false; }
-  addEventListener("scroll", () => { if (unseen && atBottom()) { unseen = 0; $("#newpill").hidden = true; } }, { passive: true });
+  // Round ↓ button like WhatsApp: shows when you're scrolled up, with the number of new messages below.
+  function showPill() {
+    const p = $("#newpill"), far = innerHeight + scrollY < document.documentElement.scrollHeight - 400;
+    if (atBottom()) unseen = 0;
+    p.hidden = !(far || unseen); p.querySelector("b").textContent = unseen ? (unseen > 99 ? "99+" : unseen) : "";
+    p.setAttribute("aria-label", unseen ? `${unseen} new message${unseen === 1 ? "" : "s"}: go to the newest` : "Go to the newest messages");
+    const c = $("#compose"); if (c && !c.hidden) document.documentElement.style.setProperty("--cbh", c.querySelector(".in").offsetHeight + "px");
+    else document.documentElement.style.setProperty("--cbh", "8px");
+  }
+  addEventListener("scroll", showPill, { passive: true });
+  $("#stars").addEventListener("click", e => { if (e.target.id === "stars") renderStars(false); });
+  // Phones: swipe a message to the right to reply (like WhatsApp).
+  let sw = null;
+  document.addEventListener("touchstart", e => { const m = e.target.closest("#room .m"); sw = m && member() && e.touches.length === 1 ? { m, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false } : null; }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!sw) return; const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+    if (!sw.on) { if (Math.abs(dy) > 12) { sw = null; return; } if (dx > 12) { sw.on = true; sw.m.classList.add("swipe"); } else return; }
+    sw.dx = Math.max(0, Math.min(90, dx)); sw.m.querySelector(".bub").style.transform = `translateX(${sw.dx}px)`;
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (!sw?.on) { sw = null; return; }
+    const { m, dx } = sw; sw = null; m.classList.remove("swipe"); const b = m.querySelector(".bub"); if (b) b.style.transform = "";
+    if (dx > 60) { const x = msgs.find(y => y.id === +m.dataset.id); if (x) { replyTo = x; editOf = null; menuFor = 0; renderRoom(); renderReply(); $("#msgIn")?.focus(); } }
+  }, { passive: true });
   $("#newpill").onclick = () => { unseen = 0; $("#newpill").hidden = true; toBottom(); };
 
   // A calm colour per person (from their random public id), the same on every device.
@@ -636,7 +723,8 @@ button:disabled{opacity:.55;cursor:default}
   // Messages from one person within 5 minutes on the same day sit together (one name, one avatar).
   const joins = (a, b) => a && b && who(a) === who(b) && dayName(a.at) === dayName(b.at) && Math.abs(b.at - a.at) < 5 * 60000;
   function msgHtml(m, prev, next) {
-    const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST">${esc(fTime.format(m.at))}</time>`;
+    const star = stars.some(x => x.id === m.id);
+    const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST${mine(m) ? " · sent" : ""}">${star ? `<span class="st" aria-label="starred">★</span>` : ""}${m.edited ? `<span class="ed">edited</span>` : ""}${esc(fTime.format(m.at))}${mine(m) ? `<span class="tick" aria-hidden="true">✓</span>` : ""}</time>`;
     const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b></a>` : "";
     const me = mine(m), cont = joins(prev, m), more = joins(m, next);
     const head = me || cont ? "" : `<div class="mh">${m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`}</div>`;
@@ -644,8 +732,11 @@ button:disabled{opacity:.55;cursor:default}
     const canPost = (member() || !!adminKey()) && (room.on || !!adminKey());
     const ownDel = me && Date.now() - m.at < DELETE_OWN_MS;
     const menu = menuFor === m.id ? `<div class="menu" role="menu">
-        ${member() ? `<div class="rrow">${REACTIONS.map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}" aria-label="React ${e}">${e}</button>`).join("")}</div>` : ""}
+        ${member() ? `<div class="rrow">${REACTIONS.map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}" aria-label="React ${e}">${e}</button>`).join("")}<button type="button" class="more2" data-act="reactMore" aria-label="More reactions" title="More reactions">＋</button></div>` : ""}
         ${canPost ? `<button type="button" data-act="reply">Reply</button>` : ""}
+        ${me && m.text && Date.now() - m.at < EDIT_OWN_MS && room.on ? `<button type="button" data-act="edit">Edit</button>` : ""}
+        <button type="button" data-act="star">${star ? "Unstar" : "Star"}</button>
+        <button type="button" data-act="share">Share</button>
         <button type="button" data-act="copy">Copy text</button>
         ${ownDel ? `<button type="button" class="danger" data-act="delOwn">${delArm === m.id ? "Tap again to delete for everyone" : "Delete"}</button>` : ""}
         ${member() && !me && !m.official ? `<button type="button" data-act="report">Report this message</button>` : ""}
@@ -653,7 +744,7 @@ button:disabled{opacity:.55;cursor:default}
         ${adminKey() ? `<button type="button" data-act="pin">${room.pinned?.id === m.id ? "Unpin (admin)" : "Pin to top (admin)"}</button>` : ""}
         ${adminKey() && !ownDel ? `<button type="button" class="danger" data-act="delAdmin">${delArm === m.id ? "Tap again: delete (admin)" : "Delete for everyone (admin)"}</button>` : ""}</div>` : "";
     const q = m.reply, quote = q ? `<button type="button" class="rq" data-act="jump" data-to="${q.id}" style="--qh:${q.official ? 0 : hueOf(q.u)}"><b>${esc(q.official ? "MKT Flash" : q.name)}</b>${q.gone ? `<i>Message deleted</i>` : `<span>${esc(q.text)}</span>`}</button>` : "";
-    const re = m.re && Object.keys(m.re).length ? `<div class="rx">${REACTIONS.filter(e => m.re[e]).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
+    const re = m.re && Object.keys(m.re).length ? `<div class="rx">${Object.keys(m.re).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
     const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc"].filter(Boolean).join(" ");
     return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text, m.ats)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
   }
@@ -724,8 +815,9 @@ button:disabled{opacity:.55;cursor:default}
   function renderReply() {
     const inEl = $("#composeIn"); if (!inEl) return;
     let bar = $("#rbar");
-    if (!replyTo || !$("#msgIn")) { bar?.remove(); return; }
+    if (!(replyTo || editOf) || !$("#msgIn")) { bar?.remove(); return; }
     if (!bar) { bar = document.createElement("div"); bar.id = "rbar"; bar.className = "rbar"; inEl.prepend(bar); }
+    if (editOf) { bar.style.borderLeftColor = "#2f9e57"; bar.innerHTML = `<div><b>Editing your message</b><span>${esc(editOf.text)}</span></div><button type="button" id="noEdit" aria-label="Cancel editing">✕</button>`; return; }
     bar.style.borderLeftColor = replyTo.official ? "#c0392f" : `hsl(${hueOf(replyTo.u)} 45% 50%)`;
     bar.innerHTML = `<div><b>Replying to ${esc(replyTo.official ? "MKT Flash" : replyTo.name)}</b><span>${esc(replyTo.text || replyTo.link?.title || "")}</span></div><button type="button" id="noReply" aria-label="Cancel reply">✕</button>`;
   }
@@ -755,6 +847,7 @@ button:disabled{opacity:.55;cursor:default}
 
   // ---------- Daily poll (owner, 18 Dec): the admin starts it here, members vote, everyone sees results ----------
   let poll = null, myVote = null, pollForm = false, pollArm = "";
+  const POLL_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 20V11M12 20V5M18 20v-6"/></svg>`;
   const pollClosed = p => !!p && (!!p.closed || (p.ends && Date.now() > p.ends));
   const dur = ms => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + " min" : m < 48 * 60 ? `${Math.floor(m / 60)}h${m % 60 ? " " + (m % 60) + "m" : ""}` : Math.round(m / 1440) + " days"; };
   // "Until market close": hours to 3:30 PM IST today (or a day if it's past that).
@@ -765,7 +858,7 @@ button:disabled{opacity:.55;cursor:default}
       if (el.querySelector("#pq")) return; // keep what's being typed
       const late = hoursToClose() === 24;
       el.hidden = false;
-      el.innerHTML = `<div class="pq">📊 New poll</div>
+      el.innerHTML = `<div class="pq"><span class="pi" aria-hidden="true">${POLL_ICON}</span><div><small>New poll</small><b>Ask the chat</b></div></div>
         <input id="pq" maxlength="140" value="Nifty today?" aria-label="Question">
         ${["Up", "Down", "Flat", ""].map((v, i) => `<input class="popt" maxlength="40" value="${v}" placeholder="Option ${i + 1}${i > 1 ? " (optional)" : ""}" aria-label="Option ${i + 1}">`).join("")}
         <div class="pf"><label>Open <select id="ph"><option value="close"${late ? "" : " selected"}>until 3:30 PM</option><option value="1">for 1 hour</option><option value="24"${late ? " selected" : ""}>for 24 hours</option></select></label><span class="pgap"></span><span class="perr" id="perr"></span>
@@ -776,9 +869,10 @@ button:disabled{opacity:.55;cursor:default}
     if (!p) { el.hidden = true; el.innerHTML = ""; return; }
     const closed = pollClosed(p), total = p.counts.reduce((a, b) => a + b, 0), can = member() && !closed;
     el.hidden = false;
-    el.innerHTML = `<div class="pq">📊 ${esc(p.q)}${closed ? "<small>Closed</small>" : ""}</div>
-      ${p.opts.map((o, i) => { const pct = total ? Math.round(p.counts[i] / total * 100) : 0; return `<button type="button" class="po${myVote === i ? " on" : ""}" data-vote="${i}"${can ? "" : " disabled"} aria-pressed="${myVote === i}"><i style="width:${pct}%"></i><span>${esc(o)}</span><em>${total ? pct + "%" : ""}</em></button>`; }).join("")}
-      <div class="pf"><span>${total} vote${total === 1 ? "" : "s"}${closed ? "" : " · ends in " + dur(p.ends - Date.now())}${!member() && !closed ? " · members vote" : ""}${can && myVote !== null ? " · tap again to take it back" : ""}</span><span class="pgap"></span>
+    const top = Math.max(...p.counts);
+    el.innerHTML = `<div class="pq"><span class="pi" aria-hidden="true">${POLL_ICON}</span><div><small>Poll · MKT Flash</small><b>${esc(p.q)}</b></div>${closed ? `<span class="pst">Closed</span>` : ""}</div>
+      ${p.opts.map((o, i) => { const pct = total ? Math.round(p.counts[i] / total * 100) : 0; return `<button type="button" class="po${myVote === i ? " on" : ""}${total && p.counts[i] === top ? " lead" : ""}" data-vote="${i}"${can ? "" : " disabled"} aria-pressed="${myVote === i}"><i style="width:${pct}%"></i><span class="rad" aria-hidden="true">${myVote === i ? "✓" : ""}</span><span>${esc(o)}</span><em>${p.counts[i]} vote${p.counts[i] === 1 ? "" : "s"}<b>${pct}%</b></em></button>`; }).join("")}
+      <div class="pf"><span>${total} vote${total === 1 ? "" : "s"}${closed ? "" : " · ends in " + dur(p.ends - Date.now())}${!member() && !closed ? " · members vote" : ""}${can && myVote !== null ? " · tap again to undo" : ""}</span><span class="pgap"></span>
       ${boss ? closed ? `<button type="button" id="pollDel">${pollArm === "del" ? "Tap again to remove" : "Remove"}</button>` : `<button type="button" id="pollEnd">${pollArm === "end" ? "Tap again to end" : "End poll"}</button>` : ""}</div>`;
   }
   setInterval(() => { if (poll && !document.hidden && !pollForm) { renderPoll(); renderTools(); } }, 30000);
@@ -806,7 +900,7 @@ button:disabled{opacity:.55;cursor:default}
   function renderTools() {
     const el = $("#tright");
     const boss = !!adminKey(), pb = boss && !view && !pollForm && (!poll || pollClosed(poll)) ? `<button type="button" id="pollNew" title="Start a poll (admin)">📊 Poll</button>` : "";
-    el.innerHTML = pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "");
+    el.innerHTML = (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "");
   }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
@@ -816,7 +910,7 @@ button:disabled{opacity:.55;cursor:default}
     if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
     else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
     else if ($("#msgIn") && c.dataset.mode === `${boss}${member()}`) return;
-    else inEl.innerHTML = `<div class="emo" id="emo" hidden>${EMOJI.map(e => `<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join("")}</div><div class="crow"><button type="button" class="emobtn" id="emoBtn" aria-label="Emoji" title="Emoji" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
+    else inEl.innerHTML = `<div class="emo" id="emo" hidden></div><div class="crow"><button type="button" class="emobtn" id="emoBtn" aria-label="Emoji" title="Emoji" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
     offMode();
@@ -824,9 +918,57 @@ button:disabled{opacity:.55;cursor:default}
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
     if (t && discuss) { discuss = ""; if (matchMedia("(hover:hover)").matches) t.focus(); }
   }
-  // Emoji picker (owner, 18 Dec): the 😊 button left of the box; tap an emoji to put it where the cursor is.
-  const EMOJI = ["👍", "👎", "🔥", "😂", "🤣", "😊", "😮", "😢", "😡", "🤔", "🙏", "👏", "💯", "✅", "❌", "⚠️", "🎯", "🚀", "📈", "📉", "📊", "💰", "💸", "🏦", "🐂", "🐻", "🇮🇳", "💡", "👀", "🤝", "🎉", "😅", "😎", "🙌", "💪", "⏳"];
-  function emoOpen(on) { const p = $("#emo"), b = $("#emoBtn"); if (!p) return; p.hidden = !on; b?.setAttribute("aria-expanded", on); }
+  // Emoji picker like WhatsApp (owner, 18 Dec): search, "Recent" (your most used), category tabs, all emoji.
+  // The list (docs/emoji.js, ~32 KB) loads only when the picker first opens. Also used to react with any emoji.
+  const SEED = ["👍", "❤️", "😂", "🔥", "🙏", "📈", "📉", "🚀", "🐂", "🐻", "💰", "🇮🇳"];
+  let emoReact = 0; // message id when the picker is choosing a reaction
+  const recentEmo = () => { let r = []; try { r = JSON.parse(ls.get("emojiRecent") || "[]"); } catch {} return r.length ? r : SEED; };
+  function useEmo(e) { // most recently used first, 32 kept (like WhatsApp's "Recent")
+    const r = recentEmo() === SEED ? [] : recentEmo().filter(x => x !== e);
+    try { ls.set("emojiRecent", JSON.stringify([e, ...(ls.get("emojiRecent") ? r : [])].slice(0, 32))); } catch {}
+  }
+  const emoBtns = list => `<div class="eg">${list.map(e => `<button type="button" data-emo="${e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
+  let emoData = null, emoLoading = null;
+  const loadEmo = () => emoLoading ||= new Promise(res => {
+    if (window.MKT_EMOJI) return res(window.MKT_EMOJI);
+    const sc = document.createElement("script"); sc.src = "emoji.js"; sc.onload = () => res(window.MKT_EMOJI || []); sc.onerror = () => { emoLoading = null; res([]); }; document.head.append(sc);
+  }).then(d => emoData = d.map(([name, icon, list]) => [name, icon, list.split("|").map(x => { const k = x.indexOf(" "); return [x.slice(0, k), x.slice(k + 1)]; })]));
+  function emoFill(q) {
+    const g = $("#egrid"); if (!g) return;
+    q = (q || "").trim().toLowerCase();
+    if (q) {
+      const hits = (emoData || []).flatMap(([, , l]) => l.filter(([, n]) => n.includes(q) || n.split(" ").some(w => w.startsWith(q)))).slice(0, 120).map(([e]) => e);
+      g.innerHTML = hits.length ? `<h6>Results</h6>${emoBtns(hits)}` : `<div class="enone">No emoji found for “${esc(q)}”</div>`;
+      return;
+    }
+    g.innerHTML = `<h6 id="eg0">Recent</h6>${emoBtns(recentEmo())}` + (emoData ? emoData.map(([n, , l], i) => `<h6 id="eg${i + 1}">${esc(n)}</h6>${emoBtns(l.map(([e]) => e))}`).join("") : `<div class="enone">Loading…</div>`);
+    g.scrollTop = 0; emoTab(0);
+  }
+  function emoTab(i) { document.querySelectorAll("#emo .etabs button").forEach((b, k) => b.classList.toggle("on", k === i)); }
+  async function emoOpen(on, reactTo) {
+    const p = $("#emo"), b = $("#emoBtn");
+    if (!p) { if (on && reactTo) toast("Can't react right now"); return; }
+    if (!on) { p.hidden = true; b?.setAttribute("aria-expanded", false); emoReact = 0; return; }
+    emoReact = reactTo || 0;
+    const who = reactTo ? msgs.find(x => x.id === reactTo) : null;
+    p.innerHTML = `<div class="ehead">${who ? `<b>React to ${esc(who.official ? "MKT Flash" : who.name)}</b>` : ""}<input id="emoQ" type="search" placeholder="Search emoji" aria-label="Search emoji" autocomplete="off"><button type="button" id="emoX" aria-label="Close">✕</button></div>
+      <div class="etabs" role="tablist"><button type="button" data-etab="0" aria-label="Recent" title="Recent">🕘</button>${(emoData || window.MKT_EMOJI || [["Smileys & people", "😀"], ["Animals & nature", "🐻"], ["Food & drink", "🍔"], ["Activities", "⚽"], ["Travel & places", "🚗"], ["Objects", "💡"], ["Symbols", "💯"], ["Flags", "🏳️"]]).map(([n, ic], i) => `<button type="button" data-etab="${i + 1}" aria-label="${esc(n)}" title="${esc(n)}">${ic}</button>`).join("")}</div>
+      <div class="egrid" id="egrid"></div>`;
+    p.hidden = false; b?.setAttribute("aria-expanded", !reactTo);
+    emoFill("");
+    $("#egrid").addEventListener("scroll", () => { // the tab follows the section you're in
+      const g = $("#egrid"); if (!g || $("#emoQ")?.value) return;
+      const hs = [...g.querySelectorAll("h6[id]")]; let k = 0;
+      for (const h of hs) if (h.offsetTop - g.offsetTop <= g.scrollTop + 8) k = +h.id.slice(2);
+      emoTab(k);
+    }, { passive: true });
+    if (!emoData) { await loadEmo(); if (!p.hidden && !$("#emoQ")?.value) emoFill(""); }
+  }
+  function emoPick(e) {
+    useEmo(e);
+    if (emoReact) { const id = emoReact; emoOpen(false); if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "react", id, e })); else toast("Not connected right now"); return; }
+    emoInsert(e);
+  }
   function emoInsert(e) {
     const t = $("#msgIn"); if (!t) return;
     const a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a;
@@ -856,12 +998,25 @@ button:disabled{opacity:.55;cursor:default}
     }
     if (!ws || ws.readyState !== 1) return setWhy("Not connected. Trying again…");
     const cid = Math.random().toString(36).slice(2);
+    if (editOf) { // editing my own message (15 minutes, like WhatsApp); its article card stays
+      const url = editOf.link?.url, txt = url && !text.includes(url) ? text + " " + url : text;
+      t.dataset.cid = cid; sending(true); setWhy("");
+      ws.send(JSON.stringify({ t: "edit", id: editOf.id, text: txt, cid, ...(at.length ? { at } : {}) }));
+      setTimeout(() => sending(false), 4000); return;
+    }
     t.dataset.cid = cid; sending(true); setWhy("");
     ws.send(JSON.stringify({ t: "say", text, cid, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }));
     setTimeout(() => sending(false), 4000);
   }
   document.addEventListener("change", e => { if (e.target.id === "asMf") { asOff = e.target.checked; offMode(); } });
-  document.addEventListener("input", e => { if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); atList(); } });
+  // "… is typing" for the others: at most every 2.5 s while you type (not as MKT Flash, not when editing).
+  let typedAt = 0;
+  function typingSignal() {
+    const t = $("#msgIn"); if (!t?.value.trim() || official() || editOf || !member() || ws?.readyState !== 1) return;
+    if (Date.now() - typedAt < 2600) return; typedAt = Date.now();
+    try { ws.send('{"t":"typing"}'); } catch {}
+  }
+  document.addEventListener("input", e => { if (e.target.id === "emoQ") return emoFill(e.target.value); if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); atList(); typingSignal(); } });
   document.addEventListener("keydown", e => {
     if (e.target.id === "msgIn" && atHits.length && $("#atl")) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); atSel = (atSel + (e.key === "ArrowDown" ? 1 : atHits.length - 1)) % atHits.length; atList(); return; }
@@ -871,8 +1026,9 @@ button:disabled{opacity:.55;cursor:default}
     if (e.target.id === "msgIn" && e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); sendMsg(); }
     else if (e.key === "Enter" && e.target.matches("#card input")) $("#send, #useCode")?.click();
     else if (e.key === "Escape" && $("#emo") && !$("#emo").hidden) emoOpen(false);
+    else if (e.key === "Escape" && !$("#stars").hidden) renderStars(false);
     else if (e.key === "Escape" && menuFor) { menuFor = 0; renderRoom(); }
-    else if (e.key === "Escape" && replyTo && e.target.id === "msgIn") { replyTo = null; renderReply(); }
+    else if (e.key === "Escape" && (replyTo || editOf) && e.target.id === "msgIn") { if (editOf) { editOf = null; e.target.value = ""; grow(e.target); count(); } replyTo = null; renderReply(); }
   });
 
   const TOUCH = matchMedia("(hover:none)").matches;
@@ -896,7 +1052,11 @@ button:disabled{opacity:.55;cursor:default}
       if ((act === "delOwn" || act === "delAdmin") && delArm !== m.id) { delArm = m.id; renderRoom(); return; } // two taps
       menuFor = 0; delArm = 0;
       if (act === "react") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "react", id: m.id, e: b.dataset.e })); else toast("Not connected right now"); }
-      else if (act === "reply") { replyTo = m; renderRoom(); renderReply(); $("#msgIn")?.focus(); return; }
+      else if (act === "reply") { replyTo = m; editOf = null; renderRoom(); renderReply(); $("#msgIn")?.focus(); return; }
+      else if (act === "reactMore") { renderRoom(); emoOpen(true, m.id); return; }
+      else if (act === "edit") { editOf = m; replyTo = null; share = null; renderShare(); renderRoom(); renderReply(); const t = $("#msgIn"); if (t) { t.value = m.text; grow(t); count(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } return; }
+      else if (act === "star") { const had = stars.some(x => x.id === m.id); stars = had ? stars.filter(x => x.id !== m.id) : [{ id: m.id, at: m.at, name: m.official ? "MKT Flash" : m.name, text: m.text, link: m.link || null }, ...stars].slice(0, 200); saveStars(); toast(had ? "Unstarred" : "Starred: find it under ★ next to Chat rules"); }
+      else if (act === "share") { const txt = [`${m.official ? "MKT Flash" : m.name}: ${m.text || m.link?.title || ""}`, m.link?.url].filter(Boolean).join("\n"); if (navigator.share && TOUCH) navigator.share({ text: txt }).catch(() => {}); else copy(txt, "Message copied to share"); }
       else if (act === "delOwn") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "del", id: m.id })); else toast("Not connected right now"); }
       else if (act === "pin") adminPost(room.pinned?.id === m.id ? { action: "unpin" } : { action: "pin", id: m.id }, room.pinned?.id === m.id ? "Unpinned" : "Pinned to the top");
       else if (act === "delAdmin") {
@@ -921,10 +1081,17 @@ button:disabled{opacity:.55;cursor:default}
       pollArm = ""; adminPost(k === "end" ? { action: "endpoll" } : { action: "endpoll", remove: true }); return;
     }
     if (id === "noShare") { share = null; renderShare(); $("#msgIn")?.focus(); return; }
-    if (id === "emoBtn") return emoOpen($("#emo").hidden);
-    if (b.dataset.emo) return emoInsert(b.dataset.emo);
+    if (id === "emoBtn") return emoOpen($("#emo").hidden || !!emoReact);
+    if (b.dataset.emo) return emoPick(b.dataset.emo);
+    if (b.dataset.etab !== undefined) { const k = +b.dataset.etab, q = $("#emoQ"); if (q?.value) { q.value = ""; emoFill(""); } const h = $("#eg" + k), g = $("#egrid"); if (h && g) g.scrollTop = h.offsetTop - g.offsetTop - 2; emoTab(k); return; }
+    if (id === "emoX") return emoOpen(false);
     if (id === "sendMsg") { emoOpen(false); return sendMsg(); }
     if (id === "noReply") { replyTo = null; renderReply(); $("#msgIn")?.focus(); return; }
+    if (id === "noEdit") { editOf = null; const t = $("#msgIn"); if (t) { t.value = ""; grow(t); count(); } renderReply(); return; }
+    if (id === "starsBtn") return renderStars(true);
+    if (id === "starsX") return renderStars(false);
+    if (b.dataset.sgo) { renderStars(false); return jumpTo(+b.dataset.sgo); }
+    if (b.dataset.sx) { stars = stars.filter(x => x.id !== +b.dataset.sx); saveStars(); renderStars(true); keepPlace(renderRoom); return; }
     if (id === "older") { if (ws?.readyState === 1 && msgs.length) ws.send(JSON.stringify({ t: "older", before: msgs[0].id })); return; }
     if (id === "unhide") { hidden.clear(); ls.set("chatHidden", null); renderRoom(); return; }
     if (id === "closeCard") { view = null; render(); return; }

@@ -562,6 +562,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Up/Down/Flat, until 3:30 PM IST / 1 h / 24 h) → admin/room {action:"poll"}; room meta "poll" + table votes (one per member,
   `{t:"vote"}` toggles/moves); hello has poll + myVote; "End poll"/"Remove" = endpoll (two taps). Class `.sp` is taken by
   syncpanel.js: don't reuse it. Tests: check-chat-room.mjs (+16).
+  **WhatsApp pass (owner, 18 Dec evening: "just like WhatsApp", Worker code 34):** reactions = ANY one emoji per member per
+  message (`isEmoji`; another one replaces yours, same one = undo; menu quick row 👍 ❤️ 😂 😮 😢 🙏 + "＋" = picker in react mode).
+  Emoji picker: docs/emoji.js (unicode-emoji-json 0.9.0, MIT, Emoji ≤13.1, ~32 KB, loaded on first open; `MKT_EMOJI` =
+  [group, icon, "emoji name|…"]): search, Recent (localStorage "emojiRecent", seeded with market emoji), 8 tabs, one scrolling grid.
+  Typing: page sends the exact string {"t":"typing"} (≤1/2.6 s, members only, not as MKT Flash/editing); room relays
+  {type:"typing",u,name} to other non-lite sockets (≤1/2.5 s per socket, not counted in the 40/min limit); shown in `#here`
+  for 4.5 s. Edit own within 15 min ({t:"edit",id,text,cid,at}; same checkPost rules; msgs.edited → "edited" in the time;
+  broadcast {type:"edit",m}). Sent tick ✓ on own messages (no read receipts: public room). Star = device-only copies
+  (localStorage "chatStars", ≤200), "★ n" button in `#tright` opens `#stars` sheet. Share a message (share sheet on phones,
+  copy on laptops). Phones: swipe a bubble right >60 px = reply. `#newpill` is now a round ↓ button (shows when >400 px from the
+  bottom) with a green count of new messages; sits above the composer (`--cbh`). Poll card: blue-tinted card, icon header,
+  radio + "N votes P%" per option, leading option tinted, your vote green.
   **Chat icon signals (owner's design, 18 Dec):** number badge `.cnum` = messages since you last had the chat open
   (not your own; none for readers who never opened it); blue `.cdot` = one of them replies to you (or just approved);
   amber `.cadm` = join requests waiting (devices with adminKey; /chat/admin/list counts). `paintChat()` uses /chat/last's

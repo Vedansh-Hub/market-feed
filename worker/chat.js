@@ -249,7 +249,11 @@ const FIRST = 100;                   // messages sent on arrival / per "older" p
 const MAX_SOCKETS = 20000;
 const SOCKET_MSGS_PER_MIN = 40;      // anything a page sends (posts, reports, "older"); pings don't count
 const DELETE_OWN_MS = 10 * 60000;   // members may delete their own message for 10 minutes (owner, 18 Dec)
-export const REACTIONS = ["👍", "🔥", "😂"]; // quick reactions (owner, 18 Dec): one of each per member
+export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"]; // the menu's quick row; since 18 Dec evening any emoji (owner: "like WhatsApp")
+// One emoji (incl. flags, skin tones, joined ones like 👨‍💻), nothing else: a reaction can't carry text.
+export const isEmoji = e => typeof e === "string" && e.length <= 16 && /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3\u{E0020}-\u{E007F}]*$/u.test(e);
+const EDIT_OWN_MS = 15 * 60000;     // members may edit their own message for 15 minutes (like WhatsApp)
+const TYPING_GAP_MS = 2500;         // "… is typing" at most this often per connection
 const HERE_EVERY = 2000;             // "N here" count: sent at most every 2 s after people come or go
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const SNEAKY_RE = /\b(?:t\.me|wa\.me|chat\.whatsapp\.com|telegram\.me|bit\.ly|tinyurl\.com)\/\S*/i;
@@ -325,6 +329,7 @@ export class ChatRoom {
     this.q("CREATE TABLE IF NOT EXISTS reacts (id INTEGER NOT NULL, hlc TEXT NOT NULL, e TEXT NOT NULL, PRIMARY KEY (id, hlc, e))");
     // @mentions (owner, 18 Dec): [{u, name}] of the people a message names; polls (admin starts, members vote).
     try { this.q("ALTER TABLE msgs ADD COLUMN ats TEXT"); } catch {}
+    try { this.q("ALTER TABLE msgs ADD COLUMN edited INTEGER"); } catch {}
     this.q("CREATE TABLE IF NOT EXISTS votes (poll INTEGER NOT NULL, hlc TEXT NOT NULL, opt INTEGER NOT NULL, PRIMARY KEY (poll, hlc))");
   }
   meta(k, v) {
@@ -335,11 +340,11 @@ export class ChatRoom {
   pub(r) {
     const re = this.reactsOf(r.id);
     return { id: r.id, at: r.at, name: r.name, u: r.u || (r.hlc ? this.uid(r.hlc) : ""), text: r.text || "", link: r.link ? JSON.parse(r.link) : null, ...(r.official ? { official: 1 } : {}),
-      ...(r.reply ? { reply: JSON.parse(r.reply) } : {}), ...(re ? { re } : {}), ...(r.ats ? { ats: JSON.parse(r.ats) } : {}) };
+      ...(r.reply ? { reply: JSON.parse(r.reply) } : {}), ...(re ? { re } : {}), ...(r.ats ? { ats: JSON.parse(r.ats) } : {}), ...(r.edited ? { edited: 1 } : {}) };
   }
   // Reactions on a message: {"👍": 3, "🔥": 1} (null if none).
   reactsOf(id) {
-    const rows = this.q("SELECT e, COUNT(*) AS n FROM reacts WHERE id = ? GROUP BY e", id);
+    const rows = this.q("SELECT e, COUNT(*) AS n, MIN(rowid) AS f FROM reacts WHERE id = ? GROUP BY e ORDER BY n DESC, f", id);
     return rows.length ? Object.fromEntries(rows.map(x => [x.e, x.n])) : null;
   }
   // The small copy of a message shown above a reply.
@@ -465,6 +470,15 @@ export class ChatRoom {
     const now = Date.now();
     if (now - a.t > 60000) { a.t = now; a.n = 0; }
     a.n++;
+    if (data === '{"t":"typing"}') { // "… is typing" (members, at most every 2.5 s; doesn't count against the limit)
+      a.n--;
+      if (a.member && now - (a.ty || 0) >= TYPING_GAP_MS && !this.mutedUntil(a.hlc)) {
+        a.ty = now; ws.serializeAttachment(a);
+        const s = JSON.stringify({ type: "typing", u: this.uid(a.hlc), name: a.name });
+        for (const o of this.state.getWebSockets()) if (o !== ws && !this.state.getTags(o).includes("lite")) { try { o.send(s); } catch {} }
+      }
+      return;
+    }
     if (typeof data !== "string" || data.length > 4000 || a.n > SOCKET_MSGS_PER_MIN) { try { ws.close(1008, "too much"); } catch {} return; }
     let b; try { b = JSON.parse(data); } catch { ws.serializeAttachment(a); return; }
     if (b.t === "older") {
@@ -497,6 +511,22 @@ export class ChatRoom {
       if (!r || r.hlc !== a.hlc || r.official) this.send(ws, { type: "held", why: "You can only delete your own messages." });
       else if (now - r.at > DELETE_OWN_MS) this.send(ws, { type: "held", why: "Messages can be deleted for 10 minutes after sending." });
       else this.remove(id);
+    } else if (b.t === "edit" && a.member) {
+      // Edit my own message, within 15 minutes (shows "edited"). Same rules as a new message.
+      const id = +b.id || 0, r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
+      const cid = String(b.cid || "").slice(0, 40), held = why => this.send(ws, { type: "held", cid, why });
+      if (!r || r.hlc !== a.hlc || r.official) held("You can only edit your own messages.");
+      else if (now - r.at > EDIT_OWN_MS) held("Messages can be edited for 15 minutes after sending.");
+      else {
+        const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null);
+        if (c.why) held(c.why);
+        else {
+          const ats = this.mentions(c.text, b.at).filter(x => x.u !== this.uid(a.hlc));
+          const u = this.q("UPDATE msgs SET text = ?, link = ?, ats = ?, edited = 1 WHERE id = ? RETURNING *", c.text, c.link ? JSON.stringify(c.link) : null, ats.length ? JSON.stringify(ats) : null, id)[0];
+          this.all({ type: "edit", m: this.pub(u) });
+          this.send(ws, { type: "ok", cid, id });
+        }
+      }
     } else if (b.t === "vote" && a.member) {
       // Poll vote: one per member; tapping another option moves it; tapping yours again takes it back.
       const p = this.pollNow(), opt = +b.opt;
@@ -508,11 +538,12 @@ export class ChatRoom {
         this.all({ type: "poll", poll: this.pollNow() });
       }
     } else if (b.t === "react" && a.member) {
-      // Quick reactions: tap to add, tap again to take it back. Everyone gets the new counts.
+      // Reactions like WhatsApp: any one emoji per member per message; another one replaces it; the same
+      // one again takes it back. Everyone gets the new counts.
       const id = +b.id || 0, e = String(b.e || "");
-      if (REACTIONS.includes(e) && this.q("SELECT id FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", id).length) {
+      if (isEmoji(e) && this.q("SELECT id FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", id).length) {
         const had = this.q("DELETE FROM reacts WHERE id = ? AND hlc = ? AND e = ? RETURNING id", id, a.hlc, e).length;
-        if (!had) this.q("INSERT OR IGNORE INTO reacts (id, hlc, e) VALUES (?, ?, ?)", id, a.hlc, e);
+        if (!had) { this.q("DELETE FROM reacts WHERE id = ? AND hlc = ?", id, a.hlc); this.q("INSERT OR IGNORE INTO reacts (id, hlc, e) VALUES (?, ?, ?)", id, a.hlc, e); }
         this.all({ type: "react", id, re: this.reactsOf(id), by: this.uid(a.hlc), e, on: !had });
       }
     } else if (b.t === "report" && a.member) {
