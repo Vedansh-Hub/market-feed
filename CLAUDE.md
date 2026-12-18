@@ -326,6 +326,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ratings to stored headlines on hub load (delete after ~20 Dec). Real check: workflow "Important AI check", models =
   summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
+- **Topic tags by Opus (18 Dec, owner; Worker code 44).** Owner REJECTED Opus's merged 48-tag proposal ("I liked the
+  current tags ... you made it worse"): all 70 tags kept with their names + 38 specific new ones (STEEL, CEMENT, SOLAR,
+  RENEWABLES, EV, SEMICONDUCTORS, DATA CENTRES, PSU, PSU BANKS, RAILWAYS, JAPAN, MIDDLE EAST, GST, MONSOON, FRAUD,
+  STAKE SALE, LAYOFFS…) = 108 in worker/tags.js `TAGS` (SAME LIST as `TAG_LIST` in docs/index.html; check-tags.mjs
+  compares them) + any commodity as "COMMODITY - NAME" (`OPEN_COMMODITY`, listed under Commodities in the picker).
+  Owner's rules: **tag maximizing** (up to 4), **specific beats broad** ("uranium or gold is more helpful than metals":
+  tags are for skimming), most specific first (page shows Opus's order). Opus picks them in the SAME rating call
+  (`withExamples` starts from `SYSTEM_TAGGED`) → `ai.t` (hub `applyAi` keeps it; owner marks keep the tags). Page:
+  keyword chips (`TOPICS`, unchanged) show at once, `setTags` swaps in `ai.t` (even [] = none); headlines rated before
+  code 44 keep keyword chips. TOPICS still decide Commodity/Forex sections. Test: workflow "Important AI check",
+  models = tags-test (1,000 newest: untagged 394→178, 0.87→1.77 tags each).
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
 - **Review fixes (17 Dec):** "Powell" = US FED only with Fed context; "healthcare"
@@ -729,7 +740,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 ```bash
 node test/check-page.mjs      # page + archive page scripts have no syntax errors
 node test/test-parser.mjs     # RSS reader (23 checks; picture links are no longer read, review 2.5)
-node test/check-tags.mjs      # 50 real headlines → expected tags
+node test/check-tags.mjs      # 50 real headlines → expected keyword tags; page tag list = worker/tags.js
 node test/check-rate.mjs      # Important by Opus: delivered plain first, rated after, cap, owner marks win
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
