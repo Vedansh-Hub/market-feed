@@ -326,6 +326,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ratings to stored headlines on hub load (delete after ~20 Dec). Real check: workflow "Important AI check", models =
   summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
+- **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
+  ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
+  no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
+  headlines (`MOVE`: "X shares jump…", "Sensex ends higher…") only group with other price-move ones. Hub `groupSoon` → Rater
+  `/group` → Haiku 5.5 (`GROUP_SYSTEM`, answer = number or 0, cap `AI_GROUP_MAX` 1500/day) → hub `applyGroup` stores `g` = id
+  of the story's first headline (never a loop), re-saves, pushes. Page `regroup()` folds a headline with `g` under that
+  story (else the old word rule); button "+N sources · sites". **Owner's choice: no time window** — a copy arriving hours
+  later folds under the headline already read ("once I'm done with a headline, same headlines don't show up"). Test:
+  check-group.mjs; real run: workflow "Important AI check", models = group-test (1,000 headlines: 107 groups, ~$1/month).
 - **Topic tags by Opus (18 Dec, owner; Worker code 44).** Owner REJECTED Opus's merged 48-tag proposal ("I liked the
   current tags ... you made it worse"): all 70 tags kept with their names + 38 specific new ones (STEEL, CEMENT, SOLAR,
   RENEWABLES, EV, SEMICONDUCTORS, DATA CENTRES, PSU, PSU BANKS, RAILWAYS, JAPAN, MIDDLE EAST, GST, MONSOON, FRAUD,
