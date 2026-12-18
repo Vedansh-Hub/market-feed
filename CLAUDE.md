@@ -477,7 +477,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (400 "name not allowed"; taken = 409). Approve and admin rename re-check uniqueness. Renames: only by the owner
   on /admin (chosen over "once per 30 days"). The owner chats as a normal member; on a device where /admin is
   unlocked (localStorage "adminKey"), chat.html shows "Post as MKT Flash" under the box → POST /chat/admin/room
-  {action:"post"} (Official badge); without membership the switch is forced on. What's new: chat line (owner said
+  {action:"post"} (Official badge); without membership the row above the box says "Posting as MKT Flash · Join as admin" (owner: switch goes ABOVE the box; the composer rebuilds when membership changes, `c.dataset.mode`). What's new: chat line (owner said
   yes, GUIDE_NEW 2026-12-18e); guide card "Finding news" has a Chat entry; owner's guide section 7.8.
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets

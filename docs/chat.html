@@ -144,7 +144,10 @@ button:disabled{opacity:.55;cursor:default}
 .compose textarea{flex:1;font:inherit;font-size:16px;line-height:1.4;min-height:44px;max-height:140px;resize:none;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 .compose textarea:focus{outline:none;border-color:var(--ink)}
 .compose .send{min-height:44px}
-.asmf{display:inline-flex;align-items:center;gap:5px;margin-right:auto;color:var(--ink);cursor:pointer}
+.asrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;font-size:13px;color:var(--grey)}
+.asrow b{color:var(--ink)}
+.asmf{display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:28px}
+.asmf input{width:16px;height:16px}
 .asmf input{margin:0;accent-color:#c0392f}
 .cinfo{display:flex;gap:8px;margin-top:4px;font-size:12px;color:var(--grey)}
 .cinfo .why{flex:1;color:var(--red);font-weight:600}
@@ -433,9 +436,12 @@ button:disabled{opacity:.55;cursor:default}
     const keep = $("#msgIn")?.value || "";
     if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
     else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
-    else if ($("#msgIn")) return;
-    else inEl.innerHTML = `<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
-      <div class="cinfo">${boss ? `<label class="asmf"><input type="checkbox" id="asMf"${member() ? "" : " checked disabled"}> Post as <b>MKT Flash</b></label>` : ""}<span class="why" id="why"></span><span class="n" id="n"></span></div>`;
+    else if ($("#msgIn") && c.dataset.mode === `${boss}${member()}`) return;
+    else inEl.innerHTML = `${boss ? `<div class="asrow">${member()
+        ? `<label class="asmf"><input type="checkbox" id="asMf"> Post as <b>MKT Flash</b> <span class="off">Official</span></label>`
+        : `<input type="checkbox" id="asMf" checked hidden><span>Posting as <b>MKT Flash</b> <span class="off">Official</span> · <button class="link" type="button" data-v="form">Join as admin</button> to also post as yourself</span>`}</div>` : ""}<div class="crow"><textarea id="msgIn" rows="1" maxlength="1000" placeholder="Message" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg">Send</button></div>
+      <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
+    c.dataset.mode = `${boss}${member()}`;
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
     if (t && discuss) { t.value = (keep ? keep + " " : "") + discuss + " "; discuss = ""; grow(t); count(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   }
