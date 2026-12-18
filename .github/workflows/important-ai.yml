@@ -1,0 +1,28 @@
+name: Important AI check
+
+# Rates the 205 hand-labelled headlines (test/important-set.json) with Claude
+# Haiku and compares it with today's rules. Needs the repository secret
+# ANTHROPIC_API_KEY (Settings → Secrets and variables → Actions). Costs a few cents.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/project-thread-88s0d8"]
+    paths: ["test/ai-important.mjs", "test/important-set.json", ".github/workflows/important-ai.yml"]
+
+jobs:
+  rate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rate with Haiku
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "No ANTHROPIC_API_KEY secret yet: skipping the AI part."; node test/measure-important.mjs; exit 0; fi
+          npm install --no-save @anthropic-ai/sdk
+          node test/ai-important.mjs ai-answers.json
+          node test/measure-important.mjs ai-answers.json
