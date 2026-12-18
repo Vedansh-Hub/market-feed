@@ -386,6 +386,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   qrcode-generator 1.4.4, loaded on demand; link …/notebook#sync=CODE). Main page: green check on the book
   button; bookmarks + theme apply live, other settings on next open. Test: test/check-sync.mjs (server rules);
   two-browser test was local (node server running worker/sync.js on node:sqlite).
+  **Instant sync (18 Dec, owner: "instantaneous, without slowing or more cost", Worker code 25):** one
+  `SyncRoom` Durable Object per code (binding SYNCROOM, migration v3, worker/sync.js; hub untouched).
+  Open, visible pages with sync on keep a hibernating WebSocket (`/sync/ws?k=&d=<device>`; closed when hidden,
+  reopened on return, back-off on failure; "ping" every 60 s is auto-answered without waking the room).
+  A POST that wrote something → the Worker tells the room (`/notify?from=<device>`) → other devices get
+  {"type":"changed"} and pull at once. Pulls: every 5 min with the live connection, 30 s without.
+  Pages call `MKTSync.now()` right after a bookmark/theme change. Local two-browser test (ws stand-in):
+  phone bookmark → laptop Notebook ~70 ms; without the live connection the 30 s fallback took ~31 s.
+  Cost estimate given to the owner: ~$0.15/month at 1k synced users, ~$2–3 at 10k (polling would be ~$6/$80).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

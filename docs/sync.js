@@ -4,8 +4,8 @@
 // Local first: everything still lives in this browser's storage (localStorage) and works
 // without sync. When sync is on, this file notices what changed here (it looks every
 // 1.5 s; bookmarks and settings reach the server within ~2 s), sends just those changes,
-// and every 30 s (and whenever you come back to the tab) asks the server what other
-// devices changed. Per item, the newest change wins; a removed bookmark beats an older save.
+// and learns about other devices' changes at once through a live connection (see "Instant sync"
+// below), with a regular check as a backup and whenever you come back to the tab. Per item, the newest change wins; a removed bookmark beats an older save.
 //
 // The code never leaves the device: the server only gets a SHA-256 fingerprint of it.
 // Talks to the Worker's /sync (worker/sync.js, the archive's D1 database), never the hub.
@@ -14,7 +14,11 @@
 (() => {
   const API = "https://api.mktflash.in/sync";
   const SETTINGS = ["theme", "view", "impOnly", "alerts", "guideSeen"]; // what follows you between devices
-  const SCAN_EVERY = 1500, PULL_EVERY = 30000;
+  const SCAN_EVERY = 1500;
+  // Instant sync (18 Dec): while this page is open it keeps a live connection to its code's "room";
+  // another device's save arrives as "changed" and is fetched at once. The regular check is then only
+  // a backup (5 min); without the live connection it's every 30 s as before.
+  const PULL_LIVE = 300000, PULL_SLOW = 30000, PING_EVERY = 60000;
   const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base 32: no I, L, O, U
   const ls = {
     get: k => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -55,6 +59,9 @@
 
   // st = { m: server stamp seen, f: {name: {v, t}} as last agreed, p: {name: {v, t}} waiting to be sent }
   let st = json("syncState", null) || { m: 0, f: {}, p: {} };
+  // This browser's own name for the room (so it isn't told about its own saves).
+  let device = ls.get("syncDevice");
+  if (!device) { device = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, "0")).join(""); ls.set("syncDevice", device); }
   const save = () => ls.set("syncState", JSON.stringify(st));
   let code = normalize(ls.get("syncCode")), key = null;
   let status = code ? "saving" : "off", lastOk = 0, busy = false, timer = 0;
@@ -117,7 +124,7 @@
     key ||= await keyOf(code);
     const pending = st.p, names = Object.keys(pending);
     const res = names.length || create
-      ? await fetch(API, { method: "POST", body: JSON.stringify({ k: key, since: st.m, f: pending, create: !!create }),
+      ? await fetch(API, { method: "POST", body: JSON.stringify({ k: key, d: device, since: st.m, f: pending, create: !!create }),
         keepalive: document.hidden, headers: { "Content-Type": "text/plain" } }) // keepalive: still sent while the page closes
       : await fetch(`${API}?k=${key}&since=${st.m}`, { cache: "no-store" });
     if (res.status === 404) return "not found";
@@ -129,36 +136,66 @@
     save();
     return "ok";
   }
-  let failures = 0;
+  let failures = 0, again = false;
   async function cycle(create) {
-    if (!code || busy) return;
-    busy = true;
+    if (!code) return;
+    if (busy) { again = true; return; } // one at a time; run once more right after
+    busy = true; again = false;
     try {
       scan();
       if (Object.keys(st.p).length) setStatus("saving");
       const r = await talk(create || st.create);
       if (r === "not found") { setStatus("missing"); return; }
       if (st.create) { delete st.create; save(); } // the record exists now
-      failures = 0; lastOk = Date.now();
+      failures = 0; lastOk = lastPull = Date.now();
       setStatus(Object.keys(st.p).length ? "saving" : "synced");
       if (Object.keys(st.p).length) soon(300);
     } catch {
       failures++;
       setStatus(navigator.onLine === false ? "offline" : "error");
       soon(Math.min(60000, 2000 * 2 ** failures)); // try again, slower each time
-    } finally { busy = false; }
+    } finally { busy = false; if (again) soon(0); }
   }
   const soon = ms => { clearTimeout(timer); timer = setTimeout(() => cycle(), ms); };
+
+  // ---- the live connection to this code's room ----
+  let ws = null, wsTries = 0, wsTimer = 0, lastPull = 0;
+  const live = () => ws && ws.readyState === 1;
+  async function connect() {
+    clearTimeout(wsTimer); wsTimer = 0;
+    if (!code || document.hidden || ws || !("WebSocket" in window)) return;
+    key ||= await keyOf(code);
+    let sock;
+    try { sock = new WebSocket(`${API.replace(/^http/, "ws")}/ws?k=${key}&d=${device}`); } catch { return; }
+    ws = sock;
+    sock.onopen = () => { wsTries = 0; cycle(); }; // catch up on anything missed while not connected
+    sock.onmessage = e => { if (e.data !== "pong") cycle(); };
+    sock.onclose = () => {
+      if (ws === sock) ws = null;
+      if (code && !document.hidden) wsTimer = setTimeout(connect, Math.min(60000, 1000 * 2 ** wsTries++)); // back off
+    };
+  }
+  function disconnect() { clearTimeout(wsTimer); wsTimer = 0; const s = ws; ws = null; try { s?.close(1000, "page hidden"); } catch {} }
 
   // ---- the rhythm ----
   let started = false;
   function start(delay = 0) {
     if (started || !code) return;
     started = true;
-    setTimeout(() => cycle(), delay);
+    setTimeout(() => { cycle(); connect(); }, delay);
     setInterval(() => { if (code && !document.hidden && scan()) soon(400); }, SCAN_EVERY);
-    setInterval(() => { if (code && !document.hidden) cycle(); }, PULL_EVERY);
-    document.addEventListener("visibilitychange", () => { if (!code) return; if (document.hidden) { scan(); cycle(); } else cycle(); });
+    let lastPing = 0;
+    setInterval(() => { // looks every 5 s; talks to the server only when something is due
+      if (!code || document.hidden) return;
+      if (live() && Date.now() - lastPing >= PING_EVERY) { lastPing = Date.now(); try { ws.send("ping"); } catch {} } // keep-alive, answered without waking the room
+      if (Date.now() - lastPull >= (live() ? PULL_LIVE : PULL_SLOW)) cycle();
+      if (!ws && !wsTimer) connect();
+    }, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (!code) return;
+      if (document.hidden) { scan(); cycle(); disconnect(); } // a hidden page doesn't need instant updates
+      else { cycle(); connect(); }
+    });
     addEventListener("pagehide", () => { if (code) { scan(); cycle(); } });
     addEventListener("online", () => code && cycle());
   }
@@ -178,7 +215,7 @@
       ls.set("syncCode", code); save();
       setStatus("saving");
       busy = false; await cycle(true);
-      start(SCAN_EVERY);
+      started ? connect() : start(SCAN_EVERY);
       return status === "synced";
     },
     // Join with a code from another device: take what's synced first, then add what only this device has.
@@ -199,11 +236,12 @@
       apply(a.f);
       st.m = a.m || 0;
       ls.set("syncCode", code); save();
-      start(0);
+      started ? (cycle(), connect()) : start(0);
       return "ok";
     },
     // Turn off on this device: keeps everything here, just stops syncing (other devices keep theirs).
     off() {
+      disconnect();
       code = null; key = null;
       ls.set("syncCode", null); ls.set("syncState", null);
       st = { m: 0, f: {}, p: {} };
@@ -218,7 +256,8 @@
     if (c === code) return;
     code = c; key = null;
     st = json("syncState", null) || { m: 0, f: {}, p: {} };
-    if (code) { setStatus("saving"); started ? cycle() : start(0); } else setStatus("off");
+    disconnect();
+    if (code) { setStatus("saving"); started ? (cycle(), connect()) : start(0); } else setStatus("off");
   });
   if (code) start(+(document.currentScript?.dataset.delay || 0));
 })();

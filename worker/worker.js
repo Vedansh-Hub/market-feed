@@ -8,6 +8,7 @@
 
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
+export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
 // Sections shown as filter buttons, in this order.
 export const SECTIONS = ["Latest", "Markets", "Economy", "Forex", "Business", "Tech", "India", "Regulators"];
@@ -260,8 +261,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18h (personal sync)";
-const CODE_SEQ = 24; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18i (instant sync rooms)";
+const CODE_SEQ = 25; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -734,6 +735,9 @@ async function toHub(env, request) {
   return send();
 }
 
+// Instant sync: the room for one sync code (k = the code's fingerprint), near the person.
+const syncRoom = (env, k) => env.SYNCROOM.get(env.SYNCROOM.idFromName(k));
+
 // The front door: which websites may ask, and how often one address may ask.
 const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").split(/[\s,]+/).filter(Boolean));
 async function overLimit(binding, ip) {
@@ -783,7 +787,7 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname === "/sync" ? env.LIMIT_SYNC : env.LIMIT_FEED;
+    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
@@ -792,8 +796,22 @@ export default {
     // database (worker/sync.js). Never touches the hub, so it can't slow headlines.
     if (url.pathname === "/sync") {
       if (!env.ARCHIVE) return refuse(503, "Sync is not available right now.", origin);
-      try { return stamp(await syncAnswer(d1(env.ARCHIVE), request, url), origin); }
-      catch (e) { console.log("sync failed:", e.message); return refuse(503, "Sync is not available right now.", origin); }
+      try {
+        const res = await syncAnswer(d1(env.ARCHIVE), request, url);
+        // Something was saved: tell this code's other open devices at once (instant sync rooms).
+        const m = res.headers.get("X-Sync-Changed");
+        if (m && env.SYNCROOM) {
+          const from = encodeURIComponent(res.headers.get("X-Sync-From") || "");
+          ctx.waitUntil(syncRoom(env, res.headers.get("X-Sync-Key")).fetch(`https://room/notify?m=${m}&from=${from}`).catch(() => {}));
+        }
+        for (const h of ["X-Sync-Changed", "X-Sync-Key", "X-Sync-From"]) res.headers.delete(h);
+        return stamp(res, origin);
+      } catch (e) { console.log("sync failed:", e.message); return refuse(503, "Sync is not available right now.", origin); }
+    }
+    if (url.pathname === "/sync/ws") {
+      const k = url.searchParams.get("k") || "";
+      if (!env.SYNCROOM || !/^[0-9a-f]{64}$/.test(k)) return refuse(400, "bad sync code", origin);
+      return stamp(await syncRoom(env, k).fetch(request), origin);
     }
     return stamp(await toHub(env, request), origin);
   },

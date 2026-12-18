@@ -51,18 +51,19 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), { statu
 // GET /sync?k=&since=  ·  POST /sync  {k, since, f, create}
 export async function syncAnswer(db, request, url) {
   await ensure(db);
-  let k, since, patch = null, create = false;
+  let k, since, patch = null, create = false, device = "";
   if (request.method === "POST") {
     const text = await request.text();
     if (text.length > MAX_BODY) return reply({ error: "too big" }, 413);
     let b; try { b = JSON.parse(text); } catch { return reply({ error: "bad request" }, 400); }
-    k = b.k; since = +b.since || 0; patch = b.f && typeof b.f === "object" ? b.f : {}; create = b.create === true;
+    k = b.k; since = +b.since || 0; patch = b.f && typeof b.f === "object" ? b.f : {}; create = b.create === true; device = String(b.d || "").slice(0, 40);
   } else if (request.method === "GET") {
     k = url.searchParams.get("k"); since = +url.searchParams.get("since") || 0;
   } else return reply({ error: "method" }, 405);
   if (!/^[0-9a-f]{64}$/.test(k || "")) return reply({ error: "bad code" }, 400);
 
   for (let attempt = 0; attempt < 4; attempt++) {
+    let wrote = false;
     const row = (await db.all("SELECT doc, rev FROM sync WHERE k = ?", k))[0];
     if (!row && !create) return reply({ error: "not found" }, 404);
     const doc = row ? JSON.parse(row.doc) : { f: {}, m: 0 };
@@ -75,14 +76,55 @@ export async function syncAnswer(db, request, url) {
         if (!row) {
           const r = await db.batch([["INSERT OR IGNORE INTO sync (k, doc, rev, created, touched) VALUES (?, ?, 1, ?, ?)", [k, text, now, now]]]);
           if (!(r?.[0]?.meta?.changes ?? r?.changes ?? 1)) continue; // another device created it at the same moment: merge again
+          wrote = true;
         } else {
           // Only if nobody else wrote in between (compare-and-swap on rev); otherwise read again and merge.
           const r = await db.batch([["UPDATE sync SET doc = ?, rev = rev + 1, touched = ? WHERE k = ? AND rev = ?", [text, now, k, row.rev]]]);
           if (!(r?.[0]?.meta?.changes ?? r?.changes ?? 1)) continue;
+          wrote = true;
         }
       }
     }
-    return reply({ m: doc.m || 0, f: changesSince(doc, since) });
+    const res = reply({ m: doc.m || 0, f: changesSince(doc, since) });
+    if (wrote) { res.headers.set("X-Sync-Changed", String(doc.m || 0)); res.headers.set("X-Sync-Key", k); res.headers.set("X-Sync-From", device); }
+    return res;
   }
   return reply({ error: "busy, try again" }, 503);
+}
+
+// ---------- Instant sync (18 Dec, owner: "I want it instantaneous, without slowing or costing more") ----------
+// One small "room" (a Durable Object) per sync code. Only open pages with sync turned on connect to it
+// (GET /sync/ws?k=…&d=<device>). When a device saves a change (POST /sync), the Worker tells the room,
+// and the room tells that code's OTHER open devices "changed"; they fetch the change at once. Between
+// changes the room sleeps (hibernating WebSockets): Cloudflare charges nothing for sleeping time, and
+// the pages' keep-alive "ping" is answered without waking it. The headline hub is never involved.
+const MAX_ROOM_SOCKETS = 20;  // devices/tabs of one person; more is a misuse
+export class SyncRoom {
+  constructor(state) {
+    this.state = state;
+    try { state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch {}
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/notify") {
+      const from = url.searchParams.get("from") || "";
+      const msg = JSON.stringify({ type: "changed", m: +url.searchParams.get("m") || 0 });
+      let n = 0;
+      for (const ws of this.state.getWebSockets()) {
+        if (from && this.state.getTags(ws).includes(from)) continue; // not back to the device that made the change
+        try { ws.send(msg); n++; } catch {}
+      }
+      return new Response(String(n));
+    }
+    if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a live connection", { status: 426 });
+    if (this.state.getWebSockets().length >= MAX_ROOM_SOCKETS) return new Response("too many devices on this code", { status: 429 });
+    const d = (url.searchParams.get("d") || "").replace(/[^\w-]/g, "").slice(0, 40) || "x";
+    const pair = new WebSocketPair();
+    this.state.acceptWebSocket(pair[1], [d]);
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  // Devices don't send anything but the auto-answered "ping"; anything else is ignored (and a flood closed).
+  webSocketMessage(ws) { try { ws.close(1008, "send nothing"); } catch {} }
+  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
+  webSocketError(ws) { try { ws.close(1011, "error"); } catch {} }
 }

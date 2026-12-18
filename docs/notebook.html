@@ -186,6 +186,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     if (!save(list)) return;
     undo = { item: gone, at: i };
     render();
+    S()?.now(); // synced? send it right away
     $("#toastMsg").textContent = "Removed from Notebook";
     $("#toast").hidden = false;
     clearTimeout(timer);
@@ -197,6 +198,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     if (!list.some(x => x.id === undo.item.id)) { list.splice(Math.min(undo.at, list.length), 0, undo.item); save(list); }
     undo = null; $("#toast").hidden = true; clearTimeout(timer);
     render();
+    S()?.now();
   });
   // Saved or removed in another tab (the live page): show it here at once.
   window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) render(); });

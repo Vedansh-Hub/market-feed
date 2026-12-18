@@ -1,7 +1,7 @@
 // Personal sync (worker/sync.js) on Node's built-in SQLite standing in for D1.
 //   node test/check-sync.mjs
 import { DatabaseSync } from "node:sqlite";
-import { syncAnswer, mergeFields } from "../worker/sync.js";
+import { syncAnswer, mergeFields, SyncRoom } from "../worker/sync.js";
 
 const sql = new DatabaseSync(":memory:");
 const db = {
@@ -46,5 +46,24 @@ ok(Object.keys(after[1].f).length === 2 && new Set(Object.values(after[1].f).map
 const doc = { f: { "nb:old": { v: null, t: 1, s: 1 } }, m: 1 };
 mergeFields(doc, {}, Date.now());
 ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
+// A save is flagged so the Worker can tell the room (with who made it).
+{
+  const r = await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify({ k, d: "phone1", f: { "set:view": { v: "large", t: Date.now() } } }) }), new URL("https://x/sync"));
+  ok(r.headers.get("X-Sync-Changed") && r.headers.get("X-Sync-Key") === k && r.headers.get("X-Sync-From") === "phone1", "a save is flagged for the room (code + device)");
+  const r2 = await syncAnswer(db, new Request(`https://x/sync?k=${k}&since=0`), new URL(`https://x/sync?k=${k}&since=0`));
+  ok(!r2.headers.get("X-Sync-Changed"), "a plain check is not flagged");
+}
+// The room: tells every OTHER open device of that code "changed" (a stand-in for Cloudflare's state).
+{
+  globalThis.WebSocketRequestResponsePair ||= class {};
+  const sent = { phone1: [], laptop: [], tab2: [] };
+  const socks = Object.keys(sent).map(d => ({ d, send: m => sent[d].push(m) }));
+  const room = new SyncRoom({ setWebSocketAutoResponse() {}, getWebSockets: () => socks, getTags: ws => [ws.d] });
+  const n = await (await room.fetch(new Request("https://room/notify?m=42&from=phone1"))).text();
+  ok(n === "2" && !sent.phone1.length && JSON.parse(sent.laptop[0]).type === "changed" && JSON.parse(sent.tab2[0]).m === 42,
+    "the room tells the other devices, not the one that saved");
+  const many = new SyncRoom({ setWebSocketAutoResponse() {}, getWebSockets: () => new Array(20).fill({}), getTags: () => [] });
+  ok((await many.fetch(new Request("https://room/?d=x", { headers: { Upgrade: "websocket" } }))).status === 429, "a room takes at most 20 devices");
+}
 console.log(bad ? `\n${bad} check(s) failed` : "\nAll sync checks passed");
 process.exit(bad ? 1 : 0);

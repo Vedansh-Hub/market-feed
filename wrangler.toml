@@ -18,6 +18,12 @@ class_name = "Hub"
 name = "SAVED"
 class_name = "Saved"
 
+# Instant sync (18 Dec): one tiny room per sync code that tells a person's other open devices
+# "something changed" the moment one of them saves (worker/sync.js). Sleeps between changes.
+[[durable_objects.bindings]]
+name = "SYNCROOM"
+class_name = "SyncRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
@@ -25,6 +31,10 @@ new_sqlite_classes = ["Hub"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Saved"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["SyncRoom"]
 
 # The archive's own database (Cloudflare D1, "mktflash-archive", TODO 1.1) is NOT listed
 # here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds

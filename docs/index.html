@@ -1175,6 +1175,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     catch { toast("Couldn't save: this browser's storage is full"); return; }
     nbIds = new Set(list.map(x => x.id));
     nbMark();
+    window.MKTSync?.now(); // synced? send it right away (instant sync)
     toast(i >= 0 ? "Removed from Notebook" : "Saved to Notebook");
   }
   // Fill / empty the bookmarks in place (no redraw, so the page never moves).
@@ -2149,6 +2150,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     document.documentElement.dataset.theme = next;
     store("theme", next);
     paintTheme();
+    window.MKTSync?.now();
   });
   // Personal sync (docs/sync.js, 18 Dec): a tiny green check on the book button while sync is on;
   // bookmarks and the theme changed on another device show here at once (other settings: next open).
