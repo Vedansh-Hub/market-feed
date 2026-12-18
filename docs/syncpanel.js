@@ -59,6 +59,9 @@
 .sp .keep{margin-top:12px;padding:10px 12px 10px 14px;border:1px solid var(--line,#ddd);border-left:3px solid var(--red,#b83a34);border-radius:10px;background:var(--panel,#fff)}
 .sp .keep b{display:block;color:var(--red,#b83a34);font-size:13px;font-weight:700;letter-spacing:.01em}
 .sp .keep span{display:block;margin-top:2px;color:var(--ink,#222);font-size:13.5px;line-height:1.5}
+.sp .keep span+span{margin-top:6px}
+.sp .keep i{font-style:normal;font-weight:700}
+.sp .keep .kh{color:var(--grey,#777);font-size:12.5px}
 .sp .qr{margin-top:12px;display:inline-block;padding:10px;background:#fff;border-radius:10px;line-height:0}
 .sp .qr img{width:180px;height:180px;image-rendering:pixelated}
 .sp .fine{font-size:12.5px}
@@ -90,7 +93,7 @@
     if (s.code) {
       box.innerHTML = `${X}<h2 class="on">${CLOUD}Sync is on</h2>
         <p>${(STATUS[s.status] || STATUS.saving)()}</p>
-        ${kept() ? "" : `<div class="keep" role="note"><b>Save this code now</b><span>Copy it, save it as a file or keep the QR. It's the only way to get your Notebook, settings and chat back on a new device. Nobody can recover it for you.</span></div>`}
+        ${kept() ? "" : `<div class="keep" role="note"><b>Save this code now</b><span><i>What it is:</i> your personal key to MKT Flash. There are no accounts or passwords, so this code is how we know which Notebook, settings and chat are yours.</span><span><i>How it helps:</i> enter the same code on all your devices (phone, laptop, tablet, as many as you like) and they stay in sync: save a headline or write a note on one and it shows up on the others, along with your settings and chat.</span><span><i>Why save it:</i> if you lose this device or clear your browser, this code is the only way to get it all back. We don't know who you are, so nobody can recover it for you.</span><span class="kh">Copy it, save it as a file or keep the QR somewhere private.</span></div>`}
         <div class="codebox"><small>Your sync code</small><span class="code">${esc(s.code)}</span></div>
         <div class="row"><button type="button" data-do="copy">Copy</button><button type="button" data-do="file">Save as file</button>${navigator.share ? `<button type="button" data-do="share">Share</button>` : ""}<button type="button" data-do="qr">${view === "qr" ? "Hide QR" : "Show QR"}</button></div>
         ${view === "qr" ? `<div class="qr" id="spQr">Loading…</div><p class="fine">Scan it with the other device's camera: it opens MKT Flash there and connects.</p>` : ""}
