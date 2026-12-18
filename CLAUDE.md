@@ -359,7 +359,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   only the latest update's bullets show (`ul.gnow`); the history icon (`#gHistBtn`) opens
   "Earlier updates" (`#gHist`) just below. New update: move the current `gnow` lines to the top of
   `#gHist` as a new `<ul>`, write the new lines, update the matching card, raise `GUIDE_NEW` (any
-  later date string); readers whose `guideSeen` is older get a blue dot on the book until they tap it.
+  later date string); history shows only the 10 newest updates (owner; CSS hides older `<ul>`s, delete them when tidying); readers whose `guideSeen` is older get a blue dot on the book until they tap it.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
