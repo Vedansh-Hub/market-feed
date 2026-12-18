@@ -20,6 +20,7 @@ const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
+export const SUMMARY_MODEL = "claude-sonnet-5-5"; // red summaries (owner, 18 Dec: Sonnet, same detailed 3-5 sentences; Opus still rates)
 export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
 // Topic tags (owner, 18 Dec: "tagging can be done by Haiku"): a second, cheap call next to the Opus rating, with
 // only the tag list (TAG_SYSTEM). Measured on 1,000 headlines: ~$4/month vs ~$55/month with the tag list inside
@@ -189,7 +190,7 @@ export class Rater {
         try {
           const model = this.env.AI_MODEL || MODEL;
           const r = job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
-            : job.kind === "sum" ? await summarise(await this.getClient(), job, model)
+            : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL)
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;

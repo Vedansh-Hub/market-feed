@@ -320,7 +320,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   cut only at a sentence end (`wholeSentences`, 750 chars). Cap `AI_SUMMARY_MAX` (80/day). **Importance guide**
   (owner: model-written, self-updating, so a new model inherits the knowledge): D1 `ai_guide` (every version kept), added
   to the rating instructions after SYSTEM_OWNER and before the owner's marks (`withExamples(rows, guide)`); rewritten by
-  the model (`rewriteGuide`, GUIDE_WRITER) when due: none yet / 7+ days (owner: weekly only, no early rewrite after flags; rating instructions cached 1 h, code 48, owner: lower cost); checked hourly at :30 by the
+  the model (`rewriteGuide`, GUIDE_WRITER) when due: none yet / 7+ days (owner: weekly only, no early rewrite after flags; rating instructions cached 1 h, code 48, owner: lower cost); red summaries written by SONNET 5.5 since code 49 (owner: cost; same prompt, test /mnt/project-files/important-ai/red-summaries-sonnet-vs-opus.md); checked hourly at :30 by the
   cron; /admin → "AI guide" tab shows versions + "Rewrite now" (GET/POST /ai/guide, master key). Switching models = change
   AI_MODEL; definition (repo) + guide + marks (D1) carry over. One-off: worker/opus-1000.js applied the 1,000-headline test
   ratings to stored headlines on hub load (delete after ~20 Dec). Real check: workflow "Important AI check", models =
