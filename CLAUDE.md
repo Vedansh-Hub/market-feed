@@ -559,7 +559,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   and "Replies to you in chat" (`alertChat`, synced in sync.js SETTINGS; members only, greyed out otherwise). Bell
   aria-pressed = any on. Main page with alertChat + chatOk keeps ONE quiet room connection (`chatPing`, /chat/ws?lite=1:
   room tags it "lite", hello = {lite, me.u} only, can't post, not counted in "here"; started 4 s after opening); a msg
-  whose reply.u is mine → after 800 ms `replyPing`: beep + Notification "X replied to you" (tap = open chat) + chat dot,
+  whose reply.u is mine → after 800 ms `replyPing`: beep + chat dot (pop-up removed 18 Dec),
   deduped via localStorage "chatPinged" (last id handled). chat.html marks replies it shows in "chatPinged" and, with
   alertChat on, keeps its socket open while hidden and pings itself. Emoji picker on chat.html: 😊 `#emoBtn` left of
   the box, `#emo` grid of 36 (`EMOJI`), inserts at the cursor. Tests: check-chat-room.mjs (lite checks); browser test local.
@@ -594,8 +594,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   that with the seconds left. Welcome card `#welcome` (members, once per device: localStorage "chatWelcomeSeen"). Typing:
   the header line scrolls away at the bottom of the room (why the owner never saw "is typing"), so `#typrow` (dots bubble
   + name) is a message-like row appended as the LAST child of #room (`typRow`; owner: a fixed overlay covered messages), re-added after each renderRoom. Toasts sit above the composer (`--cbh`, z-index 30).
-  **Pop-ups are silent (owner, 18 Dec: Windows played its own sound with ours):** every `new Notification` passes `silent: true`;
-  only our own beep sounds (AudioContext resumed if suspended).
+  **No pop-ups at all (owner, 18 Dec: "we don't want MKT Flash distracting users"):** no `Notification()` and no permission
+  prompt anywhere; Important headlines and chat replies/mentions only play our own beep (AudioContext resumed if suspended).
   **Floating reactions (owner, 18 Dec: "free float on the message"):** `.rx` is one small pill hanging over the bubble's
   bottom edge (absolute, bottom -17px; left for others, right for own), `.m.hasrx` adds 15 px below so it never touches the next message.
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,

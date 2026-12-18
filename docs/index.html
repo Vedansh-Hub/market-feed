@@ -698,7 +698,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt><span class="gb">Important</span></dt><dd>Shows only market-wide news: RBI, SEBI and government decisions, official data, big Sensex/Nifty moves, FII flows, trade deals and tariffs, tax changes. Single-company news is left out on purpose. Important headlines are <span class="gred">red</span> everywhere.</dd>
           <dt><span class="gb">Aa</span></dt><dd>Text size: Large, Normal, Compact or Headlines only (no summaries, the most headlines per screen).</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span> Theme</dt><dd>Switches between light and dark.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Alerts: a sound (and a notification, if you allow it) when important news arrives, while MKT Flash is open.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Alerts: a sound when important news arrives (or someone replies to you in the chat), while MKT Flash is open. No pop-ups.</dd>
         </dl>
       </div>
       <div class="gcard">
@@ -1789,9 +1789,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const hot = list.filter(it => it.hot);
     if (!alerts || !hot.length) return;
     beep();
-    if ("Notification" in window && Notification.permission === "granted") {
-      try { new Notification(hot.length === 1 ? "Important market news" : `${hot.length} important headlines`, { body: hot[0].title, silent: true }); } catch {}
-    }
   }
 
   async function getJSON(url) {
@@ -2295,16 +2292,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const setBell = () => $("#bell").setAttribute("aria-pressed", alerts || (alertChat && chatMember()));
   setBell();
   function renderBellPanel() {
-    const member = chatMember(), perm = "Notification" in window ? Notification.permission : "unsupported";
+    const member = chatMember(); // sound only, no pop-ups (owner, 18 Dec: pop-ups distract)
     $("#bellPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Notifications</span><button data-tp="done">Done</button></div>
       <div class="tp-body"><div class="nopts">
-        <button class="nopt" role="switch" data-n="imp" aria-checked="${alerts}"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="nt"><b>Important headlines</b><small>A sound and a pop-up for new important news</small></span><span class="sw" aria-hidden="true"></span></button>
-        <button class="nopt" role="switch" data-n="chat" aria-checked="${alertChat && member}"${member ? "" : " disabled"}><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="nt"><b>Replies and mentions in chat</b><small>${member ? "When someone replies to you or @mentions you" : "Join the chat to use this"}</small></span><span class="sw" aria-hidden="true"></span></button>
-      </div><div class="nfoot"><button type="button" class="ntest" data-n="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Test sound</button><p class="bnote">${perm === "denied" ? "Pop-ups are blocked for this site in your browser settings, so you'll only hear the sound. " : ""}Works while MKT Flash is open, also in a background tab.</p></div></div>`;
+        <button class="nopt" role="switch" data-n="imp" aria-checked="${alerts}"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="nt"><b>Important headlines</b><small>A sound when important news arrives</small></span><span class="sw" aria-hidden="true"></span></button>
+        <button class="nopt" role="switch" data-n="chat" aria-checked="${alertChat && member}"${member ? "" : " disabled"}><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="nt"><b>Replies and mentions in chat</b><small>${member ? "A sound when someone replies to you or @mentions you" : "Join the chat to use this"}</small></span><span class="sw" aria-hidden="true"></span></button>
+      </div><div class="nfoot"><button type="button" class="ntest" data-n="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Test sound</button><p class="bnote">Sound only, no pop-ups. Works while MKT Flash is open, also in a background tab.</p></div></div>`;
   }
   async function wakeAlerts() {
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); } catch {}
-    if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
     beep();
   }
   $("#bell").addEventListener("click", e => { e.stopPropagation(); openPicker("bell", $("#bellPanel").hidden); });
@@ -2322,7 +2318,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   // Reply alerts: approved members with "Replies to you in chat" on keep one quiet connection to the chat room
   // (no history, not counted as "here"; hibernating, so it costs next to nothing). When a new message replies to
-  // one of yours: a sound + a pop-up (tap = open the chat). An open chat page that is in view handles it instead
+  // one of yours: a sound (no pop-up; owner, 18 Dec). An open chat page that is in view handles it instead
   // (it marks the message in "chatPinged"), so you never get two pings for one reply.
   let pingWs = null, pingMe = "", pingBack = 2000, pingTimer = 0;
   async function chatPing() {
@@ -2352,12 +2348,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (+(store("chatPinged") || 0) >= m.id) return; // the chat page already showed it
     store("chatPinged", String(m.id));
     beep();
-    if ("Notification" in window && Notification.permission === "granted") {
-      try {
-        const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === pingMe ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id, silent: true });
-        n.onclick = () => { try { window.focus(); } catch {} openPage("chat"); n.close(); };
-      } catch {}
-    }
   }
   setTimeout(chatPing, 4000); // after the headlines, never in their way
   addEventListener("storage", e => { if (e.key === "chatOk" || e.key === "alertChat" || e.key === "chatCode") { alertChat = store("alertChat") === "1"; setBell(); chatPing(); } });

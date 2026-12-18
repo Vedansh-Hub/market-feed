@@ -752,7 +752,7 @@ button:disabled{opacity:.55;cursor:default}
     else if (d.type === "reported") toast("Reported. Thanks: MKT Flash will look at it.");
   }
   // Reply alerts (owner, 18 Dec): someone replied to my message. In view: just mark it handled ("chatPinged", so
-  // the main page doesn't ping too); in the background with "Replies to you in chat" on: a sound + a pop-up.
+  // the main page doesn't ping too); in the background with "Replies to you in chat" on: a sound (no pop-up; owner, 18 Dec).
   let audio = null;
   document.addEventListener("click", () => { if (!audio) try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }, { once: true });
   const toMe = m => !!myU && m.u !== myU && (m.reply?.u === myU || !!m.ats?.some(a => a.u === myU));
@@ -762,9 +762,6 @@ button:disabled{opacity:.55;cursor:default}
     ls.set("chatPinged", String(m.id));
     if (!document.hidden || ls.get("alertChat") !== "1") return;
     try { if (audio.state === "suspended") audio.resume(); const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(0.15, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4); o.start(); o.stop(audio.currentTime + 0.4); } catch {}
-    if ("Notification" in window && Notification.permission === "granted") {
-      try { const n = new Notification(`${m.official ? "MKT Flash" : m.name} ${m.reply?.u === myU ? "replied to you" : "mentioned you"}`, { body: m.text || m.link?.title || "", tag: "chat-" + m.id, silent: true }); n.onclick = () => { try { window.focus(); } catch {} jumpTo(m.id); n.close(); }; } catch {}
-    }
   }
   let myU = ""; // my random public id in the room (the hello says it); readers never see X handles
   const mine = m => member() && !!myU && m.u === myU && !m.official;
