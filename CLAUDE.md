@@ -286,6 +286,14 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   both the hub and the Worker's /saved copy are unreachable (`history()` and
   `checkHistory()` fall back to `deviceCopy()`), with the usual "Showing saved
   headlines from …" label. Tested offline at 360/1280.
+- **Long-open tabs are trimmed (18 Dec, TODO 2.9):** the page keeps ~`KEEP_MAX` (1,000)
+  headlines; at `TRIM_AT` (1,100) `trimOld()` (every minute + on leaving) drops the oldest,
+  only when at the top (scrollY < 200) or the tab is hidden. `pickTrim()` never drops
+  protected ones (unread, `justIn`, `pending`, the open away card's range) and keeps a
+  story with all its copies. Trimmed IDs go in `trimmedIds` (`ingest` ignores them: no
+  re-adding as "new"); the feed ends with "Older headlines are in the Archive"
+  (`olderHtml`, `openArchive(trimmedBefore, search)`). Tests: check-trim.mjs (rule),
+  check-trim-page.mjs (Playwright, local, 1,300 made-up headlines; not in CI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -363,6 +371,7 @@ node test/check-important.mjs # 45 headlines → important or not
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
                               # tints; away card hides once all seen without moving the page
+node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
@@ -434,14 +443,9 @@ noticeable bundle of changes has built up or before something risky.
   360/412/1280 px for layout as usual.
 - **NSE holidays 2027**: add to `HOLIDAYS` in docs/index.html once NSE
   publishes them (only 2026-12-25 is listed).
-- **Speed review**: after a trading day, ask the owner for the ⚡ speed
-  summary (bottom of the page) to find slow/fast sources.
-  Owner's list item 3.6 (18 Dec) also holds: **3.6a** speed summary over the last
-  7 days only (today it's the device's last 1,000 live headlines, all-time, so it
-  mixes in pre-hub/pre-fix data); **3.6b** NDTV Profit (median ~30 min lag) comes
-  via FeedBurner (feeds.feedburner.com/ndtvprofit-latest): probe for a direct
-  ndtvprofit.com feed and show the owner before switching. Note: the summary
-  measures publish → first seen, i.e. mostly publishers' RSS delay, not ours.
+- **Speed review (3.6/3.6a/3.6b) and /stats check (3.7): cut by the owner (18 Dec)**,
+  not relevant now. Don't bring them up unless asked. (NDTV Profit still comes via
+  FeedBurner, ~30 min lag; the ⚡ summary measures publishers' RSS delay, not ours.)
 - **Free and open for everyone (owner's decision, 16 Dec): no login, no paid
   subscriptions.** Discussed and dropped: Cloudflare Access (email code /
   Google login allow-list), shared password, Razorpay subscriptions (owner was

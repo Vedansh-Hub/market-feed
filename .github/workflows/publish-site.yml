@@ -37,6 +37,8 @@ jobs:
         run: node test/check-important.mjs
       - name: Wire summaries
         run: node test/check-summaries.mjs
+      - name: Long-open tab trim
+        run: node test/check-trim.mjs
       - name: Reader tests
         run: node test/test-parser.mjs
 

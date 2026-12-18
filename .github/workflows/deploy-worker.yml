@@ -32,6 +32,7 @@ jobs:
           node test/check-tags.mjs
           node test/check-important.mjs
           node test/check-summaries.mjs
+          node test/check-trim.mjs
       - name: Deploy to Cloudflare
         if: env.HAS_KEY == 'true'
         # Pinned to one exact, checked copy (TODO 2.11): a moving label like "@v3"

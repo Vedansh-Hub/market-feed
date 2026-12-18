@@ -1,7 +1,7 @@
 # MKT Flash — action list
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
-number, e.g. "do 2.11". ~~Struck through~~ = done. Last updated 17 Dec 2026 (chat 2).
+number, e.g. "do 2.11". ~~Struck through~~ = done. Last updated 18 Dec 2026.
 Background on everything is in CLAUDE.md; latest saved version: **v16**.
 
 ## 1. Owner's tasks
@@ -21,21 +21,19 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
 - ~~2.6 Offline: keep the last headlines on the device~~ ✅ (option A)
 - ~~2.7 Test-gated publishing~~ ✅ (Pages source = GitHub Actions)
 - **2.8** (next: owner chose to do it in the next session) Plan only: move archive search out of the live hub (own store and/or search index); ask before building
-- **2.9** Cap headlines kept in a long-open tab (~1,000), pointing older ones to the Archive, without breaking "Arrived late" / "While you were away"
-- **2.10** Tests for duplicate-merging (regroup) and market status; move TOPICS / SCORE_RULES into their own file loaded by the page and the tests
+- ~~2.9 Cap headlines kept in a long-open tab (~1,000), pointing older ones to the Archive~~ ✅ (trimmed at the top or in the background; unread / Arrived late / away card kept)
+- ~~2.10~~ → moved to **8. Later**
 - ~~2.11 Pin cloudflare/wrangler-action to an exact commit~~ ✅ (v3.15.0 + Wrangler 4.175.0)
 - ~~2.12 Fix two stale lines in CLAUDE.md~~ ✅
 
 ## 3. Housekeeping
 - ~~3.1 Save v15~~ ✅
-- **3.2** Re-run the Merge check once the archive holds a few weeks of data
-- **3.3** After posting on X, check the preview card shows
+- ~~3.2~~ → moved to **8. Later**
+- ~~3.3~~ → moved to **8. Later**
 - **3.4** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (This chat could not: deleting is blocked for it.)
-- **3.5** Add NSE 2027 holidays to HOLIDAYS once published
-- **3.6** Speed review after a trading day (owner sends the ⚡ summary)
-  - **3.6a** Speed summary over the last 7 days only (today: the device's last 1,000, all-time)
-  - **3.6b** NDTV Profit (~30 min lag via FeedBurner): probe for a direct feed, show the owner first
-- **3.7** Check `/stats` (feed timing) during market hours, report slow feeds
+- ~~3.5~~ → moved to **8. Later**
+- ~~3.6 Speed review after a trading day (with 3.6a, 3.6b)~~ (cut, owner 18 Dec)
+- ~~3.7 Check `/stats` during market hours~~ (cut, owner 18 Dec)
 - ~~3.8 Save v16~~ ✅
 - **3.9** Every 3 months (next: mid-March 2027), or if a Worker deploy fails: check for a newer
   deploy tool (cloudflare/wrangler-action, now v3.15.0) and Wrangler (now 4.175.0); update the pinned
@@ -78,3 +76,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v16**.
   and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
   "…patent expiry…" (F&O), "Paddy yields hit by rain" (BONDS), "NCB seizes drugs" (PHARMA),
   "Global cloud band… monsoon" (TECH & AI). Fix the rule and add each to test/check-tags.mjs.
+- **2.10** Tests for duplicate-merging (regroup) and market status; move TOPICS / SCORE_RULES into their own file loaded by the page and the tests
+- **3.2** Re-run the Merge check once the archive holds a few weeks of data
+- **3.3** After posting on X, check the preview card shows
+- **3.5** Add NSE 2027 holidays to HOLIDAYS once published

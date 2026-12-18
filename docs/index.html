@@ -242,6 +242,7 @@ button{font:inherit;color:inherit}
 .stale{margin:10px 20px 0;padding:8px 14px;border-radius:10px;background:light-dark(#fff6e0,#2a2312);color:light-dark(#7a5a12,#e2c27a);font-size:13px;font-weight:600;text-align:center}
 .stale[hidden]{display:none}
 @media(max-width:720px){.stale{margin:10px 12px 0}}
+.older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}
 .since{display:flex;align-items:center;gap:12px;margin:0;padding:10px 20px;font-size:13px;font-weight:700;color:light-dark(#2f5d9e,#93b5e6);background:light-dark(#eef3fb,#18202b);text-align:center}
 .since::before,.since::after{content:"";flex:1;min-width:16px;height:2px;border-radius:1px;background:currentColor;opacity:.45}
 #toTop{position:fixed;right:max(20px,calc((100vw - 1240px) / 2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
@@ -817,7 +818,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const AWAY_MIN = 60 * 1000;
   let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false;
   const unread = new Set();
-  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; saveSeen(); saveDeviceCopy(); }
+  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; trimOld(); saveSeen(); saveDeviceCopy(); }
   // Which headlines were on the feed (IDs), so that after closing and reopening
   // we know exactly which ones are new. Saved on this device only.
   function saveSeen() {
@@ -1064,7 +1065,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <button class="icon" data-act="copy" title="Copy headline and link" aria-label="Copy">${ICON_COPY}</button>
         </div>
       </article>`;
-    }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`);
+    }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`) + olderHtml();
     items.forEach(it => it.fresh = false);
     watchUnread();
     if (awayMark && !$("#away").hidden) renderAway();
@@ -1319,6 +1320,48 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderFeed();
   }
 
+  // ---------- Long-open tabs (TODO 2.9) ----------
+  // A tab left open for days would keep every headline it ever got (slower redraws,
+  // more memory). Keep about the newest 1,000; older ones are in the Archive (link at the
+  // end of the feed). Trimmed only at safe moments (at the top of the page, or the tab
+  // hidden), never while you read further down. Never trimmed: unread headlines, the
+  // "Arrived late" list, headlines waiting behind the pill, and what the away card counts.
+  // A story goes with all its copies ("+2 more"), so the groups stay as they were.
+  const KEEP_MAX = 1000, TRIM_AT = 1100; // trim back to 1,000 once there are 1,100 (not on every arrival)
+  let trimmedBefore = 0;                  // newest trimmed headline's time (the Archive link opens there)
+  const trimmedIds = new Set();           // trimmed headlines: never re-added as "new" if a feed sends them again
+  // Which headlines to drop: all but the newest `keep`, the protected ones, and whole stories of kept ones.
+  function pickTrim(all, keep, protect) {
+    const kept = new Set(all.slice().sort((a, b) => b.date - a.date).slice(0, keep));
+    for (const it of all) if (protect(it)) kept.add(it);
+    for (const it of [...kept]) { const g = it.group || it; kept.add(g); for (const d of g.dups || []) kept.add(d); }
+    return all.filter(it => !kept.has(it));
+  }
+  function trimOld() {
+    if (byId.size <= TRIM_AT) return 0;
+    if (!document.hidden && window.scrollY >= 200) return 0; // reading down the page: not now
+    const awayOpen = awayMark && !$("#away").hidden;
+    const tray = new Set(justIn), waiting = new Set(pending);
+    const protect = it => unread.has(it.id) || tray.has(it) || waiting.has(it)
+      || (awayOpen && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
+    const drop = pickTrim([...byId.values()], KEEP_MAX, protect);
+    if (!drop.length) return 0;
+    const gone = new Set(drop);
+    for (const it of drop) {
+      byId.delete(it.id); trimmedIds.add(it.id); expanded.delete(it.id);
+      if (!it.dateOnly) trimmedBefore = Math.max(trimmedBefore, it.date.getTime());
+    }
+    items = items.filter(it => !gone.has(it));
+    regroup();
+    renderFilters(); renderFeed();
+    return drop.length;
+  }
+  // End of the feed, once some were trimmed: where the older headlines are.
+  function olderHtml() {
+    if (!trimmedBefore || awayImp) return "";
+    return `<p class="older">Older headlines are in the <a href="archive.html" data-archive="${trimmedBefore}">Archive</a> · this page keeps the newest ${KEEP_MAX.toLocaleString("en-IN")}</p>`;
+  }
+
   function toast(msg) {
     const t = $("#toast");
     t.textContent = msg;
@@ -1358,7 +1401,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const x of data.sites || []) knownSites.add(x);
     const incoming = [];
     for (const it of data.items || []) {
-      if (!it.published) continue;
+      if (!it.published || trimmedIds.has(it.id)) continue; // trimmed from a long-open tab: it's in the Archive
       it.sources = it.sources || [];
       const had = byId.get(it.id);
       if (had) { for (const s of it.sources) if (!had.sources.includes(s)) had.sources.push(s); continue; }
@@ -1670,7 +1713,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     flagLateOnOpen(lastSeen);
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
     saveSeen();
-    setInterval(() => { saveSeen(); saveDeviceCopy(); }, 60e3); // phones may close the app without warning
+    setInterval(() => { trimOld(); saveSeen(); saveDeviceCopy(); }, 60e3); // phones may close the app without warning; trim a long-open tab
     scheduleLive();
     connectLive();
     setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
@@ -1779,6 +1822,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#away").addEventListener("click", awayClick);
   $("#feed").addEventListener("click", e => {
     if (e.target.closest(".awayfilter")) return awayClick(e);
+    const arch = e.target.closest("[data-archive]");
+    if (arch) { e.preventDefault(); return openArchive(+arch.dataset.archive, q.trim().slice(0, 100)); }
     const j = e.target.closest("[data-ji]");
     if (!j) return;
     const what = j.dataset.ji;
@@ -1819,11 +1864,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // running undisturbed. On a phone or in the installed app: the same view (tabs are
     // awkward to switch there); "← Live feed" or the back gesture returns.
     e.preventDefault();
-    const url = "archive.html?until=" + encodeURIComponent(new Date().toISOString());
+    openArchive(Date.now());
+  });
+  // The end-of-feed link (long-open tab): the Archive from the newest trimmed headline down, with your search.
+  function openArchive(until, words) {
+    const u = new URLSearchParams({ until: new Date(until).toISOString() });
+    if (words) u.set("q", words);
+    const url = "archive.html?" + u;
     const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;
     if (phoneOrApp) location.href = url;
     else window.open(url, "_blank", "noopener");
-  });
+  }
   $("#more").addEventListener("click", () => {
     reveal();
     window.scrollTo({ top: 0, behavior: "smooth" });
