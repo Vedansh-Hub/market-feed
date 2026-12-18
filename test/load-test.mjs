@@ -34,7 +34,8 @@ async function run(n, startAt) {
       ws.onclose = () => { if (Date.now() - t0 < STAY) closedEarly++; };
       socks.push(ws);
     };
-    const per = Math.max(1, Math.round(500 / P)); // all processes together: 500 every 0.1 s = a rush
+    // all processes together: 500 every 0.1 s = a rush; JOIN_PER_SEC (this machine) = a steadier pace
+    const per = Math.max(1, Math.round((+process.env.JOIN_PER_SEC || 5000) / 10 / P));
     const tick = setInterval(() => { for (let i = 0; i < per && started < n; i++, started++) startOne(); if (started >= n) { clearInterval(tick); done(); } }, 100);
   });
   await new Promise(r => setTimeout(r, STAY));

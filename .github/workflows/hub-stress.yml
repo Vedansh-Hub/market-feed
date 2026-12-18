@@ -25,6 +25,9 @@ on:
       stay:
         description: "Seconds the readers stay connected"
         default: "40"
+      rate:
+        description: "cloud only: new readers per second, all machines together (30000 = everyone at once)"
+        default: "30000"
 
 env:
   NAME: mktflash-loadtest
@@ -148,14 +151,15 @@ jobs:
           ulimit -n 1048576 || ulimit -n 65536
           sudo sysctl -w net.ipv4.ip_local_port_range="1024 65535" >/dev/null
           export HUB_WS="$(echo '${{ needs.deploy.outputs.url }}' | sed 's|^https|wss|')/ws"
-          i=0; mkdir -p out
+          i=0; s=${{ needs.deploy.outputs.t0 }}; mkdir -p out
+          export JOIN_PER_SEC=$(( ${{ inputs.rate }} / MACHINES ))
           for n in ${{ inputs.sizes }}; do
-            export START_AT=$(( (${{ needs.deploy.outputs.t0 }} + i * (${{ inputs.stay }} + 75)) * 1000 ))
+            export START_AT=$(( s * 1000 ))
             export RAW_OUT=out/round$i-$n.json
             share=$(( (n + MACHINES - 1) / MACHINES ))
             echo "round $i: $share readers from this machine"
             timeout 900 node --max-old-space-size=8192 test/load-test.mjs $share ${{ inputs.stay }} 3 | tail -1
-            i=$((i + 1))
+            i=$((i + 1)); s=$(( s + n / ${{ inputs.rate }} + ${{ inputs.stay }} + 75 ))
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -169,17 +173,17 @@ jobs:
     steps:
       - name: A test headline every 5 s while readers are connected
         run: |
-          URL='${{ needs.deploy.outputs.url }}'; k=0; i=0
+          URL='${{ needs.deploy.outputs.url }}'; k=0; i=0; s=${{ needs.deploy.outputs.t0 }}
           for n in ${{ inputs.sizes }}; do
-            s=$(( ${{ needs.deploy.outputs.t0 }} + i * (${{ inputs.stay }} + 75) ))
-            while [ $(date +%s) -lt $(( s + 20 )) ]; do sleep 1; done
-            while [ $(date +%s) -lt $(( s + ${{ inputs.stay }} - 5 )) ]; do
+            j=$(( n / ${{ inputs.rate }} ))   # seconds to let everyone in
+            while [ $(date +%s) -lt $(( s + j + 20 )) ]; do sleep 1; done
+            while [ $(date +%s) -lt $(( s + j + ${{ inputs.stay }} - 5 )) ]; do
               k=$((k + 1)); t=$(date +%s%3N)
               c=$(curl -s -m 30 "$URL/loadtest-push?k=$k" || echo fail)
               echo "round $i ($n readers): headline $k, hub has $c connections, took $(( $(date +%s%3N) - t )) ms"
               sleep 5
             done
-            i=$((i + 1))
+            i=$((i + 1)); s=$(( s + j + ${{ inputs.stay }} + 75 ))
           done
 
   results:
