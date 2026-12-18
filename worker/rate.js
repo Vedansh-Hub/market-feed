@@ -17,6 +17,7 @@ const PARALLEL = 4;       // ratings at once
 const QUEUE_MAX = 400;    // more waiting than this (a flood after an outage): the oldest are dropped
 const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
+const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 
 // The owner's own definition (18 Dec): important = big enough to make a difference.
 export const SYSTEM_OWNER = `You pick the important headlines for MKT FLASH, a live news feed read by Indian stock market investors.
@@ -36,11 +37,16 @@ Not important: routine daily market reports and small moves, ordinary company re
 Levels: "major" = big news most investors should see now; "notable" = important for a sector or a group of investors; "normal" = everything else.
 Answer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","sectors":["up to 3 affected sectors, or none"]}`;
 
-// The owner's marks, as examples (newest first). `rows` = [{title, level}]
-export function withExamples(rows) {
-  if (!rows.length) return SYSTEM_OWNER;
+// The full instructions: the owner's definition (fixed, in this file), then the importance guide
+// (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
+// (D1 table ai_teach) as examples. All three live on OUR side, so a different model gets the same
+// knowledge the day it is switched on (owner, 18 Dec). `rows` = [{title, level}], newest first.
+export function withExamples(rows, guide = "") {
+  let sys = SYSTEM_OWNER;
+  if (guide) sys += "\n\nThe MKT FLASH importance guide (written from experience with the owner's corrections; follow it):\n" + guide.slice(0, 12000);
+  if (!rows.length) return sys;
   const name = { major: "major", notable: "notable", normal: "normal (not important)" };
-  return SYSTEM_OWNER + "\n\nThe owner of MKT FLASH has marked these headlines. They show the owner's taste: follow it for similar news.\n" +
+  return sys + "\n\nThe owner of MKT FLASH has marked these headlines. They show the owner's taste: follow it for similar news.\n" +
     rows.map(r => `- ${name[r.level] || r.level}: ${String(r.title).slice(0, 300)}`).join("\n");
 }
 
@@ -73,10 +79,10 @@ const day = () => new Date().toISOString().slice(0, 10);
 // slower after each restart. Speed comes first (owner's rule 1), so this one call is made directly.
 // Retries twice on overload / rate limits / server errors, 20 s limit per try.
 export function apiClient(key, base = "https://api.anthropic.com") {
-  return { messages: { create: async body => {
+  return { messages: { create: async (body, opt = {}) => {
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(base.replace(/\/$/, "") + "/v1/messages", {
-        method: "POST", signal: AbortSignal.timeout(20e3),
+        method: "POST", signal: AbortSignal.timeout(opt.timeout || 20e3),
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -99,12 +105,13 @@ export class Rater {
 
   async system() {
     if (this.examples && Date.now() - this.examplesAt < TEACH_REFRESH) return this.examples;
-    let rows = [];
+    let rows = [], guide = "";
     try {
       if (this.env.ARCHIVE) rows = (await this.env.ARCHIVE.prepare("SELECT title, level FROM ai_teach ORDER BY at DESC LIMIT ?").bind(TEACH_MAX).all()).results;
     } catch {} // no table yet: no examples
+    try { if (this.env.ARCHIVE) guide = (await currentGuide(this.env.ARCHIVE))?.text || ""; } catch {}
     this.examplesAt = Date.now();
-    return (this.examples = withExamples(rows));
+    return (this.examples = withExamples(rows, guide));
   }
 
   async getClient() {
@@ -112,11 +119,16 @@ export class Rater {
   }
 
   // Counts one rating against today's cap; false = cap reached.
-  take() {
+  take(kind) {
     const max = +this.env.AI_DAILY_MAX || DAILY_MAX;
-    if (this.used.day !== day()) this.used = { day: day(), n: 0 };
-    if (this.used.n >= max) return false;
-    this.used.n++;
+    if (this.used.day !== day()) this.used = { day: day(), n: 0, s: 0 };
+    if (kind === "sum") {
+      if ((this.used.s || 0) >= (+this.env.AI_SUMMARY_MAX || SUMMARY_MAX)) return false;
+      this.used.s = (this.used.s || 0) + 1;
+    } else {
+      if (this.used.n >= max) return false;
+      this.used.n++;
+    }
     this.state.storage.put("used", this.used).catch(() => {});
     return true;
   }
@@ -134,9 +146,11 @@ export class Rater {
       const job = this.queue.shift();
       this.active++;
       (async () => {
-        if (!this.take()) return null;
+        if (!this.take(job.kind)) return null;
         try {
-          const r = await rateOne(await this.getClient(), await this.system(), job.title, job.site, this.env.AI_MODEL || MODEL);
+          const model = this.env.AI_MODEL || MODEL;
+          const r = job.kind === "sum" ? await summarise(await this.getClient(), job, model)
+            : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
           return r;
         } catch (e) { this.lastError = `${new Date().toISOString()} ${e.status || ""} ${e.message}`.slice(0, 300); return null; }
@@ -154,6 +168,27 @@ export class Rater {
       const out = await Promise.all(list.map(async it => ({ id: it.id, ai: await this.run({ title: String(it.title || "").slice(0, 500), site: String(it.site || "").slice(0, 60) }) })));
       return Response.json(out.filter(x => x.ai));
     }
+    if (url.pathname === "/summary" && request.method === "POST") {
+      // [{id, title, link, site}] → [{id, s}] (only the ones summarised)
+      if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
+      let list = [];
+      try { list = (await request.json()).slice(0, 20); } catch {}
+      const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60) }) })));
+      return Response.json(out.filter(x => x.s));
+    }
+    if (url.pathname === "/guide/write" && request.method === "POST") {
+      // Rewrites the importance guide when it is due (or always, with {"force": true}).
+      if (!this.env.ANTHROPIC_API_KEY || !this.env.ARCHIVE) return Response.json({ ok: false, reason: "no key or no database" });
+      if (this.writing) return Response.json({ ok: false, reason: "already writing" });
+      let b = {}; try { b = await request.json(); } catch {}
+      this.writing = true;
+      try {
+        const r = await rewriteGuide(this.env.ARCHIVE, await this.getClient(), this.env.AI_MODEL || MODEL, !!b.force);
+        if (r.ok) this.examples = null;
+        return Response.json(r);
+      } catch (e) { this.lastError = `${new Date().toISOString()} guide ${e.status || ""} ${e.message}`.slice(0, 300); return Response.json({ ok: false, reason: e.message.slice(0, 200) }); }
+      finally { this.writing = false; }
+    }
     if (url.pathname === "/taught") { this.examples = null; return new Response("ok"); }
     if (url.pathname === "/status") {
       if (this.used.day !== day()) this.used = { day: day(), n: 0 };
@@ -167,4 +202,119 @@ export class Rater {
 // ---------- The owner's teaching marks (D1, table ai_teach) ----------
 export async function teachTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS ai_teach (id TEXT PRIMARY KEY, title TEXT NOT NULL, site TEXT, level TEXT NOT NULL, ai TEXT, at INTEGER NOT NULL)").run();
+}
+
+// ---------- The importance guide (owner, 18 Dec: "a copy, written by the current model, of what is
+// important and what is notable, which it updates from time to time with its own learnings") ----------
+// D1 table ai_guide keeps every version. The newest one is added to the instructions for every rating.
+// It is rewritten by the model itself from: the owner's definition, the current guide, the owner's
+// marks (ai_teach) and its own recent decisions (archive items with `ai`). When: the Worker checks once
+// a day (scheduled, 20:30 UTC = 2 AM IST); due when there is no guide yet, when the newest is 7+ days
+// old, or when the owner made GUIDE_MARKS+ new marks since. The owner can also press "Rewrite now" on /admin.
+const GUIDE_DAYS = 7, GUIDE_MARKS = 20;
+export async function guideTable(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS ai_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, model TEXT, text TEXT NOT NULL, marks INTEGER, note TEXT)").run();
+}
+export async function currentGuide(db) {
+  try { return await db.prepare("SELECT v, at, model, text, marks, note FROM ai_guide ORDER BY v DESC LIMIT 1").first(); }
+  catch { return null; } // no table yet
+}
+
+export const GUIDE_WRITER = `You keep the importance guide for MKT FLASH, a live news feed read by Indian stock market investors.
+An AI reads this guide, together with the owner's definition below, before it judges every new headline as "major" (shown to readers as Important, red), "notable" (Notable, yellow) or "normal". That AI may be a different model from you, so the guide must be complete on its own.
+
+Rewrite the WHOLE guide now, improved with what the evidence teaches:
+- The owner's definition and the owner's own marks always win. Where the AI's decisions disagree with the owner's marks, work out the owner's rule and write it down.
+- Keep the lessons from the current guide that are still right; drop or fix the ones the evidence shows are wrong.
+- Be concrete: kinds of news, short example headlines, sizes and thresholds (how big a market move, deal, fine or disaster has to be), India and world.
+- Sections: 1. Important (red)  2. Notable (yellow)  3. Not important  4. Tricky cases and the owner's corrections  5. What changed in this version (2-4 bullets).
+- Plain text, short headings and bullets, at most 900 words. Write only the guide.`;
+
+export async function rewriteGuide(db, client, model, force = false) {
+  await guideTable(db); await teachTable(db);
+  const cur = await currentGuide(db);
+  const marksAll = (await db.prepare("SELECT COUNT(*) AS n FROM ai_teach").first())?.n || 0;
+  const fresh = cur ? marksAll - (cur.marks || 0) : marksAll;
+  const due = force || !cur || Date.now() - cur.at >= GUIDE_DAYS * 864e5 || fresh >= GUIDE_MARKS;
+  if (!due) return { ok: false, reason: "not due", v: cur?.v, newMarks: fresh };
+  const marks = (await db.prepare("SELECT title, site, level, ai FROM ai_teach ORDER BY at DESC LIMIT 400").all()).results || [];
+  let recent = [];
+  try {
+    const since = new Date(Date.now() - 7 * 864e5).toISOString();
+    recent = ((await db.prepare("SELECT json FROM items WHERE published > ? AND json_extract(json, '$.ai.l') IN ('major', 'notable') ORDER BY published DESC LIMIT 250").bind(since).all()).results || [])
+      .map(r => { try { return JSON.parse(r.json); } catch { return null; } }).filter(Boolean);
+  } catch {}
+  const name = { major: "Important", notable: "Notable", normal: "Not important" };
+  const user = [
+    "THE OWNER'S DEFINITION (fixed):\n" + SYSTEM_OWNER.slice(0, SYSTEM_OWNER.indexOf("Answer with only JSON")).trim(),
+    "THE CURRENT GUIDE:\n" + (cur ? cur.text : "(none yet: write the first version)"),
+    `THE OWNER'S MARKS (${marks.length}, newest first; "AI said" = what the AI had decided before the owner corrected it):\n` +
+      (marks.map(m => `- ${name[m.level] || m.level}${m.ai && m.ai !== m.level ? ` (AI said ${name[m.ai] || m.ai})` : ""}: ${m.title} [${m.site || ""}]`).join("\n") || "(none yet)"),
+    `THE AI'S RECENT DECISIONS (last 7 days, Important and Notable only, ${recent.length}; everything else was judged not important):\n` +
+      (recent.map(it => `- ${name[it.ai.l]}${it.ai.by === "owner" ? " (owner)" : ""}: ${it.title}${it.ai.w ? " | why: " + it.ai.w : ""}`).join("\n") || "(none)"),
+  ].join("\n\n");
+  const res = await client.messages.create({
+    model, max_tokens: 16000, output_config: { effort: "medium" },
+    system: GUIDE_WRITER,
+    messages: [{ role: "user", content: user }],
+  }, { timeout: 180e3 });
+  if (res.stop_reason === "refusal") return { ok: false, reason: "refused" };
+  const text = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
+  if (text.length < 200) return { ok: false, reason: "answer too short" };
+  await db.prepare("INSERT INTO ai_guide (at, model, text, marks, note) VALUES (?, ?, ?, ?, ?)")
+    .bind(Date.now(), model, text.slice(0, 15000), marksAll, force ? "rewritten on request" : cur ? "scheduled" : "first version").run();
+  const now = await currentGuide(db);
+  return { ok: true, v: now.v, words: text.split(/\s+/).length };
+}
+
+// ---------- Short summaries of red "Important" articles (owner, 18 Dec) ----------
+// The hub asks for one when a NEW headline (seen in the last 30 min) is rated major, or when the
+// owner marks a recent one Important. We read the article page, take its text, and Claude writes
+// 2-3 short sentences in its own words. Paywalls, blocked pages and pages that don't match the
+// headline give no summary (the headline just stays as it is). Never more than SUMMARY_MAX a day.
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", rupee: "₹" };
+const decode = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m);
+export function articleText(html) {
+  // 1. Most news sites put the whole story in their structured data ("articleBody").
+  let best = "";
+  for (const m of html.matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
+    try { const t = JSON.parse('"' + m[1] + '"'); if (t.length > best.length) best = t; } catch {}
+  }
+  best = decode(best.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+  if (best.length >= 500) return best.slice(0, 15000);
+  // 2. Otherwise the page's paragraphs, without scripts, menus and footers.
+  const body = html.replace(/<(script|style|noscript|svg|header|footer|nav|aside|form|figure)\b[\s\S]*?<\/\1>/gi, " ");
+  const paras = [];
+  for (const m of body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = decode(m[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    if (t.length >= 40) paras.push(t);
+  }
+  const text = paras.join("\n");
+  return text.length > best.length ? text.slice(0, 15000) : best;
+}
+export async function fetchArticle(link) {
+  if (!/^https:\/\//.test(link)) return "";
+  const res = await fetch(link, { redirect: "follow", signal: AbortSignal.timeout(8e3), headers: {
+    "User-Agent": "Mozilla/5.0 (compatible; MKTFlash/1.0; +https://mktflash.in)", Accept: "text/html,application/xhtml+xml" } });
+  if (!res.ok || !/html/i.test(res.headers.get("content-type") || "")) return "";
+  const html = (await res.text()).slice(0, 2e6);
+  return articleText(html);
+}
+export const SUMMARY_SYSTEM = `You write very short summaries of news articles for MKT FLASH, read by Indian stock market investors.
+Write 2 or 3 short sentences, at most 60 words in all: what happened, the key numbers, and why it matters to markets if the article says so.
+Use your own words: never copy a sentence from the article, never quote more than a few words. Only facts from the article. No advice, no opinions.
+If the text is not the article for this headline (a paywall, a cookie or error page, a different story) or has too little to summarise, answer exactly: SKIP`;
+export async function summarise(client, job, model = MODEL, read = fetchArticle) {
+  let text = "";
+  try { text = await read(job.link); } catch { return null; }
+  if (text.length < 500) return null; // paywall / blocked / no article text
+  const res = await client.messages.create({
+    model, max_tokens: 3000, output_config: { effort: "low" },
+    system: [{ type: "text", text: SUMMARY_SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nArticle text:\n${text}` }],
+  });
+  if (res.stop_reason === "refusal") return null;
+  const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
+  if (!out || /^SKIP\b/.test(out) || out.length < 40) return null;
+  return out.replace(/\s+/g, " ").slice(0, 450);
 }

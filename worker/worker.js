@@ -11,6 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
 import { teachTable } from "./rate.js";
+import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
@@ -269,8 +270,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18v (Important by Claude Opus)";
-const CODE_SEQ = 37; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18w (Opus ratings from the test run applied)";
+const CODE_SEQ = 38; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -356,6 +357,18 @@ export class Hub {
     if (fixed.length) { // store them once with their new time (and a new change number, so the archive copies it)
       const rev = this.rev = Math.max(Date.now(), this.rev + 1);
       for (const it of fixed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    }
+    // One-off (owner, 18 Dec): the 1,000 headlines of 17-18 Dec that Opus rated in the model test (same
+    // instructions as live) get those ratings for free, instead of staying plain. Only headlines with no
+    // rating yet; harmless to run again. Delete worker/opus-1000.js and this block after ~20 Dec.
+    const byTitle = new Map(OPUS_1000.map(r => [r.t, r])), rated = [];
+    for (const it of this.items.values()) {
+      const r = !it.ai && byTitle.get(it.title);
+      if (r) { it.ai = { l: r.l, w: r.w || "" }; rated.push(it); }
+    }
+    if (rated.length) {
+      const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+      for (const it of rated) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
     }
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
