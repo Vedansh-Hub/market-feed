@@ -77,6 +77,20 @@ nav b{font-variant-numeric:tabular-nums}
 .st{font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--chip)}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .acts input{flex:1 1 180px;min-height:40px;font-size:15px}
+.find{display:flex;align-items:center;gap:8px;padding:10px 20px 2px}
+.find input{min-height:40px;font-size:15px;border-radius:20px;padding:6px 14px}
+.find small{color:var(--grey);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.it.row{padding:9px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.it.row .who{flex:1 1 0;display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;min-width:0}
+.it.row .who .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it.row .who .meta{margin:0;font-size:12.5px;white-space:nowrap}
+.it.row .rid{font-size:13px;letter-spacing:.06em;color:var(--grey);font-weight:700}
+.it.row .acts{flex-basis:100%;margin-top:4px}
+.it.row.req .rid{font-size:16px;color:var(--ink);letter-spacing:.08em}
+.more{min-height:36px;width:40px;padding:0;font-size:18px;line-height:1;flex:none}
+.more[aria-expanded=true]{background:var(--chip)}
+.quick{min-height:36px;padding:4px 12px;font-size:13.5px;flex:none}
+.it.row.open{background:var(--chip)}
 .txt{margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
 .post{margin:10px 20px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
 .post .l1{display:flex;align-items:center;gap:10px;justify-content:space-between;color:var(--grey);font-size:13.5px}
@@ -121,7 +135,7 @@ nav b{font-variant-numeric:tabular-nums}
   let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Log out" forgets it.
-  let key = ls.get("adminKey"), view = "requests", data = null, armed = null, loaded = 0;
+  let key = ls.get("adminKey"), view = "requests", data = null, armed = null, loaded = 0, openRow = null, q = "";
 
   async function call(path, body) {
     const res = await fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", headers: { Authorization: "Bearer " + key, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -148,8 +162,12 @@ nav b{font-variant-numeric:tabular-nums}
   function row(r) {
     const head = `<div class="l1">${r.rid ? `<span class="rid">${esc(r.rid)}</span>` : ""}${r.name ? `<span class="nm">${esc(r.name)}</span>` : ""}${r.handle ? xLink(r.handle) : ""}${r.status ? `<span class="st">${esc(r.status)}</span>` : ""}</div>`;
     const sure = a => armed === `${a}:${r.rid || r.handle}`;
-    if (view === "requests") return `<div class="it" data-rid="${esc(r.rid)}" data-handle="${esc(r.handle)}">${head}<div class="meta">Asked ${esc(ago(r.created))} · ${esc(when(r.created))}</div>
-      <div class="acts"><button class="good" data-a="approve" type="button">Approve</button><button data-a="rejectAsk" type="button">Reject…</button></div></div>`;
+    const op = openRow === (r.rid || r.handle);
+    const moreBtn = `<button class="more" data-a="more" type="button" aria-expanded="${op}" aria-label="More actions" title="More actions">⋯</button>`;
+    const who = `<div class="who">${r.rid ? `<span class="rid">${esc(r.rid)}</span>` : ""}${r.name ? `<span class="nm">${esc(r.name)}</span>` : ""}${r.handle ? xLink(r.handle) : ""}`;
+    if (view === "requests") return `<div class="it row req${op ? " open" : ""}" data-rid="${esc(r.rid)}" data-handle="${esc(r.handle)}">${who}<span class="meta">${esc(ago(r.created))}</span></div>
+      <button class="good quick" data-a="approve" type="button">Approve</button>${moreBtn}
+      ${op ? `<div class="acts"><button class="bad" data-a="rejectAsk" type="button">Reject…</button><span class="meta">Asked ${esc(when(r.created))}</span></div>` : ""}</div>`;
     if (view === "room" || view === "reports") {
       const card = r.link ? `<div class="meta">🔗 ${esc(r.link.site)}: ${esc(r.link.title)}</div>` : "";
       const flags = `${r.hidden ? `<span class="st">hidden by reports</span>` : ""}${r.reports ? `<span class="st">${r.reports} report${r.reports > 1 ? "s" : ""}</span>` : ""}`;
@@ -159,8 +177,8 @@ nav b{font-variant-numeric:tabular-nums}
         ${r.reports ? `<button class="good" data-a="keep" type="button">Keep (reports were wrong)</button>` : ""}
         ${r.handle ? `<button data-a="mute1" type="button">Mute 1 h</button><button data-a="mute24" type="button">Mute 24 h</button>` : ""}</div></div>`;
     }
-    if (view === "members") return `<div class="it" data-rid="${esc(r.rid)}" data-handle="${esc(r.handle)}">${head}<div class="meta">Approved ${esc(when(r.decided))}</div>
-      <div class="acts"><button data-a="renameAsk" type="button">Rename…</button><button data-a="mute1" type="button">Mute 1 h</button><button data-a="mute24" type="button">Mute 24 h</button><button class="${sure("revoke") ? "sure" : "bad"}" data-a="revoke" type="button">${sure("revoke") ? "Tap again to revoke" : "Revoke code"}</button><button class="${sure("ban") ? "sure" : "bad"}" data-a="ban" type="button">${sure("ban") ? "Tap again to ban" : "Ban"}</button></div></div>`;
+    if (view === "members") return `<div class="it row${op ? " open" : ""}" data-rid="${esc(r.rid)}" data-handle="${esc(r.handle)}"><div class="who">${r.name ? `<span class="nm">${esc(r.name)}</span>` : ""}${xLink(r.handle)}<span class="meta">${esc(when(r.decided))} · ${esc(r.rid)}</span></div>${moreBtn}
+      ${op ? `<div class="acts"><button data-a="renameAsk" type="button">Rename…</button><button data-a="mute1" type="button">Mute 1 h</button><button data-a="mute24" type="button">Mute 24 h</button><button class="${sure("revoke") ? "sure" : "bad"}" data-a="revoke" type="button">${sure("revoke") ? "Tap again to revoke" : "Revoke code"}</button><button class="${sure("ban") ? "sure" : "bad"}" data-a="ban" type="button">${sure("ban") ? "Tap again to ban" : "Ban"}</button></div>` : ""}</div>`;
     if (view === "closed") return `<div class="it" data-handle="${esc(r.handle)}">${head}<div class="meta">${esc(when(r.decided || r.created))}${r.reason ? " · " + esc(r.reason) : ""}</div></div>`;
     if (view === "banned") return `<div class="it" data-handle="${esc(r.handle)}"><div class="l1">${xLink(r.handle)}</div><div class="meta">Banned ${esc(when(r.at))}${r.reason ? " · " + esc(r.reason) : ""}</div>
       <div class="acts"><button class="${sure("unban") ? "sure" : ""}" data-a="unban" type="button">${sure("unban") ? "Tap again to unban" : "Unban"}</button></div></div>`;
@@ -182,9 +200,19 @@ nav b{font-variant-numeric:tabular-nums}
       </div>` : "";
     $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
       <div class="bar"><span>${esc(help)}</span>${view === "banned" ? `<button type="button" data-a="banAsk">Ban a handle…</button>` : ""}</div>
-      ${roomTop}<div class="list">${data.rows.length ? data.rows.map(row).join("") : `<div class="empty">${view === "requests" ? "No requests waiting." : view === "room" ? "No messages in the last 7 days." : view === "reports" ? "No reports." : "Nothing here."}</div>`}</div>
+      ${roomTop}${FINDABLE.includes(view) && data.rows.length > 1 ? `<div class="find"><input id="find" type="search" placeholder="Search name, @handle or number" aria-label="Search" value="${esc(q)}" autocomplete="off"><small id="findN"></small></div>` : ""}<div class="list" id="list"></div>
       <p class="note">Updated ${esc(when(loaded))} · refreshes every minute while open</p>`;
+    renderList();
   }
+  const FINDABLE = ["requests", "members", "closed", "banned", "log"];
+  function renderList() {
+    const el = $("#list"); if (!el) return;
+    const t = q.trim().toLowerCase().replace(/^@/, "");
+    const rows = !t || !FINDABLE.includes(view) ? data.rows : data.rows.filter(r => [r.name, r.handle, r.rid, r.action, r.note, r.reason].some(v => String(v || "").toLowerCase().includes(t)));
+    el.innerHTML = rows.length ? rows.map(row).join("") : `<div class="empty">${t ? "No match." : view === "requests" ? "No requests waiting." : view === "room" ? "No messages in the last 7 days." : view === "reports" ? "No reports." : "Nothing here."}</div>`;
+    const n = $("#findN"); if (n) n.textContent = t ? `${rows.length} of ${data.rows.length}` : `${data.rows.length}`;
+  }
+  document.addEventListener("input", e => { if (e.target.id === "find") { q = e.target.value; openRow = null; renderList(); } });
   function ask(it, a, placeholder, label) {
     it.querySelector(".acts").innerHTML = `<input placeholder="${esc(placeholder)}" maxlength="${a === "rename" ? 40 : 200}"><button class="main" data-a="${a}" type="button">${esc(label)}</button><button data-a="cancel" type="button">Cancel</button>`;
     it.querySelector("input").focus();
@@ -214,11 +242,12 @@ nav b{font-variant-numeric:tabular-nums}
       const n = $(".note"); if (n) { n.textContent = "Updated just now · refreshes every minute while open"; n.classList.add("fresh"); }
       return;
     }
-    if (b.dataset.view) { view = b.dataset.view; armed = null; data = { counts: data?.counts, rows: [] }; return load(); }
+    if (b.dataset.view) { view = b.dataset.view; armed = null; openRow = null; q = ""; data = { counts: data?.counts, rows: [] }; return load(); }
     const a = b.dataset.a;
     if (!a) return;
     const it = b.closest(".it"), rid = it?.dataset.rid, handle = it?.dataset.handle;
-    if (a === "cancel") return render();
+    if (a === "more") { const k = rid || handle; openRow = openRow === k ? null : k; armed = null; return renderList(); }
+    if (a === "cancel") return renderList();
     if (a === "rejectAsk") return ask(it, "reject", "Reason (optional, they will see it)", "Reject");
     if (a === "renameAsk") return ask(it, "rename", "New display name", "Save");
     if (a === "banAsk") {
@@ -228,7 +257,7 @@ nav b{font-variant-numeric:tabular-nums}
     const mid = it?.dataset.id;
     // Two taps for anything that removes someone or something, so a slip of the thumb can't do it.
     const tag = `${a}:${mid || rid || handle}`;
-    if ((a === "revoke" || a === "ban" || a === "unban" || a === "delete") && armed !== tag) { armed = tag; render(); setTimeout(() => { if (armed === tag) { armed = null; render(); } }, 4000); return; }
+    if ((a === "revoke" || a === "ban" || a === "unban" || a === "delete") && armed !== tag) { armed = tag; renderList(); setTimeout(() => { if (armed === tag) { armed = null; renderList(); } }, 4000); return; }
     armed = null;
     // Room controls go to the room itself.
     const roomAct = { delete: { action: "delete", id: +mid }, keep: { action: "keep", id: +mid }, mute1: { action: "mute", handle, hours: 1 }, mute24: { action: "mute", handle, hours: 24 },
@@ -247,13 +276,13 @@ nav b{font-variant-numeric:tabular-nums}
       : a === "rename" ? { action: a, rid, name: input }
       : { action: a, rid, reason: input };
     b.disabled = true;
-    try { await call("act", body); await load(); }
+    try { await call("act", body); openRow = null; await load(); }
     catch (err) { if (err.message !== "locked") { b.disabled = false; alertRow(it || $(".bar"), err.message); } }
   });
   function toastRow(el, msg) { if (!el) return; const d = document.createElement("div"); d.className = "meta"; d.textContent = msg; el.append(d); }
   function alertRow(el, msg) { const d = document.createElement("div"); d.className = "err"; d.textContent = msg; el.append(d); }
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "keyIn") $("#unlock").click(); });
-  setInterval(() => { if (key && !document.hidden && !$(".acts input, .bar input") && !$("#postText")?.value) load(); }, 60000);
+  setInterval(() => { if (key && !document.hidden && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
   key ? load() : lock();
