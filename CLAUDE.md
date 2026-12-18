@@ -500,9 +500,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   otherwise. Phones (≤400 px) show "← Live" to fit (`.lf2`).
   **One code for everything (owner, 18 Dec: two codes confuse new readers):** readers only ever see the SYNC code.
   The chat code still exists (membership proof, localStorage "chatCode") but is never shown: no "Chat code" button
-  or card. chat.html loads sync.js; once approved, `autoSync()` turns sync on by itself (toast; skipped if the
-  reader switched sync off: sync.js `off()` sets "syncUserOff", turnOn/join clear it), so set:chatCode rides inside
-  sync. New device: join form → "Use my sync code" → `MKTSync.join` → chatCode arrives → member. A chatCode arriving
+  or card. chat.html loads sync.js. **Sync = the chat's login (owner, 18 Dec, later the same evening):** "Request to
+  join" turns sync on first (new sync code if none); the pending card shows the sync code + "Copy sync code" (sets
+  "syncCodeKept"); `autoSync()` switches sync on for members from before this rule (no opt-out); sync.js `off()` on
+  a member device removes chatCode + chatOk = that device leaves the chat (comes back with "Use my sync code"; an
+  open chat tab follows via the storage event). set:chatCode still rides inside sync only once approved. New device: join form → "Use my sync code" → `MKTSync.join` → chatCode arrives → member. A chatCode arriving
   later through sync (MKTSync.on, settings incl. chatCode) is picked up live. Request number for the X DM unchanged.
   **Admin link (owner, 18 Dec):** chat.html header shows "Admin" + blue count of waiting requests (`adminLink()`,
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets

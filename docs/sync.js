@@ -221,7 +221,7 @@
     async turnOn() {
       code = normalize(newCode()); key = null;
       st = { m: 0, f: {}, p: {}, create: true }; // create the record on the first successful send (even if offline now)
-      ls.set("syncCode", code); ls.set("syncUserOff", null); save();
+      ls.set("syncCode", code); save();
       setStatus("saving");
       busy = false; await cycle(true);
       started ? connect() : start(SCAN_EVERY);
@@ -244,7 +244,7 @@
       for (const [name, r] of Object.entries(a.f || {})) if (!name.startsWith("nb:") || !(name in local)) st.f[name] = { v: r.v, t: r.t - 1 };
       apply(a.f);
       st.m = a.m || 0;
-      ls.set("syncCode", code); ls.set("syncUserOff", null); save();
+      ls.set("syncCode", code); save();
       started ? (cycle(), connect()) : start(0);
       return "ok";
     },
@@ -253,7 +253,9 @@
       disconnect();
       code = null; key = null;
       ls.set("syncCode", null); ls.set("syncState", null);
-      ls.set("syncUserOff", "1"); // the chat page won't switch it back on by itself
+      // Sync is the chat's login (owner, 18 Dec): turning it off also signs this device out of the chat.
+      // The membership stays on the code; "Use my sync code" on the chat page brings it back.
+      if (ls.get("chatOk") === "1") { ls.set("chatCode", null); ls.set("chatOk", null); }
       st = { m: 0, f: {}, p: {} };
       setStatus("off");
     },

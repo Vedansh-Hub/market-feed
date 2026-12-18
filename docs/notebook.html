@@ -245,6 +245,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     $("#syncCard").hidden = !!S()?.code || off || !load().length;
     $("#note").textContent = S()?.code ? "Synced across your devices with your sync code." : "Saved on this device only. Clearing this browser's data removes them.";
   }
+  let confirmOff = false;
   function box() {
     const s = S(), el = $("#syncBox");
     if (!s) { el.innerHTML = `<p>Sync is loading…</p>`; return; }
@@ -256,7 +257,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
         ${view === "qr" ? `<div class="qr" id="qrBox">Loading…</div><p class="fine">Scan it with the other device's camera: it opens MKT Flash there and connects.</p>` : ""}
         ${note ? `<p class="msg">${esc(note)}</p>` : ""}
         <p class="fine">Your Notebook, settings (theme, text size, Important only, alerts) and where you left off follow you to every device with this code. To add one: open the Notebook there, tap the cloud, then <b>I have a code</b>. Keep the code private: anyone with it can see and change your Notebook. Write it down or keep it on another device: it's how you get everything back after clearing this browser.</p>
-        <div class="row"><button type="button" class="link" data-do="off">Turn off sync on this device</button></div>`;
+        <div class="row"><button type="button" class="link" data-do="off">${confirmOff ? "Turn off anyway" : "Turn off sync on this device"}</button></div>`;
       if (view === "qr") showQr(s.code);
       return;
     }
@@ -334,12 +335,18 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       note = "Saved as mktflash-sync-code.txt.";
     } else if (act === "off") {
-      if (!confirmOff) { confirmOff = true; b.textContent = "Tap again to turn off (your saved headlines stay here)"; return; }
+      // Owner (18 Dec): warn first and show the code to save. Sync is the chat's login: off = this device leaves the
+      // chat; the same code later brings chat access back (no new request).
+      if (!confirmOff) {
+        let chat = false; try { chat = localStorage.getItem("chatOk") === "1"; } catch {}
+        confirmOff = true;
+        note = `Before you turn it off, save your sync code above (Copy or Save as file). Your saved headlines stay on this device.${chat ? " This also signs this device out of the chat. Enter the same code again later and you're back in the chat, no new request needed." : ""}`;
+        box(); return;
+      }
       confirmOff = false; s.off(); view = ""; note = "Sync is off on this device. Your other devices keep syncing.";
     }
     box(); paintCloud();
   });
-  let confirmOff = false;
   addEventListener("load", () => {
     paintCloud();
     if (view === "join") openBox(true);

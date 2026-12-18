@@ -287,7 +287,11 @@ button:disabled{opacity:.55;cursor:default}
     c.href = on ? (ls.get("syncCodeKept") === "1" ? "notebook" : "notebook#keep") : "notebook#synchint";
     c.title = on ? "Synced: your Notebook and chat follow you to your other devices" : nudge ? "Sync is off: you can chat only on this device. Tap to turn it on." : "Sync is off: tap to turn it on in your Notebook";
   }
-  addEventListener("storage", e => { if (e.key === "syncCode" || e.key === null) paintCloud(); });
+  addEventListener("storage", e => {
+    if (e.key === "syncCode" || e.key === null) paintCloud();
+    // Sync turned off in the Notebook (another tab) = this device leaves the chat (sync.js off()).
+    if ((e.key === "chatCode" || e.key === null) && code && !ls.get("chatCode")) { code = null; key = null; me = { status: "none" }; view = null; render(); schedule(); reconnect(); }
+  });
 
   // The slim line above the room: who you are here, or how to join.
   function renderBar() {
@@ -312,7 +316,7 @@ button:disabled{opacity:.55;cursor:default}
     else if (s === "form") {
       h = `<div class="card"><h2>Ask to join</h2>
         <p>MKT Flash chat is open to readers the owner approves, so it stays free of spam. Anyone can read. It takes three steps to post:</p>
-        <ol class="steps"><li>Type your <b>X handle</b> and pick a <b>chat name</b>.</li>
+        <ol class="steps"><li>Type your <b>X handle</b> and pick a <b>chat name</b>. ${ls.get("syncCode") ? "Your <b>sync code</b> is your key to the chat on every device." : "This also gives you a <b>sync code</b>: your key to the chat (and your Notebook) on every device."}</li>
           <li>You get a short <b>request number</b>. Send it by DM from that X account to ${MKT_X ? xLink(MKT_X) : "MKT Flash on X"}.</li>
           <li>Once approved, you can post here.</li></ol>
         <label for="handle">Your X handle</label>
@@ -337,6 +341,9 @@ button:disabled{opacity:.55;cursor:default}
         <p>DM this number from <b>@${esc(me.handle)}</b> to ${MKT_X ? xLink(MKT_X) : "MKT Flash on X"}. The DM proves the account is yours.</p>
         <div class="rid"><small>Request number</small><strong>${esc(me.rid)}</strong></div>
         <div class="row"><button class="main" id="copyDm" type="button">Copy DM text</button>${MKT_X ? `<a class="btn" href="https://x.com/${encodeURIComponent(MKT_X)}" target="_blank" rel="noopener">Open ${esc("@" + MKT_X)} on X</a>` : ""}</div>
+        ${ls.get("syncCode") ? `<div class="codebox"><small>Your sync code: your key to the chat</small><code>${esc(ls.get("syncCode"))}</code></div>
+        <p class="fine">Save it somewhere safe. It's how you get back in on a new phone or after clearing this browser. Never send it in a DM: only the request number.</p>
+        <div class="row"><button type="button" id="copySync">Copy sync code</button></div>` : ""}
         <p>Requests are usually reviewed once a day. This page updates by itself when you're approved. Requests not approved within 7 days expire.</p>
         <p class="fine">Asked ${esc(fWhen.format(new Date(me.created)))} as <b>${esc(me.name)}</b> (@${esc(me.handle)}).${me.offline ? " · Can't reach MKT Flash right now; showing the last status." : ""}</p>
         <div class="row">${close}<button class="link" type="button" id="restart">Cancel request</button></div></div>`;
@@ -350,11 +357,12 @@ button:disabled{opacity:.55;cursor:default}
     $("#card").innerHTML = h;
   }
   function render() { renderBar(); renderCard(); renderCompose(); autoSync(); }
-  // One code for everything (owner, 18 Dec): once you're a member, sync turns on by itself so your membership
-  // (the hidden chat code, sync.js "set:chatCode") follows you. Not if you switched sync off yourself.
+  // Sync is the chat's login (owner, 18 Dec): it's turned on when you ask to join. Members from before that rule
+  // get it switched on here, so the membership (hidden chat code, sync.js "set:chatCode") follows them. Turning sync
+  // off in the Notebook signs the device out of the chat (sync.js off()).
   let autoTried = false;
   async function autoSync() {
-    if (autoTried || !member() || ls.get("syncCode") || ls.get("syncUserOff") || !window.MKTSync) return;
+    if (autoTried || !member() || ls.get("syncCode") || !window.MKTSync) return;
     autoTried = true;
     await MKTSync.turnOn(); paintCloud();
     toast("Sync is on, so your chat and Notebook follow you. Tap the cloud to save your sync code.");
@@ -552,6 +560,11 @@ button:disabled{opacity:.55;cursor:default}
       if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) return err("An X handle has up to 15 letters, numbers or _ (no spaces).");
       if (!name) return err("Please type the name others will see.");
       b.disabled = true; err("");
+      // Sync is the chat's login (owner, 18 Dec): asking to join turns it on (a new sync code if none yet).
+      if (!ls.get("syncCode")) {
+        if (!window.MKTSync) { b.disabled = false; return err("Still loading. Try again in a moment."); }
+        await MKTSync.turnOn(); paintCloud();
+      }
       const c = code && me?.status === "none" ? code : newCode();
       try {
         const k = await keyOf(c);
@@ -587,6 +600,7 @@ button:disabled{opacity:.55;cursor:default}
       code = c; key = null; await check(); view = null; render(); schedule(); reconnect();
       if (member()) toast("You're in. Chat away!");
     } else if (id === "copyDm") copy(dmText(), "DM text copied");
+    else if (id === "copySync") { copy(ls.get("syncCode"), "Sync code copied"); ls.set("syncCodeKept", "1"); paintCloud(); }
     else if (id === "restart") {
       // Start over with a fresh code (the old request simply expires).
       code = null; key = null; ls.set("chatCode", null); me = { status: "none" }; view = "form"; render(); schedule(); reconnect();
