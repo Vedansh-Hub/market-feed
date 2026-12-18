@@ -36,6 +36,8 @@ strike through done tasks, and start a new session by reading it.
                          page (docs/index.html)
 Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
    = fallback only, used when the hub can't answer (labelled with its age)
+Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-archive" (GET /archive)
+   = the Archive's own database + trigram search index (TODO 2.8); hub = fallback
 ```
 
 - **worker/worker.js** is the single source of truth for the **feed list**
@@ -103,6 +105,25 @@ Cloudflare timer every 10 min ──▶ "Saved" Durable Object (GET /saved)
   the address). On laptop/desktop browsers it opens in a **new tab** (owner: never disturb
   the live tab); on phones / the installed app (touch or standalone) in the same
   view (owner: tabs are hard to switch there). sw.js caches the archive under its own URL, never as "./".
+- **Archive in its own database (18 Dec, TODO 1.1 (was 2.8), owner chose option C "D1",
+  Worker code 21)**: searches used to run in the hub (single-threaded LIKE scan:
+  a search = headlines wait). Now Cloudflare D1 `mktflash-archive` (binding
+  `ARCHIVE`, worker/archive.js) answers `/archive` (answer has `from: "d1"`).
+  Copy: every hub write stamps a rising `rev` (column + index added on load; old
+  rows = 0); the minute cron (`copyToArchive`) asks the hub's private `/changes`
+  (cursor rev,id; 404 from outside like /tick) for ≤20×250 rows and upserts them
+  (unchanged json = no write); D1 prunes itself at minute 7 (90 days). Until the
+  first full copy ends (`meta.ready`, ~15 min for 75k rows) or if D1 throws, the
+  hub answers as before. Search: FTS5 **trigram** index (owner wanted "ate" →
+  "rate" kept); words <3 letters use LIKE in D1; same results as the old search
+  (`test/check-archive.mjs`: real Hub class on node:sqlite, 32k rows, 20 queries,
+  every page identical). Local flood (71k rows, 20 clients): hub answer 57 ms
+  median with D1 vs 1,649 ms the old way. The D1 block is NOT in wrangler.toml:
+  deploy-worker.yml finds/creates the DB (`--location apac`) and appends it; if
+  that fails (token without D1 permission) it deploys without and the hub keeps
+  searching. Plan doc: https://claude.ai/artifact/LiSbRkdVCX8YSHR3qXZEhg.
+  **Later (owner to decide, not before ~2 weeks of D1 running):** cut the hub's
+  KEEP_DAYS to ~14 (it still needs recent ids for the "not new" check).
 - Opening: the page asks the hub without `since` (newest 800); the saved copy
   (`FEED_URL` = LIVE_URL + "saved") is fetched only if the hub can't answer
   (and then labelled "Showing saved headlines from …").
@@ -369,6 +390,7 @@ node test/test-parser.mjs     # RSS reader (23 checks; picture links are no long
 node test/check-tags.mjs      # 50 real headlines → expected tags
 node test/check-important.mjs # 45 headlines → important or not
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
+node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
 node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
                               # tints; away card hides once all seen without moving the page
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)

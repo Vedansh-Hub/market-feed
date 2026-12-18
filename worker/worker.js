@@ -6,6 +6,8 @@
 //
 // Deployed by the "Deploy worker" GitHub workflow (see wrangler.toml).
 
+import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
+
 // Sections shown as filter buttons, in this order.
 export const SECTIONS = ["Latest", "Markets", "Economy", "Forex", "Business", "Tech", "India", "Regulators"];
 
@@ -243,8 +245,8 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18d (no picture links)";
-const CODE_SEQ = 20; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE = "2026-12-18e (archive search in D1)";
+const CODE_SEQ = 21; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -253,6 +255,7 @@ const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CP
 const KEEP_DAYS = 90;          // the archive: headlines kept in the hub's database
 const MEM_DAYS = 3, MEM_MAX = 4000; // the live list works from the last few days, kept in memory
 const ARCHIVE_PAGE = 100;      // headlines per archive page
+const CHANGES_PAGE = 250;      // headlines per /changes answer (the archive copier, TODO 2.8)
 const FULL_LIST = 800;         // headlines in an answer without ?since
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
 const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
@@ -309,6 +312,13 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT, json TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS feeds (url TEXT PRIMARY KEY, etag TEXT, modified TEXT, hash TEXT)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS items_published ON items (published, id)");
+    // The archive database (D1, TODO 2.8) copies headlines from here: every write gets a rising
+    // change number (`rev`), so the copier can ask "what changed after X?" (/changes). Rows stored
+    // before this had none: they start at 0 and are copied once, in id order.
+    if (!this.sql.exec("PRAGMA table_info(items)").toArray().some(c => c.name === "rev"))
+      this.sql.exec("ALTER TABLE items ADD COLUMN rev INTEGER NOT NULL DEFAULT 0");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS items_rev ON items (rev, id)");
+    this.rev = this.sql.exec("SELECT MAX(rev) AS m FROM items").toArray()[0]?.m || 0;
     // Only the last few days in memory (the live list); the archive (KEEP_DAYS, 90 days) stays in the database.
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
@@ -369,6 +379,16 @@ export class Hub {
       items, after: more ? { p: curPub, i: curId } : null });
   }
 
+  // For the archive copier only (the Worker's minute timer; 404 from outside): headlines written
+  // after the cursor (rev, id), oldest change first, CHANGES_PAGE at a time. An indexed read of a
+  // few hundred rows: a few milliseconds of the hub's time.
+  changes(url) {
+    const p = url.searchParams, r = +p.get("r") || 0, i = p.get("i") || "";
+    const rows = this.sql.exec("SELECT rev AS r, id, json FROM items WHERE (rev, id) > (?, ?) ORDER BY rev, id LIMIT ?",
+      r < 0 ? -1 : r, i, CHANGES_PAGE).toArray();
+    return JSON.stringify({ rows });
+  }
+
   bump() { this.v = Date.now().toString(36) + this.items.size.toString(36); this.full = null; }
 
   sorted() { return [...this.items.values()].sort((a, b) => b.published.localeCompare(a.published)); }
@@ -394,7 +414,8 @@ export class Hub {
         const list = [...outFresh, ...outChanged, ...outQuiet];
         outFresh = []; outChanged = []; outQuiet = [];
         if (!list.length) return;
-        for (const it of list) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json) VALUES (?, ?, ?)", it.id, it.published, JSON.stringify(it));
+        const rev = this.rev = Math.max(Date.now(), this.rev + 1); // always rising, even if the clock steps back
+        for (const it of list) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
         this.trimMemory(); // the database keeps them for the archive
         this.bump();
         // Send everything that changed, quiet ones included: the version code covers them all,
@@ -570,7 +591,8 @@ export class Hub {
     }
     const url = new URL(request.url);
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
-    if (url.pathname === "/archive") return json(this.archive(url));
+    if (url.pathname === "/archive") return json(this.archive(url)); // fallback only since TODO 2.8 (answered from D1)
+    if (url.pathname === "/changes") return json(this.changes(url));
     if (url.pathname === "/stats") return json(this.statsAnswer());
     if (url.pathname === "/health") return this.healthAnswer();
     if (url.pathname === "/ws") {
@@ -632,6 +654,34 @@ export class Hub {
 // that is stuck, crashing or restarting can't take it down too.
 // (Replaces GitHub's 30-minute job and docs/feed.json, retired 16 Dec.)
 const SAVE_EVERY = 10;
+
+// The archive (TODO 2.8): its own database (Cloudflare D1, binding ARCHIVE, see worker/archive.js),
+// so searching never takes the hub's time. The minute timer copies what changed in the hub.
+// Until the first full copy is done, or if D1 fails, /archive is answered by the hub as before.
+let archiveIsReady = false; // remembered per Worker copy once true
+async function copyToArchive(env, minute) {
+  const db = d1(env.ARCHIVE);
+  const r = await syncArchive(db, async cur => {
+    const res = await toHub(env, new Request(`https://hub/changes?r=${cur.r}&i=${encodeURIComponent(cur.i)}`));
+    if (!res.ok) throw new Error(`hub /changes ${res.status}`);
+    return res.json();
+  });
+  if (minute === 7) await pruneArchive(db); // once an hour, like the hub
+  return r;
+}
+async function archiveAnswer(request, env, url) {
+  if (env.ARCHIVE) {
+    try {
+      const db = d1(env.ARCHIVE);
+      if (archiveIsReady || (archiveIsReady = await archiveReady(db))) {
+        const a = await searchArchive(db, url.searchParams);
+        return json(JSON.stringify({ until: a.until, q: a.q, oldest: a.oldest, code: `${CODE_SEQ} · ${CODE}`, from: "d1",
+          sections: SECTIONS, sites: SITES, items: a.items, after: a.after }));
+      }
+    } catch (e) { console.log("archive (D1) failed, the hub answers:", e.message); }
+  }
+  return toHub(env, request);
+}
 export class Saved {
   constructor(state) { this.state = state; }
   async fetch(request) {
@@ -709,18 +759,21 @@ export default {
     const ok = !origin || allowedOrigins(env).includes(origin);
     if (!ok) return new Response("This feed is for MKT Flash's own website.", { status: 403 });
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*" } }), origin);
-    if (url.pathname === "/tick") return new Response("not here", { status: 404 }); // only the timer may trigger a read
+    if (url.pathname === "/tick" || url.pathname === "/changes") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
+    if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
     return stamp(await toHub(env, request), origin);
   },
   // Cloudflare's timer, every minute: keeps the list fresh even when nobody is
   // connected, and every SAVE_EVERY minutes refreshes the saved copy.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(toHub(env, new Request("https://hub/tick")));
-    if (new Date(event.scheduledTime).getUTCMinutes() % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
+    const minute = new Date(event.scheduledTime).getUTCMinutes();
+    if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
+    if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
   },
 };

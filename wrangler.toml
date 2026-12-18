@@ -26,6 +26,14 @@ new_sqlite_classes = ["Hub"]
 tag = "v2"
 new_sqlite_classes = ["Saved"]
 
+# The archive's own database (Cloudflare D1, "mktflash-archive", TODO 2.8) is NOT listed
+# here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds
+# it just before deploying. For local tests add to a copy of this file:
+#   [[d1_databases]]
+#   binding = "ARCHIVE"
+#   database_name = "mktflash-archive"
+#   database_id = "00000000-0000-0000-0000-000000000000"
+
 # Security limits per internet address (see worker.js, "Security limits").
 # Generous on purpose: mobile networks put many people behind one address.
 # namespace_id is just a label number, unique within this account.

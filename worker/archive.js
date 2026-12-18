@@ -1,0 +1,127 @@
+// The archive's own database (TODO 2.8, owner chose option C on 18 Dec).
+//
+// Why: Archive searches used to run inside the hub, the one program that also reads
+// the feeds and pushes live headlines, and it does one thing at a time. Now the
+// archive lives in Cloudflare D1, a separate database: searching can never make a
+// live headline wait.
+//
+//   hub (its own database) --/changes--> Worker's minute timer --> D1 "mktflash-archive"
+//   archive page --> GET /archive --> Worker --> D1 (falls back to the hub if D1 fails)
+//
+// Search uses a "trigram" index (SQLite FTS5): it finds your letters anywhere in a
+// word, like before ("ate" finds "rate"), but without reading every row. Words of
+// 1-2 letters can't use the index and are checked row by row (still inside D1).
+//
+// Everything here takes a small `db` helper, so the same code runs on D1 (Worker)
+// and on Node's built-in SQLite (test/check-archive.mjs):
+//   db.all(sql, ...params) -> rows    db.batch([[sql, params], ...])    db.run(sql)
+// Only functions are exported (a plain exported value would break the Worker).
+
+const KEEP_DAYS = 90;        // same as the hub
+const PAGE = 100;            // headlines per archive page (same as before)
+const MAX_QUERY = 100;       // characters
+const MAX_WORDS = 6;
+
+const SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT NOT NULL, json TEXT NOT NULL, text TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS items_published ON items (published, id)",
+  "CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(text, content='items', content_rowid='rowid', tokenize='trigram')",
+  // Keep the search index in step with the table.
+  "CREATE TRIGGER IF NOT EXISTS items_ai AFTER INSERT ON items BEGIN INSERT INTO search(rowid, text) VALUES (new.rowid, new.text); END",
+  "CREATE TRIGGER IF NOT EXISTS items_ad AFTER DELETE ON items BEGIN INSERT INTO search(search, rowid, text) VALUES ('delete', old.rowid, old.text); END",
+  "CREATE TRIGGER IF NOT EXISTS items_au AFTER UPDATE ON items WHEN old.text IS NOT new.text BEGIN " +
+    "INSERT INTO search(search, rowid, text) VALUES ('delete', old.rowid, old.text); INSERT INTO search(rowid, text) VALUES (new.rowid, new.text); END",
+  "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
+];
+export async function ensureSchema(db) { for (const s of SCHEMA) await db.run(s); }
+
+// What a search looks in: the headline and its summary (as before), lower case.
+export function searchText(it) { return (it.title + " " + (it.summary || "")).toLowerCase(); }
+
+// A stored headline, cleaned the way the hub cleans it when it loads.
+function clean(json) {
+  const it = JSON.parse(json);
+  delete it.image;                                            // pictures are no longer sent (review 2.5)
+  if (it.seen && it.published > it.seen) it.published = it.seen; // undo re-stamps stored before 17 Dec
+  return it;
+}
+
+const UPSERT = "INSERT INTO items (id, published, json, text) VALUES (?, ?, ?, ?) " +
+  "ON CONFLICT(id) DO UPDATE SET published = excluded.published, json = excluded.json, text = excluded.text " +
+  "WHERE items.json IS NOT excluded.json"; // unchanged headlines cost no write
+
+// Copy what changed in the hub since last time. `fetchChanges(cursor)` asks the hub's
+// /changes for the next page ({rows: [{r, id, json}]}). Returns how many were copied
+// and whether it caught up. The first catch-up (the one-off copy of the whole archive,
+// done in pieces over a few minutes) marks the archive "ready"; until then /archive
+// keeps using the hub.
+export async function syncArchive(db, fetchChanges, { pages = 20, pageSize = 250 } = {}) {
+  await ensureSchema(db);
+  let cur = { r: -1, i: "" };
+  try { cur = JSON.parse((await db.all("SELECT v FROM meta WHERE k = 'cursor'"))[0]?.v) || cur; } catch {}
+  let copied = 0, caughtUp = false;
+  for (let p = 0; p < pages; p++) {
+    const { rows = [] } = await fetchChanges(cur);
+    if (rows.length) {
+      const stmts = rows.map(row => {
+        const it = clean(row.json);
+        return [UPSERT, [it.id, it.published, JSON.stringify(it), searchText(it)]];
+      });
+      const last = rows[rows.length - 1];
+      cur = { r: last.r, i: last.id };
+      stmts.push(["INSERT OR REPLACE INTO meta (k, v) VALUES ('cursor', ?)", [JSON.stringify(cur)]]);
+      await db.batch(stmts);
+      copied += rows.length;
+    }
+    if (rows.length < pageSize) { caughtUp = true; break; }
+  }
+  if (caughtUp) await db.batch([["INSERT OR IGNORE INTO meta (k, v) VALUES ('ready', ?)", [new Date().toISOString()]]]);
+  return { copied, caughtUp, cursor: cur };
+}
+
+// Delete headlines older than KEEP_DAYS (the Worker calls this once an hour).
+export async function pruneArchive(db, now = Date.now()) {
+  await db.batch([["DELETE FROM items WHERE published < ?", [new Date(now - (KEEP_DAYS + 1) * 864e5).toISOString()]]]);
+}
+
+// Has the one-off copy finished? (Until then, the hub answers /archive.)
+export async function archiveReady(db) {
+  try { return !!(await db.all("SELECT v FROM meta WHERE k = 'ready'"))[0]; } catch { return false; }
+}
+
+// The archive page's question, answered the same way the hub did: headlines published
+// up to `until`, newest first, PAGE at a time (`after` = where the last page ended),
+// only those whose headline or summary contains every word of `q`.
+export async function searchArchive(db, params) {
+  const p = params;
+  const until = isNaN(Date.parse(p.get("until"))) ? new Date().toISOString() : new Date(p.get("until")).toISOString();
+  const words = (p.get("q") || "").slice(0, MAX_QUERY).toLowerCase().split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  let curPub = until, curId = "\uffff";
+  try { const c = JSON.parse(p.get("after") || "null"); if (c && c.p && c.i) { curPub = String(c.p); curId = String(c.i); } } catch {}
+  const long = words.filter(w => [...w].length >= 3);   // the trigram index needs 3+ letters
+  const short = words.filter(w => [...w].length < 3);
+  const like = w => "%" + w.replace(/[\\%_]/g, m => "\\" + m) + "%";
+  const cond = "i.published <= ? AND (i.published, i.id) < (?, ?)" + short.map(() => " AND i.text LIKE ? ESCAPE '\\'").join("");
+  const args = [until, curPub, curId, ...short.map(like)];
+  const rows = long.length
+    ? await db.all(`SELECT i.id, i.published, i.json, i.text FROM search JOIN items i ON i.rowid = search.rowid
+        WHERE search MATCH ? AND ${cond} ORDER BY i.published DESC, i.id DESC LIMIT ?`,
+        long.map(w => '"' + w.replace(/"/g, '""') + '"').join(" AND "), ...args, PAGE + 1)
+    : await db.all(`SELECT i.id, i.published, i.json, i.text FROM items i WHERE ${cond} ORDER BY i.published DESC, i.id DESC LIMIT ?`,
+        ...args, PAGE + 1);
+  // Final check in plain code (same rule as before), in case the index is looser.
+  const page = rows.slice(0, PAGE);
+  const items = page.filter(r => words.every(w => r.text.includes(w))).map(r => JSON.parse(r.json));
+  const last = rows.length > PAGE ? rows[PAGE - 1] : null;
+  const oldest = (await db.all("SELECT MIN(published) AS m FROM items"))[0]?.m || null;
+  return { until, q: words.join(" "), oldest, items, after: last ? { p: last.published, i: last.id } : null };
+}
+
+// The Worker's helper around a D1 binding.
+export function d1(binding) {
+  return {
+    all: async (sql, ...params) => (await binding.prepare(sql).bind(...params).all()).results,
+    batch: stmts => binding.batch(stmts.map(([sql, params]) => binding.prepare(sql).bind(...params))),
+    run: sql => binding.prepare(sql).run(),
+  };
+}

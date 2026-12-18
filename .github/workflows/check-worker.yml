@@ -29,6 +29,9 @@ jobs:
       - name: Reader tests
         if: always()   # run even if an earlier step failed
         run: node test/test-parser.mjs
+      - name: Archive database (same answers as the hub's old search)
+        if: always()   # run even if an earlier step failed
+        run: node test/check-archive.mjs
       - name: Real feeds
         if: always()   # run even if an earlier step failed
         run: node test/probe-feeds.mjs
