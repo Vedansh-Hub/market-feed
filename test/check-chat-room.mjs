@@ -37,6 +37,7 @@ const rdb = new DatabaseSync(":memory:");
 const sockets = [];
 const state = {
   storage: { alarmAt: null, getAlarm: async () => state.storage.alarmAt, setAlarm: async t => { state.storage.alarmAt = t; }, sql: { exec: (q, ...p) => { const st = rdb.prepare(q); const rows = /^\s*(SELECT|INSERT[\s\S]*RETURNING|UPDATE[\s\S]*RETURNING|DELETE[\s\S]*RETURNING)/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } },
+  getTags: ws => ws.tags || [],
   getWebSockets: tag => sockets.filter(s => s.open && (!tag || s.tags.includes(tag))),
   acceptWebSocket: (ws, tags) => { ws.tags = tags; ws.open = true; sockets.push(ws); },
   setWebSocketAutoResponse() {},
@@ -162,10 +163,16 @@ ok(watcher.got.at(-1).re["👍"] === 2, "two members, two 👍");
 await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "👍" }));
 rx = watcher.got.at(-1);
 ok(rx.re["👍"] === 1 && rx.on === false, "tapping again takes it back");
-await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "💩" }));
-ok(watcher.got.at(-1).type === "react" && watcher.got.at(-1).e === "👍", "only 👍 🔥 😂 are allowed");
+await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "🇮🇳" }));
+ok(watcher.got.at(-1).e === "🇮🇳" && watcher.got.at(-1).re["🇮🇳"] === 1, "any emoji can be a reaction (like WhatsApp)");
+await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "🔥" }));
+ok(watcher.got.at(-1).re["🔥"] === 1 && !watcher.got.at(-1).re["🇮🇳"], "one reaction per member: a new one replaces theirs");
+await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: "🔥" }));
+for (const bad of ["abc", "👍 hi", "<b>", "👍👍👍👍👍👍👍👍👍"]) await room.webSocketMessage(q1, JSON.stringify({ t: "react", id: orig, e: bad }));
+ok(watcher.got.at(-1).e === "🔥" && watcher.got.at(-1).on === false, "text is never a reaction");
+const wn = watcher.got.length;
 await room.webSocketMessage(watcher, JSON.stringify({ t: "react", id: orig, e: "🔥" }));
-ok(watcher.got.at(-1).e !== "🔥", "visitors can't react");
+ok(watcher.got.length === wn, "visitors can't react");
 const again = await join({ k: "d".repeat(64), handle: "pia", name: "Pia" });
 ok(again.got[0].msgs.find(m => m.id === orig)?.re?.["👍"] === 1 && again.got[0].mine.some(([id, e]) => id === orig && e === "👍"), "on arrival: counts, and which ones are mine");
 await room.webSocketMessage(q1, JSON.stringify({ t: "del", id: orig }));
@@ -241,6 +248,24 @@ await room.webSocketMessage(q1, JSON.stringify({ t: "vote", poll: pl.poll.id, op
 ok(p1.got.at(-1).poll.counts.join() === "0,1,0", "no votes after it ends");
 await adminPost({ action: "endpoll", remove: true });
 ok(p1.got.at(-1).type === "poll" && p1.got.at(-1).poll === null && (await join(null)).got[0].poll === null, "the admin can remove it");
+
+// ---- Typing and editing (owner, 18 Dec: "like WhatsApp") ----
+const tBefore = watcher.got.length, liteBefore = lite.got.length, qBefore = q1.got.length;
+await room.webSocketMessage(p1, '{"t":"typing"}');
+ok(watcher.got.at(-1)?.type === "typing" && watcher.got.at(-1).name === "Pia" && watcher.got.at(-1).u === piaU && !JSON.stringify(watcher.got.at(-1)).includes("pia\""), "typing reaches others (name + id, never the handle)");
+ok(lite.got.length === liteBefore && !p1.got.slice(-1).some(m => m.type === "typing"), "not sent to the quiet connection or back to the typer");
+await room.webSocketMessage(p1, '{"t":"typing"}');
+ok(watcher.got.length === tBefore + 1, "at most once every 2.5 s");
+await room.webSocketMessage(watcher, '{"t":"typing"}');
+ok(q1.got.slice(qBefore).filter(m => m.type === "typing").length === 1, "visitors can't type-signal");
+p1.att.posts = [];
+await room.webSocketMessage(p1, JSON.stringify({ t: "say", text: "Nifty up 1%", cid: "e0" }));
+const toEdit = p1.got.filter(m => m.type === "msg").at(-1).m;
+await room.webSocketMessage(p1, JSON.stringify({ t: "edit", id: toEdit.id, text: "Nifty up 1.2% @Quinn", cid: "e1", at: [quinnU] }));
+const ed = watcher.got.filter(m => m.type === "edit").at(-1)?.m;
+ok(ed?.id === toEdit.id && ed.text === "Nifty up 1.2% @Quinn" && ed.edited === 1 && ed.ats?.[0]?.u === quinnU && p1.got.at(-1).type === "ok", "editing your own message updates it for everyone (marked edited)");
+await room.webSocketMessage(q1, JSON.stringify({ t: "edit", id: toEdit.id, text: "hacked", cid: "e2" }));
+ok(q1.got.at(-1).type === "held" && (await join(null)).got[0].msgs.find(m => m.id === toEdit.id).text === "Nifty up 1.2% @Quinn", "nobody can edit someone else's message");
 
 console.log(bad ? `\n${bad} check(s) FAILED` : "\nAll chat room checks passed.");
 process.exit(bad ? 1 : 0);
