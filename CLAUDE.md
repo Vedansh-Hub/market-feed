@@ -6,7 +6,7 @@ Brand: the logo, tab titles and app name say **MKT FLASH** (owner, 16 Dec);
 A live, flash-style news feed for Indian markets, built for **speed**.
 Live site: https://mktflash.in/ (GitHub Pages, docs/CNAME; old github.io address forwards) · Worker: https://api.mktflash.in/ (custom domain in wrangler.toml; workers.dev closed)
 README.md describes the features; this file holds what the code doesn't say.
-**TODO.md** holds the owner's numbered action list (sections 1–8): keep it up to date,
+**TODO.md** holds the owner's numbered action list (sections 1–5, renumbered 18 Dec; old numbers in notes below are pre-renumbering): keep it up to date,
 strike through done tasks, and start a new session by reading it.
 
 ## The owner's priorities (follow these)
@@ -435,7 +435,7 @@ noticeable bundle of changes has built up or before something risky.
   point at https://api.mktflash.in/health. Owner chose NOT to show a "sources not
   responding" note to readers ("that's the creator's job").
   2FA on all accounts: owner will do last.
-- **Owner's "Later" list (18 Dec):** 1.1 2FA on all accounts; 2.4 more wrong tags
+- **Owner's "Later" list (TODO section 4):** 2FA on all accounts; more wrong tags
   ("Fed up…", "wins gold", "SBI sanctions loan", "Budget carrier", "patent expiry",
   "Paddy yields", "NCB seizes drugs", "FSSAI sanctions", "Global cloud band").
 - **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
