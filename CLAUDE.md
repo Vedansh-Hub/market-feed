@@ -314,20 +314,23 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, tags 3,000, red summaries 80, bronze summaries 400.
   Estimated monthly cost at ~800 headlines/day (from tests, not a bill): Opus rating ~$30-35 (less after repeats skip it),
   guide in every rating ~$6, tags ~$4, red summaries ~$2.6, bronze summaries ~$1, repeat checks ~$1, guide rewrites ~$1.
+  Parts add up to ~$45-50; the figure given to the owner is **~$60-80/month all in** (headroom for busy news days and
+  test runs). Check real spend in /admin (`GET /ai/status`: today's use per job) and on the Anthropic bill.
   Model per job: AI_MODEL (rating), TAG_MODEL, SUMMARY_MODEL, SHORT_MODEL, GROUP_MODEL (Cloudflare vars override the code).
 - **Important = Claude Opus (18 Dec, owner; Worker code 37; replaces the keyword rules, which were deleted
   with test/check-important.mjs).** Owner's definition (worker/rate.js `SYSTEM_OWNER`): news big enough to give
   investors an opportunity or a heads-up on a coming risk, India or world (geopolitics, policy/regulation/tax, big
   company events and frauds, commodity shocks, disasters, big crashes), "headlines that attract attention".
-  Flow: hub stores + pushes a headline PLAIN, then `rateSoon` (never awaited) → `Rater` Durable Object (binding
+  Flow (codes 37-51 stored + pushed a headline PLAIN first; since code 52 it is held until final, see THE AI FLOW above): → `Rater` Durable Object (binding
   RATER, migration v5, apac) → Opus 5.5 (effort low, ~0.6 s median) → hub `applyAi` sets `ai` = {l, w, by?},
   re-saves (new rev → D1), bump(), re-pushes. Only headlines seen arriving are rated (`seen` not null). Opus down
   or no key = headlines stay plain. Cap `AI_DAILY_MAX` (default 2,500/day ≈ $4) in Rater storage; `GET /ai/status`
   (master key). Direct fetch client `apiClient` (the official SDK made the bundle 94 KB → 1.66 MB, slower hub
   restarts). Secret: Cloudflare ANTHROPIC_API_KEY (+ GitHub secret for the test workflow "Important AI check":
   inputs models / compare=N / "live-only"). Readers: level "major" is shown as **Important** (red; owner dislikes
-  the word "major"), "notable" = **Notable** (BRONZE since 18 Dec 21:25 (owner picked from a palette; yellow bland, orange disliked, not blue = unread tints); `--amber`/`--amberText`/`--soft`), top switch `#imp` All / Notable (yellow
-  + red) / Important (red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
+  the word "major"), "notable" = **Notable** (BRONZE since 18 Dec 21:25 (owner picked from a palette; yellow bland, orange disliked, not blue = unread tints); `--amber`/`--amberText`/`--soft`), top switch `#imp` **All · Important N · Notable N** (buttons in that
+  order; N = today's count, `#nHot`/`#nSoft`; the selected button looks like selected All, only dot + count coloured; Notable
+  shows bronze + red, Important red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
   title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
   (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per
   headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable; tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
@@ -780,7 +783,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 node test/check-page.mjs      # page + archive page scripts have no syntax errors
 node test/test-parser.mjs     # RSS reader (23 checks; picture links are no longer read, review 2.5)
 node test/check-tags.mjs      # 50 real headlines → expected keyword tags; page tag list = worker/tags.js
-node test/check-rate.mjs      # Important by Opus: delivered plain first, rated after, cap, owner marks win
+node test/check-rate.mjs      # Important by Opus: held until final (30 s limit), caps, owner marks win
+node test/check-group.mjs     # same-story grouping: word check, round-ups/price moves, repeat check before rating, hold
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
 node test/check-bundle.mjs    # Playwright, 360/412/1280: SEBI appeals bundled into one row
