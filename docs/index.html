@@ -177,6 +177,11 @@ button{font:inherit;color:inherit}
 .lvl .lw{margin-left:3px}
 .lvl button{gap:5px}.lvl .lw{margin-left:0}.lvl .lvn{font-weight:700;font-variant-numeric:tabular-nums}.lvl .lvn:empty{display:none}
 .lvl .dot{width:9px;height:9px}
+.lvl button[data-lv="1"] .lvn{color:var(--amberText)}.lvl button[data-lv="2"] .lvn{color:var(--red)}
+.imptip{position:fixed;z-index:60;max-width:250px;padding:10px 34px 10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.imptip::before{content:"";position:absolute;top:-6px;left:var(--ax,50%);width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.imptip b.r{color:light-dark(#ff9b93,#b83a34)}.imptip b.y{color:light-dark(#e8b77a,#8a5a22)}
+.imptip button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;background:none;color:inherit;font-size:16px;cursor:pointer;opacity:.8}
 .lvl button[data-lv="1"][aria-checked="true"]{background:var(--soft);color:var(--amberText);box-shadow:inset 0 0 0 1.5px var(--amber)}
 .lvl button[data-lv="2"][aria-checked="true"]{background:light-dark(#fbe3e1,#3a1f1d);color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
@@ -2299,6 +2304,25 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
   const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); };
   paintLevel();
+  // One-time tip for the switch (owner, 18 Dec: phone readers have little room for words).
+  function impTip() {
+    if (store("impTipSeen") === "1") return;
+    const sw = $("#imp"), r = sw.getBoundingClientRect();
+    if (!r.width) return;
+    const tip = document.createElement("div");
+    tip.className = "imptip"; tip.setAttribute("role", "note");
+    tip.innerHTML = `<b class="r">Red</b> = important, <b class="y">bronze</b> = notable. Tap to show only those. Numbers = how many today.<button type="button" aria-label="Close tip">✕</button>`;
+    document.body.append(tip);
+    const w = tip.offsetWidth, left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    tip.style.left = left + "px"; tip.style.top = r.bottom + 10 + "px";
+    tip.style.setProperty("--ax", (r.left + r.width / 2 - left) + "px");
+    const close = () => { tip.remove(); store("impTipSeen", "1"); removeEventListener("scroll", close); };
+    tip.querySelector("button").addEventListener("click", close);
+    sw.addEventListener("click", close, { once: true });
+    addEventListener("scroll", close, { passive: true, once: true });
+    setTimeout(close, 12000);
+  }
+  setTimeout(impTip, 2500);
   $("#imp").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; impOnly = +b.dataset.lv; store("impOnly", String(impOnly)); paintLevel(); renderFeed(); });
 
   // Notifications (owner, 18 Dec): the bell opens a menu of what you want to hear about. Works while MKT Flash is
