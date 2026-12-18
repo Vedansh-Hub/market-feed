@@ -408,6 +408,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (2) small RED CROSS in the green check's place (`.nbbtn.nudge`; owner: blue dots mean updates) whenever
   the Notebook has something and sync is off (`syncMark`, run from `nbMark`); tapping it opens notebook#synchint; (3) Notebook card `#syncCard` (✕ = "syncCardOff", for good);
   (4) opening with #synchint pulses the cloud + bubble for 6 s. Green check replaces all of it while sync is on.
+- **Back from Archive/Notebook without reconnecting (18 Dec, owner):** on phones/app those pages replace the
+  live page. Leaving (`pagehide`): the live socket is closed politely (`parkLive`; an open one stops bfcache) and
+  the whole feed + filters + reading place go in sessionStorage "returnCopy" (`saveReturnCopy`). Back from
+  bfcache (`pageshow` persisted): reconnect + HTTP catch-up quietly. Back with a reload: `start()` shows the copy
+  at once (`takeReturnCopy`, ≤30 min, never on a reload), badge stays Live, then the usual quiet catch-up +
+  away card. "Connecting…" only if nothing answers in 4 s (`resumeQuietly`). "← Live feed"/logo on both pages
+  = history.back() when the live page is the previous page in this tab. Fresh opens unchanged (16 Dec rule).
+  Test: test/check-return.mjs (local stand-in hub test/return-hub.mjs). Bigger option discussed: Archive and
+  Notebook as in-page panels (no page change at all), ~1 day; suggested together with the chat panel.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that

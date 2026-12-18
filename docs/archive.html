@@ -337,6 +337,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }, { rootMargin: "800px" }).observe($("#foot"));
   load(true, true);
 }
+  // "← Live feed" / the logo: if the live feed is the page we just came from in this tab
+  // (phones / the app), go BACK to it instead of opening it afresh: the browser may still
+  // hold it in memory, so it reappears at once, where you were (owner, 18 Dec).
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href="./"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || history.length < 2) return;
+    let r; try { r = new URL(document.referrer); } catch { return; }
+    if (r.origin === location.origin && /\/(index\.html)?$/.test(r.pathname) && (() => { try { return sessionStorage.getItem("returnCopy"); } catch { return null; } })()) { e.preventDefault(); history.back(); }
+  });
 </script>
 </body>
 </html>

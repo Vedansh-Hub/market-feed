@@ -1805,6 +1805,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     ws.onmessage = e => {
       lastPong = Date.now(); // any message shows the connection is alive
       if (e.data === "pong") return;
+      lastGood = Date.now();
       let d; try { d = JSON.parse(e.data); } catch { return; }
       if (d.type === "viewers") return showViewers(d.n);
       if (d.type !== "items") return;
@@ -1850,6 +1851,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       // Opening with nothing on screen: no "since" = the hub's newest 800 headlines.
       if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
+      lastGood = Date.now();
       liveVersion = data.v || "";
       noteWorkerCode(parseInt(data.code));
       if (data.same) workerSettled = true;
@@ -1904,6 +1906,67 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   window.addEventListener("pagehide", leaving);
 
+  // ---------- Coming back from the Archive or Notebook (owner, 18 Dec) ----------
+  // On phones / the app those pages open in the same view, so the live page is left.
+  // Coming back must look seamless: the same headlines at once, no "Connecting…" flash.
+  // 1. Leaving: the live connection is closed politely (an open one stops the browser
+  //    from keeping the page in memory), and a copy of the feed + filters + reading place
+  //    goes in this tab's sessionStorage.
+  // 2. Back, page kept in memory (back/forward cache): everything is still on screen;
+  //    reconnect quietly and catch up on what came in meanwhile.
+  // 3. Back, page reloaded: the copy is shown at once, then the usual catch-up.
+  //    Only if nothing answers within RESUME_QUIET does the badge say "Connecting…".
+  // A fresh open (home screen, new tab) or a pull-to-refresh never uses the copy:
+  // "accuracy over looking fast" (16 Dec) still holds there.
+  const RETURN_KEY = "returnCopy", RETURN_MAX = 30 * 60e3, RESUME_QUIET = 4000;
+  let lastGood = 0; // last time the hub answered (live connection or a check)
+  function parkLive() {
+    clearTimeout(wsRetry);
+    const s = ws; ws = null;
+    if (s) { s.onclose = s.onmessage = null; try { s.close(1000, "page left"); } catch {} }
+  }
+  function saveReturnCopy() {
+    if (!byId.size) return;
+    const pos = readingPos();
+    const copy = {
+      t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites],
+      pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY,
+      items: [...byId.values()].map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))),
+    };
+    try { sessionStorage.setItem(RETURN_KEY, JSON.stringify(copy)); } catch {} // too big / private mode: plain start
+  }
+  function takeReturnCopy() {
+    let c = null;
+    try { c = JSON.parse(sessionStorage.getItem(RETURN_KEY) || "null"); sessionStorage.removeItem(RETURN_KEY); } catch {}
+    const nav = performance.getEntriesByType?.("navigation")[0];
+    if (!c || !Array.isArray(c.items) || !c.items.length || Date.now() - c.t > RETURN_MAX || nav?.type === "reload") return null;
+    return c;
+  }
+  function restoreReturnCopy(c) {
+    sel = c.sel || "All"; q = c.q || ""; $("#q").value = q;
+    for (const t of c.topics || []) topics.add(t);
+    for (const s of c.sites || []) sites.add(s);
+    items.push(...ingest({ items: c.items }));
+    renderFilters(); renderFeed();
+    // Back to the same headline at the same height (the browser can't: the list wasn't there yet).
+    const el = c.pos && document.querySelector(`#feed .item[data-id="${CSS.escape(c.pos.id)}"]`);
+    if (el) window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - c.pos.top);
+    else window.scrollTo(0, c.y || 0);
+  }
+  // Connecting… only if the quiet reconnect is slow.
+  function resumeQuietly() {
+    const since = Date.now();
+    setTimeout(() => { if (lastGood < since && liveOk === true) setLive(null); }, RESUME_QUIET);
+  }
+  window.addEventListener("pagehide", () => { saveReturnCopy(); parkLive(); });
+  window.addEventListener("pageshow", e => {
+    if (!e.persisted) return; // a fresh load: start() handles it
+    try { sessionStorage.removeItem(RETURN_KEY); } catch {} // not needed: the page itself was kept
+    resumeQuietly();
+    lastCheck = 0; poll(); // catch up over HTTP at once…
+    connectLive();          // …and reopen the live connection
+  });
+
   // Offline copy on this device (review 2.6, owner chose to keep one): the newest headlines,
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
@@ -1939,8 +2002,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     el.textContent = savedNote ? `Showing saved headlines from ${savedNote} · ${liveOk === false ? "live updates delayed, retrying" : "fetching the latest…"}` : "";
   }
   async function start() {
-    if (LIVE_URL) setLive(null); // Connecting…
     renderSpeed();
+    // Back from the Archive / Notebook in this tab: the feed as it was, at once (see "Coming back" above).
+    const back = takeReturnCopy();
+    if (back) {
+      window.history.scrollRestoration = "manual"; // we put the reader back ourselves ("history" is taken here)
+      liveVersion = "";                      // ask for what's new since the newest headline we have
+      restoreReturnCopy(back);
+      if (LIVE_URL) { setLive(true); resumeQuietly(); }
+    } else if (LIVE_URL) setLive(null); // Connecting…
     // The saved copy is only a fallback: the hub keeps the list itself.
     let historyP = null;
     const history = () => (historyP ||= getJSON(FEED_URL).catch(() => deviceCopy())); // offline: this device's copy
