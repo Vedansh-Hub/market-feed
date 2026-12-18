@@ -131,5 +131,12 @@ check(withExamples([], cg.text).includes("importance guide") && withExamples([],
   check(JSON.stringify(c.t) === '["COMMODITY - URANIUM","SOLAR","RENEWABLES","PSU"]', "tags: any commodity as COMMODITY - NAME, unknown names dropped, max 4 in Opus's order");
 }
 
+{ // Notable: short summaries by Haiku (owner, 18 Dec)
+  const { SUMMARY_SHORT } = await import("../worker/rate.js");
+  let got = null; const c = { messages: { create: async b => { got = b; return { stop_reason: "end_turn", content: [{ type: "text", text: "Short one with the key facts and numbers. It matters for banks." }] }; } } };
+  const r = await summarise(c, { title: "t", link: "https://a" }, "claude-haiku-5-5", async () => "x".repeat(800), true);
+  check(r && got.model === "claude-haiku-5-5" && got.system[0].text === SUMMARY_SHORT && SUMMARY_SHORT.includes("2 or 3 sentences") && !SUMMARY_SHORT.includes("3 to 5"), "Notable: short 2-3 sentence summary, by Haiku");
+}
+
 console.log(bad ? `\n${bad} check(s) WRONG` : "\nAll Important (Opus) checks passed");
 process.exit(bad ? 1 : 0);

@@ -19,6 +19,8 @@ const QUEUE_MAX = 400;    // more waiting than this (a flood after an outage): t
 const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
+const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
+export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
 
 // The owner's own definition (18 Dec): important = big enough to make a difference.
 export const SYSTEM_OWNER = `You pick the important headlines for MKT FLASH, a live news feed read by Indian stock market investors.
@@ -132,7 +134,10 @@ export class Rater {
   take(kind) {
     const max = +this.env.AI_DAILY_MAX || DAILY_MAX;
     if (this.used.day !== day()) this.used = { day: day(), n: 0, s: 0 };
-    if (kind === "sum") {
+    if (kind === "short") {
+      if ((this.used.ns || 0) >= (+this.env.AI_SHORT_MAX || SHORT_MAX)) return false;
+      this.used.ns = (this.used.ns || 0) + 1;
+    } else if (kind === "sum") {
       if ((this.used.s || 0) >= (+this.env.AI_SUMMARY_MAX || SUMMARY_MAX)) return false;
       this.used.s = (this.used.s || 0) + 1;
     } else {
@@ -159,7 +164,8 @@ export class Rater {
         if (!this.take(job.kind)) return null;
         try {
           const model = this.env.AI_MODEL || MODEL;
-          const r = job.kind === "sum" ? await summarise(await this.getClient(), job, model)
+          const r = job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
+            : job.kind === "sum" ? await summarise(await this.getClient(), job, model)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
           return r;
@@ -183,7 +189,7 @@ export class Rater {
       if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
       let list = [];
       try { list = (await request.json()).slice(0, 30); } catch {}
-      const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60), summary: String(it.summary || "").slice(0, 1000) }) })));
+      const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: it.short ? "short" : "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60), summary: String(it.summary || "").slice(0, 1000) }) })));
       return Response.json(out.filter(x => x.s));
     }
     if (url.pathname === "/guide/write" && request.method === "POST") {
@@ -317,10 +323,13 @@ Write a real summary of the article in 3 to 5 sentences, about 60 to 100 words:
 - what it means for investors: which sectors, stocks, rates or prices it affects and how, if the article supports it.
 Rules: plain words, your own wording. Do not repeat the headline. Do not retell the article's opening paragraph, and do not start with "X said" or a dateline. No quotes, no "on Friday"-style filler. Only facts from the article; no advice, no opinions.
 If the text is not the article for this headline (a paywall, a cookie or error page, a different story) or has too little to summarise, answer exactly: SKIP`;
+export const SUMMARY_SHORT = SUMMARY_SYSTEM.replace(/Write a real summary[\s\S]*?\n(?=Rules:)/,
+  "Write a short summary in 2 or 3 sentences, about 35 to 55 words: the key facts the headline does not already say (numbers, who, what next), then what it means for investors if the article supports it.\n");
 // Summaries are re-written when this number goes up (18 Dec: v1 read like the article's opening lines;
 // v2 was 35 words, too short for the owner).
 export const SUMMARY_V = 3; // 3 = longer (owner: "a decent summary, can be long")
-export async function summarise(client, job, model = MODEL, read = fetchArticle) {
+// short = a Notable (bronze) headline: 2-3 sentences (owner, 18 Dec: "notable, so keep summary shorter").
+export async function summarise(client, job, model = MODEL, read = fetchArticle, short = false) {
   let text = "";
   try { text = await read(job.link); } catch {}
   let what = "Article text";
@@ -334,13 +343,13 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle)
   }
   const res = await client.messages.create({
     model, max_tokens: 3000, output_config: { effort: "low" },
-    system: [{ type: "text", text: SUMMARY_SYSTEM, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: short ? SUMMARY_SHORT : SUMMARY_SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\n${what}:\n${text}` }],
   });
   if (res.stop_reason === "refusal") return null;
   const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
   if (!out || /^SKIP\b/.test(out) || out.length < 40) return null;
-  return wholeSentences(out.replace(/\s+/g, " "), 750);
+  return wholeSentences(out.replace(/\s+/g, " "), short ? 400 : 750);
 }
 // Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.
 export function wholeSentences(t, max) {

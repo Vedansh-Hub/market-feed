@@ -270,9 +270,11 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z4 (tags: today's 70 tags + 14 new, picked by Opus with the importance rating)";
+const CODE = "2026-12-18n (short Haiku summaries for Notable headlines)";
+// A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
+const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
-const CODE_SEQ = 44; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 45; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -375,8 +377,10 @@ export class Hub {
     // owner 18 Dec): ask for them once when the hub starts (newest 20; the daily cap still applies).
     const dayAgo = Date.now() - 864e5;
     // Also summaries written by an older version of the instructions (ai.sv < SUMMARY_V): redone.
-    const noSum = [...this.items.values()].filter(it => it.ai?.l === "major" && !(it.ai.s && it.ai.sv >= SUMMARY_V) && it.link && Date.parse(it.published) > dayAgo)
-      .sort((a, b) => (a.published < b.published ? 1 : -1)).slice(0, 30);
+    const newest = (a, b) => (a.published < b.published ? 1 : -1);
+    const noSum = [...this.items.values()].filter(it => it.ai?.l === "major" && needsSummary(it) && it.link && Date.parse(it.published) > dayAgo).sort(newest).slice(0, 30)
+      // Notable (bronze): short Haiku summaries (owner, 18 Dec), newest 60 of the last day
+      .concat([...this.items.values()].filter(it => it.ai?.l === "notable" && needsSummary(it) && it.link && Date.parse(it.published) > dayAgo).sort(newest).slice(0, 60));
     if (noSum.length) setTimeout(() => this.summarySoon(noSum), 5000);
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
@@ -605,7 +609,8 @@ export class Hub {
   }
   summarySoon(list) {
     if (!this.env.RATER || !list.length) return;
-    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: it.summary || "" }))) })
+    if (list.length > 30) { for (let i = 0; i < list.length; i += 30) this.summarySoon(list.slice(i, i + 30)); return; } // Rater takes ≤30 at a time
+    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: it.summary || "", short: it.ai?.l !== "major" }))) })
       .then(r => r.ok ? r.json() : []).then(res => this.applySummary(res)).catch(() => {});
   }
   // [{id, s}] → stored on the headline's `ai`, version bumped, pushed.
@@ -615,6 +620,7 @@ export class Hub {
       const it = r && this.items.get(r.id);
       if (!it || !it.ai || typeof r.s !== "string") continue;
       it.ai = { ...it.ai, s: r.s.slice(0, 800), sv: SUMMARY_V };
+      if (it.ai.l === "major") delete it.ai.sk; else it.ai.sk = 1; // sk = short (Notable) summary
       changed.push(it);
     }
     if (!changed.length) return 0;
@@ -637,20 +643,20 @@ export class Hub {
         it = JSON.parse(row.json);
       }
       if (!owner && it.ai?.by === "owner") continue;
-      const s = it.ai?.s, sv = it.ai?.sv; // a summary already written stays
+      const s = it.ai?.s, sv = it.ai?.sv, sk = it.ai?.sk; // a summary already written stays
       // Topic tags (worker/tags.js, owner's tag rework 18 Dec): Opus's new ones, or the ones it already has
       // (an owner mark changes the level, not the tags).
       const t = !owner && Array.isArray(r.ai.t) ? r.ai.t.slice(0, 4).map(String) : it.ai?.t;
       it.ai = owner ? { l: r.ai.l, w: String(r.ai.w || it.ai?.w || "").slice(0, 200), by: "owner" } : { l: r.ai.l, w: r.ai.w || "" };
       if (t) it.ai.t = t;
-      if (s) { it.ai.s = s; if (sv) it.ai.sv = sv; }
+      if (s) { it.ai.s = s; if (sv) it.ai.sv = sv; if (sk) it.ai.sk = sk; }
       changed.push(it);
     }
     if (!changed.length) return 0;
     // Red ones get a short summary of the article (owner, 18 Dec): new arrivals (seen in the last
     // 30 min), or recent ones (published in the last day) the owner just marked Important.
     const now = Date.now();
-    this.summarySoon(changed.filter(it => it.ai.l === "major" && !(it.ai.s && it.ai.sv >= SUMMARY_V) && it.link && this.items.has(it.id) &&
+    this.summarySoon(changed.filter(it => (it.ai.l === "major" || it.ai.l === "notable") && needsSummary(it) && it.link && this.items.has(it.id) &&
       (owner ? now - Date.parse(it.published) < 864e5 : it.seen && now - Date.parse(it.seen) < SUM_FRESH)));
     const rev = this.rev = Math.max(Date.now(), this.rev + 1);
     for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
