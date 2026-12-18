@@ -253,7 +253,8 @@ export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"]; // 
 // One emoji (incl. flags, skin tones, joined ones like 👨‍💻), nothing else: a reaction can't carry text.
 export const isEmoji = e => typeof e === "string" && e.length <= 16 && /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\ufe0f\u20e3\u{E0020}-\u{E007F}]*$/u.test(e);
 const EDIT_OWN_MS = 15 * 60000;     // members may edit their own message for 15 minutes (like WhatsApp)
-const TYPING_GAP_MS = 2500;         // "… is typing" at most this often per connection
+const TYPING_GAP_MS = 2500;
+const SLOW_STEPS = [0, 10, 30, 60];  // slow mode (owner, 18 Dec): seconds between one member's messages, set by the admin         // "… is typing" at most this often per connection
 const HERE_EVERY = 2000;             // "N here" count: sent at most every 2 s after people come or go
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const SNEAKY_RE = /\b(?:t\.me|wa\.me|chat\.whatsapp\.com|telegram\.me|bit\.ly|tinyurl\.com)\/\S*/i;
@@ -457,7 +458,7 @@ export class ChatRoom {
     this.state.acceptWebSocket(pair[1], member ? ["m", "k:" + k, "h:" + hlc] : ["v"]);
     pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });
     const vis = this.visible();
-    this.send(pair[1], { type: "hello", member, me: member ? { name, u: this.uid(hlc) } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"),
+    this.send(pair[1], { type: "hello", member, me: member ? { name, u: this.uid(hlc) } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"), slow: this.meta("slow") || 0,
       muted: member ? this.mutedUntil(hlc) : 0, msgs: vis, oldest: Date.now() - KEEP_MS, here: this.here(), poll: this.pollNow(),
       myVote: member && this.meta("poll") ? (this.q("SELECT opt FROM votes WHERE poll = ? AND hlc = ?", this.meta("poll").id, hlc)[0]?.opt ?? null) : null,
       mine: member ? this.q("SELECT id, e FROM reacts WHERE hlc = ? AND id >= ?", hlc, vis[0]?.id || 0).map(x => [x.id, x.e]) : [] });
@@ -481,7 +482,17 @@ export class ChatRoom {
     }
     if (typeof data !== "string" || data.length > 4000 || a.n > SOCKET_MSGS_PER_MIN) { try { ws.close(1008, "too much"); } catch {} return; }
     let b; try { b = JSON.parse(data); } catch { ws.serializeAttachment(a); return; }
-    if (b.t === "older") {
+    if (b.t === "search") {
+      // Search the room's 7 days (anyone who can read): words in the text or the chat name, newest first, 50 max.
+      const q = String(b.q || "").trim().slice(0, 60), words = q.toLowerCase().split(/\s+/).filter(w => w.length >= 2).slice(0, 5);
+      let msgs = [];
+      if (words.length) {
+        const esc = w => "%" + w.replace(/[\\%_]/g, c => "\\" + c) + "%";
+        const where = words.map(() => "(lower(text) LIKE ? ESCAPE '\\' OR lower(name) LIKE ? ESCAPE '\\' OR lower(COALESCE(json_extract(link, '$.title'), '')) LIKE ? ESCAPE '\\')").join(" AND ");
+        msgs = this.q(`SELECT * FROM msgs WHERE at >= ? AND hidden = 0 AND deleted = 0 AND ${where} ORDER BY id DESC LIMIT 50`, now - KEEP_MS, ...words.flatMap(w => [esc(w), esc(w), esc(w)])).map(r => this.pub(r));
+      }
+      this.send(ws, { type: "found", q, msgs });
+    } else if (b.t === "older") {
       this.send(ws, { type: "older", msgs: this.visible(Math.max(0, +b.before || 0) || 1) });
     } else if (b.t === "say") {
       const cid = String(b.cid || "").slice(0, 40);
@@ -491,7 +502,9 @@ export class ChatRoom {
       else if (this.mutedUntil(a.hlc)) held("You're muted for now.");
       else {
         a.posts = (a.posts || []).filter(t => t > now - 60000);
-        if (a.posts.length && now - a.posts.at(-1) < GAP_MS) held("Slow down a little: one message every 2 seconds.");
+        const slow = (this.meta("slow") || 0) * 1000;
+        if (slow && a.posts.length && now - a.posts.at(-1) < slow) held(`Slow mode is on: one message every ${slow >= 60000 ? "minute" : slow / 1000 + " seconds"}. Try again in ${Math.ceil((slow - (now - a.posts.at(-1))) / 1000)} s.`);
+        else if (a.posts.length && now - a.posts.at(-1) < GAP_MS) held("Slow down a little: one message every 2 seconds.");
         else if (a.posts.length >= PER_MIN) held("That's a lot of messages. Wait a minute.");
         else {
           const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null);
@@ -601,6 +614,11 @@ export class ChatRoom {
         return json({ ok: true });
       }
       case "on": { this.meta("on", !!b.on); this.all({ type: "state", on: !!b.on }); return json({ ok: true }); }
+      case "slow": { // slow mode: 0 (off), 10, 30 or 60 seconds between one member's messages
+        const secs = SLOW_STEPS.includes(+b.secs) ? +b.secs : 0;
+        this.meta("slow", secs); this.all({ type: "slow", secs });
+        return json({ ok: true, secs });
+      }
       case "post": {
         const c = cleanText(b.text);
         if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);

@@ -267,5 +267,27 @@ ok(ed?.id === toEdit.id && ed.text === "Nifty up 1.2% @Quinn" && ed.edited === 1
 await room.webSocketMessage(q1, JSON.stringify({ t: "edit", id: toEdit.id, text: "hacked", cid: "e2" }));
 ok(q1.got.at(-1).type === "held" && (await join(null)).got[0].msgs.find(m => m.id === toEdit.id).text === "Nifty up 1.2% @Quinn", "nobody can edit someone else's message");
 
+// ---- Search, slow mode (owner, 18 Dec) ----
+const finder = await join(null);
+await room.webSocketMessage(finder, JSON.stringify({ t: "search", q: "nifty 1.2%" }));
+let fd = finder.got.at(-1);
+ok(fd.type === "found" && fd.msgs.length >= 1 && fd.msgs.every(m => /nifty/i.test(m.text) && m.text.includes("1.2%")), "search finds messages with every word (visitors too)");
+await room.webSocketMessage(finder, JSON.stringify({ t: "search", q: "pia" }));
+ok(finder.got.at(-1).msgs.some(m => m.name === "Pia") && !JSON.stringify(finder.got.at(-1)).includes('"handle"'), "search matches chat names, never shows handles");
+await room.webSocketMessage(finder, JSON.stringify({ t: "search", q: "%" }));
+ok(finder.got.at(-1).msgs.length === 0, "a lone % is not a wildcard");
+ar = await adminPost({ action: "slow", secs: 30 });
+ok(ar.secs === 30 && p1.got.at(-1).type === "slow" && p1.got.at(-1).secs === 30 && (await join(null)).got[0].slow === 30, "the admin turns slow mode on (30 s); everyone is told");
+p1.att.posts = [];
+await room.webSocketMessage(p1, JSON.stringify({ t: "say", text: "first under slow mode", cid: "s1" }));
+backdate(p1, 5000);
+await room.webSocketMessage(p1, JSON.stringify({ t: "say", text: "too soon", cid: "s2" }));
+ok(p1.got.at(-1).type === "held" && /Slow mode/.test(p1.got.at(-1).why), "a second message within 30 s is held with a slow-mode note");
+backdate(p1, 30000);
+await room.webSocketMessage(p1, JSON.stringify({ t: "say", text: "after the wait", cid: "s3" }));
+ok(p1.got.at(-1).type === "ok", "after the wait it goes through");
+await adminPost({ action: "slow", secs: 0 });
+ok(p1.got.at(-1).type === "slow" && p1.got.at(-1).secs === 0, "slow mode off");
+
 console.log(bad ? `\n${bad} check(s) FAILED` : "\nAll chat room checks passed.");
 process.exit(bad ? 1 : 0);

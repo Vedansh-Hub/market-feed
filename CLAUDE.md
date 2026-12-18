@@ -574,6 +574,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   copy on laptops). Phones: swipe a bubble right >60 px = reply. `#newpill` is now a round ↓ button (shows when >400 px from the
   bottom) with a green count of new messages; sits above the composer (`--cbh`). Poll card: blue-tinted card, icon header,
   radio + "N votes P%" per option, leading option tinted, your vote green.
+  **Search, slow mode, welcome, typing bubble (owner, 18 Dec, Worker code 35):** 🔍 `#findBtn` in `#tright` (everyone) opens
+  the `#find` sheet → `{t:"search",q}` → room LIKE-searches text, name and link title over 7 days (every word ≥2 letters,
+  50 newest, `%`/`_` escaped) → {type:"found"}; tapping a result jumps, loading "older" pages until it's there (`findGo`,
+  `wantId`, ≤12 pages). Slow mode: admin `🐢 Slow` select (Off/10 s/30 s/1 min) → admin/room {action:"slow",secs} → meta
+  "slow", hello.slow, broadcast {type:"slow"}; members see a "🐢 Slow mode · 30 s" chip; `say` holds a message sooner than
+  that with the seconds left. Welcome card `#welcome` (members, once per device: localStorage "chatWelcomeSeen"). Typing:
+  the header line scrolls away at the bottom of the room (why the owner never saw "is typing"), so `#typrow` (dots bubble
+  + name) sits fixed above the composer. Toasts sit above the composer (`--cbh`, z-index 30).
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
   aria-checked) with an icon, text and a green on/off switch; "Test sound" button (`data-n="test"`). A short preview sound
   plays only when a switch turns ON (the old code read aria-pressed from the replaced element, so it beeped on OFF).

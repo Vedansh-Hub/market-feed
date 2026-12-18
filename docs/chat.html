@@ -97,7 +97,7 @@ button:disabled{opacity:.55;cursor:default}
 .codebox small{display:block;color:var(--grey);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .codebox code{display:block;margin-top:4px;font:700 clamp(17px,5.4vw,21px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;user-select:all;overflow-wrap:anywhere}
 .fine{font-size:12.5px !important}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.toast{position:fixed;z-index:30;left:50%;bottom:calc(var(--cbh,8px) + 14px);transform:translateX(-50%);max-width:calc(100vw - 24px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .toast[hidden]{display:none}
 @media(max-width:600px){
   header{padding:8px 12px}
@@ -179,6 +179,14 @@ button:disabled{opacity:.55;cursor:default}
 .atl button:hover,.atl button.sel{background:var(--chip)}
 .atl .av{width:26px;height:26px;font-size:12px}
 #room{padding:6px 0 calc(96px + env(safe-area-inset-bottom))}
+/* "Ravi is typing…" bubble at the bottom of the room, like WhatsApp (also named in the header) */
+.typrow{position:fixed;left:max(12px,calc(50vw - 430px));bottom:calc(var(--cbh,76px) + 10px);z-index:4;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 90px);color:var(--grey);font-size:12.5px;font-style:italic;pointer-events:none}
+.typrow[hidden]{display:none}
+.typrow #typwho{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:2px 8px;border-radius:10px;background:var(--panel)}
+.tbub{display:inline-flex;gap:4px;padding:10px 12px;border-radius:16px;background:var(--chip);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tbub i{width:7px;height:7px;border-radius:50%;background:var(--grey);animation:tdot 1.2s infinite ease-in-out}
+.tbub i:nth-child(2){animation-delay:.15s}.tbub i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .older{display:block;margin:10px auto 4px;min-height:36px;font-size:13px}
 /* Chat look (owner, 18 Dec: "like WhatsApp / Messenger"): others on the left with a coloured initial and
    bubble, your own on the right in a soft green bubble, back-to-back messages from one person grouped, time
@@ -296,6 +304,22 @@ button:disabled{opacity:.55;cursor:default}
 .stars .si small{display:block;color:var(--grey);font-size:12px;font-weight:600}
 .stars .si .sx{flex:none;width:34px;min-height:34px;padding:0;justify-content:center;border:0;background:none;color:var(--grey)}
 .stars .snone{color:var(--grey);font-size:14px;padding:12px 0}
+.find{align-items:flex-start}
+.find .sbox{border-radius:0 0 16px 16px;max-height:85dvh}
+@media(min-width:700px){.find{align-items:flex-start;padding-top:60px}.find .sbox{border-radius:16px}}
+.find input:focus{outline:none;border-color:var(--ink)}
+.find input{width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 14px;border:1.5px solid var(--line);border-radius:21px;background:var(--chip);color:var(--ink)}
+.find mark{background:light-dark(#fff1a8,#5a4d12);color:inherit;border-radius:3px;padding:0 1px}
+.slowsel{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px;color:var(--ink);white-space:nowrap}
+.slowsel select{font:inherit;font-size:13px;min-height:32px;padding:0 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.slowchip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:var(--chip);color:var(--grey);font-size:12.5px;font-weight:600;white-space:nowrap}
+#findBtn{width:34px;padding:0;justify-content:center}
+#findBtn svg{width:17px;height:17px}
+.welcome{margin:10px 20px 0;padding:12px 14px;border:1.5px solid light-dark(#9fd0ad,#2f6a42);border-radius:16px;background:light-dark(#f1faf3,#15241a);font-size:14px}
+.welcome[hidden]{display:none}
+.welcome ul{margin:6px 0 10px;padding-left:18px;color:var(--ink)}
+.welcome li{margin:3px 0}
+.welcome button{min-height:34px;padding:0 16px}
 .compose .send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
 .compose .send svg{width:20px;height:20px;margin-left:2px}
 .asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
@@ -316,7 +340,7 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-width:600px){
   .hero{padding:12px 12px 2px;gap:10px}
   .hicon{width:38px;height:38px}
-  .bar,.tools,.pin,.poll,.conn{margin-left:12px;margin-right:12px}
+  .bar,.tools,.pin,.poll,.conn,.welcome{margin-left:12px;margin-right:12px}
   .m{padding:5px 8px 0 12px;gap:6px}
   .m.cont{padding-top:2px}
   .bub{max-width:80%}
@@ -348,12 +372,15 @@ button:disabled{opacity:.55;cursor:default}
     <li>Links: only articles from the MKT Flash feed.</li>
     <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
     <li id="hiddenNote" hidden></li></ul></details><div class="tright" id="tright"></div></div>
+  <div class="welcome" id="welcome" hidden></div>
   <div class="pin" id="pin" hidden></div>
   <div class="poll" id="poll" hidden></div>
   <div class="conn" id="conn"></div>
   <main id="room" aria-live="polite"></main>
+  <div class="typrow" id="typrow" hidden><span class="tbub"><i></i><i></i><i></i></span><span id="typwho"></span></div>
   <button class="newpill" id="newpill" type="button" hidden aria-label="Go to the newest messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><b></b></button>
   <div class="stars" id="stars" hidden></div>
+  <div class="stars find" id="find" hidden></div>
   <div class="compose" id="compose" hidden><div class="in" id="composeIn"></div></div>
   <div class="toast" id="toast" role="status" hidden></div>
 </div>
@@ -513,7 +540,7 @@ button:disabled{opacity:.55;cursor:default}
     }
     $("#card").innerHTML = h;
   }
-  function render() { renderBar(); renderCard(); renderCompose(); autoSync(); }
+  function render() { renderBar(); renderCard(); renderCompose(); renderWelcome(); autoSync(); }
   // Sync is the chat's login (owner, 18 Dec): it's turned on when you ask to join. Members from before that rule
   // get it switched on here, so the membership (hidden chat code, sync.js "set:chatCode") follows them. Turning sync
   // off in the Notebook signs the device out of the chat (sync.js off()).
@@ -547,6 +574,37 @@ button:disabled{opacity:.55;cursor:default}
     el.hidden = false;
     el.innerHTML = `<div class="sbox" role="dialog" aria-label="Starred messages"><h2><span>★ Starred messages</span><button type="button" id="starsX" aria-label="Close">✕</button></h2>
       ${stars.length ? stars.map(x => `<div class="si"><button type="button" class="sgo" data-sgo="${x.id}"><small>${esc(x.name)} · ${esc(fWhen.format(x.at))}</small>${esc(x.text || "")}${x.link ? `${x.text ? "<br>" : ""}<b>${esc(x.link.title)}</b>` : ""}</button><button type="button" class="sx" data-sx="${x.id}" aria-label="Unstar" title="Unstar">✕</button></div>`).join("") : `<p class="snone">Nothing starred yet. Tap a message (on a laptop: its ⋯) and choose Star.</p>`}</div>`;
+  }
+  // Search the chat (owner, 18 Dec): the room searches its 7 days; tap a result = jump there (older pages load).
+  let findQ = "", found = [], findT = 0, wantId = 0, wantTries = 0;
+  function renderFind(open) {
+    const el = $("#find");
+    if (open === false) { el.hidden = true; el.innerHTML = ""; findQ = ""; found = []; return; }
+    if (open) {
+      el.hidden = false;
+      el.innerHTML = `<div class="sbox" role="dialog" aria-label="Search the chat"><h2><span>Search the chat</span><button type="button" id="findX" aria-label="Close">✕</button></h2>
+        <input id="findQ" type="search" placeholder="Words or a name" aria-label="Search the chat" autocomplete="off" maxlength="60"><div id="findR"></div></div>`;
+      $("#findQ").focus();
+    }
+    const r = $("#findR"); if (!r) return;
+    const words = findQ.toLowerCase().split(/\s+/).filter(w => w.length >= 2);
+    const mark = t => { let h = esc(t); for (const w of words) h = h.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), x => `<mark>${x}</mark>`); return h; };
+    r.innerHTML = !words.length ? `<p class="snone">Type at least 2 letters. Searches the last 7 days.</p>`
+      : !found.length ? `<p class="snone">${ws?.readyState === 1 ? "Nothing found." : "Not connected right now."}</p>`
+      : `<p class="snone">${found.length === 50 ? "Newest 50 matches" : found.length + " match" + (found.length === 1 ? "" : "es")}</p>` + found.map(m => `<div class="si"><button type="button" class="sgo" data-fgo="${m.id}"><small>${esc(m.official ? "MKT Flash" : m.name)} · ${esc(fWhen.format(m.at))}</small>${mark(m.text || "")}${m.link ? `${m.text ? "<br>" : ""}<b>${mark(m.link.title)}</b>` : ""}</button></div>`).join("");
+  }
+  function findGo(id) {
+    renderFind(false);
+    if (msgs.some(m => m.id === id) || noOlder || ws?.readyState !== 1 || !msgs.length) return jumpTo(id);
+    wantId = id; wantTries = 0; ws.send(JSON.stringify({ t: "older", before: msgs[0].id })); toast("Finding it…");
+  }
+  // Welcome card (owner, 18 Dec): new members see it once on this device, with the rules.
+  function renderWelcome() {
+    const el = $("#welcome"), show = member() && !view && ls.get("chatWelcomeSeen") !== "1";
+    el.hidden = !show;
+    el.innerHTML = show ? `<b>👋 Welcome to the MKT Flash chat${me?.name ? ", " + esc(me.name) : ""}!</b>
+      <ul><li>Market talk only. Be civil.</li><li>No buy, sell or target calls. Nothing here is investment advice.</li><li>Links: only articles from the MKT Flash feed (use Share → Share in chat on a headline).</li><li>Tap a message (on a laptop: its ⋯) to reply, react, star or report.</li></ul>
+      <button type="button" class="main" id="welcomeOk">Got it</button>` : "";
   }
   let editOf = null, replyTo = null, myReacts = new Set(), here = 0, delArm = 0, leftId = 0;
   const seenAtOpen = ls.get("chatSeenId"); // null = never opened the chat: no "New messages" line
@@ -584,6 +642,8 @@ button:disabled{opacity:.55;cursor:default}
     for (const [u, t] of typers) if (t.until < now) typers.delete(u);
     const names = [...typers.values()].map(t => t.name), el = $("#here");
     el.classList.toggle("typing", on && names.length > 0);
+    const who = names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : `${names.length} people are typing…`;
+    const tr = $("#typrow"); tr.hidden = !(on && names.length); if (!tr.hidden) $("#typwho").textContent = who;
     el.textContent = !on ? "" : names.length === 1 ? ` · ${names[0]} is typing…` : names.length === 2 ? ` · ${names[0]} and ${names[1]} are typing…` : names.length > 2 ? ` · ${names.length} people are typing…` : here > 0 ? ` · ${here} here` : "";
   }
   // Re-render without moving what's on screen (reactions can change a bubble's height).
@@ -622,7 +682,7 @@ button:disabled{opacity:.55;cursor:default}
   }
   function onMsg(d) {
     if (d.type === "hello") {
-      room = { on: d.on, pinned: d.pinned, muted: d.muted || 0 }; myU = d.me?.u || ""; if (myU) ls.set("chatMyU", myU); // main page: "replied to you" dot
+      room = { on: d.on, pinned: d.pinned, muted: d.muted || 0, slow: d.slow || 0 }; myU = d.me?.u || ""; if (myU) ls.set("chatMyU", myU); // main page: "replied to you" dot
       myReacts = new Set((d.mine || []).map(([id, e]) => id + "|" + e)); here = d.here || 0; renderHere();
       poll = d.poll || null; myVote = d.myVote ?? null;
       const first = !msgs.length, back = leftId;
@@ -648,6 +708,7 @@ button:disabled{opacity:.55;cursor:default}
       const h0 = document.documentElement.scrollHeight, y0 = scrollY;
       msgs = d.msgs.concat(msgs); if (d.msgs.length < 100) noOlder = true;
       renderRoom(); scrollTo(0, y0 + document.documentElement.scrollHeight - h0);
+      if (wantId) { const id = wantId; if (msgs.some(m => m.id === id) || noOlder || ++wantTries > 12) { wantId = 0; jumpTo(id); } else ws.send(JSON.stringify({ t: "older", before: msgs[0].id })); }
     } else if (d.type === "del" || d.type === "hide") {
       msgs = msgs.filter(m => m.id !== d.id);
       if (d.type === "del") for (const m of msgs) if (m.reply?.id === d.id) m.reply = { ...m.reply, text: "", gone: 1 };
@@ -667,6 +728,8 @@ button:disabled{opacity:.55;cursor:default}
     else if (d.type === "poll") { if (d.fresh || d.poll?.id !== poll?.id) myVote = null; poll = d.poll; renderPoll(); renderTools(); }
     else if (d.type === "myVote") { if (d.poll === poll?.id) { myVote = d.opt; renderPoll(); } }
     else if (d.type === "state") { room.on = d.on; renderCompose(); }
+    else if (d.type === "slow") { room.slow = d.secs || 0; renderTools(); }
+    else if (d.type === "found") { if (findQ && d.q === findQ) { found = d.msgs; renderFind(); } }
     else if (d.type === "muted") { room.muted = d.until; renderCompose(); }
     else if (d.type === "ok") { const t = $("#msgIn"); if (t && t.dataset.cid === d.cid) { t.value = ""; t.dataset.cid = ""; grow(t); count(); replyTo = null; editOf = null; renderReply(); share = null; renderShare(); atList(); if (unreadFrom) { unreadFrom = 0; renderRoom(); } } setWhy(""); sending(false); }
     else if (d.type === "held") { if (d.cid !== undefined) { setWhy(d.why); sending(false); } else toast(d.why); }
@@ -700,6 +763,7 @@ button:disabled{opacity:.55;cursor:default}
   }
   addEventListener("scroll", showPill, { passive: true });
   $("#stars").addEventListener("click", e => { if (e.target.id === "stars") renderStars(false); });
+  $("#find").addEventListener("click", e => { if (e.target.id === "find") renderFind(false); });
   // Phones: swipe a message to the right to reply (like WhatsApp).
   let sw = null;
   document.addEventListener("touchstart", e => { const m = e.target.closest("#room .m"); sw = m && member() && e.touches.length === 1 ? { m, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false } : null; }, { passive: true });
@@ -900,7 +964,10 @@ button:disabled{opacity:.55;cursor:default}
   function renderTools() {
     const el = $("#tright");
     const boss = !!adminKey(), pb = boss && !view && !pollForm && (!poll || pollClosed(poll)) ? `<button type="button" id="pollNew" title="Start a poll (admin)">📊 Poll</button>` : "";
-    el.innerHTML = (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "");
+    const slow = room.slow || 0;
+    const slowUi = view ? "" : boss ? `<label class="slowsel" title="Slow mode (admin): seconds between one member's messages">🐢 Slow <select id="slowSel" aria-label="Slow mode">${[[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]].map(([v, t]) => `<option value="${v}"${v === slow ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
+      : slow ? `<span class="slowchip" title="Slow mode: one message per person every ${slow === 60 ? "minute" : slow + " seconds"}">🐢 Slow mode · ${slow === 60 ? "1 min" : slow + " s"}</span>` : "";
+    el.innerHTML = (view ? "" : `<button type="button" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`) + slowUi + (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "");
   }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
@@ -913,6 +980,7 @@ button:disabled{opacity:.55;cursor:default}
     else inEl.innerHTML = `<div class="emo" id="emo" hidden></div><div class="crow"><button type="button" class="emobtn" id="emoBtn" aria-label="Emoji" title="Emoji" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
+    requestAnimationFrame(showPill); // keeps --cbh (the box's height) right for the ↓ button and toasts
     offMode();
     renderReply(); renderShare();
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
@@ -1016,7 +1084,10 @@ button:disabled{opacity:.55;cursor:default}
     if (Date.now() - typedAt < 2600) return; typedAt = Date.now();
     try { ws.send('{"t":"typing"}'); } catch {}
   }
-  document.addEventListener("input", e => { if (e.target.id === "emoQ") return emoFill(e.target.value); if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); atList(); typingSignal(); } });
+  document.addEventListener("change", e => { if (e.target.id === "slowSel") { const v = +e.target.value; adminPost({ action: "slow", secs: v }, v ? `Slow mode on: one message every ${v === 60 ? "minute" : v + " seconds"}` : "Slow mode off"); } });
+  document.addEventListener("input", e => {
+    if (e.target.id === "findQ") { findQ = e.target.value.trim(); clearTimeout(findT); if (findQ.split(/\s+/).some(w => w.length >= 2) && ws?.readyState === 1) findT = setTimeout(() => ws.send(JSON.stringify({ t: "search", q: findQ })), 250); else { found = []; renderFind(); } return; }
+    if (e.target.id === "emoQ") return emoFill(e.target.value); if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); atList(); typingSignal(); } });
   document.addEventListener("keydown", e => {
     if (e.target.id === "msgIn" && atHits.length && $("#atl")) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); atSel = (atSel + (e.key === "ArrowDown" ? 1 : atHits.length - 1)) % atHits.length; atList(); return; }
@@ -1027,6 +1098,7 @@ button:disabled{opacity:.55;cursor:default}
     else if (e.key === "Enter" && e.target.matches("#card input")) $("#send, #useCode")?.click();
     else if (e.key === "Escape" && $("#emo") && !$("#emo").hidden) emoOpen(false);
     else if (e.key === "Escape" && !$("#stars").hidden) renderStars(false);
+    else if (e.key === "Escape" && !$("#find").hidden) renderFind(false);
     else if (e.key === "Escape" && menuFor) { menuFor = 0; renderRoom(); }
     else if (e.key === "Escape" && (replyTo || editOf) && e.target.id === "msgIn") { if (editOf) { editOf = null; e.target.value = ""; grow(e.target); count(); } replyTo = null; renderReply(); }
   });
@@ -1089,6 +1161,10 @@ button:disabled{opacity:.55;cursor:default}
     if (id === "noReply") { replyTo = null; renderReply(); $("#msgIn")?.focus(); return; }
     if (id === "noEdit") { editOf = null; const t = $("#msgIn"); if (t) { t.value = ""; grow(t); count(); } renderReply(); return; }
     if (id === "starsBtn") return renderStars(true);
+    if (id === "findBtn") return renderFind(true);
+    if (id === "findX") return renderFind(false);
+    if (b.dataset.fgo) return findGo(+b.dataset.fgo);
+    if (id === "welcomeOk") { ls.set("chatWelcomeSeen", "1"); renderWelcome(); return; }
     if (id === "starsX") return renderStars(false);
     if (b.dataset.sgo) { renderStars(false); return jumpTo(+b.dataset.sgo); }
     if (b.dataset.sx) { stars = stars.filter(x => x.id !== +b.dataset.sx); saveStars(); renderStars(true); keepPlace(renderRoom); return; }
