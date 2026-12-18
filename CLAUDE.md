@@ -45,7 +45,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`parseFeed`). To add a feed:
   edit `FEEDS`, probe it first (below), push.
 - **docs/index.html** is the whole page (HTML + CSS + JS in one file):
-  tags (`TOPICS`), important score (`SCORE_RULES`, `importance()`), sections, pickers, views,
+  tags (`TOPICS`), Important levels from the Worker (`setLevel`, `ai`), sections, pickers, views,
   market status (`HOLIDAYS`), merging of duplicate stories (`regroup`).
 - **Publishing is test-gated (17 Dec, Fable review #4):** Pages source =
   "GitHub Actions"; `.github/workflows/publish-site.yml` runs on pushes that
@@ -292,16 +292,25 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   and still pushes them; the page adds `seen: null` headlines quietly (not
   new, not late). Don't stop pushing them: the version code covers them, so
   a page that missed them would think it's up to date.
-- **Important only** is a points score (`importance()`, 3+ = red), not a
-  word list. Only **market-wide** news counts: RBI/SEBI/government actions,
-  official data, Sensex 500+ / Nifty 150+ pts or 1%+ moves, FII flows with
-  amounts, rupee records, **trade announcements** (trade deals announced/
-  signed, tariffs, anti-dumping/customs/export duties, export bans — the
-  announcement only, not the reactions), STT/capital-gains/GST rate changes.
-  **Company news is left out on
-  purpose** (owner's choice) — results, appointments, single-stock jumps.
-  Forecasts, "?" explainers, live blogs and foreign data lose points.
-  ~3% of headlines. Change a rule → update `test/check-important.mjs`.
+- **Important = Claude Opus (18 Dec, owner; Worker code 37; replaces the keyword rules, which were deleted
+  with test/check-important.mjs).** Owner's definition (worker/rate.js `SYSTEM_OWNER`): news big enough to give
+  investors an opportunity or a heads-up on a coming risk, India or world (geopolitics, policy/regulation/tax, big
+  company events and frauds, commodity shocks, disasters, big crashes), "headlines that attract attention".
+  Flow: hub stores + pushes a headline PLAIN, then `rateSoon` (never awaited) → `Rater` Durable Object (binding
+  RATER, migration v5, apac) → Opus 5.5 (effort low, ~0.6 s median) → hub `applyAi` sets `ai` = {l, w, by?},
+  re-saves (new rev → D1), bump(), re-pushes. Only headlines seen arriving are rated (`seen` not null). Opus down
+  or no key = headlines stay plain. Cap `AI_DAILY_MAX` (default 2,500/day ≈ $4) in Rater storage; `GET /ai/status`
+  (master key). Direct fetch client `apiClient` (the official SDK made the bundle 94 KB → 1.66 MB, slower hub
+  restarts). Secret: Cloudflare ANTHROPIC_API_KEY (+ GitHub secret for the test workflow "Important AI check":
+  inputs models / compare=N / "live-only"). Readers: level "major" is shown as **Important** (red; owner dislikes
+  the word "major"), "notable" = **Notable** (yellow, `--amber`/`--soft`), top switch `#imp` All / Notable (yellow
+  + red) / Important (red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
+  title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
+  (`rated()`). **Teaching:** devices with localStorage adminKey get a flag button per headline (`teachMenu`):
+  Important / Notable / Neither → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
+  "owner"`, wins over Opus forever) → newest 150 marks are added to Opus's instructions (`withExamples`, refreshed
+  every 10 min / on teach). Test: test/check-rate.mjs. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
+  Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
 - **Review fixes (17 Dec):** "Powell" = US FED only with Fed context; "healthcare"
@@ -706,7 +715,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 node test/check-page.mjs      # page + archive page scripts have no syntax errors
 node test/test-parser.mjs     # RSS reader (23 checks; picture links are no longer read, review 2.5)
 node test/check-tags.mjs      # 50 real headlines → expected tags
-node test/check-important.mjs # 45 headlines → important or not
+node test/check-rate.mjs      # Important by Opus: delivered plain first, rated after, cap, owner marks win
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
 node test/check-bundle.mjs    # Playwright, 360/412/1280: SEBI appeals bundled into one row

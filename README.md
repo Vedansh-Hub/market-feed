@@ -32,10 +32,9 @@ across 13 sources, newest first, with exact times in IST.
   publish-time order, and arrivals at the top aren't listed twice
 
 **Finding what matters**
-- Important news in red, with an **Important only** switch: a points score
-  for market-wide news (RBI/SEBI/government actions, data releases, big
-  Sensex/Nifty moves, FII flows, trade deals, tariffs and duties). Company
-  news, forecasts, explainers and live blogs don't count
+- **Important** news in red and **Notable** news in yellow, judged by Claude Opus about a second after
+  each headline arrives (headlines are never held back for it), with an **All / Notable / Important** switch.
+  The owner can teach it from his own devices; his marks win and become examples for Opus.
 - 70+ topic tags from the headline, in 7 colour groups: company events,
   policy & economy, indices & market, global, commodities
   (**COMMODITY - GOLD**, **- OIL**…), money flows, sectors
@@ -182,7 +181,7 @@ GitHub's servers (while the live Worker reads it fine) is shown as a warning.
 node test/check-page.mjs         # page script syntax
 node test/test-parser.mjs        # reader tests
 node test/check-tags.mjs         # topic tags on real headlines
-node test/check-important.mjs    # Important only score
+node test/check-rate.mjs         # Important by Claude Opus (rater + hub)
 npx serve docs                   # open the page at http://localhost:3000
 # offline test: copy docs/ elsewhere, set LIVE_URL = "" in index.html and
 # copy test/sample-feed.json in as feed.json

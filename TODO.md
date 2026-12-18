@@ -35,7 +35,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v18** (18 Dec)
   and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
   "…patent expiry…" (F&O), "Paddy yields hit by rain" (BONDS), "NCB seizes drugs" (PHARMA),
   "Global cloud band… monsoon" (TECH & AI). Fix the rule and add each to test/check-tags.mjs.
-- **4.4** Tests for duplicate-merging (regroup) and market status; move TOPICS / SCORE_RULES into their own file loaded by the page and the tests
+- **4.4** Tests for duplicate-merging (regroup) and market status; move TOPICS into their own file loaded by the page and the tests
 - **4.5** Re-run the Merge check once the archive holds a few weeks of data
 - **4.6** After posting on X, check the preview card shows
 - **4.7** Add NSE 2027 holidays to HOLIDAYS once published
