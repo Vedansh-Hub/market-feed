@@ -15,7 +15,7 @@ for (const url of urls) {
   else if (mode.startsWith("find:")) { // a hub answer: show headlines whose title matches, with their times
     const re = new RegExp(mode.slice(5), "i"); const d = JSON.parse(text);
     console.log(`hub code: ${d.code}`);
-    for (const it of d.items || []) if (re.test(it.title)) console.log(`published ${it.published} | seen ${it.seen} | ${it.site} | ${it.title.slice(0, 70)}`);
+    for (const it of d.items || []) if (re.test(it.title) || re.test(it.link)) console.log(`${it.site} | ${it.title.slice(0, 80)} | ${it.link}`);
   }
   else if (mode === "links") { // a section page: every same-site article link with its text, + path shapes
     const host = new URL(res.url || url).host, seen = new Map();
