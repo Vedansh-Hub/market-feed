@@ -517,6 +517,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   by storing lastSeen = now + seenIds (`e.ask` listener) and syncing → "changed" → the asker pulls. Devices not
   open already saved their place on leaving; newest place wins. On return, held headlines the other device had
   join quietly and "away" starts at the newer place (`loadPrev`). `MKTSync.now()` returns a promise.
+  **Sturdier (19 Dec, owner: PC showed "88 new since 05:00" after reading on the phone):** a place that arrives
+  after the card is up (slow answer; ≤5 min, `placeArrived` on `changed.read`) moves "you left here" there and
+  clears tints of what was seen elsewhere (card hides if nothing's left); leaving while a sync round runs sends
+  the place at once as a keepalive POST (`leave()` in sync.js; phones freeze the retry timer). Closing the away
+  card now also clears tints of late arrivals stamped before you came back (≤ awayBack).
   Local two-browser tests (/tmp stand-in hub + sync server with ask relay): fresh open 25 new → 0; back from
   background, laptop in view: 0 new (old code: 4 new + 2 late); laptop closed before 1 more arrived: exactly 1 new.
   **Keep your sync code (18 Dec, owner: "very important"; page-only):** setting `syncCodeKept` (synced, in
