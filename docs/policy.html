@@ -81,6 +81,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .gnote b{color:var(--ink)}
 /* One card per row of the tracker. */
 .card{padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.card,.wcard{scroll-margin-top:calc(var(--tabsH,49px) + 44px)}
 .card.hit{background:light-dark(#f8f4e8,#1f1d17)}
 .par{margin:0 0 1px;font-size:12px;color:var(--grey);font-weight:500}
 .card h3{margin:0;font-size:16px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
@@ -102,10 +103,19 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .kv .k{color:var(--grey);font-size:12.5px;font-weight:600;padding-top:1px}
 .kv .v{overflow-wrap:anywhere}
 .kv .v b{font-weight:650}
-.moreb{all:unset;cursor:pointer;margin-top:4px;font-size:13px;font-weight:600;color:var(--grey);padding:3px 0}
-.moreb:hover{color:var(--ink);text-decoration:underline}
-.moreb[hidden]{display:none}
-.moreb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Card buttons (owner, 19 Dec: proper buttons): small outlined pills with a chevron that turns when open. */
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts:empty{display:none}
+.tbtn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px 6px 14px;border:1px solid var(--line);border-radius:17px;
+  background:var(--panel);font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;-webkit-tap-highlight-color:transparent}
+.tbtn:hover{background:var(--chip);border-color:color-mix(in srgb,var(--grey) 45%,var(--line))}
+.tbtn svg{width:14px;height:14px;flex:none;color:var(--grey);transition:transform .15s}
+.tbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.tbtn.past{color:var(--appr)}
+.tbtn.past svg{color:var(--appr)}
+.tbtn[hidden]{display:none}
+.tbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tbtn svg{transition:none}}
 /* What changed: the new wording, with what's new in it tinted green; "Before" shows the old wording. */
 .delta{margin:8px 0 0}
 .delta .k{font-size:12.5px;font-weight:600;color:var(--grey)}
@@ -223,6 +233,29 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return "₹" + m[1] + (/lakh/i.test(m[2] || "") ? " lakh cr" : " cr") + be;
   }
   const col = (head, re) => head.findIndex(h => re.test(h));
+  // Missions & targets: the tracker's Verdict column as a coloured badge (owner, 19 Dec: "Stretched etc").
+  // Only clear verdicts get one; anything else ("Directional", "Long-dated", figures) is left as text.
+  function verdictKind(t) {
+    const s = plain(t).slice(0, 60).toLowerCase().trim();
+    if (/^(partially missed)/.test(s)) return ["ended", "Partly missed"];
+    if (/^missed/.test(s)) return ["ended", "Missed"];
+    if (/^very stretched/.test(s)) return ["ended", "Very stretched"];
+    if (/^(merchandise stretched)/.test(s)) return ["draft", "Mixed"];
+    if (/^stretched/.test(s)) return ["draft", "Stretched"];
+    if (/^(execution risk high)/.test(s)) return ["draft", "Execution risk"];
+    if (/^(slipping)/.test(s)) return ["draft", "Slipping"];
+    if (/^achievable, tight/.test(s)) return ["approved", "Achievable, tight"];
+    if (/^plausible/.test(s)) return ["approved", "Plausible"];
+    if (/^(done|essentially done|largely delivered)/.test(s)) return ["live", "Delivered"];
+    if (/^(on track|best-executed)/.test(s)) return ["live", "On track"];
+    if (/^(credible|well-funded, credible|most credible)/.test(s)) return ["live", "Credible"];
+    return null;
+  }
+
+  // Card buttons: "Show more" (long cards) and, on updated entries, last month's wording.
+  const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+  const moreBtn = () => `<button type="button" class="tbtn more" aria-expanded="false" hidden><span>Show more</span>${CHEV}</button>`;
+  const pastBtn = () => `<button type="button" class="tbtn past" aria-expanded="false"><span>Last month's wording</span>${CHEV}</button>`;
 
   // ---------- one card for one row ----------
   const MAXV = 8; // more than ~5 lines of text → "Show more"
@@ -230,14 +263,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const [first, ...rest] = c;
     const badges = [];
     if (opts.badge) badges.push(opts.badge);
-    const iS = col(head, /^status$/i), iO = col(head, /^outlay$/i), iP = col(head, /^(period|vintage|live from|target year|deadline|by when)$/i);
+    const iT = col(head, /^tier$/i), iS = col(head, /^status$/i), iO = col(head, /^outlay$/i), iP = col(head, /^(period|vintage|live from|target year|deadline|by when)$/i);
     if (iO > 0) { const mny = money(c[iO]); if (mny) badges.push(`<span class="b money">${esc(mny)}</span>`); }
     if (iP > 0 && plain(c[iP]).length && plain(c[iP]).length <= 24 && plain(c[iP]) !== "—") badges.push(`<span class="b">${esc(plain(c[iP]))}</span>`);
     if (iS > 0) { const k = statusKind(c[iS]); if (k) badges.push(`<span class="b ${k[0]}">${k[1]}</span>`); }
+    const iV = col(head, /^verdict$/i);
+    if (iV > 0) { const k = verdictKind(c[iV]); if (k) badges.push(`<span class="b ${k[0]}" title="Verdict">${k[1]}</span>`); }
+    const tier = iT > 0 && plain(c[iT]).match(/^\s*tier\s*(\d)/i);
+    if (tier) badges.push(`<span class="b" title="How reliable this document is as a guide to orders (see How to read)">Tier ${tier[1]}</span>`);
     const kv = rest.map((v, j) => {
       const k = j + 1;
       if (!plain(v) || plain(v) === "—") return "";
       if (k === iP && plain(v).length <= 24) return ""; // already a chip
+      if (k === iT && /^\s*tier\s*\d\s*$/i.test(plain(v))) return ""; // just "Tier 2": the chip says it
       if (k === iO && money(v) && plain(v).replace(/[*~₹\s]/g, "").length <= money(v).replace(/[₹\s]|cr|BE/g, "").length + 2) return "";
       return `<div class="kv"><span class="k">${esc(head[k])}</span><span class="v">${hl(md(v))}</span></div>`;
     }).join("");
@@ -245,7 +283,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return `<article class="card${opts.hit ? " hit" : ""}">${opts.loc ? `<p class="loc">${esc(opts.loc)}</p>` : ""}` +
       (opts.p ? `<p class="par">${esc(opts.p)} ›</p>` : "") +
       `<h3>${hl(esc(title))}</h3>${badges.length ? `<div class="badges">${badges.join("")}</div>` : ""}` +
-      (kv ? `<div class="body clamp">${kv}</div><button type="button" class="moreb" hidden>Show more</button>` : "") + `</article>`;
+      (kv ? `<div class="body clamp">${kv}</div><div class="acts">${moreBtn()}</div>` : "") + `</article>`;
   }
 
   // ---------- search highlighting ----------
@@ -259,7 +297,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   // ---------- word-level change marking for "What's new" ----------
   function wordDiff(a, b) {
-    const A = plain(a).split(/(\s+)/), B = plain(b).split(/(\s+)/);
+    const tok = x => plain(x).match(/\S+\s*/g) || []; // each word keeps its trailing space, so marked runs read as one piece
+    const A = tok(a), B = tok(b);
     const n = A.length, m = B.length;
     if (n * m > 400000) return { was: esc(plain(a)), now: esc(plain(b)) };
     const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
@@ -313,9 +352,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!kind || kind === "revised") {
       h += `<h2 class="gh">Updated<span class="n">${c.revised.length}</span></h2>`;
       h += c.revised.map((r, i) => {
-        const ds = r.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="now">${d.now}</p><p class="was" hidden><b>Before:</b> ${d.was}</p></div>`; }).join("");
+        const ds = r.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="now">${d.now}</p><p class="was" hidden><b>Last month:</b> ${d.was}</p></div>`; }).join("");
         return `<article class="card">${`<p class="loc">${esc(loc(r.s, r.sub))}</p>`}${r.p ? `<p class="par">${esc(r.p)} ›</p>` : ""}<h3>${esc(plain(r.name).replace(/^[—–]\s*/, ""))}</h3>` +
-          `<div class="body clamp">${ds}</div><button type="button" class="moreb" hidden>Show more</button> <button type="button" class="moreb before" data-i="${i}">Show what it said before</button></article>`;
+          `<div class="body clamp">${ds}</div><div class="acts">${moreBtn()}${pastBtn()}</div></article>`;
       }).join("");
     }
     if (!kind || kind === "removed") {
@@ -350,7 +389,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const date = it.d ? `<div class="date${past ? " past" : ""}" title="${past ? "Passed since the last update" : "Next date mentioned"}"><b>${it.d.getDate()}</b><span>${MON[it.d.getMonth()]}</span></div>`
         : `<div class="date none" title="No date given"><span>Open</span></div>`;
       const rest = it.c.slice(1).map((v, j) => plain(v) ? `<div class="kv"><span class="k">${esc(it.head[j + 1])}</span><span class="v">${md(v)}</span></div>` : "").join("");
-      return `<article class="wcard">${date}<div><h3>${esc(plain(it.c[0]))}</h3>${it.d ? `<p class="due">${past ? "Date passed" : "Next date"}: ${it.d.getDate()} ${MON[it.d.getMonth()]} ${it.d.getFullYear()}</p>` : ""}<div class="body clamp">${rest}</div><button type="button" class="moreb" hidden>Show more</button></div></article>`;
+      return `<article class="wcard">${date}<div><h3>${esc(plain(it.c[0]))}</h3>${it.d ? `<p class="due">${past ? "Date passed" : "Next date"}: ${it.d.getDate()} ${MON[it.d.getMonth()]} ${it.d.getFullYear()}</p>` : ""}<div class="body clamp">${rest}</div><div class="acts">${moreBtn()}</div></div></article>`;
   }
 
   function renderAll() {
@@ -411,11 +450,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Long cards: clamp to ~5 lines and offer "Show more" only where text is really cut.
   function fitCards() {
     for (const b of view.querySelectorAll(".body.clamp")) {
-      const btn = b.nextElementSibling;
-      if (b.scrollHeight <= b.clientHeight + 4) { b.classList.remove("clamp"); if (btn && btn.classList.contains("moreb") && !btn.classList.contains("before")) btn.remove(); }
+      const btn = b.parentElement.querySelector(".tbtn.more");
+      if (b.scrollHeight <= b.clientHeight + 4) { b.classList.remove("clamp"); if (btn) btn.remove(); }
       else if (btn) btn.hidden = false;
     }
   }
+
 
   function render(keepScroll) {
     $("#tabs").hidden = !!query;
@@ -452,19 +492,21 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (t.dataset.sec !== undefined) { sec = t.dataset.sec; setHash(); render(); return; }
     if (t.dataset.kind !== undefined) { kind = t.dataset.kind; render(true); return; }
     if (t.dataset.month !== undefined) { month = t.dataset.month; kind = ""; render(true); return; }
-    if (t.classList.contains("before")) {
-      const card = t.closest(".card"), body = card.querySelector(".body");
-      const show = t.textContent.startsWith("Show");
-      for (const w of card.querySelectorAll(".was")) w.hidden = !show;
-      t.textContent = show ? "Hide what it said before" : "Show what it said before";
-      if (show && body) { body.classList.remove("clamp"); const m = body.nextElementSibling; if (m && m.classList.contains("moreb") && !m.classList.contains("before")) m.hidden = true; }
+    const card = t.closest(".card, .wcard");
+    if (!card || !t.classList.contains("tbtn")) return;
+    const body = card.querySelector(".body"), more = card.querySelector(".tbtn.more");
+    const open = t.getAttribute("aria-expanded") !== "true";
+    t.setAttribute("aria-expanded", open);
+    if (t.classList.contains("past")) {
+      for (const w of card.querySelectorAll(".was")) w.hidden = !open;
+      t.querySelector("span").textContent = open ? "Hide last month's wording" : "Last month's wording";
+      if (open && body) { body.classList.remove("clamp"); if (more) more.hidden = true; } // the whole entry is shown with it
+      if (!open && more) { body.classList.add("clamp"); more.hidden = false; more.setAttribute("aria-expanded", "false"); more.querySelector("span").textContent = "Show more"; }
       return;
     }
-    if (t.classList.contains("moreb")) {
-      const body = t.previousElementSibling;
-      const open = body.classList.toggle("clamp");
-      t.textContent = open ? "Show more" : "Show less";
-    }
+    body.classList.toggle("clamp", !open);
+    t.querySelector("span").textContent = open ? "Show less" : "Show more";
+    if (!open) { const r = card.getBoundingClientRect(); if (r.top < 0) card.scrollIntoView({ block: "start" }); } // closing a long card: keep its top in view
   });
   let qTimer = 0;
   $("#q").addEventListener("input", () => {
