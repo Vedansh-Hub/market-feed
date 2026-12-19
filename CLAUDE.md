@@ -957,7 +957,6 @@ noticeable bundle of changes has built up or before something risky.
   alerts with the tab closed, Telegram alerts.
 - Skipped feeds and why: Moneycontrol (all 18 RSS feeds frozen at Apr 2024 or older, re-checked 16 Dec, list in test/candidate-feeds-moneycontrol.json; its news sitemap /news/news-sitemap.xml IS live, headlines + exact times, no summaries, 865 KB, mixed topics; owner: leave it), Financial
   Express (403), Zee Business (404), NSE announcements (only 3 items),
-  CNBC-TV18 web stories (slideshows), PIB (feed always Hindi whatever the
-  language setting, and no dates; owner: skip unless English is available),
+  CNBC-TV18 web stories (slideshows), PIB as an RSS feed (always Hindi, no dates; the English releases page is read instead for /pib since 19 Dec),
   ET Commodities (rarely updated), ThePrint Economy (newest ~20 h old),
   Indian Express (403), Hindustan Times (owner: skip).

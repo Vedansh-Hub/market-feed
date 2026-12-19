@@ -254,7 +254,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const s = saved.get(nbId(it)), note = s?.note;
     return `<article class="rel${isMk(it) ? " mk" : ""}" data-id="${it.id}"><div class="b">` +
       `<h3><a href="${esc(link(it.id))}" target="_blank" rel="noopener" title="${esc(it.title)}">${hl(it.title)}</a></h3>` +
-      `<div class="meta">${isMk(it) ? `<span class="tag">Market${it.ai.a ? " · " + esc(it.ai.a) : ""}</span>` : ""}<a href="${esc(link(it.id))}" target="_blank" rel="noopener">Read on PIB ↗</a>${s ? `<span class="saved-dot">· Saved</span>` : ""}</div>` +
+      (isMk(it) || s ? `<div class="meta">${isMk(it) ? `<span class="tag">Market${it.ai.a ? " · " + esc(it.ai.a) : ""}</span>` : ""}${s ? `<span class="saved-dot">Saved</span>` : ""}</div>` : "") +
       (isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
       (editing === it.id ? `<div class="ed"><textarea maxlength="1000" aria-label="Your note">${esc(note || "")}</textarea><div><button type="button" data-act="cancel">Cancel</button><button type="button" class="save" data-act="savenote">Save note</button></div></div>`
         : note ? `<div class="nt" data-act="note" title="Edit note"><small>✎ MY NOTE</small>${esc(note)}</div>` : "") +
