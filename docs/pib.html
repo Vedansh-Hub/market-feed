@@ -156,7 +156,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .tchip:focus-visible{outline:2px solid var(--ink)}
 .sum{margin:5px 0 0;color:var(--grey);font-size:13px;line-height:1.55}
 .sum i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-right:6px;opacity:.8}
-.ask{column-span:all;margin:0 0 14px;padding:12px 16px;border:1px dashed var(--line);border-radius:14px;background:var(--card);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--grey)}
+.ask{column-span:all;margin:0 0 14px;padding:12px 16px;border:1px dashed var(--line);border-radius:14px;background:var(--card);display:flex;justify-content:center;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--grey)}
 .ask button{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:var(--mk);border-radius:16px;padding:7px 14px;white-space:nowrap}
 .ask button:disabled{opacity:.6;cursor:default}
 .ask button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -392,7 +392,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Older days (owner, 19 Dec): the AI checks the last 7 days by itself; any other day on a tap ("Ask AI").
     const unjudged = aiOn ? data.items.filter(it => !it.ai).length : 0;
     if (unjudged && data.day < fKey.format(new Date(Date.now() - 6 * 864e5)))
-      html += `<div class="ask"><span>The AI checks the last 7 days by itself. Want the important releases of this day marked?</span><button type="button" id="askAi">${asking ? "Checking…" : "Ask AI"}</button></div>`;
+      html += `<div class="ask"><button type="button" id="askAi">${asking ? "Checking…" : "Ask AI for Important"}</button></div>`;
     // The day's brief (AI, made at 10 PM IST) on top while nothing narrows the day.
     if (data.brief?.b?.length && !ministry && !w.length)
       html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small></h2>` +
