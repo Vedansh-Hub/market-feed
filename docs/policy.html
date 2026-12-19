@@ -5,7 +5,7 @@
 <!-- Security: this page may only run its own code and read its own files (policy.json). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Policy Tracker · MKT FLASH</title>
+<title>Govt. Policy Tracker · MKT FLASH</title>
 <meta name="description" content="India government policy tracker: schemes, mandates, missions, plans, tax and trade policy, and what changed this month. Updated monthly.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -414,7 +414,7 @@ html.ixopen{overflow:hidden}
     <a class="back" href="./" id="backLink">← Live feed</a>
   </header>
   <section class="hero">
-    <h1>Policy Tracker</h1>
+    <h1>Govt. Policy Tracker</h1>
     <p class="when" id="when">Loading…</p>
     <button type="button" class="howbtn" id="howBtn" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.3v4M8 4.9v.1"/></svg><span class="hlg">How to read this tracker</span><span class="hsh">How to read</span></button>
     <input id="q" type="search" placeholder="Search schemes, rules, sectors…" aria-label="Search the policy tracker" autocomplete="off">
@@ -605,7 +605,7 @@ html.ixopen{overflow:hidden}
     const r = ROWS.get(key);
     const lines = [key];
     r.head.forEach((h, k) => { if (k && plain(r.c[k]) && plain(r.c[k]) !== "—") lines.push(`${plain(h)}: ${plain(r.c[k])}`); });
-    lines.push("", `From MKT Flash Policy Tracker · ${r.where} · as of ${D.asOf}`);
+    lines.push("", `From MKT Flash Govt. Policy Tracker · ${r.where} · as of ${D.asOf}`);
     let t = lines.join("\n");
     if (t.length > 4900) t = t.slice(0, 4890) + "…";
     return t;
