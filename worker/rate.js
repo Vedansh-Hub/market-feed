@@ -21,6 +21,7 @@ const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 const GROUP_MAX = 1500;   // same-story checks a day by Haiku (~400 a day; worker/group.js)
+const SEARCH_MAX = 200;  // summaries written from a web search a day (~$0.01-0.02 each; owner, 19 Dec)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
 export const SUMMARY_MODEL = "claude-sonnet-5-5"; // red summaries (owner, 18 Dec: Sonnet, same detailed 3-5 sentences; Opus still rates)
 export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
@@ -160,6 +161,9 @@ export class Rater {
     if (kind === "group") {
       if ((this.used.ng || 0) >= (+this.env.AI_GROUP_MAX || GROUP_MAX)) return false;
       this.used.ng = (this.used.ng || 0) + 1;
+    } else if (kind === "search") {
+      if ((this.used.nw || 0) >= (+this.env.AI_SEARCH_MAX || SEARCH_MAX)) return false;
+      this.used.nw = (this.used.nw || 0) + 1;
     } else if (kind === "short") {
       if ((this.used.ns || 0) >= (+this.env.AI_SHORT_MAX || SHORT_MAX)) return false;
       this.used.ns = (this.used.ns || 0) + 1;
@@ -195,8 +199,8 @@ export class Rater {
         try {
           const model = this.env.AI_MODEL || MODEL;
           const r = job.kind === "group" ? await pickSame(await this.getClient(), job, job.cands, this.env.GROUP_MODEL || GROUP_MODEL).then(n => n >= 0 ? job.cands[n].id : null)
-            : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true)
-            : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL)
+            : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true, () => this.take("search"))
+            : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL, fetchArticle, false, () => this.take("search"))
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
@@ -384,29 +388,61 @@ export const SUMMARY_SHORT = SUMMARY_SYSTEM.replace(/Write a real summary[\s\S]*
 // v2 was 35 words, too short for the owner).
 export const SUMMARY_V = 3; // 3 = longer (owner: "a decent summary, can be long")
 // short = a Notable (bronze) headline: 2-3 sentences (owner, 18 Dec: "notable, so keep summary shorter").
-export async function summarise(client, job, model = MODEL, read = fetchArticle, short = false) {
+// Article page not readable (blocked, paywalled, or too new): the model SEARCHES the web for reports of the
+// same news and writes the summary from them (owner, 19 Dec: "if there is no summary, AI should search and
+// find one"). Server-side web search: ~$0.01 a search, at most 2 per headline, capped per day (SEARCH_MAX).
+export const SEARCH_NOTE = `
+
+The article page could not be read. Use web search to find reports of this exact news (search the headline's key words), then write the summary from what those reports say. Never mention searching, reports, sources or what could not be found: write only the summary. If no report of this exact story turns up, answer exactly: SKIP`;
+export const SEARCH_TOOL = { type: "web_search_20250305", name: "web_search", max_uses: 2 };
+function finish(res, short, fromIndex = 0) {
+  if (!res || res.stop_reason === "refusal") return null;
+  const out = res.content.slice(fromIndex).filter(b => b.type === "text").map(b => b.text).join("").trim();
+  if (!out || /^SKIP\b/.test(out) || /\bSKIP\s*$/.test(out) || out.length < 40) return null;
+  // Talking about its source ("The description adds that…", seen live 19 Dec) instead of the news: not shown.
+  if (/\b(the|this) (description|article|text|snippet|search|report|results?)\b (adds|says|does not|doesn't|only|gives|notes|mentions|shows?)/i.test(out)) return null;
+  if (/\b(I searched|I could not|I couldn't|search results|based on (the|my) search)/i.test(out)) return null;
+  return wholeSentences(out.replace(/\s+/g, " "), short ? 400 : 750);
+}
+// short = a Notable (bronze) headline: 2-3 sentences (owner, 18 Dec: "notable, so keep summary shorter").
+// canSearch() = may this one use web search (daily cap); false/absent = no search.
+export async function summarise(client, job, model = MODEL, read = fetchArticle, short = false, canSearch = null) {
   let text = "";
   try { text = await read(job.link); } catch {}
-  let what = "Article text";
-  // Article page blocked or paywalled (Business Standard, FT…): the feed's own short description is the
-  // fallback (owner, 18 Dec: "it should still show summary"). Never the headline alone: Opus doesn't know
-  // today's news, so it would have to guess.
+  const system = short ? SUMMARY_SHORT : SUMMARY_SYSTEM;
+  const d = String(job.summary || "").replace(/\s+/g, " ").trim();
   if (text.length < 500) {
-    const d = String(job.summary || "").replace(/\s+/g, " ").trim();
+    if (canSearch && canSearch()) {
+      try {
+        const res = await client.messages.create({
+          model, max_tokens: 3000, output_config: { effort: "low" }, tools: [SEARCH_TOOL],
+          system: [{ type: "text", text: system + SEARCH_NOTE }],
+          messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}${d ? "\nThe site's short description: " + d : ""}` }],
+        }, { timeout: 25e3 });
+        job.searched = (res.usage?.server_tool_use?.web_search_requests) || 0;
+        const last = res.content.map(b => b.type).lastIndexOf("web_search_tool_result");
+        const s = finish(res, short, last + 1);
+        if (s) return s;
+      } catch (e) { job.searchError = String(e.message || e).slice(0, 200); }
+    }
+    // Article page blocked or paywalled (Business Standard, FT…) and nothing found by search: the feed's own
+    // short description (owner, 18 Dec: "it should still show summary"). Never the headline alone: the model
+    // doesn't know today's news, so it would have to guess.
     if (d.length < 100) return null;
-    text = d; what = "Only the news site's short description is available (the article page could not be read). Use only what it says (1 or 2 sentences are enough here), and never mention the description or what it leaves out; if it adds nothing to the headline, answer SKIP. Description";
+    text = d;
+    const res = await client.messages.create({
+      model, max_tokens: 3000, output_config: { effort: "low" },
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nOnly the news site's short description is available (the article page could not be read). Use only what it says (1 or 2 sentences are enough here), and never mention the description or what it leaves out; if it adds nothing to the headline, answer SKIP. Description:\n${text}` }],
+    });
+    return finish(res, short);
   }
   const res = await client.messages.create({
     model, max_tokens: 3000, output_config: { effort: "low" },
-    system: [{ type: "text", text: short ? SUMMARY_SHORT : SUMMARY_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\n${what}:\n${text}` }],
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nArticle text:\n${text}` }],
   });
-  if (res.stop_reason === "refusal") return null;
-  const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
-  if (!out || /^SKIP\b/.test(out) || out.length < 40) return null;
-  // Talking about its source ("The description adds that…", seen live 19 Dec) instead of the news: not shown.
-  if (/\b(the|this) (description|article|text|snippet)\b (adds|says|does not|doesn't|only|gives|notes|mentions)/i.test(out)) return null;
-  return wholeSentences(out.replace(/\s+/g, " "), short ? 400 : 750);
+  return finish(res, short);
 }
 // Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.
 export function wholeSentences(t, max) {

@@ -108,6 +108,24 @@ check(await summarise(sumClient("never called"), { title: "t", link: "https://a"
   const r = await summarise(c, { title: "t", link: "https://a", summary: "Investment commitment modelled on EFTA pact; UPI linkage finalised, focus on critical minerals, mining and potash supplies" }, "m", async () => "");
   check(r && sent.includes("Only the news site's short description"), "blocked article: summary from the feed's description instead"); }
 
+{ // Article not readable: web search first (owner, 19 Dec), then the description
+  let bodies = [];
+  const c = answers => ({ messages: { create: async b => { bodies.push(b); return answers.shift(); } } });
+  const found = { stop_reason: "end_turn", content: [{ type: "text", text: "Let me search." }, { type: "server_tool_use", name: "web_search" }, { type: "web_search_tool_result", content: [] }, { type: "text", text: "US stocks rose 1.5% as chip makers rallied. The yen hit 160 per dollar after the BOJ hike before slipping back." }], usage: { server_tool_use: { web_search_requests: 1 } } };
+  let r = await summarise(c([found]), { title: "Stocks jump", link: "https://a", summary: "" }, "m", async () => "", true, () => true);
+  check(r === "US stocks rose 1.5% as chip makers rallied. The yen hit 160 per dollar after the BOJ hike before slipping back." && bodies[0].tools?.[0]?.type.startsWith("web_search"), "article not readable: the model searches the web and writes from what it finds (its 'Let me search' line dropped)");
+  bodies = [];
+  r = await summarise(c([{ stop_reason: "end_turn", content: [{ type: "web_search_tool_result", content: [] }, { type: "text", text: "SKIP" }] }, { stop_reason: "end_turn", content: [{ type: "text", text: "Canada pledged the sum over 15 years. Exporters of leather and auto parts gain." }] }]),
+    { title: "t", link: "https://a", summary: "Investment commitment modelled on EFTA pact; UPI linkage finalised, focus on critical minerals, mining and potash supplies" }, "m", async () => "", true, () => true);
+  check(r && bodies.length === 2 && !bodies[1].tools, "nothing found by search: falls back to the feed's description");
+  bodies = [];
+  r = await summarise(c([]), { title: "t", link: "https://a", summary: "" }, "m", async () => "", true, () => false);
+  check(r === null && bodies.length === 0, "daily search cap reached and no description: no summary, no AI call");
+  bodies = [];
+  await summarise(c([found]), { title: "t", link: "https://a" }, "m", long, true, () => true);
+  check(!bodies[0].tools, "article readable: no web search");
+}
+
 // 5. The importance guide (D1 shim on node:sqlite)
 const gdb = new DatabaseSync(":memory:");
 const D1 = { prepare(sql) { const st = gdb.prepare(sql); let args = []; const o = {

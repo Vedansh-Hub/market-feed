@@ -19,11 +19,11 @@ for (const it of items) {
   console.log(`\n### ${it.title}\n_${it.site} · article text ${text.length} chars · feed description ${String(it.summary || "").length} chars_\n`);
   for (const m of Object.keys(PRICE)) {
     let use = null;
-    const client = { messages: { create: async (b, o) => { const r = await base.messages.create(b, o); use = r.usage; if (MISSING) console.log(`  (asked with ${b.messages[0].content.length} chars; answer: ${JSON.stringify(r.content.filter(x => x.type === "text").map(x => x.text).join("")).slice(0, 300)} stop ${r.stop_reason})`); return r; } } };
+    const client = { messages: { create: async (b, o) => { const r = await base.messages.create(b, o); use = use && r.usage ? { ...r.usage, input_tokens: use.input_tokens + r.usage.input_tokens, output_tokens: use.output_tokens + r.usage.output_tokens } : r.usage; if (MISSING) console.log(`  (asked with ${b.messages[0].content.length} chars${b.tools ? ", WEB SEARCH" : ""}; searches ${r.usage?.server_tool_use?.web_search_requests || 0}; answer: ${JSON.stringify(r.content.filter(x => x.type === "text").map(x => x.text).join("")).slice(0, 300)} stop ${r.stop_reason})`); return r; } } };
     const t0 = Date.now();
-    const s = await summarise(client, { title: it.title, site: it.site, link: it.link, summary: it.summary }, m, async () => text, MISSING).catch(e => "ERROR " + e.message);
+    const s = await summarise(client, { title: it.title, site: it.site, link: it.link, summary: it.summary }, m, async () => (MISSING ? "" : text), MISSING, MISSING ? () => true : null).catch(e => "ERROR " + e.message);
     const [pi, po] = PRICE[m];
-    const cost = use ? (use.input_tokens * pi + (use.cache_read_input_tokens || 0) * pi * 0.1 + (use.cache_creation_input_tokens || 0) * pi * 1.25 + use.output_tokens * po) / 1e6 : 0;
+    const cost = (use?.server_tool_use?.web_search_requests || 0) * 0.01 + (use ? (use.input_tokens * pi + (use.cache_read_input_tokens || 0) * pi * 0.1 + (use.cache_creation_input_tokens || 0) * pi * 1.25 + use.output_tokens * po) / 1e6 : 0);
     const t = tot[m] ||= { n: 0, ok: 0, cost: 0, ms: 0 };
     t.n++; t.cost += cost; t.ms += Date.now() - t0;
     if (s && !String(s).startsWith("ERROR")) t.ok++;
