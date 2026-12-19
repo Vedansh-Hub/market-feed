@@ -248,7 +248,8 @@ html.inapp .abadge{display:none}
 @media(max-width:400px){.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
 .vinstall.top{margin:4px 0 12px;display:flex;align-items:center;gap:8px}
 .vinstall.top span{flex:1}
-.vinstall.top.steps{display:block;color:var(--ink)}
+.vinstall.top.steps{display:block;color:var(--ink);margin-top:-6px}
+.vinstall.top.steps[hidden]{display:none}
 .vinstall.top.steps ol{margin:6px 0 0;padding-left:18px;color:var(--grey)}.vinstall.top.steps li{margin:2px 0}
 .vinstall.top.steps .inote{margin:6px 0 0;color:var(--grey)}
 .vinstall.top button{background:light-dark(#1f6feb,#3b82f6)} /* blue like the badge: red means Important */
@@ -2658,7 +2659,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const o = e.target.closest(".vopt");
     if (o) return setView(o.dataset.v);
     if (e.target.closest("[data-i=install]")) return installApp();
-    if (e.target.closest("[data-i=steps]")) return openPicker("inst", true);
+    if (e.target.closest("[data-i=how]")) { const h = $("#instHow"); h.hidden = !h.hidden; return; }
     if (e.target.closest('[data-tp="done"]')) openPicker("view", false);
   });
   document.addEventListener("click", e => { if (anyPickerOpen() && !e.target.closest(".tpk")) openPicker(null, false); });
@@ -3250,10 +3251,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Top row of the Aa menu (owner, 19 Dec evening): Install = Chrome's own box, or "How?" = the steps for this browser.
   function installTop() {
     if (inApp) return "";
-    // Owner (19 Dec): everything right here in the Aa menu, no second panel. Chrome's box when it offers one,
-    // else this browser's steps written out in the row.
-    if (installPrompt) return `<div class="vinstall top"><span>Use MKT Flash like an app</span><button data-i="install">Install app</button></div>`;
-    return `<div class="vinstall top steps"><b>Install MKT Flash as an app</b>${installSteps()}</div>`;
+    // Owner (19 Dec): one "Install app" button right here, like the old banner. It opens Chrome's own install box when
+    // Chrome offers one; otherwise (already installed on this device, or a browser without one-click install) the same
+    // button shows, in this row, why there's no box and how to install by hand. No second panel.
+    return `<div class="vinstall top"><span>Use MKT Flash like an app</span><button data-i="${installPrompt ? "install" : "how"}">Install app</button></div><div class="vinstall top steps" id="instHow" hidden><span>${isIOS ? "On iPhone, install it from Safari's Share menu:" : "Your browser isn't offering one-click install right now. Usually that means MKT Flash is already installed on this device: look for it in your apps. To install by hand:"}</span>${installSteps().replace("Click the install icon at the right end of the address bar.</li><li>No icon there? Open", "Open")}</div>`;
   }
   const instSeen = () => { try { localStorage.setItem("instSeen", "1"); } catch {} document.documentElement.classList.add("instseen"); };
   try { if (localStorage.getItem("instSeen")) document.documentElement.classList.add("instseen"); } catch {}
