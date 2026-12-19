@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" id="themeColor" content="#171a1e">
-<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+<script>try { const t = localStorage.getItem("theme:notebook") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
 /* Text size follows the live feed's Aa setting (owner, 18 Dec): Large / Normal / Compact (default) / Headlines only. */
 try { const v = localStorage.getItem("view") || "compact"; if (["large", "compact", "headlines"].includes(v)) document.documentElement.dataset.view = v; } catch { document.documentElement.dataset.view = "compact"; }</script>
 <!-- Fonts served from our own site (16 Dec): Inter, one variable file for all weights (400-700 used), plus a tiny file for ₹ and other currency signs. -->
@@ -17,6 +17,16 @@ try { const v = localStorage.getItem("view") || "compact"; if (["large", "compac
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
+/* Light / dark switch (owner, 19 Dec: on every page), docs/theme.js */
+.tbtn{all:unset;box-sizing:border-box;margin-left:auto;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;display:inline-grid;place-items:center;cursor:pointer;color:var(--grey);flex:none}
+.tbtn:hover{background:var(--chip)}
+.tbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tbtn svg{width:18px;height:18px}
+.tbtn .sun{display:none}
+.is-dark .tbtn .sun{display:block}
+.is-dark .tbtn .moon{display:none}
+.tbtn + .cloud{margin-left:0}
+@media (max-width:400px){.tbtn{width:34px;height:34px}}
 </style>
 <style>
 /* The Notebook (18 Dec, owner): a separate page like the Archive, reached by the book button next to
@@ -266,6 +276,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 <div class="wrap">
   <header>
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <button type="button" id="themeBtn" class="tbtn" data-key="theme:notebook" title="Switch light / dark mode" aria-label="Switch light / dark mode"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <button class="cloud" id="cloudBtn" type="button" aria-expanded="false" aria-controls="syncPanel" data-sync-cloud data-state="off" title="Sync is off: tap to use your Notebook on all your devices" aria-label="Sync">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/><path class="i-up" d="M12 16v-4.5m-2 2 2-2 2 2"/><path class="i-off" d="M4 4l16 16"/></svg>
     </button>
@@ -718,7 +729,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     S()?.on(e => {
       paintCloud();
       if (e.changed?.notebook) render();
-      if (e.changed?.settings.includes("theme")) { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; }
+      if (e.changed?.settings.includes("theme")) { const t = localStorage.getItem("theme:notebook") || localStorage.getItem("theme"); if (t === "light" || t === "dark") { document.documentElement.dataset.theme = t; document.documentElement.classList.toggle("is-dark", t === "dark"); } }
     });
   });
 }
@@ -734,5 +745,6 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 </script>
 <script src="sync.js" defer></script>
 <script src="syncpanel.js" defer></script>
+<script src="theme.js" defer></script>
 </body>
 </html>

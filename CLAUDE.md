@@ -722,6 +722,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
   `openSearch()`): it replaces the icon row with `#q` + ✕ (`#qClose`); ✕/Esc closes AND clears the search; a search
   restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
+- **Light/dark switch on every page (19 Dec, owner: "some pages are text heavy"; "a flip on a page should remain on that
+  page only"):** side pages have `#themeBtn.tbtn` (data-key "theme:<page>") + docs/theme.js. Each page keeps its OWN
+  choice in localStorage "theme:<page>" (not synced); its <head> script reads that first, then the live page's "theme",
+  then the device setting. So a page never flipped follows the home page. Archive/Notebook/Chat done; /pib and /policy
+  should use "theme:pib" / "theme:policy" the same way (their threads).
 - **Policy Tracker page (19 Dec, owner; docs/policy.html at plain /policy):** shows the owner's monthly "Govt. policy
   tracker" (made in a separate claude.ai project with the policy-tracker skill; keep that routine as it is, no API
   automation). Round button with a government-building icon after Chat in the search row (`#policyBtn`, own `.ssep`,
