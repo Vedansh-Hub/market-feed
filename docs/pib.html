@@ -45,6 +45,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 16px center/19px}
 #q:focus{border-color:var(--ink);outline:none}
 .bar{max-width:640px;margin:12px auto 0;text-align:left}
+.seg[hidden],#legend[hidden]{display:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:18px;padding:2px;gap:2px}
 .seg button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border-radius:15px;color:var(--grey);white-space:nowrap}
 .seg button.on{background:var(--ink);color:var(--panel)}
@@ -117,10 +118,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   </header>
   <section class="hero">
     <h1>PIB press releases</h1>
-    <p class="when" id="when">Every Press Information Bureau release, by ministry. <span class="mkd">Teal</span> = market-relevant (picked by AI).</p>
+    <p class="when" id="when">Every Press Information Bureau release, day by day, by ministry.<span id="legend" hidden> <span class="mkd">Teal</span> = market-relevant (picked by AI).</span></p>
     <input id="q" type="search" placeholder="Search this day" aria-label="Search this day's releases" autocomplete="off">
     <div class="bar">
-      <div class="seg" role="group" aria-label="Show"><button type="button" data-f="a" class="on" aria-pressed="true">All</button><button type="button" data-f="m" aria-pressed="false">Market-relevant</button></div>
+      <div class="seg" id="seg" hidden role="group" aria-label="Show"><button type="button" data-f="a" class="on" aria-pressed="true">All</button><button type="button" data-f="m" aria-pressed="false">Market-relevant</button></div>
       <div class="chips" id="months" aria-label="Months"></div>
       <div class="chips days" id="days" aria-label="Days"></div>
     </div>
@@ -151,7 +152,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let want = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") || "") ? params.get("d") : "";
   let filter = store("pibFilter") === "m" ? "m" : "a";
   history.replaceState(null, "", location.pathname.replace(/pib\.html$/, "pib"));
-  let data = null, month = "", q = "", editing = null;
+  let data = null, month = "", q = "", editing = null, aiOn = false;
 
   // ---- Notebook (the same saved list as the live page and /notebook; follows the sync code) ----
   const NB = "notebook";
@@ -196,17 +197,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const it of [...shown].sort((a, b) => a.id - b.id)) { if (!groups.has(it.ministry)) groups.set(it.ministry, []); groups.get(it.ministry).push(it); }
     const pmo = [...groups.keys()].sort((a, b) => (b === "Prime Minister's Office") - (a === "Prime Minister's Office"));
     const total = data.items.length, mk = data.items.filter(isMk).length;
-    let html = `<h2 class="dayh">${esc(fDay.format(noon(data.day)))}<span>${total} release${total === 1 ? "" : "s"}${mk ? ` · ${mk} market` : ""}</span></h2>`;
+    let html = `<h2 class="dayh">${esc(fDay.format(noon(data.day)))}<span>${total} release${total === 1 ? "" : "s"}${aiOn && mk ? ` · ${mk} market` : ""}</span></h2>`;
     for (const m of pmo) {
       const list = groups.get(m);
       html += `<h3 class="min">${esc(m)} <span>· ${list.length}</span></h3>` + list.map(it => itemHtml(it, saved)).join("");
     }
     if (!shown.length) html += `<p class="empty">${total === 0 ? "No releases on this day yet." : w.length ? `Nothing matches “${esc(q.trim())}” on this day.` : "No market-relevant releases on this day."}</p>`;
     $("#list").innerHTML = html;
-    const waiting = data.items.filter(it => !it.ai).length;
+    const waiting = aiOn ? data.items.filter(it => !it.ai).length : 0;
     $("#foot").hidden = false;
     $("#foot").innerHTML = (waiting ? `The AI hasn't checked ${waiting} release${waiting === 1 ? "" : "s"} of this day yet. ` : "") +
-      `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. Market marks are by AI and can be wrong; not investment advice.`;
+      `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. ${aiOn ? "Market marks are by AI and can be wrong; " : ""}Not investment advice.`;
   }
 
   function renderChips() {
@@ -235,6 +236,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const res = await fetch(API + (day ? `?d=${day}` : ""), { cache: "no-store" });
       if (!res.ok) throw new Error(res.status);
       data = await res.json();
+      // The AI marks show only once the AI check is switched on (owner, 19 Dec: fetch and store only for now).
+      aiOn = data.items.some(it => it.ai) || data.days.some(d => d[2]);
+      $("#seg").hidden = $("#legend").hidden = !aiOn;
+      if (!aiOn) filter = "a";
       editing = null;
       renderChips(); renderStatus(); render();
     } catch {

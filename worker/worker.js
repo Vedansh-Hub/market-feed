@@ -1228,9 +1228,10 @@ export default {
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
     // PIB (19 Dec): today's releases every 5 min by day / 30 min at night, else one past day of the
-    // backfill; Haiku then marks new ones market-relevant or not. Switch off with the var PIB_OFF = "1".
+    // backfill. Switch off with the var PIB_OFF = "1". The AI check (Haiku: market-relevant or not) is OFF until
+    // the owner says how to filter (owner, 19 Dec: "only fetch and store, don't run AI"); var PIB_AI = "1" turns it on.
     if (env.ARCHIVE && env.PIB_OFF !== "1")
-      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI === "1" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
         .then(l => console.log("pib:", JSON.stringify(l))).catch(e => console.log("pib failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
