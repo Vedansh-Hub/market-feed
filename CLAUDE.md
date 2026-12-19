@@ -740,7 +740,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   screens = list + detail pane) / What's new (month chips, word-level changes) / Coming up; "How to read" link under
   the title; views = segmented control "All policies / What's new this month / Announced / Upcoming" (phones: Policies /
   This month / Upcoming); owner removed the green "N entries changed" strip (19 Dec); phones keep the count + Collapse +
-  Status + Order on one line (short labels via `narrowQ`); Save to Notebook = a note labelled Policy;
+  Status + Order on one line (short labels via `narrowQ`); Save to Notebook = a note labelled Policy; section colours (owner, 19 Dec): one calm hue per kind (`--k1`…`--k7`) on the section chips (dot, tinted when picked) and a dot on each section heading; Collapse all + a set Status/Order filter in soft blue; light/dark is this page's own ("theme:policy", not synced, falls back to "theme");
   company names stay (footer: exposure maps, not recommendations).
 - **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
   page until 19 Dec, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,

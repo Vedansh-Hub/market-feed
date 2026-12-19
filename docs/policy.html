@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" id="themeColor" content="#171a1e">
-<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<script>try { const t = localStorage.getItem("theme:policy") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="policy.json" as="fetch" crossorigin>
 <style>
@@ -404,6 +404,21 @@ html.ixopen{overflow:hidden}
 }
 @media(min-width:601px) and (max-width:899px){.hero .when{flex-basis:100%;order:2}.hero h1{flex:1 1 auto}}
 @media(min-width:601px) and (max-width:1199px){.ptools .chips{flex:1 1 100%;flex-wrap:wrap;overflow:visible;padding-bottom:0}.ptools .ctl{margin-left:auto}.hero #q{flex:1 1 100%;max-width:none}}
+
+/* Section colours (owner, 19 Dec: "give some better color palette"): one calm hue per kind of policy */
+:root{--k1:light-dark(#1d7a72,#6cc5bb);--k2:light-dark(#4b57a8,#9ea8ea);--k3:light-dark(#9a6510,#e2b462);--k4:light-dark(#7d4ea3,#c6a0e6);
+  --k5:light-dark(#3b7a2c,#97cc80);--k6:light-dark(#2a6aa3,#84bbea);--k7:light-dark(#ad4239,#ea8d84);--k8:light-dark(#5f6670,#a3a9b1);--k9:light-dark(#5f6670,#a3a9b1);--k10:light-dark(#5f6670,#a3a9b1)}
+.chips button.hue{border-color:color-mix(in srgb,var(--c) 28%,var(--line));display:inline-flex;align-items:center;gap:0}
+.chips button.hue::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:7px;flex:none}
+.chips button.hue span{color:color-mix(in srgb,var(--c) 70%,var(--grey))}
+.chips button.hue:hover{background:color-mix(in srgb,var(--c) 9%,var(--panel))}
+.chips button.hue.on{background:color-mix(in srgb,var(--c) 16%,var(--panel));border-color:color-mix(in srgb,var(--c) 60%,transparent);color:var(--c);font-weight:600}
+.chips button.hue.on span{color:var(--c);opacity:.85}
+.chips button.all.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.ctl .tog#foldAll{color:var(--appr);border-color:color-mix(in srgb,var(--appr) 35%,var(--line));background:var(--apprBg)}
+.ctl .tog#foldAll:hover{background:color-mix(in srgb,var(--appr) 18%,var(--panel))}
+.ctl select.set{color:var(--appr);border-color:color-mix(in srgb,var(--appr) 45%,var(--line));background-color:var(--apprBg)}
+.sech .sdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:9px;vertical-align:.08em}
 </style>
 </head>
 <body>
@@ -637,7 +652,7 @@ html.ixopen{overflow:hidden}
   addEventListener("load", () => window.MKTSync?.on?.(e => {
     if (!e || !e.changed) return;
     if (e.changed.notebook) paintSaved();
-    if (e.changed.settings && e.changed.settings.includes("theme")) { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") { document.documentElement.dataset.theme = t; paintTheme(); } }
+    if (e.changed.settings && e.changed.settings.includes("theme")) applyTheme();
   }));
 
   // ---------- views ----------
@@ -796,14 +811,14 @@ html.ixopen{overflow:hidden}
     const c = D.changes;
     const nCh = ENTRIES.filter(e => e.ch).length;
     let h = `<div class="ptools">`;
-    h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
-      secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
+    h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="all${sec ? "" : " on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
+      secs.map(s => `<button type="button" data-sec="${s.n}" style="--c:var(--k${s.n})" class="hue${sec === s.n ? " on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
     const list = visibleEntries();
     const anyOpen = !fold.size;
     h += `<div class="ctl"><span class="cnt"><b>${list.length}</b><i class="of"> of ${inSec(sec).length}</i></span>` +
       (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${narrowQ.matches ? (anyOpen ? "Collapse" : "Expand") : (anyOpen ? "Collapse all" : "Expand all")}</button>`) +
-      `<select id="fSt" aria-label="Status"><option value="">${narrowQ.matches ? "Status" : "Any status"}</option>${[["live", "Live"], ["approved", "Approved"], ["draft", narrowQ.matches ? "Draft" : "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
-      `<select id="fSort" aria-label="Order"><option value="">${narrowQ.matches ? "Order" : "Tracker order"}</option><option value="money"${sortBy === "money" ? " selected" : ""}>${narrowQ.matches ? "Biggest" : "Biggest outlay"}</option></select></div>`;
+      `<select id="fSt" aria-label="Status"${fStatus ? ' class="set"' : ""}><option value="">${narrowQ.matches ? "Status" : "Any status"}</option>${[["live", "Live"], ["approved", "Approved"], ["draft", narrowQ.matches ? "Draft" : "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
+      `<select id="fSort" aria-label="Order"${sortBy ? ' class="set"' : ""}><option value="">${narrowQ.matches ? "Order" : "Tracker order"}</option><option value="money"${sortBy === "money" ? " selected" : ""}>${narrowQ.matches ? "Biggest" : "Biggest outlay"}</option></select></div>`;
     h += `</div>`;
     let rows = "";
     if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
@@ -816,7 +831,7 @@ html.ixopen{overflow:hidden}
         if (e.s !== lastSec) {
           lastSec = e.s; last = "";
           const s = D.sections.find(x => x.n === e.s), id = "s:" + e.s, shut = fold.has(id);
-          rows += `<button type="button" class="sech" id="${domId(id)}" data-fold="${id}" aria-expanded="${!shut}">${CHV}<span class="t">${esc(secName(s))}</span><span class="n">${list.filter(x => x.s === e.s).length}</span></button>`;
+          rows += `<button type="button" class="sech" style="--c:var(--k${e.s})" id="${domId(id)}" data-fold="${id}" aria-expanded="${!shut}">${CHV}<span class="t"><i class="sdot"></i>${esc(secName(s))}</span><span class="n">${list.filter(x => x.s === e.s).length}</span></button>`;
         }
         if (fold.has("s:" + e.s)) return;
         const g = e.s + "|" + e.sub;
@@ -1046,20 +1061,24 @@ html.ixopen{overflow:hidden}
     try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch {}
   });
 
-  // ---------- light / dark: follows the device until you choose (shared with the live page) ----------
+  // ---------- light / dark: this page's own choice (owner, 19 Dec: "a flip on page should remain on that page only") ----------
+  // Saved in "theme:policy" (not synced). Until flipped here, the page follows the live page's "theme", then the device.
+  const THEME_KEY = "theme:policy";
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const getT = k => { try { const v = localStorage.getItem(k); return v === "light" || v === "dark" ? v : null; } catch { return null; } };
   const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : darkQuery.matches; };
   const paintTheme = () => { document.documentElement.classList.toggle("is-dark", isDark()); $("#themeColor").content = isDark() ? "#171a1e" : "#fdfcfa"; };
+  function applyTheme() { const t = getT(THEME_KEY) || getT("theme"); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; paintTheme(); }
   paintTheme();
   darkQuery.addEventListener("change", paintTheme);
   $("#themeBtn").addEventListener("click", () => {
     const next = isDark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch {}
+    try { localStorage.setItem(THEME_KEY, next); } catch {}
     paintTheme();
-    window.MKTSync?.now?.();
   });
-  addEventListener("storage", e => { if (e.key === "theme" && (e.newValue === "light" || e.newValue === "dark")) { document.documentElement.dataset.theme = e.newValue; paintTheme(); } });
+  addEventListener("storage", e => { if (e.key === THEME_KEY || e.key === "theme") applyTheme(); });
+  addEventListener("pageshow", e => { if (e.persisted) applyTheme(); });
 
   // ---------- start ----------
   (async () => {
