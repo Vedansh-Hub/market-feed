@@ -459,6 +459,20 @@ html.ixopen{overflow:hidden}
 
 /* Detail = a card (owner, 19 Dec: PC "card like UI, feels better and clear", then "mobile should show similarly") */
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
+/* Calmer dark mode (owner, 19 Dec: "feels a little overwhelming"): softer text, lighter weights, no stacked grey
+   bands (sub-headings sit on the page colour with a thin line), thin gaps between sections. Light mode unchanged. */
+.is-dark{--ink:#c9ccd1;--hiInk:#dfe1e5}
+.is-dark .sech{font-weight:640;color:var(--hiInk);border-top-width:1px;border-top-color:var(--line);padding-top:26px}
+.is-dark .gh.sub{background:transparent;font-weight:560;color:var(--ink);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.is-dark .gh{background:transparent}
+.is-dark .sech:hover,.is-dark .gh.sub:hover{filter:none;background:color-mix(in srgb,var(--chip) 60%,transparent)}
+.is-dark .sech .n,.is-dark .gh.sub .n{color:color-mix(in srgb,var(--grey) 85%,transparent)}
+.is-dark .rh .nm{font-weight:500}
+.is-dark .row.parent .rh .nm{font-weight:600}
+.is-dark .row.kid .rh .nm{font-weight:450;color:color-mix(in srgb,var(--ink) 88%,var(--grey))}
+.is-dark .card h3{font-weight:580}
+.is-dark .b.money{background:transparent;color:var(--grey);padding-left:2px;padding-right:2px}
+.is-dark .b.live,.is-dark .b.approved,.is-dark .b.draft,.is-dark .b.ended,.is-dark .b.new,.is-dark .b.rev,.is-dark .mark.upd{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
 .is-dark .pcard{background:color-mix(in srgb,var(--panel) 88%,#fff 3%);box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .pch{padding:16px 20px 14px;border-bottom:1px solid var(--line);border-top:3px solid var(--c);background:color-mix(in srgb,var(--c) 6%,transparent)}
 .pch .loc{display:flex;align-items:center;gap:7px;margin:0 0 6px}
