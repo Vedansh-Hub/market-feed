@@ -277,8 +277,6 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   position:sticky at top:var(--toph) (z 4, solid panel background so the covered one never shows through); each
   next day's header slides up and covers the previous. Inside: calendar chip (`.dchip`: "Today"/"Yesterday" + date;
   today = solid ink chip, never red) + "N headlines" on the right (`.dn`, count of the shown list for that day).
-  **Computers ≥1001 px (owner, 19 Dec: "lot of space on PC"):** `placeFilters()` moves `nav.filters` INTO `.search`
-  (left of the icons, 30 px gap; so it's sticky with the top bar there) and back under the bar below 1001 px.
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
