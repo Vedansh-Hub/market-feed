@@ -439,7 +439,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!c) { view.innerHTML = `<p class="status">This is the first month in the tracker: changes show from next month.</p>`; return; }
     const kinds = [["", "All", c.added.length + c.revised.length + c.removed.length], ["added", "New", c.added.length], ["revised", "Updated", c.revised.length], ["removed", "Removed", c.removed.length]];
     let h = D.history.length > 1 ? `<div class="chips months" role="group" aria-label="Month">${D.history.map(x => `<button type="button" data-month="${x.month}" class="${x.month === month ? "on" : ""}" aria-pressed="${x.month === month}">${esc(shortMonth(x.month))}<span>${x.n}</span></button>`).join("")}</div>` : "";
-    h += `<p class="intro">What changed in <b>${esc(monthName(c.month))}</b>${c.asOf ? ` (tracker updated ${esc(c.asOf)})` : ""}. Green marks the new wording.</p>`;
+    h += `<p class="intro">Policy changes in <b>${esc(monthName(c.month))}</b></p>`;
     h += `<div class="chips" role="group" aria-label="Kind of change">${kinds.map(([k, l, n]) => `<button type="button" data-kind="${k}" class="${kind === k ? "on" : ""}" aria-pressed="${kind === k}">${l}<span>${n}</span></button>`).join("")}</div>`;
     if (!kind || kind === "added") {
       h += `<h2 class="gh">New in the tracker<span class="n">${c.added.length}</span></h2>`;
