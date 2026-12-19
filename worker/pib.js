@@ -112,9 +112,11 @@ const istDay = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" 
 const prevDay = d => istDay(new Date(Date.parse(`${d}T12:00:00+05:30`) - 864e5));
 
 // When to read today's page: every 5 minutes 8 AM-10 PM IST, every 30 minutes at night.
-export function pibDue(t) {
+// Daytime (8 AM-10 PM IST): every `every` minutes (owner, 19 Dec: every minute once the history is loaded; 5 while
+// the backfill still needs the other minutes). Night: every 30 minutes.
+export function pibDue(t, every = 1) {
   const ist = new Date(t.getTime() + 5.5 * 3600e3), h = ist.getUTCHours(), m = ist.getUTCMinutes();
-  return h >= 8 && h < 22 ? m % 5 === 0 : m % 30 === 0;
+  return h >= 8 && h < 22 ? m % every === 0 : m % 30 === 0;
 }
 
 // --- Claude Haiku: is it market-relevant? ---------------------------------------------------------------
@@ -182,16 +184,17 @@ export async function pibTick(db, env, t = new Date(), { client = null, fetchTod
   await pibSchema(db);
   const log = { at: t.toISOString() };
   try {
-    if (pibDue(t)) {
+    const stop = env.PIB_BACK_TO || istDay(new Date(t.getTime() - BACK_DAYS * 864e5));
+    const next = (await getMeta(db, "pib_back_next")) || prevDay(istDay(t));
+    const backfilling = next >= stop && (await getMeta(db, "pib_back_off")) !== "1";
+    if (pibDue(t, backfilling ? 5 : Math.max(1, +env.PIB_EVERY || 1))) {
       const p = await fetchToday();
       log.day = p.day; log.found = p.items.length;
       log.added = p.day ? await savePib(db, p.day, p.items, t.toISOString()) : 0;
       await setMeta(db, "pib_last_ok", t.toISOString());
     } else {
       // Backfill: one past day per run, from yesterday back to BACK_DAYS ago (or PIB_BACK_TO).
-      const stop = env.PIB_BACK_TO || istDay(new Date(t.getTime() - BACK_DAYS * 864e5));
-      const next = (await getMeta(db, "pib_back_next")) || prevDay(istDay(t));
-      if (next >= stop && (await getMeta(db, "pib_back_off")) !== "1") {
+      if (backfilling) {
         const p = await fetchDay(next);
         log.back = next; log.found = p.items.length;
         log.added = await savePib(db, next, p.items, t.toISOString());
