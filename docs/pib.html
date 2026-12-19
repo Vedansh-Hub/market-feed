@@ -595,7 +595,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Another tab (the Notebook, the live page) changed the saved list: show it.
   window.addEventListener("storage", e => { if (e.key === NB && editing === null) render(); });
   // Today stays fresh: back on the tab, or every minute while it's open and in view (one small request).
-  const refresh = () => { if (!document.hidden && data && editing === null && data.day === data.days[0]?.[0] && $("#mpanel").hidden) load(data.day, true); };
+  // A new day (owner, 19 Dec): a tab left on the newest day moves to the next one as soon as PIB's first release of it is read.
+  const refresh = async () => {
+    if (document.hidden || !data || editing !== null || data.day !== data.days[0]?.[0] || !$("#mpanel").hidden) return;
+    const was = data.day; await load(was, true);
+    const top = data.days[0]?.[0];
+    if (top && top !== was && data.day === was && editing === null) load(top, true);
+  };
   document.addEventListener("visibilitychange", refresh);
   setInterval(refresh, 60e3);
   load(want);
