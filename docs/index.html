@@ -342,6 +342,21 @@ button{font:inherit;color:inherit}
 /* Hint under the bar while "All" is chosen (owner, 19 Dec); hidden on Important/Notable (paintLevel). */
 .imphint{margin:8px 20px 0;font-size:12.5px;color:var(--grey);text-align:center}
 .imphint[hidden]{display:none}
+/* Moving blue arrows (owner, 19 Dec: phone readers didn't find Important/Notable): one after the hint line pointing UP
+   (bobs up/down), the same arrow left of "All" in the top bar pointing RIGHT (moves right/left). Shown with the hint
+   (only while All is chosen), on screens ≤900 px where the switch shows dots only. */
+.hintarr{display:inline-block;flex:none;width:13px;height:13px;color:light-dark(#1f6feb,#3b82f6);vertical-align:-2px}
+.hintarr svg{display:block;width:100%;height:100%}
+.hintarr.up{margin-left:6px;animation:arrUp 1.8s ease-in-out infinite}
+.hintarr.right svg{transform:rotate(90deg)}
+/* Hangs in the free space left of the switch (absolute), so the phone top row never gets wider. */
+.lvl{position:relative}
+.hintarr.right{position:absolute;right:calc(100% + 1px);top:50%;margin-top:-6.5px;animation:arrRight 1.8s ease-in-out infinite}
+@keyframes arrUp{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
+@keyframes arrRight{0%,100%{transform:translateX(-2px)}50%{transform:translateX(1px)}}
+.hintarr[hidden],.dhint .hintarr{display:none}
+@media(min-width:901px){#impArrow{display:none}}
+@media(prefers-reduced-motion:reduce){.hintarr{animation:none}}
 /* Screens ≥901 px (owner, 19 Dec): the hint sits inside the first date bar, centred between the date and the count. */
 .day .dhint{position:absolute;left:50%;transform:translateX(-50%);font-size:12.5px;font-weight:400;color:var(--grey);white-space:nowrap}
 @media(min-width:901px){#impHint{display:none}}
@@ -700,7 +715,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="search"><span class="sbox" hidden><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines" enterkeyhint="search"><button id="qClose" class="qclose" type="button" title="Close search (clears it)" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span><span class="tiles"><button id="searchBtn" class="tile" type="button" aria-expanded="false" aria-controls="q" title="Search the headlines on this page" aria-label="Search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="tl">Search</span></button><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="tile" href="archive" target="_blank" rel="noopener" title="Archive: search the last 365 days (opens in a new tab, frozen at this moment)" aria-label="Archive"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M10 12.5h4"/></svg></span><span class="tl">Archive</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="tile" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span><span class="tl">Notebook</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="tile chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></span><span class="tl">Chat</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="policyBtn" class="tile" href="policy" target="_blank" rel="noopener" title="Govt. Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Govt. Policy Tracker"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/></svg></span><span class="tl">Policy</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="pibBtn" class="tile" href="pib" target="_blank" rel="noopener" title="PIB: the government's daily press releases, by ministry" aria-label="PIB press releases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/></svg></span><span class="tl">PIB</span></a></span></div>
     <div class="tools">
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
-        <button type="button" role="radio" data-lv="0" title="All headlines">All</button>
+        <i class="hintarr right" id="impArrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i><button type="button" role="radio" data-lv="0" title="All headlines">All</button>
         <button type="button" role="radio" data-lv="2" title="Important headlines only (red) · number = important ones today"><i class="dot r"></i><span class="lw">Important</span><span class="lvn" id="nHot"></span></button>
         <button type="button" role="radio" data-lv="1" title="Notable (bronze) and important (red) headlines · number = notable ones today"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
       </div>
@@ -741,7 +756,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="dot" hidden></span></button>
   <p id="stale" class="stale" hidden></p>
   <p id="siteDown" class="stale" hidden>Can't reach the MKT Flash website right now: showing the copy saved on this device. Headlines still arrive live.</p>
-  <p id="impHint" class="imphint">Switch to <b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b> for focused feeds.</p>
+  <p id="impHint" class="imphint">Switch to <b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b> for focused feeds.<i class="hintarr up" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i></p>
   <main id="feed"></main>
   <p class="foot" id="speed" hidden></p>
   <!-- "How MKT Flash works" (owner, 18 Dec): the ⓘ button in the top bar jumps here. Stays for everyone:
@@ -2509,7 +2524,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#qClose").addEventListener("click", () => openSearch(false));
   $("#q").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); openSearch(false); } });
   $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
-  const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); $("#impHint").hidden = impOnly !== 0; };
+  const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); $("#impHint").hidden = impOnly !== 0; $("#impArrow").hidden = impOnly !== 0; };
   paintLevel();
   // One-time tip for the switch (owner, 18 Dec: phone readers have little room for words).
   function impTip() {

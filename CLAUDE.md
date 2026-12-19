@@ -283,6 +283,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   left, 64 px gap, the icons right, extra vertical padding; the top bar keeps its line. 721-1000 px = the one-block look above.
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
   while All is chosen (`paintLevel` hides it when impOnly ≠ 0, back on All).
+  **Moving blue arrows (owner, 19 Dec: phone readers didn't find Important/Notable):** `.hintarr` = the same small blue
+  arrow twice: after the hint text pointing up (bobs up/down) and `#impArrow` inside `.lvl`, absolute in the free space
+  left of "All", pointing right (moves right/left; absolute so the phone top row never gets wider). Both only while All
+  is chosen (`paintLevel`), ≤900 px only; reduced-motion = still. 360/412: top row still one line (320 wrapped before too).
   ≥901 px: shown INSIDE the first date bar, centred (`dayHead(d, n, hint)` → `.dhint`; owner, 19 Dec); narrower: the line above (a Today chip would touch it).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
