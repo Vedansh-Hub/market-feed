@@ -1,7 +1,7 @@
 {
   "name": "MKT Flash · India",
   "short_name": "MKT Flash",
-  "description": "Live Indian market headlines from 13 sources, seconds after they're published.",
+  "description": "Live Indian market headlines from 25 sources, seconds after they're published.",
   "id": "./",
   "start_url": "./?source=app",
   "scope": "./",

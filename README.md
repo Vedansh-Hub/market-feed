@@ -1,7 +1,7 @@
 # MKT Flash (Market Flash)
 
-A live, flash-style news feed for Indian markets. Headlines from 42 RSS feeds
-across 23 sources, newest first, with exact times in IST.
+A live, flash-style news feed for Indian markets. Headlines from 44 RSS feeds
+across 25 sources, newest first, with exact times in IST.
 
 **New to the project?** Read the beginner's guide:
 [guide/Market-Flash-How-It-Works.pdf](guide/Market-Flash-How-It-Works.pdf).
@@ -15,7 +15,7 @@ across 23 sources, newest first, with exact times in IST.
   Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US),
   Financial Times (India page), NDTV Profit, RBI and SEBI, plus industry news
   from ET's sector sites (EnergyWorld, BFSI, Infra, Auto, Realty, Retail,
-  Telecom, Pharma), Mercom India and Inc42 (42 RSS feeds)
+  Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy) and Firstpost (Business) (44 RSS feeds)
 - Each site's breaking feed is read every 5 seconds and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
@@ -93,7 +93,7 @@ across 23 sources, newest first, with exact times in IST.
 ## How it works
 
 ```
-  42 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
+  44 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
                     keeps 90 days of headlines in its own database,
                     reads fast feeds every 5 s (others 20 s), records when
                     each headline was first seen
