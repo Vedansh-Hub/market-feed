@@ -279,6 +279,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   today = solid ink chip, never red) + "N headlines" on the right (`.dn`, count of the shown list for that day).
   **Filters on screens ≥721 px (owner, 19 Dec: big pills "old fashioned", then the 3 bands "not blending in"):** no line
   between the top bar and the filter row (one block), filters = small soft 30 px pills like the date chip; phones keep theirs.
+  **Computers ≥1001 px (owner, 19 Dec, final pick):** `placeFilters()` moves `nav.filters` INTO `.search`: the 3 filters
+  left, 64 px gap, the icons right, extra vertical padding; the top bar keeps its line. 721-1000 px = the one-block look above.
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png

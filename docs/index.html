@@ -625,6 +625,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   #secBtn::after,#topicBtn::after,#siteBtn::after{width:5px;height:5px;opacity:.6}
   #topicBtn .n,#siteBtn .n{font-size:11px;line-height:16px;padding:0 6px}
 }
+/* Computers ≥1001 px (owner, 19 Dec, final: "these 3 at left, the icons on the right, space between both sets and
+   vertical spacing"): placeFilters() moves the filter row INTO .search; the top bar gets its line back. */
+@media(min-width:1001px){
+  .top{border-bottom:1px solid var(--line);padding-bottom:12px}
+  .search{padding:10px 0 4px}
+  .search > .filters{padding:0;border:0;margin-right:64px;flex:none}
+}
 @media(min-width:721px) and (max-width:1150px){
   /* Medium screens: the header clock shows the time only (the date is above the headlines) */
   .cdate{display:none}
@@ -1751,6 +1758,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // just under the top bar, centred (the CSS default).
   // The search box lives behind the Search icon (owner, 19 Dec). Open = the box (+ ✕) takes the icons' row;
   // closing clears the search, so a closed box never hides a filter.
+  // Computers (≥1001 px): Categories / Topics / Sources sit left of the icons in the top bar; narrower: own row under it.
+  const wideRow = matchMedia("(min-width: 1001px)");
+  function placeFilters() {
+    const nav = $(".filters"), row = $(".search");
+    if (wideRow.matches) { if (nav.parentNode !== row) row.prepend(nav); }
+    else if (nav.parentNode === row) $(".top").after(nav);
+  }
+  placeFilters(); wideRow.addEventListener("change", () => { openPicker(null, false); placeFilters(); placeMore(); });
   function openSearch(on, focus) {
     $(".search .sbox").hidden = !on; $(".search .tiles").hidden = on;
     $("#searchBtn").setAttribute("aria-expanded", String(on));
