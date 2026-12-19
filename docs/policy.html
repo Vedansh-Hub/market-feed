@@ -485,7 +485,8 @@ html.ixopen{overflow:hidden}
   .pcf .tbtn{min-height:30px;padding:4px 12px;font-size:12.5px}
   .rd{padding-bottom:10px}
 }
-}
+#when .ws{display:none}
+@media(max-width:600px){#when .wl{display:none}#when .ws{display:inline}}
 </style>
 </head>
 <body>
@@ -1233,7 +1234,12 @@ html.ixopen{overflow:hidden}
     const nW = w ? tables(w).reduce((k, b) => k + b.rows.length, 0) : 0;
     const c = D.changes, nC = c ? c.n : 0;
     if (c) { CH[c.month] = c; month = c.month; }
-    $("#when").innerHTML = `Updated <b>${esc(D.asOf || monthName(D.month))}</b>`;
+    // Freshness line (owner, 19 Dec): which month the file covers + the day it was compiled; both come from the build.
+    const short = (D.asOf || "").replace(/^(\d+) (\w{3})\w* (\d{4})$/, "$1 $2 $3");
+    const mShort = monthName(D.month).replace(/^(\w{3})\w* /, "$1 "), dShort = short.replace(/ \d{4}$/, "");
+    $("#when").innerHTML = `<span class="wl">Covers <b>${esc(monthName(D.month))}</b>${short ? ` · updated ${esc(short)}` : ""}</span>` +
+      `<span class="ws">Covers <b>${esc(mShort)}</b>${dShort ? ` · updated ${esc(dShort)}` : ""}</span>`;
+    $("#when").title = "Each update covers one calendar month (1st to last day) and is compiled early the next month.";
     $("#nNew").textContent = nC || ""; $("#nWatch").textContent = nW || ""; $("#nAll").textContent = nAll;
     $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).<br>Company names are <b>exposure maps, not recommendations</b>. Not investment advice.`;
     $("#foot").hidden = false;
