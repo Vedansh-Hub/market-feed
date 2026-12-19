@@ -243,7 +243,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   requests, red = reports. Summary/Stats load GET /ai/console (master key, worker.js `aiAnswer`: hub private `/console`
   (404 from outside: today's IST headlines + major/notable, viewers, feeds + failing, newest seen, held, code), Rater /status,
   Pusher /status, pibStatus, readsStatus, ai_teach counts + guide) + /chat/admin/list + /chat/admin/room. Totals only, never
-  reader identities. Main page: shield with the Flash bolt (owner picked "C" from a 10-option sheet) after the sync cloud,
+  reader identities. Main page: shield with a red (#c0392f) Flash bolt (owner picked "C" from a 10-option sheet; 20.2 px, 19 px ≤340) after the sync cloud,
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
