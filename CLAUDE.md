@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-44 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+42 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -291,7 +291,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   weakens" stays in Markets.
 - **Industry news feeds (19 Dec, owner picked "group 2", Worker code 60):** ETEnergyWorld, ETBFSI, ETInfra, ETAuto,
   ETRealty, ETRetail, ETTelecom (Tech), ETPharma (ET's sector sites, /rss/topstories), Mercom India (solar), Inc42
-  (startups); then ThePrint Economy + Firstpost Business (code 61, owner yes) = 44 feeds, 25 sources; source group "Industry news". ~60 headlines/day more. Probe lists
+  (startups); then ThePrint Economy + Firstpost Business (code 61, owner yes) = 44 feeds; ETAuto + Firstpost then removed (code 62: they block Cloudflare, every Worker read failed though GitHub probes pass) = 42 feeds, 23 sources. LESSON: after adding a feed, check /stats (Peek workflow) for failed reads; source group "Industry news". ~60 headlines/day more. Probe lists
   test/candidate-feeds-6.json (46 global/commodity/sector candidates) and -7.json (Indian sites: Swarajya feed empty,
   ThePrint Economy + Firstpost Business work). Owner: global markets + central banks "irrelevant"; commodity/mining
   feeds (Northern Miner, Mining Technology, OilPrice, Rigzone, Investing.com) waiting for the owner's review;
@@ -816,7 +816,7 @@ node test/check-chat-room.mjs # chat room: posting rules, reports, owner control
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 44 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 42 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the
