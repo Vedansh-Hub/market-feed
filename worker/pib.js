@@ -13,7 +13,9 @@
 // Only functions are exported (a plain exported value would break the Worker).
 
 const PIB_PAGE = "https://www.pib.gov.in/allRel.aspx?reg=3&lang=1"; // region 3 = PIB Delhi (national), lang 1 = English
-const UA = "Mozilla/5.0 (compatible; MKTFlash/1.0; +https://mktflash.in)";
+// Our honest automated name. PIB refuses "MKTFlash/1.0; +https://mktflash.in" but accepts this one (tested 19 Dec);
+// owner chose to use it. Never disguise the reader as a person's browser.
+const UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)";
 const TIMEOUT = 15e3;
 const BACK_DAYS = 92;           // owner: about three months of history
 const AI_BATCH = 20;            // releases per Haiku call
@@ -68,7 +70,7 @@ export function parsePibList(html) {
 
 const field = (html, name) => (html.match(new RegExp(`name="${name.replace(/\$/g, "\\$")}"[^>]*value="([^"]*)"`)) || [])[1] ?? "";
 async function get(url, init = {}) {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), headers: { "User-Agent": UA, Accept: "text/html", ...init.headers } });
+  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), headers: { "User-Agent": UA, ...init.headers } });
   const text = await res.text();
   if (!res.ok) { const e = new Error(`PIB answered ${res.status}`); e.status = res.status; throw e; }
   return { res, text };
