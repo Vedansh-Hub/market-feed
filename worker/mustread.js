@@ -16,9 +16,12 @@
 const UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"; // honest automated name (same as PIB); never pose as a browser
 const TIMEOUT = 10e3;
 export const READS_MODEL = "claude-opus-5-5";
-const RATE_PER_RUN = 2;     // pieces checked + rated per minute (≈ 40 new pieces a day; a backlog clears in minutes)
-const RATE_DAY_MAX = 150;   // cost guard: ratings a day at most (≈ $0.004 each with Opus)
+const RATE_PER_RUN = 4;     // pieces checked + rated per minute (≈ 40 new pieces a day; a backlog clears in minutes)
+const RATE_DAY_MAX = 300;   // cost guard: ratings a day at most (≈ $0.004 each with Opus)
 const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored but never rated
+// Raise READS_V when READS_SYSTEM changes: pieces of the last 3 days are scored again once (owner, 19 Dec:
+// the first prompt was far too strict, 8 of 58 passed).
+export const READS_V = 2;
 const SLOTS = 30;           // one feed per minute → each feed every 30 minutes
 
 // The owner's shortlist (19 Dec), feeds found by the 19 Dec probe (test/reads-probe-result*.md on the probe branch).
@@ -193,9 +196,9 @@ Score the piece from 0 to 10. 10 = a super, one-of-a-kind piece. Judge it on the
 Scale (the site shows 8.0+ as 3 stars, 7.0-7.9 as 2 stars, 6.0-6.9 as 1 star, below 6 is hidden):
 - 8.0-10: a big idea or original insight you won't find in the news; strong on most qualities; you'd forward it to a friend.
 - 7.0-7.9: a clear explainer or a well-argued view backed by facts; you learn something real.
-- 6.0-6.9: a solid piece on a topic that matters, on more familiar ground.
-- below 6: a news report, a rehash of what's widely known, opinion without facts, a listicle, product reviews or shopping, how-to/consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle, or anything off-topic for investors.
-Be strict: most pieces score below 6; a normal day has only a handful of 7+ and very few 8+. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
+- 6.0-6.9: a decent analysis, opinion or explainer on a topic that matters to business, the economy, markets, policy, energy, technology, science or defence, even on familiar ground.
+- below 6: a plain news report (who said or did what today), a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle, or anything with nothing to learn.
+How to calibrate: the sources were hand-picked by the site owner for quality, so a typical analysis, explainer or opinion piece from them deserves 6-7, and a good one 7-8. For example, "Why does India's biggest state discom want to go public?" (a plain explainer of discom finances) ≈ 7.2; "Trade deals won't save India from the China shock, but here's what might" (an argued column with facts) ≈ 7.5; "Is the US running out of people to build datacenters?" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
 
 Answer with only JSON: {"score": <0-10, one decimal>, "why": "<only if score >= 6: one plain sentence, at most 22 words, on what the reader will learn or why it matters; no hype, never 'this article'>", "topic": "<only if score >= 6: 1-3 words, e.g. AI, Power, Trade, Defence, Mining, Markets, Banking, Climate>"}`;
 
@@ -269,6 +272,12 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   const { client = null, fetch: fetchIt = fetchFeed, feeds = READ_FEEDS } = opts;
   await readsSchema(db);
   const log = { at: t.toISOString() };
+  if (+(await getMeta(db, "reads_v")) !== READS_V) {   // new prompt: score the last 3 days again, once
+    const from = istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5));
+    await db.batch([["UPDATE reads SET state = 'new', tries = 0 WHERE state IN ('done', 'fail') AND day >= ?", [from]]]);
+    await setMeta(db, "reads_v", READS_V);
+    log.rescore = from;
+  }
   const slot = (t.getUTCHours() * 60 + t.getUTCMinutes()) % SLOTS;
   const f = feeds[slot];
   if (f) {
@@ -312,5 +321,6 @@ export async function readsStatus(db) {
   const n = (await db.all("SELECT state, COUNT(*) AS n FROM reads GROUP BY state")).reduce((o, r) => (o[r.state] = r.n, o), {});
   const shown = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND score >= 6"))[0].n;
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'reads_%' ORDER BY k")).map(r => [r.k, r.v]));
-  return { ...n, shown, ...m };
+  const recent = (await db.all("SELECT score, site, title FROM reads WHERE state = 'done' ORDER BY rowid DESC LIMIT 40")).map(r => [r.score, r.site, r.title.slice(0, 90)]);
+  return { ...n, shown, ...m, recent };
 }

@@ -108,11 +108,11 @@ const client = { messages: { create: async body => {
   return { content: [{ type: "text", text: JSON.stringify({ score: s, why: "You learn why.", topic: "AI" }) }] };
 } } };
 const check = async link => link.includes("sa.example") ? { pay: "paid", text: "", words: null } : { pay: "free", text: "Opening text.", words: 1150 };
-let done = await ratePending(db2, client, { t: t0, check });
+let done = await ratePending(db2, client, { t: t0, check, n: 2 });
 ok(done === 2 && calls.length === 2 && calls[0].includes("Datacenters") && calls[1].includes("foreign investors"), "newest two rated first");
 ok(calls[1].includes("Already shown today:") && calls[1].includes("- Is the US Running Out"), "today's shown titles passed for the repeat check");
 ok(calls[1].includes("Opening of the article: Opening text."), "article opening passed");
-done = await ratePending(db2, client, { t: t0, check, dayMax: 3 });
+done = await ratePending(db2, client, { t: t0, check, dayMax: 3, n: 2 });
 ok(done === 1, "daily cap stops at 3 ratings, got " + done);
 ok((await readsStatus(db2)).reads_capped, "cap noted in status");
 await ratePending(db2, client, { t: new Date("2026-12-20T12:00:00Z"), check }); // next day: cap starts again
@@ -136,5 +136,21 @@ const st = await db3.all("SELECT state, tries FROM reads ORDER BY published DESC
 ok(st[0].state === "fail" && st[0].tries === 3 && st[1].state === "new", "3 failures = given up, the other waits");
 ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI error in status");
 
+// 9. New prompt version → the last 3 days are scored again once (owner, 19 Dec: first prompt too strict).
+{
+  readsSchemaReset();
+  const raw3 = new DatabaseSync(":memory:"), db3 = nodeDb(raw3);
+  const t = new Date("2026-12-19T18:20:00Z");
+  await readsTick(db3, {}, t, { feeds: [] });
+  raw3.exec("INSERT INTO reads (id, site, title, link, seen, day, state, score) VALUES ('a','S','Old','l1','x','2026-12-10','done',4), ('b','S','Recent','l2','x','2026-12-18','done',4.5)");
+  raw3.exec("UPDATE meta SET v = '1' WHERE k = 'reads_v'");
+  const log = await readsTick(db3, {}, t, { feeds: [] });
+  const st = Object.fromEntries(raw3.prepare("SELECT id, state FROM reads").all().map(r => [r.id, r.state]));
+  ok(log.rescore && st.b === "new" && st.a === "done", "new prompt version re-queues only the last 3 days");
+  ok(!(await readsTick(db3, {}, t, { feeds: [] })).rescore, "re-queue happens once");
+  ok((await readsStatus(db3)).recent.length === 1, "status lists recent scores");
+}
+
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);
+
