@@ -251,6 +251,9 @@ html.inapp .abadge{display:none}
 @media(prefers-reduced-motion:reduce){.abadge{animation:none}}
 @media(max-width:400px){.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
 .vinstall.top{margin:4px 0 12px;display:flex;align-items:center;gap:8px}
+/* "MKT FLASH" in the install line set like the logo (owner, 19 Dec night): MKT heavy ink, FLASH white on the logo red */
+.mkb{font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.mkb b{display:inline-block;background:#c0392f;color:#fff;border-radius:4px;padding:1px 5px;margin-left:1px;font-weight:800;font-size:.86em;letter-spacing:.03em;line-height:1.25}
 .vinstall.top span{flex:1}
 .vinstall.top.steps{display:block;color:var(--ink);margin-top:-6px}
 .vinstall.top.steps[hidden]{display:none}
@@ -3306,13 +3309,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Owner (19 Dec): one "Install app" button right here, like the old banner. It opens Chrome's own install box when
     // Chrome offers one; otherwise (already installed on this device, or a browser without one-click install) the same
     // button shows, in this row, why there's no box and how to install by hand. No second panel.
-    return `<div class="vinstall top"><span>Use MKT Flash like an app</span><button data-i="${installPrompt ? "install" : "how"}">Install app</button></div><div class="vinstall top steps" id="instHow" hidden><span>${isIOS ? "On iPhone, install it from Safari's Share menu:" : "Your browser isn't offering one-click install right now. Usually that means MKT Flash is already installed on this device: look for it in your apps. To install by hand:"}</span>${installSteps().replace("Click the install icon at the right end of the address bar.</li><li>No icon there? Open", "Open")}</div>`;
+    return `<div class="vinstall top"><span>Use <span class="mkb">MKT <b>FLASH</b></span> like an app</span><button data-i="${installPrompt ? "install" : "how"}">Install app</button></div><div class="vinstall top steps" id="instHow" hidden><span>${isIOS ? "On iPhone, install it from Safari's Share menu:" : "Your browser isn't offering one-click install right now. Usually that means MKT Flash is already installed on this device: look for it in your apps. To install by hand:"}</span>${installSteps().replace("Click the install icon at the right end of the address bar.</li><li>No icon there? Open", "Open")}</div>`;
   }
   const instSeen = () => { try { localStorage.setItem("instSeen", "1"); } catch {} document.documentElement.classList.add("instseen"); };
   try { if (localStorage.getItem("instSeen")) document.documentElement.classList.add("instseen"); } catch {}
   function installLine() {
     if (inApp) return "";
-    if (installPrompt) return `<div class="vinstall">Use MKT Flash like an app<button data-i="install">Install</button></div>`;
+    if (installPrompt) return `<div class="vinstall">Use <span class="mkb">MKT <b>FLASH</b></span> like an app<button data-i="install">Install</button></div>`;
     if (isIOS) return `<div class="vinstall">Get the app: ${iosSteps}</div>`;
     return "";
   }
