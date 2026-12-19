@@ -1210,7 +1210,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const dayHead = (d, n, hint, c) => {
     const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
     const w = k === today ? "Today" : k === yest ? "Yesterday" : "";
-    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${c ? dayLvl(c) : ""}${hint && !impOnly && !c ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n ? `<span class="dn"><b class="dnn">${n}</b> <span class="dnw">headline${n === 1 ? "" : "s"}</span></span>` : ""}</h2>`;
+    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${c ? dayLvl(c) : ""}${hint && !impOnly && !c ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n || c ? `<span class="dn"><b class="dnn">${n}</b> <span class="dnw">headline${n === 1 ? "" : "s"}</span></span>` : ""}</h2>`;
   };
 
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
@@ -1696,15 +1696,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     bundleHead.clear(); bundleOf.clear();
     const perDay = new Map(); for (const it of list) { const k = fDayKey.format(it.date); perDay.set(k, (perDay.get(k) || 0) + 1); }
     // Phones: each date bar carries the switch with the day's counts over the view WITHOUT the level filter.
-    let dayC = null;
+    let dayC = null, topBar = "";
     if (phoneDay.matches) {
       const lv = impOnly; impOnly = 0; const all = shown(); impOnly = lv; dayC = new Map();
       for (const it of all) { const k = fDayKey.format(it.date), c = dayC.get(k) || { a: 0, h: 0, s: 0 }; c.a++; if (it.hot) c.h++; else if (it.soft) c.s++; dayC.set(k, c); }
+      // The switch always counts the NEWEST day (owner, 19 Dec: with Important on, today had none, so the
+      // switch jumped to yesterday's counts). If the filter empties that day, its bar still shows, with 0.
+      const top = all.reduce((m, it) => !m || it.date > m ? it.date : m, null);
+      if (top && list.length && fDayKey.format(list[0].date) !== fDayKey.format(top)) topBar = dayHead(top, 0, true, dayC.get(fDayKey.format(top)));
     }
     $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
-      let head = k !== last ? dayHead(it.date, perDay.get(k), last === "", last === "" && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) : "";
+      let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) : "";
       last = k;
       let liveHere = false;
       if (!liveMarked && it.date.getTime() < liveMark) {
