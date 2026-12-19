@@ -3,7 +3,7 @@ name: PIB probe
 on:
   push:
     branches: [claude/project-thread-jrd49j]
-    paths: [test/pib-probe.mjs, .github/workflows/pib-probe.yml]
+    paths: [test/pib-probe.mjs, worker/pib.js, .github/workflows/pib-probe.yml]
 jobs:
   probe:
     runs-on: ubuntu-latest
