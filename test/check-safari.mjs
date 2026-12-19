@@ -68,6 +68,23 @@ for (const [name, opts] of [
   const chatWide = await cp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   ok(form && !chatWide, `Chat join card opens, no sideways scrolling`);
   await cp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-chat-join.png`, fullPage: true });
+  // PIB releases (19 Dec): opened from its icon on the main page; releases under ministry cards, older day works.
+  const mp = await ctx.newPage();
+  mp.on("pageerror", e => errors.push("pib page error: " + e.message));
+  mp.on("console", m => { if (m.type() === "error") errors.push("pib console: " + m.text().slice(0, 160)); });
+  await mp.goto(SITE);
+  await mp.waitForSelector("#pibBtn", { timeout: 15000 });
+  const [pibPop] = await Promise.all([mp.waitForEvent("popup", { timeout: 4000 }).catch(() => null), mp.click("#pibBtn")]);
+  const pp = pibPop || mp;
+  if (pibPop) { pp.on("pageerror", e => errors.push("pib page error: " + e.message)); }
+  const pibOk = await pp.waitForSelector(".rel", { timeout: 15000 }).then(() => true, () => false);
+  const nRel = await pp.locator(".rel").count();
+  ok(pibOk, `PIB opens (${pibPop ? "new tab" : "same view"}) with ${nRel} releases on ${(await pp.textContent("#dSmall").catch(() => "")).trim()}`);
+  await pp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-pib.png` });
+  await pp.click("#older").catch(() => {}); await pp.waitForTimeout(3000);
+  const nOld = await pp.locator(".rel").count();
+  const pibWide = await pp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  ok(nOld > 0 && !pibWide, `PIB previous day: ${nOld} releases, no sideways scrolling`);
   ok(errors.length === 0, `no errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await ctx.close();
 }
