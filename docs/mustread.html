@@ -269,6 +269,9 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
       if (quiet && text === lastJson) return;
       lastJson = text; data = JSON.parse(text);
       render();
+      // Instant open (owner, 19 Dec): the newest day's answer is kept on the device, ONE copy that each new answer
+      // overwrites (key "readsCopy"); the next open shows it at once and this fetch then updates it in place.
+      if (!d || d === todayKey()) store("readsCopy", JSON.stringify({ at: todayKey(), text }));
     } catch {
       if (!quiet) $("#list").innerHTML = `<div class="empty"><p class="serif">Can’t reach MKT Flash right now</p><div>Check your connection and try again.</div><button type="button" class="chip" id="retry">Try again</button></div>`;
     }
@@ -296,7 +299,13 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
   const refresh = () => { if (!document.hidden && data && data.day === todayKey()) load(data.day, true); };
   document.addEventListener("visibilitychange", refresh);
   setInterval(refresh, 120e3);
-  load(want);
+  // Saved copy: only when opening the newest day, and only if it was saved today (IST): never yesterday's picks as today's.
+  let copied = false;
+  try {
+    const c = JSON.parse(store("readsCopy") || "null");
+    if (c && c.at === todayKey() && (!want || want === JSON.parse(c.text).day)) { data = JSON.parse(c.text); lastJson = c.text; render(); copied = true; }
+  } catch { data = null; lastJson = ""; }
+  load(want, copied);
 
   // "← Live feed" / the logo: back to the live page if it's the previous page in this tab (same as the Archive).
   document.addEventListener("click", e => {
