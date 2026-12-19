@@ -717,7 +717,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
   admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
-- **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy,
+- **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
   `openSearch()`): it replaces the icon row with `#q` + ✕ (`#qClose`); ✕/Esc closes AND clears the search; a search
@@ -738,7 +738,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Status + Order on one line (short labels via `narrowQ`); Save to Notebook = a note labelled Policy;
   company names stay (footer: exposure maps, not recommendations).
 - **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
-  page yet, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
+  page until 19 Dec, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
   English, today only, grouped under ministry headings, release number PRID rising, no time per release) from the
   minute cron: every 5 min 8 AM-10 PM IST, every 30 min at night (`pibDue`). Other minutes = backfill: ONE past day
   per minute through PIB's date form (ASP.NET postback, `fetchPibDay`; result must show the asked date or it's not
@@ -751,7 +751,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   page hides all AI marks until any release has one. GET /pib?d=YYYY-MM-DD → {day, items, days [[day,n,relevant]],
   lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
   Archive), ministry groups (PMO first, then PIB's order), search within the day, bookmark + note per release into the
-  Notebook (id "pib:<PRID>", site "PIB", label = ministry). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  Notebook (id "pib:<PRID>", site "PIB", label = ministry). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
