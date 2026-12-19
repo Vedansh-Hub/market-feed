@@ -274,6 +274,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   padding-right 8px so "Search headlines" fits at 360 (320 shows "Search head…" as before).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
+  **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
+  (64×64, white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
+  workflow (tools/fetch-icons.py + tools/icon-sites.json; runs on claude/* branches when those change, set env ONLY to refetch
+  a few; Google's favicon service as last resort for BS/NDTV Profit/FT, which block downloads). New source = add it there too.
 - A BREAKING label was tried and **removed at the owner's request** — don't
   bring it back. (Stories still carry `fast` from breaking feeds; unused.)
 - ⚡ lag = arrival time − publish time, only for headlines seen arriving.
