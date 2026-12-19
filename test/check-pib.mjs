@@ -161,5 +161,8 @@ ok(tagHit.total === 2, `tag search finds both (${tagHit.total})`);
   ok(/one bullet per separate story/.test((await import("../worker/pib.js")).BRIEF_SYSTEM), "brief asks for one bullet per story (owner: enough to catch up)");
   await d3.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('pib_back_busy', '0')", []]]);
   ok((await pibAnswer(d3, new URLSearchParams("d=2026-12-19"))).backTo === null, "no 'older days still loading' once the backlog is done"); }
+{ await d3.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES ('2026-12-17', '[\"a\"]', 2, 'x')", []], ["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES ('2026-12-18', '[]', 0, 'x')", []]]);
+  const lb2 = await pibAnswer(d3, new URLSearchParams("brief=1"));
+  ok(lb2.brief === "2026-12-17", `brief=1 gives the newest day with a real brief, for the home page dot (${lb2.brief})`); }
 console.log(fails ? `${fails} of ${n} checks FAILED` : `All ${n} PIB checks passed`);
 process.exit(fails ? 1 : 0);

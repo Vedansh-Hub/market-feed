@@ -393,6 +393,8 @@ export async function pibSearch(db, q) {
 export async function pibAnswer(db, params) {
   await pibSchema(db);
   if (params.has("q")) return pibSearch(db, params.get("q"));
+  // The home page's PIB dot (owner, 19 Dec): the newest day that has a real brief.
+  if (params.has("brief")) { await db.run(BRIEF_SCHEMA); return { brief: (await db.all("SELECT day FROM pib_brief WHERE n > 0 ORDER BY day DESC LIMIT 1"))[0]?.day || null }; }
   const days = (await db.all("SELECT day, COUNT(*) AS n, SUM(CASE WHEN ai LIKE '{\"r\":1%' THEN 1 ELSE 0 END) AS rel FROM pib GROUP BY day ORDER BY day DESC")).map(r => [r.day, r.n, r.rel || 0]);
   const want = params.get("d");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());

@@ -161,7 +161,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .ask button{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:var(--mk);border-radius:16px;padding:7px 14px;white-space:nowrap}
 .ask button:disabled{opacity:.6;cursor:default}
 .ask button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.brief{column-span:all;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px 16px 12px;box-shadow:inset 3px 0 var(--mk)}
+.brief{column-span:all;margin:0 0 14px;scroll-margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px 16px 12px;box-shadow:inset 3px 0 var(--mk)}
 .brief h2{margin:0 0 6px;font-size:14.5px;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .brief h2 small{font-size:12px;font-weight:500;color:var(--grey)}
 .brief ul{margin:0;padding-left:18px}
@@ -306,6 +306,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const params = new URLSearchParams(location.search);
   const want = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") || "") ? params.get("d") : "";
   let filter = store("pibFilter") === "m" ? "m" : "a";
+  let toBrief = location.hash === "#brief"; // from the home page's PIB dot: scroll to that day's brief
   history.replaceState(null, "", location.pathname.replace(/pib\.html$/, "pib"));
   // The update dot (fresh.js): reopen the same day after updating the page.
   window.MKTFresh = { url: () => data && !data.q ? location.pathname + "?d=" + data.day : null };
@@ -523,6 +524,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       $("#seg").hidden = !aiOn;
       if (!aiOn) filter = "a";
       renderDates(); renderLive(); render();
+      // A brief on screen = seen (clears the home page's PIB dot when it is this day's or newer).
+      if (data.brief?.b?.length && data.day > (store("pibBriefSeen") || "")) store("pibBriefSeen", data.day);
+      if (toBrief) { toBrief = false; const b = document.querySelector(".brief"); if (b) b.scrollIntoView({ block: "start" }); }
     } catch {
       $("#liveTxt").textContent = "Couldn't reach PIB releases. Check your connection.";
       $("#live").classList.add("off");
