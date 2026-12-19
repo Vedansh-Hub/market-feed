@@ -11,7 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
-import { pibTick, pibAnswer, pibStatus, pibFeedXml } from "./pib.js";
+import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -302,7 +302,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19s (PIB AI: Important + tags, summaries, daily brief, Important releases in the live feed)";
+const CODE = "2026-12-19t (PIB AI: last 7 days automatically, older days on request)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -310,7 +310,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 72; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 73; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1131,6 +1131,16 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try { return stamp(new Response(await pibFeedXml(d1(env.ARCHIVE)), { headers: { ...CORS, "Content-Type": "application/rss+xml; charset=utf-8" } }), origin); }
       catch (e) { return refuse(503, "Not available right now.", origin); }
+    }
+    // An older day (outside the AI's automatic last 7 days) judged on a reader's request ("Ask AI" on /pib).
+    if (url.pathname === "/pib/judge") {
+      const d = url.searchParams.get("d") || "";
+      if (!env.ARCHIVE || !env.ANTHROPIC_API_KEY || env.PIB_AI === "0" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return refuse(503, "Not available right now.", origin);
+      try {
+        const out = await judgeDay(d1(env.ARCHIVE), apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL), d, env.PIB_MODEL || undefined);
+        ctx.waitUntil(caches.default.delete(`https://edge-cache.mktflash.in/pib?d=${encodeURIComponent(d)}`).catch(() => {}));
+        return stamp(json(JSON.stringify(out)), origin);
+      } catch (e) { console.log("pib judge failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
     if (url.pathname === "/pib" || url.pathname === "/pib/status") {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);

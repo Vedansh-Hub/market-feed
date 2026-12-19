@@ -176,13 +176,17 @@ export async function judgePib(client, rows, model = PIB_MODEL) {
   if (res.stop_reason === "refusal") return null;
   return readPibAnswer(res.content.filter(b => b.type === "text").map(b => b.text).join(""), rows.map(r => r.id));
 }
-// Judge releases that have no answer yet (newest first, so today's come before the backfill).
+// Judge releases that have no answer yet, newest first, only the last AUTO_DAYS days (owner, 19 Dec: "do only for
+// last 7 days, and rest on request": older days are judged when a reader taps "Ask AI" on that day, judgeDay).
+const AUTO_DAYS = 7;
+const REQ_DAY_MAX = 40;         // older days judged on request, per day at most (cost guard)
 export async function judgePending(db, client, model = PIB_MODEL, today = istDay(new Date())) {
+  const from = istDay(new Date(Date.parse(`${today}T12:00:00+05:30`) - (AUTO_DAYS - 1) * 864e5));
   const key = `pib_ai_${today}`;
   let used = +(await getMeta(db, key)) || 0;
   let done = 0;
   while (done < AI_PER_RUN && used < AI_DAY_MAX) {
-    const rows = await db.all("SELECT id, title, ministry FROM pib WHERE ai IS NULL AND tries < 3 ORDER BY id DESC LIMIT ?", AI_BATCH);
+    const rows = await db.all("SELECT id, title, ministry FROM pib WHERE ai IS NULL AND tries < 3 AND day >= ? ORDER BY id DESC LIMIT ?", from, AI_BATCH);
     if (!rows.length) break;
     let got = null, err = "";
     try { got = await judgePib(client, rows, model); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
@@ -193,6 +197,27 @@ export async function judgePending(db, client, model = PIB_MODEL, today = istDay
   }
   await setMeta(db, key, used);
   return done;
+}
+
+// A reader asked for an older day (GET /pib/judge?d=): judge all of it now, then write its brief.
+export async function judgeDay(db, client, day, model = PIB_MODEL, t = new Date()) {
+  await pibSchema(db);
+  const today = istDay(t), key = `pib_req_${today}`, used = +(await getMeta(db, key)) || 0;
+  const waiting = () => db.all("SELECT id, title, ministry FROM pib WHERE day = ? AND ai IS NULL AND tries < 3 ORDER BY id DESC LIMIT ?", day, AI_BATCH);
+  let rows = await waiting();
+  if (!rows.length) return { day, judged: 0 };
+  if (used >= REQ_DAY_MAX) return { day, judged: 0, busy: true };
+  await setMeta(db, key, used + 1);
+  let judged = 0;
+  for (let i = 0; rows.length && i < 10; i++, rows = await waiting()) {
+    const got = await judgePib(client, rows, model);
+    await db.batch(rows.map(r => got?.has(r.id) ? ["UPDATE pib SET ai = ? WHERE id = ?", [JSON.stringify(got.get(r.id)), r.id]]
+      : ["UPDATE pib SET tries = tries + 1 WHERE id = ?", [r.id]]));
+    judged += got ? got.size : 0;
+  }
+  let brief = 0;
+  if (day < today && !(await waiting()).length) try { brief = await makeBrief(db, client, day, model, t.toISOString()); } catch {}
+  return { day, judged, brief };
 }
 
 // --- Summaries of Important releases (the release text from PIB's own page) ------------------------------

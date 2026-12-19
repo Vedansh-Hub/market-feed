@@ -772,7 +772,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Results = one card per day, newest first, each with "Open day →" and the release's ministry; the date bar + stats hide
   (`body.searching`). Line under the box (`#sline`): "N releases match in all days · Only <day>" / "N on <day> · Search all
   days" (`scope`). The Ministries picker works on the results too. **AI ON (owner, 19 Dec: "build 1 to 5", Worker code 72; var PIB_AI="0" = off):**
-  (1) Haiku judges title + ministry → Important (`ai.r`), area, one-line why; the owner's TOP categories are in
+  Only the LAST 7 DAYS are judged by the timer (owner: "rest on request", code 73): an older day shows an "Ask AI" card →
+  GET /pib/judge?d= (`judgeDay`: whole day + its brief, ≤40 requested days/day, edge cache for that day dropped). (1) Haiku judges title + ministry → Important (`ai.r`), area, one-line why; the owner's TOP categories are in
   `PIB_SYSTEM`: govt spending schemes (container manufacturing, PLI), incentive/rule schemes (EPR, blending), restrictions
   (curbs on Chinese imports), big project updates (Sagarmala 2.0). Page: ONE colour, the live page's Important red
   (owner): red titles + edge, "All / Important" switch, red counts. (2) up to 4 feed tags (`ai.t`, same 108 names via

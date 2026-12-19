@@ -3,7 +3,7 @@
 //   node test/check-pib.mjs
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import { parsePibList, savePib, pibDue, pibTick, pibAnswer, pibStatus, readPibAnswer, judgePending, pibSchemaReset, releaseText, summarizeOne, makeBrief, briefsDue, pibFeedXml, PIB_SYSTEM } from "../worker/pib.js";
+import { parsePibList, savePib, pibDue, pibTick, pibAnswer, pibStatus, readPibAnswer, judgePending, pibSchemaReset, releaseText, summarizeOne, judgeDay, makeBrief, briefsDue, pibFeedXml, PIB_SYSTEM } from "../worker/pib.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -121,12 +121,15 @@ const judge = { messages: { create: async body => {
   return { content: [{ type: "text", text: '["Cabinet backs container making with ₹10,000 crore."]' }] };
 } } };
 const lj = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:01:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => releaseText(page) });
-ok(lj.judged === 3 && lj.summary === 11, `judged 3, summary for the newest Important on an odd minute (${JSON.stringify(lj)})`);
+ok(lj.judged === 2 && lj.summary === 11, `judged 2 (the 1 Dec one is older than 7 days: on request only), summary for the newest Important on an odd minute (${JSON.stringify(lj)})`);
 const st = await pibStatus(d3);
-ok(st.important === 2 && st.summaries === 1, `status counts (${st.important} important, ${st.summaries} summaries)`);
+ok(st.important === 1 && st.summaries === 1 && st.waitingForAi === 1, `status counts (${st.important} important, ${st.summaries} summaries)`);
 const l4 = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:02:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => { throw new Error("should not read"); } });
 ok(l4.summary === undefined, "even minute: no release page read");
-ok(lj.brief?.join() === "2026-12-01" && !l4.brief, `past day's brief made once, today's waits for 10 PM (${lj.brief}/${l4.brief})`);
+ok(!lj.brief && !l4.brief, `no brief for an unjudged old day, today's waits for 10 PM (${lj.brief}/${l4.brief})`);
+const jd = await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:03:00Z"));
+ok(jd.judged === 1 && jd.brief === 1, `older day judged on request + its brief (${JSON.stringify(jd)})`);
+ok((await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:04:00Z"))).judged === 0, "asking again does nothing");
 const lb = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T16:31:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => releaseText(page) });
 ok(lb.brief?.includes("2026-12-19"), "today's brief after 10 PM IST");
 const ans3 = await pibAnswer(d3, new URLSearchParams("d=2026-12-19"));

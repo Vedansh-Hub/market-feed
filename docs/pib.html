@@ -156,6 +156,10 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .tchip:focus-visible{outline:2px solid var(--ink)}
 .sum{margin:5px 0 0;color:var(--grey);font-size:13px;line-height:1.55}
 .sum i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-right:6px;opacity:.8}
+.ask{column-span:all;margin:0 0 14px;padding:12px 16px;border:1px dashed var(--line);border-radius:14px;background:var(--card);display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--grey)}
+.ask button{all:unset;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:var(--mk);border-radius:16px;padding:7px 14px;white-space:nowrap}
+.ask button:disabled{opacity:.6;cursor:default}
+.ask button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .brief{column-span:all;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px 16px 12px;box-shadow:inset 3px 0 var(--mk)}
 .brief h2{margin:0 0 6px;font-size:14.5px;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .brief h2 small{font-size:12px;font-weight:500;color:var(--grey)}
@@ -367,7 +371,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const dot = `<span class="dot" aria-hidden="true">·</span>`;
     const busiest = all.length ? [...all].sort((a, b) => b[1] - a[1])[0][0] : "";
     $("#stats").innerHTML = `<b>${num(total)}</b> release${total === 1 ? "" : "s"}${dot}<b>${num(all.length)}</b> ministr${all.length === 1 ? "y" : "ies"}` +
-      (aiOn ? `${dot}<b class="mkn">${num(mk)}</b> important` : busiest && all.length > 1 ? `${dot}busiest <b title="${esc(busiest)}">${esc(short(busiest))}</b>` : "");
+      (aiOn && data.items.some(it => it.ai) ? `${dot}<b class="mkn">${num(mk)}</b> important` : busiest && all.length > 1 ? `${dot}busiest <b title="${esc(busiest)}">${esc(short(busiest))}</b>` : "");
     // Ministry picker (only when there's a choice): one button + a list in a panel / bottom sheet on phones.
     const mb = $("#minBtn");
     mb.hidden = all.length < 2;
@@ -385,6 +389,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const groups = new Map(ministries(shown).map(([m]) => [m, []]));
     for (const it of [...shown].sort((a, b) => a.id - b.id)) groups.get(it.ministry).push(it);
     let html = "";
+    // Older days (owner, 19 Dec): the AI checks the last 7 days by itself; any other day on a tap ("Ask AI").
+    const unjudged = aiOn ? data.items.filter(it => !it.ai).length : 0;
+    if (unjudged && data.day < fKey.format(new Date(Date.now() - 6 * 864e5)))
+      html += `<div class="ask"><span>The AI checks the last 7 days by itself. Want the important releases of this day marked?</span><button type="button" id="askAi">${asking ? "Checking…" : "Ask AI"}</button></div>`;
     // The day's brief (AI, made at 10 PM IST) on top while nothing narrows the day.
     if (data.brief?.b?.length && !ministry && !w.length)
       html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small></h2>` +
@@ -401,7 +409,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#list").innerHTML = html;
     const waiting = aiOn ? data.items.filter(it => !it.ai).length : 0;
     $("#foot").hidden = false;
-    $("#foot").innerHTML = (waiting ? `The AI hasn't checked ${waiting} release${waiting === 1 ? "" : "s"} of this day yet. ` : "") +
+    $("#foot").innerHTML = (waiting && data.day >= fKey.format(new Date(Date.now() - 6 * 864e5)) ? `The AI hasn't checked ${waiting} release${waiting === 1 ? "" : "s"} of this day yet. ` : "") +
       `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. ${aiOn ? "Important marks, tags, summaries and the brief are by AI and can be wrong; " : ""}Not investment advice.`;
   }
 
@@ -479,7 +487,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#live").title = "MKT Flash reads PIB every minute from 8 AM to 10 PM IST, every 30 minutes at night.";
   }
 
-  let lastText = "";
+  let lastText = "", asking = false;
+  async function askAi() {
+    if (asking || !data) return;
+    asking = true; render();
+    const day = data.day;
+    try { const r = await fetch(API + "/judge?d=" + day, { cache: "no-store" }); const j = r.ok ? await r.json() : null;
+      if (j?.busy) toast("The AI is busy for today. Try again tomorrow."); else if (!j) toast("Couldn't ask the AI just now. Try again.");
+    } catch { toast("Couldn't ask the AI just now. Try again."); }
+    asking = false;
+    if (data.day === day) { lastText = ""; await load(day, true); } else render();
+  }
   async function load(day, quiet) {
     if (busy) return;
     busy = true; if (!quiet) document.body.classList.add("loading");
@@ -556,6 +574,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (scope === "all") searchAll(); else render();
   });
   $("#list").addEventListener("click", e => {
+    if (e.target.closest("#askAi")) { askAi(); return; }
     const tg = e.target.closest("[data-tag]");
     if (tg) { $("#q").value = tg.dataset.tag; q = tg.dataset.tag; scope = "all"; ministry = ""; searchAll(); scrollTo({ top: 0 }); return; }
     const o = e.target.closest("[data-open]");
