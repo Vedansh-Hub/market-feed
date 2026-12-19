@@ -248,6 +248,9 @@ html.inapp .abadge{display:none}
 @media(max-width:400px){.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
 .vinstall.top{margin:4px 0 12px;display:flex;align-items:center;gap:8px}
 .vinstall.top span{flex:1}
+.vinstall.top.steps{display:block;color:var(--ink)}
+.vinstall.top.steps ol{margin:6px 0 0;padding-left:18px;color:var(--grey)}.vinstall.top.steps li{margin:2px 0}
+.vinstall.top.steps .inote{margin:6px 0 0;color:var(--grey)}
 .vinstall.top button{background:light-dark(#1f6feb,#3b82f6)} /* blue like the badge: red means Important */
 @media(min-width:721px){#instPanel{left:auto;right:0}}
 #instPanel{z-index:45;text-align:left;color:var(--ink);font-size:14px;line-height:1.5}
@@ -1855,7 +1858,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const [b, p] = PICKERS[name];
     const panel = $(p);
     if (name === "topic") { renderTopicPanel(); panel.querySelector("#topicFind").value = topicSearch; }
-    else if (name === "view") renderViewPanel();
+    else if (name === "view") { renderViewPanel(); if (!inApp) instSeen(); }
     else if (name === "sec") renderSecPanel();
     else if (name === "bell") renderBellPanel();
     else if (name === "inst") { renderInstPanel(); instSeen(); }
@@ -3247,7 +3250,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Top row of the Aa menu (owner, 19 Dec evening): Install = Chrome's own box, or "How?" = the steps for this browser.
   function installTop() {
     if (inApp) return "";
-    return `<div class="vinstall top"><span>Use MKT Flash like an app</span><button data-i="${installPrompt ? "install" : "steps"}">${installPrompt ? "Install" : "How to install"}</button></div>`;
+    // Owner (19 Dec): everything right here in the Aa menu, no second panel. Chrome's box when it offers one,
+    // else this browser's steps written out in the row.
+    if (installPrompt) return `<div class="vinstall top"><span>Use MKT Flash like an app</span><button data-i="install">Install app</button></div>`;
+    return `<div class="vinstall top steps"><b>Install MKT Flash as an app</b>${installSteps()}</div>`;
   }
   const instSeen = () => { try { localStorage.setItem("instSeen", "1"); } catch {} document.documentElement.classList.add("instseen"); };
   try { if (localStorage.getItem("instSeen")) document.documentElement.classList.add("instseen"); } catch {}
