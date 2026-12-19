@@ -379,6 +379,22 @@ html.inapp .abadge{display:none}
 .item.unread::after{opacity:1}
 .item.unread:not(.hot){background:light-dark(#f0f5fe,#162131)}
 #away[hidden]{display:none}
+/* Install banner (owner, 19 Dec night, picked look "B" from a sheet of 4): a soft blue card under the first date bar,
+   from a reader's SECOND visit (had "lastSeen" before this open), on every browser; hidden in the installed app, after
+   installing ("instDone") and for 30 days after ✕ ("instBanOff" = time). Install = Chrome's box, else the steps inline. */
+#instBan{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 20px;padding:12px 10px 12px 14px;border-radius:12px;background:light-dark(#eef4ff,#16233a);border:1px solid light-dark(#d6e4fd,#22365a);font-size:13.5px;line-height:1.35;color:var(--ink)}
+#instBan .ibt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#instBan .ibt>b{color:var(--ink)}
+#instBan .ibs{color:var(--grey);font-size:12.5px}
+#instBan .mkb{font-weight:800}#instBan .mkb b{background:#c0392f;color:#fff;padding:0 3px;border-radius:3px;font-weight:800}
+#instBan [data-ib=go]{flex:none;border:0;border-radius:18px;padding:8px 14px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#instBan [data-ib=x]{flex:none;border:0;background:none;color:var(--grey);font-size:14px;cursor:pointer;padding:4px 6px}
+#instBan .ibsteps{flex-basis:100%;color:var(--ink)}
+#instBan .ibsteps[hidden]{display:none}
+#instBan .ibsteps ol{margin:4px 0 0;padding-left:20px;color:var(--grey)}#instBan .ibsteps li{margin:3px 0}
+#instBan .ibsteps svg{width:15px;height:15px;vertical-align:-3px}
+#instBan .ibsteps .inote{margin:4px 0 0;color:var(--grey)}
+@media(max-width:600px){#instBan{margin:8px 12px}}
 #install{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 20px 0;padding:10px 14px;border-radius:10px;background:light-dark(#fbefee,#2a1a1b);font-size:14px}
 #install[hidden]{display:none}
 #install svg{width:16px;height:16px;vertical-align:-3px}
@@ -1193,6 +1209,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "#";
   const store = (k, v) => { try { v === undefined ? 0 : localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
+  // Install banner (owner, 19 Dec night, look "B"): shown from the second visit (lastSeen existed before this open).
+  const banApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const banReturning = !!store("lastSeen");
+  let banOpen = false;
+  const banShow = () => !banApp && banReturning && !store("instDone") && !(+store("instBanOff") > Date.now());
+  const banHtml = () => banShow() ? `<div id="instBan" role="region" aria-label="Install MKT Flash"><div class="ibt"><b>Install <span class="mkb">MKT <b>FLASH</b></span></b><span class="ibs">Opens full screen like an app. Free, no app store, takes a few seconds.</span></div><button type="button" data-ib="go">Install app</button><button type="button" data-ib="x" aria-label="Hide for now" title="Hide for now">✕</button><div class="ibsteps"${banOpen ? "" : " hidden"}>${banOpen ? installSteps() : ""}</div></div>` : "";
 
   // Everything shown in Indian time, whatever the viewer's computer is set to.
   const TZ = "Asia/Kolkata";
@@ -1715,7 +1737,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
-      let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) : "";
+      let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) + (last === "" ? banHtml() : "") : "";
       last = k;
       let liveHere = false;
       if (!liveMarked && it.date.getTime() < liveMark) {
@@ -2962,6 +2984,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     e.stopPropagation(); $(`#imp [data-lv="${b.dataset.dlv}"]`).click();
   }, true);
   $("#feed").addEventListener("click", e => {
+    const ib = e.target.closest("[data-ib]");
+    if (ib) {
+      if (ib.dataset.ib === "x") { store("instBanOff", String(Date.now() + 30 * 864e5)); banOpen = false; $("#instBan")?.remove(); return; }
+      if (installPrompt) return installApp();
+      banOpen = !banOpen; const st = $("#instBan .ibsteps"); if (st) { st.innerHTML = banOpen ? installSteps() : ""; st.hidden = !banOpen; }
+      return;
+    }
     if (e.target.closest(".awayfilter")) return awayClick(e);
     const arch = e.target.closest("[data-archive]");
     if (arch) { e.preventDefault(); return openArchive(+arch.dataset.archive, q.trim().slice(0, 100)); }
@@ -3348,7 +3377,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (isAndroid && isFirefox) return `<ol><li>Tap the menu <b>⋮</b>.</li><li>Tap <b>Install</b> (or <b>Add to Home screen</b>).</li></ol>`;
     if (isAndroid) return `<ol><li>Tap the menu <b>⋮</b> at the top right of Chrome.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.</li></ol>`;
     if (isMacSafari) return `<ol><li>In the menu bar, click <b>File</b>.</li><li>Click <b>Add to Dock</b>, then <b>Add</b>.</li></ol>`;
-    if (isFirefox) return `<p class="inote">Firefox on computers can't install websites as apps. Open <b>mktflash.in</b> in Chrome or Edge and tap this icon there.</p>`;
+    if (isFirefox) return `<p class="inote">Firefox on computers can't install websites as apps. Open <b>mktflash.in</b> in Chrome or Edge and tap Install there.</p>`;
     if (isEdge) return `<ol><li>Click the menu <b>…</b> at the top right.</li><li>Click <b>Apps</b>, then <b>Install this site as an app</b>.</li></ol>`;
     return `<ol><li>Click the install icon at the right end of the address bar.</li><li>No icon there? Open the menu <b>⋮</b> → <b>Cast, save and share</b> → <b>Install page as app</b>.</li></ol>`;
   }
@@ -3367,7 +3396,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!$("#viewPanel").hidden) renderViewPanel();
   }
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (!$("#instPanel").hidden) renderInstPanel(); });
-  addEventListener("appinstalled", () => { installPrompt = null; instSeen(); openPicker("inst", false); if (!$("#viewPanel").hidden) renderViewPanel(); });
+  addEventListener("appinstalled", () => { installPrompt = null; instSeen(); store("instDone", "1"); $("#instBan")?.remove(); openPicker("inst", false); if (!$("#viewPanel").hidden) renderViewPanel(); });
   $("#installBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("inst", $("#instPanel").hidden); });
   $("#instPanel").addEventListener("click", e => {
     e.stopPropagation();
