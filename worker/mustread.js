@@ -1,5 +1,6 @@
 // Must read (19 Dec, owner): analysis and explainers worth reading, NOT news, on their own page (/mustread).
 // Part 1 = the 22 shortlisted sources that have a feed (owner: "part 1 only covers those that have feeds").
+// Part 2 (19 Dec night) = 15 analysis/premium feeds of live-feed sites, 4 listing pages, Swarajya by a daily AI web search.
 // Nothing here touches the live-feed hub.
 //
 //   Worker's minute timer --(one feed a minute, so each feed every 30 min)--> table `reads` in the archive's D1
@@ -22,7 +23,7 @@ const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored
 // Raise READS_V when READS_SYSTEM changes: pieces of the last 3 days are scored again once (owner, 19 Dec:
 // the first prompt was far too strict, 8 of 58 passed).
 export const READS_V = 2;
-const SLOTS = 30;           // one feed per minute → each feed every 30 minutes
+const SLOTS = 30;           // minute of the day mod 30 → sources i, i+30, … are read: each source every 30 minutes
 
 // The owner's shortlist (19 Dec), feeds found by the 19 Dec probe (test/reads-probe-result*.md on the probe branch).
 export const READ_FEEDS = Object.freeze([
@@ -48,7 +49,36 @@ export const READ_FEEDS = Object.freeze([
   { site: "Vox", url: "https://www.vox.com/rss/index.xml" },                  // Atom
   { site: "McKinsey Insights", url: "https://www.mckinsey.com/insights/rss" },
   { site: "Noahpinion", url: "https://www.noahpinion.blog/feed" },
+  // Part 2 (19 Dec, owner: "look at all live feeds' websites"; probe list test/candidate-reads-3.json). Premium
+  // pieces are welcome (owner: "don't bother about paywall"); pay: "paid" = locked site, marked 🔒 when the
+  // article page can't tell.
+  { site: "ET Prime", url: "https://economictimes.indiatimes.com/prime/rssfeeds/69891145.cms", pay: "paid" },
+  { site: "BusinessLine Explainer", url: "https://www.thehindubusinessline.com/blexplainer/feeder/default.rss" },
+  { site: "BusinessLine Data", url: "https://www.thehindubusinessline.com/data-stories/feeder/default.rss" },
+  { site: "BusinessLine Portfolio", url: "https://www.thehindubusinessline.com/portfolio/feeder/default.rss" },
+  { site: "BusinessLine Columns", url: "https://www.thehindubusinessline.com/opinion/columns/feeder/default.rss" },
+  { site: "Business Standard Columns", url: "https://www.business-standard.com/rss/opinion/columns-10502.rss" },
+  { site: "CNBC-TV18 Opinion", url: "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/opinion.xml" },
+  { site: "ThePrint Opinion", url: "https://theprint.in/category/opinion/feed/" },
+  { site: "The Hindu Lead", url: "https://www.thehindu.com/opinion/lead/feeder/default.rss" },
+  { site: "The Hindu Data", url: "https://www.thehindu.com/data/feeder/default.rss" },
+  { site: "FT Opinion", url: "https://www.ft.com/opinion?format=rss", pay: "paid" },
+  { site: "FT Big Read", url: "https://www.ft.com/the-big-read?format=rss", pay: "paid" },
+  { site: "Inc42 Features", url: "https://inc42.com/features/feed/" },
+  { site: "Defense News Commentary", url: "https://www.defensenews.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml" },
+  { site: "RBI Speeches", url: "https://www.rbi.org.in/speeches_rss.xml" },
+  // Pages without a feed: the listing page is read and article links are picked by `page` (a pattern). The
+  // title is replaced by the article's own and too-old pieces are dropped when the article is opened (no AI).
+  { site: "Moneycontrol Opinion", url: "https://www.moneycontrol.com/news/opinion/", page: /^https:\/\/www\.moneycontrol\.com\/news\/opinion\/(?!news\/)[a-z0-9-]+-\d+\.html$/ },
+  { site: "HBR", url: "https://hbr.org/the-latest", page: /^https:\/\/hbr\.org\/\d{4}\/\d{2}\/[a-z0-9-]+$/ },
+  { site: "MiningVisuals", url: "https://www.miningvisuals.com/", page: /^https:\/\/www\.miningvisuals\.com\/post\/[a-z0-9-]+$/ },
+  { site: "Mint Lounge", url: "https://www.livemint.com/mint-lounge", page: /^https:\/\/www\.livemint\.com\/mint-lounge\/(ideas|business-of-life)\/[a-z0-9-]+-\d+\.html$/ },
 ].map(Object.freeze));
+const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site, f.pay]));
+const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
+// Swarajya: its feed is empty and its pages are drawn by script, so once a day an AI web search lists its new
+// analysis pieces (owner's shortlist, 19 Dec). ~2 cents a day.
+export const SEARCH_SOURCES = Object.freeze([Object.freeze({ site: "Swarajya", domain: "swarajyamag.com", hourUtc: 13 })]);
 
 const SCHEMA = [
   // id = hash of the link. day = India day it belongs to (its publish day, or the day we first saw it if later).
@@ -99,6 +129,28 @@ export function parseReads(xml) {
   return out;
 }
 
+// A listing page → the same shape as parseReads. Title = the link's text (or the slug) until the article is opened;
+// a date in the link's text ("December 14, 2026", MiningVisuals) is used, otherwise published = null.
+export function parsePage(html, base, rule) {
+  const out = [], seen = new Set();
+  for (const m of String(html).matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let link; try { link = new URL(unent(m[1]), base).toString().replace(/\/$/, ""); } catch { continue; }
+    link = link.replace(/\?.*$/, "");
+    if (!rule.test(link)) continue;
+    const text = clean(m[2]);
+    const d = text.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\b/);
+    const t = d ? Date.parse(d[0] + " 12:00 GMT+0530") : NaN;
+    let title = text.replace(d ? d[0] : "", "").replace(/\s+/g, " ").trim();
+    if (title.length < 20) title = (link.split("/").pop() || "").replace(/-\d+\.html$|\.html$/, "").replace(/-/g, " ");
+    const prev = out.find(x => x.link === link);
+    if (prev) { if (title.length > prev.title.length) prev.title = title.slice(0, 300); continue; }
+    if (seen.size >= 60) break;
+    seen.add(link);
+    out.push({ title: title.slice(0, 300), link, published: Number.isFinite(t) ? new Date(t).toISOString() : null, descr: "", words: 0, page: true });
+  }
+  return out;
+}
+
 // A stable id from the link (tracking bits removed): two 32-bit FNV-1a hashes = 16 hex characters.
 export function readId(link) {
   let u = link; try { const x = new URL(link); for (const k of [...x.searchParams.keys()]) if (/^(utm_|ref$|source$|from$)/i.test(k)) x.searchParams.delete(k); x.hash = ""; u = x.toString(); } catch {}
@@ -109,7 +161,7 @@ export function readId(link) {
 
 // Clean-up (owner: "anything below is left out"; these never need the AI): letters, daily round-ups, deals and
 // shopping lists, quizzes, newsletters' housekeeping, podcasts/videos without text.
-const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quick edit|\bquiz\b|crossword|horoscope|\bdeals?\b.*\b(today|sale|off)\b|\bbest .{0,40}\b(to buy|deals|gifts?)\b|\b\d+ (things|gifts|best|products)\b|gift guide|\bsponsored\b|\bpodcast\b|\bvideo:|^watch:|\bwebinar\b|\bevent calendar\b|\bjob(s)? board\b|this week in pictures/i;
+const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quick edit|\bquiz\b|crossword|horoscope|\bdeals?\b.*\b(today|sale|off)\b|\bbest .{0,40}\b(to buy|deals|gifts?)\b|\b\d+ (things|gifts|best|products)\b|gift guide|\bsponsored\b|\bpodcast\b|\bvideo:|^watch:|\bwebinar\b|\bevent calendar\b|\bjob(s)? board\b|this week in pictures|^(bullion cues|crude check|index outlook|movers (&|and) shakers|f&o strategy|bandu|tax query|us market outlook|stock picks?|stocks to buy|big trade|mutual fund (corner|query)|investment query|technical analysis)\b|^chart of the week/i;
 export const skipTitle = title => SKIP.test(title);
 
 // Save a feed's pieces. Known ones are left alone (the first sighting decides the day).
@@ -145,10 +197,10 @@ async function get(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT), redirect: "follow", headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,application/xml,application/rss+xml;q=0.9,*/*;q=0.8" } });
   return { status: res.status, ok: res.ok, text: res.ok ? await res.text() : "" };
 }
-export async function fetchFeed(url) {
+export async function fetchFeed(url, f = {}) {
   const r = await get(url);
   if (!r.ok) { const e = new Error(`answered ${r.status}`); e.status = r.status; throw e; }
-  return parseReads(r.text);
+  return f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
 }
 
 // ---- the paywall check (the article's own page, opened once) -------------------------------------------------
@@ -156,6 +208,9 @@ export async function fetchFeed(url) {
 export function articleCheck(status, html) {
   if (status === 401 || status === 402) return { pay: "paid", text: "", words: null };
   if (!html) return { pay: null, text: "", words: null };
+  const og = (html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)/i) || html.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["']/i) || [])[1];
+  const pd = (html.match(/<meta\b[^>]*property=["']article:published_time["'][^>]*content=["']([^"']+)/i) || html.match(/"datePublished"\s*:\s*"([^"]+)"/) || [])[1];
+  const pt = pd ? Date.parse(pd) : NaN;
   let body = "";
   for (const m of html.matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) { try { body += JSON.parse(`"${m[1]}"`) + " "; } catch {} }
   if (body.length < 400) {
@@ -171,7 +226,8 @@ export function articleCheck(status, html) {
   else if (lockWords && body.length < 2500) pay = "paid";
   else if (body.length >= 2500) pay = "free";
   const n = words(body);
-  return { pay, text: body.slice(0, 1500), words: pay === "free" && n >= 300 ? n : null };
+  return { pay, text: body.slice(0, 1500), words: pay === "free" && n >= 300 ? n : null,
+    title: og ? clean(og).slice(0, 300) : null, published: Number.isFinite(pt) ? new Date(pt).toISOString() : null };
 }
 export async function checkArticle(link) {
   try { const r = await get(link); return articleCheck(r.status, r.text); }
@@ -239,10 +295,27 @@ export async function ratePending(db, client, opts = {}) {
   await readsSchema(db);
   const key = `reads_ai_${istDay(t)}`;
   let used = +(await getMeta(db, key)) || 0, done = 0;
-  const rows = await db.all("SELECT id, site, title, link, descr, ai FROM reads WHERE state = 'new' ORDER BY published DESC LIMIT ?", n);
+  // A few extra rows: pieces found too old when opened are dropped without the AI and don't count.
+  const rows = await db.all("SELECT id, site, title, link, descr, ai FROM reads WHERE state = 'new' ORDER BY published DESC LIMIT ?", n + 6);
+  let tried = 0;
   for (const r of rows) {
+    if (tried >= n) break;
     if (used >= dayMax) { await setMeta(db, "reads_capped", t.toISOString()); break; }
     const art = await check(r.link);
+    if (!art.pay && PAY_OF[r.site]) art.pay = PAY_OF[r.site];
+    const pt = art.published ? Date.parse(art.published) : NaN;
+    if (Number.isFinite(pt) && pt < t.getTime() - MAX_AGE_DAYS * 864e5) {
+      await db.batch([["UPDATE reads SET state = 'skip', why = 'old' WHERE id = ?", [r.id]]]);
+      continue;
+    }
+    if (PAGE_SITES.has(r.site) || SEARCH_SOURCES.some(s => s.site === r.site)) { // found on a page: the article's own title and date
+      if (art.title) r.title = art.title;
+      const sets = [["UPDATE reads SET title = ? WHERE id = ?", [r.title, r.id]]];
+      if (Number.isFinite(pt) && pt <= t.getTime()) sets.push(["UPDATE reads SET published = ?, day = ? WHERE id = ?", [new Date(pt).toISOString(), istDay(new Date(pt)), r.id]]);
+      await db.batch(sets);
+      if (skipTitle(r.title)) { await db.batch([["UPDATE reads SET state = 'skip', why = 'rule' WHERE id = ?", [r.id]]]); continue; }
+    }
+    tried++;
     const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
     const shown = (await db.all("SELECT title FROM reads WHERE state = 'done' AND score >= ? AND seen >= ? ORDER BY score DESC LIMIT 30", c[0], since)).map(x => x.title);
     let got = null, err = "";
@@ -267,7 +340,33 @@ export async function ratePending(db, client, opts = {}) {
 }
 
 // ---- the timer's job (every minute) ----------------------------------------------------------------------------
-// Minute of the day mod 30 picks the feed (22 feeds, 8 quiet minutes); then up to 2 pieces are checked and rated.
+// ---- a source without a usable feed or page: one AI web search a day ----------------------------------------------
+export const SEARCH_MODEL = "claude-haiku-5-5";
+export const SEARCH_SYSTEM = `You list new articles from one website. Use web search (site: the given domain) to find ANALYSIS, OPINION, EXPLAINER or long-form pieces that the site published in the last 2 days on the economy, business, markets, policy, infrastructure, energy, defence, technology or science. Leave out plain news reports, live blogs, videos, galleries and anything older. Answer with only JSON: {"items": [{"title": "<the article's exact title>", "url": "<the article's own address on that domain>", "date": "<YYYY-MM-DD if known, else empty>"}]} with at most 10 items; {"items": []} if none.`;
+export function readSearchList(text, domain) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  let x; try { x = JSON.parse(m?.[0] || ""); } catch { return []; }
+  const out = [];
+  for (const it of Array.isArray(x?.items) ? x.items.slice(0, 10) : []) {
+    const url = String(it?.url || ""), title = clean(it?.title || "");
+    let host = ""; try { host = new URL(url).hostname; } catch {}
+    if (!title || !(host === domain || host.endsWith("." + domain))) continue;
+    const t = /^\d{4}-\d{2}-\d{2}$/.test(it?.date || "") ? Date.parse(it.date + "T12:00:00+05:30") : NaN;
+    out.push({ title: title.slice(0, 300), link: url.slice(0, 600), published: Number.isFinite(t) ? new Date(t).toISOString() : null, descr: "", words: 0, page: true });
+  }
+  return out;
+}
+export async function searchSource(client, s, t = new Date(), model = SEARCH_MODEL) {
+  const res = await client.messages.create({
+    model, max_tokens: 2000,
+    system: SEARCH_SYSTEM,
+    tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2, allowed_domains: [s.domain] }],
+    messages: [{ role: "user", content: `Website: ${s.domain}\nToday (India): ${istDay(t)}` }],
+  });
+  return readSearchList((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), s.domain);
+}
+
+// Minute of the day mod 30 picks the sources (i, i+30, …; each read every 30 min); then up to 4 pieces are checked and rated.
 export async function readsTick(db, env, t = new Date(), opts = {}) {
   const { client = null, fetch: fetchIt = fetchFeed, feeds = READ_FEEDS } = opts;
   await readsSchema(db);
@@ -279,18 +378,26 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     log.rescore = from;
   }
   const slot = (t.getUTCHours() * 60 + t.getUTCMinutes()) % SLOTS;
-  const f = feeds[slot];
-  if (f) {
-    log.feed = f.site;
+  for (const f of feeds.filter((_, i) => i % SLOTS === slot)) {
+    log.feed = (log.feed ? log.feed + ", " : "") + f.site;
     try {
-      const items = await fetchIt(f.url);
-      log.found = items.length;
-      log.added = await saveReads(db, f.site, items, t);
+      const items = await fetchIt(f.url, f);
+      log.found = (log.found || 0) + items.length;
+      log.added = (log.added || 0) + await saveReads(db, f.site, items, t);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} ok ${items.length}`);
     } catch (e) {
       log.error = e.message.slice(0, 120);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
     }
+  }
+  if (client && t.getUTCMinutes() === 7) for (const s of opts.searchSources || SEARCH_SOURCES) {
+    if (t.getUTCHours() !== s.hourUtc) continue;
+    try {
+      const items = await searchSource(client, s, t, opts.searchModel || env.READS_SEARCH_MODEL || SEARCH_MODEL);
+      log.searched = s.site; log.found = (log.found || 0) + items.length;
+      log.added = (log.added || 0) + await saveReads(db, s.site, items, t);
+      await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} ok ${items.length} (AI search)`);
+    } catch (e) { await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} FAIL ${e.message.slice(0, 120)}`).catch(() => {}); }
   }
   if (client) try {
     log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c: cuts(env), check: opts.check || checkArticle, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX });
@@ -313,7 +420,7 @@ export async function readsAnswer(db, params, env = {}) {
   const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
     .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null }; });
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'new'"))[0]?.n || 0;
-  return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: READ_FEEDS.length, updated: await getMeta(db, "reads_last_rated") };
+  return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: READ_FEEDS.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
 export async function readsStatus(db) {

@@ -2,7 +2,7 @@
 // the timer (one feed a minute), the daily cost cap and the page's question. Node's built-in SQLite, no network.
 //   node test/check-reads.mjs
 import { DatabaseSync } from "node:sqlite";
-import { parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay } from "../worker/mustread.js";
+import { parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -55,18 +55,18 @@ ok(disc.state === "new" && disc.day === "2026-12-19" && JSON.parse(disc.ai).fw =
 ok(await saveReads(db, "Zerodha Daily Brief", r, now) === 0, "same feed again adds nothing");
 ok(istDay(new Date("2026-12-19T20:00:00Z")) === "2026-12-20", "IST day after 18:30 UTC");
 
-// 4. Schedule: minute of day mod 30 picks the feed; minutes 22-29 read none.
+// 4. Schedule: minute of day mod 30 picks the feeds (i and i+30); 41 sources → minutes 11-29 read one.
 const asked = [];
 const fakeFetch = async url => { asked.push(url); return []; };
 await readsTick(db, {}, new Date("2026-12-19T00:00:00Z"), { fetch: fakeFetch });
 await readsTick(db, {}, new Date("2026-12-19T00:21:00Z"), { fetch: fakeFetch });
 await readsTick(db, {}, new Date("2026-12-19T00:25:00Z"), { fetch: fakeFetch });
 await readsTick(db, {}, new Date("2026-12-19T00:30:00Z"), { fetch: fakeFetch });
-ok(asked.length === 3 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEEDS[21].url && asked[2] === READ_FEEDS[0].url, "slots: " + asked.join(" "));
+ok(asked.length === 6 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEEDS[30].url && asked[2] === READ_FEEDS[21].url && asked[3] === READ_FEEDS[25].url && asked[4] === READ_FEEDS[0].url, "slots: " + asked.join(" "));
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 22 && new Set(READ_FEEDS.map(f => f.site)).size === 22, "22 distinct sources");
+ok(READ_FEEDS.length === 41 && new Set(READ_FEEDS.map(f => f.site)).size === 41, "41 distinct sources");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -149,6 +149,52 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(log.rescore && st.b === "new" && st.a === "done", "new prompt version re-queues only the last 3 days");
   ok(!(await readsTick(db3, {}, t, { feeds: [] })).rescore, "re-queue happens once");
   ok((await readsStatus(db3)).recent.length === 1, "status lists recent scores");
+}
+
+// 10. Part 2: listing pages, two sources a minute, old pieces dropped without the AI, Swarajya search list.
+{
+  const html = `<a href="/2026/12/why-chips-matter">Why chips matter for everyone now</a>
+    <a href="https://hbr.org/2026/12/why-chips-matter">Why chips matter</a><a href="/sponsored/x">Ad</a>
+    <a href="https://hbr.org/topic/ai">AI</a><a href="/2026/11/short?utm=1">Hi</a>`;
+  const p = parsePage(html, "https://hbr.org/the-latest", READ_FEEDS.find(f => f.site === "HBR").page);
+  ok(p.length === 2 && p[0].title === "Why chips matter for everyone now" && p[0].published === null, "page: article links only, once, longest text");
+  ok(p[1].link === "https://hbr.org/2026/11/short" && p[1].title === "short", "page: query dropped, slug as title when the text is short");
+  const mv = parsePage(`<a href="https://www.miningvisuals.com/post/copper-gap">Copper The copper gap explained in charts December 14, 2026</a>`, "https://www.miningvisuals.com/", READ_FEEDS.find(f => f.site === "MiningVisuals").page);
+  ok(mv[0].published?.startsWith("2026-12-14") && !mv[0].title.includes("2026"), "page: date in the link text used");
+  const mc = READ_FEEDS.find(f => f.site === "Moneycontrol Opinion").page;
+  ok(mc.test("https://www.moneycontrol.com/news/opinion/india-growth-story-13700123.html") && !mc.test("https://www.moneycontrol.com/news/opinion/news/x-1.html"), "Moneycontrol pattern");
+  ok(new Set(READ_FEEDS.map(f => f.site)).size === READ_FEEDS.length, "source names unique");
+  ok(skipTitle("Index Outlook: Stuck inside a range") && skipTitle("F&O Strategy: Consider strangle on DLF") && !skipTitle("IPOs in 2026: Bonanza, but for whom?"), "routine market columns left out");
+
+  readsSchemaReset();
+  const raw = new DatabaseSync(":memory:"), db = nodeDb(raw);
+  const t = new Date("2026-12-19T18:01:00Z"); // minute 1081 → slot 1: sources 1 and 31
+  const asked = [];
+  const feeds = READ_FEEDS.slice(0, 32);
+  const log = await readsTick(db, {}, t, { feeds, fetch: async (url, f) => { asked.push(f.site); return []; } });
+  ok(asked.length === 2 && asked[0] === feeds[1].site && asked[1] === feeds[31].site, "two sources in one minute when there are more than 30");
+
+  const now = t.toISOString();
+  raw.exec(`INSERT INTO reads (id, site, title, link, published, seen, day, state) VALUES
+    ('o','HBR','old one','https://hbr.org/2026/01/old','${now}','${now}','2026-12-20','new'),
+    ('f','HBR','slug title','https://hbr.org/2026/12/fresh','${now}','${now}','2026-12-20','new'),
+    ('e','FT Opinion','Lex column','https://www.ft.com/content/1','2026-12-19T10:00:00.000Z','${now}','2026-12-19','new')`);
+  let calls = 0;
+  const client = { messages: { create: async () => { calls++; return { content: [{ type: "text", text: '{"score": 7.1, "why": "x", "topic": "AI"}' }] }; } } };
+  const check = async link => link.endsWith("/old") ? { pay: "free", text: "", words: null, title: "Old", published: "2026-01-02T00:00:00Z" }
+    : link.endsWith("/fresh") ? { pay: null, text: "", words: null, title: "The real title", published: "2026-12-18T05:00:00Z" }
+    : { pay: null, text: "", words: null };
+  await ratePending(db, client, { t, check, n: 2 });
+  const r = Object.fromEntries(raw.prepare("SELECT id, state, title, day, pay FROM reads").all().map(x => [x.id, x]));
+  ok(r.o.state === "skip" && calls === 2, "too-old page piece dropped without the AI, and doesn't use a turn");
+  ok(r.f.title === "The real title" && r.f.day === "2026-12-18" && r.f.state === "done", "page piece takes the article's title and day");
+  ok(r.e.pay === "paid", "locked site marked paid when the page can't tell");
+
+  const list = readSearchList('{"items":[{"title":"Why India needs rare earths","url":"https://swarajyamag.com/economy/rare","date":"2026-12-19"},{"title":"x","url":"https://evil.com/a"}]}', "swarajyamag.com");
+  ok(list.length === 1 && list[0].published.startsWith("2026-12-19"), "search list: only the site's own links");
+  let sent;
+  const sc = { messages: { create: async b => { sent = b; return { content: [{ type: "server_tool_use" }, { type: "text", text: '{"items": []}' }] }; } } };
+  ok((await searchSource(sc, { site: "Swarajya", domain: "swarajyamag.com" }, t)).length === 0 && sent.tools[0].allowed_domains[0] === "swarajyamag.com" && sent.tools[0].max_uses === 2, "search is limited to the site, 2 searches");
 }
 
 console.log(`${n - fails}/${n} must-read checks passed`);

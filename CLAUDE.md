@@ -843,6 +843,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Readers see the name **Insights** (owner, 19 Dec; address stays /mustread, code names unchanged). Main page: coffee-cup tile `#readsBtn` "Insights" after PIB (owner picked the cup) + blue `.rdot` when a pick is newer than localStorage
   "readsSeen" (also for devices that never opened it); phones ≤460 px tiles have 2 px side padding so 7 icons fit at 320/360.
   Design doc https://claude.ai/artifact/D9SaTYaAddGgFCXiQK4xYt, mockup https://claude.ai/artifact/34yuQE98b4VzPGXh74EB6E.
+  **Part 2 (19 Dec night, Worker code 87; owner: "look at all live feeds' websites", "don't bother about paywall"):** 41 sources
+  in READ_FEEDS + Swarajya = 42. +15 analysis/premium feeds of live-feed sites (ET Prime, BL Explainer/Data/Portfolio/Columns, BS
+  Columns, CNBC-TV18 Opinion, ThePrint Opinion, The Hindu Lead/Data, FT Opinion/Big Read, Inc42 Features, Defense News Commentary,
+  RBI Speeches; probe test/candidate-reads-3.json); `pay: "paid"` = locked site (ET Prime, FT) marked 🔒 when the article can't tell.
+  4 listing pages (`page` = link pattern, `parsePage`): Moneycontrol Opinion, HBR, MiningVisuals, Mint Lounge (ideas/business-of-life);
+  their title/date come from the article page (og:title, published_time) when opened; ANY piece whose article date is >3 days old
+  is dropped there without the AI (doesn't use a turn). Slot rule: sources i, i+30 read in minute i (each every 30 min).
+  Swarajya (feed empty, pages script-drawn): Haiku + web search (allowed_domains, max 2) once a day at 13:07 UTC (`SEARCH_SOURCES`,
+  `searchSource`), ~2 cents. Routine BL Portfolio columns (Index Outlook, F&O Strategy…) are skip rules. NDTV Profit Opinion dropped
+  (no opinion list, no feed). Dead/unsuitable from the probe: BS premium (lifestyle), TOI editorials (2014), Inc42 Datalab (2022),
+  ET sector-site opinion feeds (empty), MediaNama analysis 403, Moneycontrol opinion RSS 503.
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
