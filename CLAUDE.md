@@ -712,6 +712,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   installed shows the newest page. (The one open that installs it can still show the old copy.)
   **"Can't reach the website" note (`#siteDown`, 18 Dec):** the 15-min HEAD check (`pageVersion`, now 15 s
   timeout) shows it when the website itself fails (the sw then serves the saved copy); hides on success.
+  **Only after 3 failures in a row (19 Dec, owner saw it while the site was up, after waking the laptop):** a failed
+  check retries after 10 s and 30 s (`siteFails`, `siteRetry`), never shows while `navigator.onLine` is false, and
+  while shown re-checks every 2 min. Tested locally: hidden after 1 and 2 failures, shown after the 3rd.
   Cause found: the owner's laptop ISP couldn't reach GitHub Pages while api.mktflash.in (Cloudflare) worked. The install banner shows only when Chrome
   offers install (beforeinstallprompt) or on iPhone (Share → Add to Home
   Screen); "Not now" hides it for good (installDismissed), the Aa panel

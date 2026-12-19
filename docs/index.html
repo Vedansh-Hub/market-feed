@@ -2862,12 +2862,25 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // The same check also notices when the website itself can't be reached (18 Dec: a laptop on one
   // internet provider couldn't reach GitHub Pages; the service worker quietly showed the saved copy).
   // Then a note says so (#siteDown); it goes away once the website answers again.
+  // One failed check is NOT enough (19 Dec, owner saw the note while the site was fine, after 22 min away:
+  // a laptop waking up has no network for a few seconds). The note shows only after 3 failures in a row
+  // (retried after 10 s and 30 s), never while the device itself is offline; while it shows, the site is
+  // re-checked every 2 min so it goes away soon after the website answers.
+  let siteFails = 0, siteRetry = 0;
   async function pageVersion() {
     try {
       const res = await fetch(pageUrl, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+      siteFails = 0; clearTimeout(siteRetry);
       $("#siteDown").hidden = true;
       return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified")) : null;
-    } catch { $("#siteDown").hidden = false; return null; }
+    } catch {
+      clearTimeout(siteRetry);
+      if (navigator.onLine === false) { siteFails = 0; $("#siteDown").hidden = true; return null; }
+      siteFails++;
+      if (siteFails >= 3) $("#siteDown").hidden = false;
+      siteRetry = setTimeout(pageVersion, siteFails === 1 ? 10e3 : siteFails === 2 ? 30e3 : 120e3);
+      return null;
+    }
   }
   // GitHub gives every file a new tag whenever ANYTHING is published to the
   // repository (notes, tests…), so a new tag alone doesn't mean a new page.
