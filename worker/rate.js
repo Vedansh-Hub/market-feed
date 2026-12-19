@@ -21,6 +21,7 @@ const TEACH_MAX = 150;    // owner's examples added to the instructions
 const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 const GROUP_MAX = 1500;   // same-story checks a day by Haiku (~400 a day; worker/group.js)
+const USED_V = 2;        // raise to restart today's summary counts once (see the Rater constructor)
 const SEARCH_MAX = 200;  // summaries written from a web search a day (~$0.01-0.02 each; owner, 19 Dec)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
 export const SUMMARY_MODEL = "claude-sonnet-5-5"; // red summaries (owner, 18 Dec: Sonnet, same detailed 3-5 sentences; Opus still rates)
@@ -133,7 +134,12 @@ export class Rater {
     this.queue = []; this.active = 0; this.client = null;
     this.examples = null; this.examplesAt = 0;
     this.used = { day: "", n: 0 }; this.lastError = ""; this.done = 0;
-    state.blockConcurrencyWhile(async () => { this.used = (await state.storage.get("used")) || this.used; });
+    state.blockConcurrencyWhile(async () => {
+      this.used = (await state.storage.get("used")) || this.used;
+      // One-off (19 Dec): today's summary counts were used up by hub restarts re-asking the same headlines (fixed in
+      // the hub); start them again once so today's headlines get summaries.
+      if (this.used.day === day() && this.used.v !== USED_V) { this.used = { ...this.used, s: 0, ns: 0, nw: 0, v: USED_V }; state.storage.put("used", this.used).catch(() => {}); }
+    });
   }
 
   async system() {
@@ -157,7 +163,7 @@ export class Rater {
   // Counts one rating against today's cap; false = cap reached.
   take(kind) {
     const max = +this.env.AI_DAILY_MAX || DAILY_MAX;
-    if (this.used.day !== day()) this.used = { day: day(), n: 0, s: 0 };
+    if (this.used.day !== day()) this.used = { day: day(), n: 0, s: 0, v: USED_V };
     if (kind === "group") {
       if ((this.used.ng || 0) >= (+this.env.AI_GROUP_MAX || GROUP_MAX)) return false;
       this.used.ng = (this.used.ng || 0) + 1;
@@ -266,7 +272,7 @@ export class Rater {
     }
     if (url.pathname === "/taught") { this.examples = null; return new Response("ok"); }
     if (url.pathname === "/status") {
-      if (this.used.day !== day()) this.used = { day: day(), n: 0 };
+      if (this.used.day !== day()) this.used = { day: day(), n: 0, v: USED_V };
       return Response.json({ model: this.env.AI_MODEL || MODEL, key: !!this.env.ANTHROPIC_API_KEY, today: this.used, cap: +this.env.AI_DAILY_MAX || DAILY_MAX,
         waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {} });
     }

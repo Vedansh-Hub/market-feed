@@ -271,7 +271,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19c (summaries search the web when the article cant be read)";
+const CODE = "2026-12-19d (summary caps no longer used up by restarts; web search)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -279,7 +279,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 56; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 57; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -384,9 +384,14 @@ export class Hub {
     const dayAgo = Date.now() - 864e5;
     // Also summaries written by an older version of the instructions (ai.sv < SUMMARY_V): redone.
     const newest = (a, b) => (a.published < b.published ? 1 : -1);
-    const noSum = [...this.items.values()].filter(it => it.ai?.l === "major" && needsSummary(it) && it.link && Date.parse(it.published) > dayAgo).sort(newest).slice(0, 30)
+    // Only (a) summaries written by an older version (redo) and (b) headlines seen in the last 30 min (a restart
+    // lost their retry). NOT every headline that never got one: a blocked site's headlines were re-asked at
+    // EVERY hub start, and the hub restarts often at night, which used up the whole daily cap before morning
+    // (found 19 Dec: 80 red + 400 bronze used by 9 AM IST, so new ones got none).
+    const worth = it => it.link && Date.parse(it.published) > dayAgo && needsSummary(it) && (it.ai.s || (it.seen && Date.now() - Date.parse(it.seen) < SUM_FRESH));
+    const noSum = [...this.items.values()].filter(it => it.ai?.l === "major" && worth(it)).sort(newest).slice(0, 30)
       // Notable (bronze): short Haiku summaries (owner, 18 Dec), newest 60 of the last day
-      .concat([...this.items.values()].filter(it => it.ai?.l === "notable" && needsSummary(it) && it.link && Date.parse(it.published) > dayAgo).sort(newest).slice(0, 60));
+      .concat([...this.items.values()].filter(it => it.ai?.l === "notable" && worth(it)).sort(newest).slice(0, 60));
     if (noSum.length) setTimeout(() => this.summarySoon(noSum), 5000);
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
