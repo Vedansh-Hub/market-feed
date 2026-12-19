@@ -388,6 +388,22 @@ html.ixopen{overflow:hidden}
   .gh.sub{font-size:15px;padding-top:9px;padding-bottom:9px}
   .sech{padding:16px 12px 6px}
 }
+/* Laptops (owner, 19 Dec: "all of this space can be vertically minimised"): title + how-to + search on one row,
+   section chips and the controls on one row. */
+@media(min-width:601px){
+  .hero{display:flex;align-items:center;gap:8px 18px;text-align:left;padding:18px 20px 14px;flex-wrap:wrap}
+  .hero h1{margin:0;font-size:22px;white-space:nowrap}
+  .hero .when{margin:0;font-size:13px;flex:1 1 auto;min-width:0}
+  .hero .howbtn{margin:0;order:3;padding:7px 12px;border:1px solid var(--line);border-radius:17px;font-size:13px;color:var(--ink)}
+  .hero #q{order:4;flex:0 1 420px;min-height:40px;margin:0;padding:8px 16px 8px 42px;background-position:15px 50%;background-size:17px}
+  .tabs{padding-top:6px;padding-bottom:6px}
+  .ptools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 20px}
+  .ptools .chips{flex:1 1 0;padding:8px 0;min-width:0;flex-wrap:nowrap;overflow-x:auto}
+  .ptools .cnt{display:none}
+  .ptools .ctl{padding:8px 0;flex:none}
+}
+@media(min-width:601px) and (max-width:899px){.hero .when{flex-basis:100%;order:2}.hero h1{flex:1 1 auto}}
+@media(min-width:601px) and (max-width:1199px){.ptools .chips{flex:1 1 100%;flex-wrap:wrap;overflow:visible;padding-bottom:0}.ptools .ctl{margin-left:auto}.hero #q{flex:1 1 100%;max-width:none}}
 </style>
 </head>
 <body>
@@ -407,7 +423,7 @@ html.ixopen{overflow:hidden}
     <button type="button" class="ixbtn" id="ixBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Index</button>
     <div class="seg" role="group" aria-label="Views">
     <button type="button" data-tab="all"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
-    <button type="button" data-tab="new"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l1.6 3.4 3.7.5-2.7 2.6.7 3.7L8 10.6l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg><i class="lg">What's new this month</i><i class="sh">This month</i><span id="nNew"></span></button>
+    <button type="button" data-tab="new"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l1.6 3.4 3.7.5-2.7 2.6.7 3.7L8 10.6l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg><i class="lg">What's new</i><i class="sh">What's new</i><span id="nNew"></span></button>
     <button type="button" data-tab="watch"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/></svg><i class="lg">Announced / Upcoming</i><i class="sh">Upcoming</i><span id="nWatch"></span></button>
     </div>
   </nav>
@@ -779,7 +795,7 @@ html.ixopen{overflow:hidden}
     const inSec = n => ENTRIES.filter(e => !n || e.s === n);
     const c = D.changes;
     const nCh = ENTRIES.filter(e => e.ch).length;
-    let h = "";
+    let h = `<div class="ptools">`;
     h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
       secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
     const list = visibleEntries();
@@ -788,6 +804,7 @@ html.ixopen{overflow:hidden}
       (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${narrowQ.matches ? (anyOpen ? "Collapse" : "Expand") : (anyOpen ? "Collapse all" : "Expand all")}</button>`) +
       `<select id="fSt" aria-label="Status"><option value="">${narrowQ.matches ? "Status" : "Any status"}</option>${[["live", "Live"], ["approved", "Approved"], ["draft", narrowQ.matches ? "Draft" : "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
       `<select id="fSort" aria-label="Order"><option value="">${narrowQ.matches ? "Order" : "Tracker order"}</option><option value="money"${sortBy === "money" ? " selected" : ""}>${narrowQ.matches ? "Biggest" : "Biggest outlay"}</option></select></div>`;
+    h += `</div>`;
     let rows = "";
     if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
     else if (sortBy === "money") rows = list.map(e => rowHtml(e, true)).join("");
