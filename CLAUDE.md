@@ -287,7 +287,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   arrow twice: after the hint text pointing up (bobs up/down) and `#impArrow` inside `.lvl`, absolute in the free space
   left of "All", pointing right (moves right/left; absolute so the phone top row never gets wider). Both only while All
   is chosen (`paintLevel`), ≤900 px only; reduced-motion = still. After 3 taps on Important/Notable (localStorage "impUses",
-  device only, `noteImpUse`) the arrows stay but stop moving (`html.impknown`; owner, 19 Dec). 360/412: top row still one line (320 wrapped before too).
+  device only, `noteImpUse`) the arrows stay but stop moving and fade to 40% (`html.impknown`; owner, 19 Dec). 360/412: top row still one line (320 wrapped before too).
   ≥901 px: shown INSIDE the first date bar, centred (`dayHead(d, n, hint)` → `.dhint`; owner, 19 Dec); narrower: the line above (a Today chip would touch it).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
