@@ -61,7 +61,10 @@ button{font:inherit;color:inherit}
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
 .brand em svg{width:.62em;height:.86em;flex:none}
 .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#clock{color:var(--grey);font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Clock inside the market pill (owner, 19 Dec): "Markets closed · 00:37" */
+.mkt #clock{font-size:inherit;font-weight:500;color:inherit;opacity:.85}
+.mkt .msep{opacity:.6;margin:0 -2px}
 /* Desktop: search on its own row, centred, just above the filter bar */
 .search{order:10;flex:1 0 100%;display:flex;justify-content:center;align-items:center;gap:8px}
 /* Search row = labelled icons (owner, 19 Dec: "we are lacking space"): Search | Archive | Notebook | Chat | Policy,
@@ -383,8 +386,31 @@ html.inapp .instbtn,html.inapp .instbtn.tpk{display:none}
 .impknown .hintarr{animation:none;opacity:.4}
 /* Screens ≥901 px (owner, 19 Dec): the hint sits inside the first date bar, centred between the date and the count. */
 .day .dhint{position:absolute;left:50%;transform:translateX(-50%);font-size:12.5px;font-weight:400;color:var(--grey);white-space:nowrap}
-@media(min-width:901px){#impHint{display:none}}
-@media(max-width:900px){.day .dhint{display:none}}
+/* The hint lives in the first date bar on every screen (owner, 19 Dec: one line, not a separate block above it) */
+#impHint{display:none}
+.dhint .dshort{display:none}
+@media(max-width:900px){
+  .day .dhint{position:static;transform:none;flex:1 1 auto;min-width:0;text-align:center;font-size:12px;overflow:hidden}
+  .dhint .dlong{display:none}
+  .dhint .dshort{display:inline}
+  .dhint .dshort .hintarr{display:inline-block;margin-left:5px}
+}
+.day .dchip .ds{display:none}
+@media(max-width:600px){
+  .day .dchip .dd{display:none}
+  .day .dchip .dd.ds{display:inline}
+  .day .dchip{gap:6px;padding:3px 10px}
+  .day .dchip svg{display:none}
+  .day{gap:6px}
+}
+@media(max-width:400px){
+  .dhint .dtry{display:none}
+}
+@media(max-width:350px){
+  .day .dhint,.day .dn{font-size:11px}
+  .day .dchip{padding:3px 8px;font-size:12px}
+  .day .dn{margin-left:0}
+}
 .imphint .ih-hot,.dhint .ih-hot{color:var(--red);font-weight:600}
 .imphint .ih-soft,.dhint .ih-soft{color:var(--amberText);font-weight:600}
 .stale{margin:10px 20px 0;padding:8px 14px;border-radius:10px;background:light-dark(#fff6e0,#2a2312);color:light-dark(#7a5a12,#e2c27a);font-size:13px;font-weight:600;text-align:center}
@@ -414,12 +440,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 /* Day header (owner, 19 Dec: "very bland"; "date should remain frozen on top, an older date then freezes over it"):
    sticky just under the top bar; the next day's header slides up and covers it. Calendar chip + day + date, count right. */
 .day{position:sticky;top:var(--toph,64px);z-index:4;display:flex;align-items:center;gap:10px;margin:0;padding:8px 20px;font-size:13px;font-weight:500;color:var(--grey);background:var(--panel);border-bottom:1px solid var(--line)}
-.day .dchip{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 9px;border-radius:999px;background:var(--chip);color:var(--ink);font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.day .dchip{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 8px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font-weight:500;letter-spacing:.01em;white-space:nowrap}
 .day .dchip svg{width:14px;height:14px;flex:none;color:var(--grey)}
 .day .dchip .dd{font-weight:500;color:var(--grey)}
-.day .dchip .dw + .dd::before{content:"·";margin:0 6px 0 0;color:var(--grey)}
-.day.today .dchip{background:var(--ink);color:var(--panel)} /* today = solid ink chip (not red: red means important) */
-.day.today .dchip svg,.day.today .dchip .dd,.day.today .dchip .dw + .dd::before{color:color-mix(in srgb,var(--panel) 72%,transparent)}
+.day .dchip .dw ~ .ds::before,.day .dchip .dw + .dd::before{content:"·";margin:0 6px 0 0;color:var(--grey)}
+/* Calm chip (owner, 19 Dec: the solid one glared in dark mode): thin outline; today = faint tint + bold "Today" */
+.day.today .dchip{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
+.day.today .dchip .dw{font-weight:700}
 .day .dn{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .item{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
 .item:hover{background:var(--chip)}
@@ -757,8 +784,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <header class="top">
     <h1 class="brand" aria-label="MKT Flash">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></h1>
     <div class="status">
-      <span id="clock" title="Indian Standard Time (IST)">IST</span>
-      <span id="mkt" class="mkt"></span>
+      <span id="mkt" class="mkt"><span class="mlab"></span><span class="msep" aria-hidden="true">·</span><span id="clock" title="Indian Standard Time (IST)">IST</span></span>
       <span id="live" class="livetag" hidden>Live</span>
       <span id="viewers" class="viewers" title="Counting people online…" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>–</span></span>
       <span class="vsep" aria-hidden="true"></span>
@@ -1114,6 +1140,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const fTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
   const fDayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
   const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+  // Phones' date chip: "Today · 20 Dec" / "Wed 16 Dec" (no comma) so the hint fits on the same line (owner, 19 Dec)
+  const fDayS = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short" });
+  const fDayW = { format: d => fDay.format(d).replace(",", "") };
   const fClock = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
   const dayLabel = d => {
     const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
@@ -1121,10 +1150,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   };
   // The day header's inside: calendar chip with "Today"/"Yesterday" + the date, and the day's headline count (right).
   const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  const ARR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg>';
   const dayHead = (d, n, hint) => {
     const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
     const w = k === today ? "Today" : k === yest ? "Yesterday" : "";
-    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span></span>${hint && !impOnly ? `<span class="dhint">${$("#impHint").innerHTML}</span>` : ""}${n ? `<span class="dn">${n} headline${n === 1 ? "" : "s"}</span>` : ""}</h2>`;
+    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${hint && !impOnly ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n ? `<span class="dn">${n} headline${n === 1 ? "" : "s"}</span>` : ""}</h2>`;
   };
 
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
@@ -3152,8 +3182,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     lastMkt = kind + detail;
     const el = $("#mkt");
     el.className = "mkt " + kind;
-    el.textContent = label;
-    el.title = `${detail} (NSE and BSE equity market hours, in Indian time)`;
+    el.querySelector(".mlab").textContent = label;
+    el.title = `${detail} (NSE and BSE equity market hours, in Indian time). Clock: Indian Standard Time (IST)`;
   }
 
   const tick = () => { const d = new Date(); const hms = fTime.format(d); $("#clock").innerHTML = `<span class="cdate">${fClock.format(d)} · </span>${hms.slice(0, 5)}<span class="csec">${hms.slice(5)}</span><span class="cist"> IST</span>`; renderMarket(d); };
