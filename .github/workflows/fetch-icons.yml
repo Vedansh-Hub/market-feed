@@ -1,0 +1,21 @@
+name: Fetch source icons
+# One-off helper (19 Dec): downloads each source's icon into docs/logos/ and pushes it to the
+# branch it ran on. Runs when this file or the site list changes on a claude/* branch, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/icon-sites.json", "tools/fetch-icons.py", ".github/workflows/fetch-icons.yml"]
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - run: mkdir -p docs/logos && python3 tools/fetch-icons.py
+      - run: |
+          git config user.name "icon-bot"; git config user.email "icon-bot@users.noreply.github.com"
+          git add docs/logos && git commit -m "Source icons (fetched by workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"
