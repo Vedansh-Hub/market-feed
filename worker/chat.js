@@ -407,7 +407,24 @@ export class ChatRoom {
     const p = this.pub(r);
     this.all({ type: "msg", m: p });
     this.prune();
+    this.notifyPhones(r, m);
     return p;
+  }
+  // Phone notifications (19 Dec, owner): members who were replied to or @mentioned and asked for it in the
+  // bell menu get a notification (worker/push.js keeps the list; here we only say who and what).
+  notifyPhones(r, m) {
+    if (!this.env?.PUSH) return;
+    const us = new Map();
+    if (m.reply?.u) us.set(m.reply.u, false);
+    for (const a of m.ats || []) if (a.u && !us.has(a.u)) us.set(a.u, true);
+    if (!us.size) return;
+    const rows = this.q(`SELECT hlc, u FROM users WHERE u IN (${[...us.keys()].map(() => "?").join(",")})`, ...us.keys()).filter(x => x.hlc !== r.hlc);
+    for (const mention of [false, true]) {
+      const hlcs = rows.filter(x => us.get(x.u) === mention).map(x => x.hlc);
+      if (!hlcs.length) continue;
+      this.env.PUSH.get(this.env.PUSH.idFromName("main"), { locationHint: "apac" }).fetch("https://push/chat", { method: "POST",
+        body: JSON.stringify({ hlcs, name: r.official ? "MKT Flash" : r.name, text: r.text, id: r.id, mention }) }).catch(() => {});
+    }
   }
 
   // Delete a message for everyone (the owner, or its writer within 10 minutes). Replies to it say "deleted".

@@ -14,7 +14,8 @@ import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./ra
 import { pibTick, pibAnswer, pibStatus } from "./pib.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
-export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
+export { SyncRoom } from "./sync.js";
+export { Pusher } from "./push.js"; // phone notifications (Web Push), a class, so exporting it is fine // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
 // Sections shown as filter buttons, in this order.
 export const SECTIONS = ["Latest", "Markets", "Economy", "Commodities", "Forex", "Business", "Tech", "India", "Regulators"];
@@ -298,7 +299,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19p (PIB: one search box searches every stored release)";
+const CODE = "2026-12-19q (phone notifications: Important, Notable, chat replies)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -306,7 +307,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 69; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 70; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -743,6 +744,7 @@ export class Hub {
     this.trimMemory();
     this.bump();
     this.push(out);
+    this.notifySoon(out);
     return out.length;
   }
   // [{id, same}] → `g` stored on the headline, version bumped, pushed.
@@ -818,7 +820,18 @@ export class Hub {
     for (const it of changed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
     this.bump();
     this.push(changed.filter(it => this.items.has(it.id)));
+    this.notifySoon(changed.filter(it => this.items.has(it.id)));
     return changed.length;
+  }
+  // Phone notifications (19 Dec, owner): headlines that are final and rated Important or Notable go to the
+  // Pusher (worker/push.js), which tells the devices that asked for them. After delivery, never in its way;
+  // the Pusher skips ones already told and ones seen more than 15 minutes ago.
+  notifySoon(list) {
+    if (!this.env.PUSH) return;
+    const items = list.filter(it => it.seen && !it.g && (it.ai?.l === "major" || it.ai?.l === "notable"))
+      .map(it => ({ id: it.id, l: it.ai.l, title: it.title, site: it.site, s: it.ai.s || "", seen: it.seen }));
+    if (!items.length) return;
+    pusher(this.env).fetch("https://push/headlines", { method: "POST", body: JSON.stringify({ items }) }).catch(() => {});
   }
 
   // New and updated headlines to every live connection.
@@ -1001,6 +1014,7 @@ async function toHub(env, request) {
 
 // Important ratings (Claude Opus): one Rater for everyone, near India (worker/rate.js).
 const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint: "apac" });
+const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: "apac" });
 
 // The owner teaches Important (18 Dec): POST /ai/teach {id, title, site, level, ai} with the master key.
 // Saved in D1 (ai_teach, examples for Opus), applied to the headline at once (wins over Opus).
@@ -1096,7 +1110,7 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
@@ -1182,6 +1196,26 @@ export default {
         if (kick) { res.headers.delete("X-Chat-Kick"); if (env.CHATROOM) ctx.waitUntil(chatRoom(env).fetch("https://room/kick", { method: "POST", body: kick }).catch(() => {})); }
         return stamp(res, origin);
       } catch (e) { console.log("chat failed:", e.message); return refuse(503, "Chat is not available right now.", origin); }
+    }
+    // Phone notifications (19 Dec, owner): sign-up / change / sign-off of one device, the public signing key,
+    // a test notification, and counts. "Replies to you" needs proof of chat membership (?k = the chat code's
+    // fingerprint, checked in D1 like /chat/ws); the device list itself lives in the Pusher (worker/push.js).
+    if (url.pathname.startsWith("/push/")) {
+      if (!env.PUSH) return refuse(503, "Notifications are not available right now.", origin);
+      try {
+        if (url.pathname === "/push/key" || url.pathname === "/push/status") return stamp(await pusher(env).fetch("https://push" + url.pathname.slice(5)), origin);
+        if (request.method !== "POST" || !["/push/sub", "/push/unsub", "/push/test"].includes(url.pathname)) return refuse(404, "not here", origin);
+        const text = await request.text();
+        if (text.length > 4000) return refuse(413, "too big", origin);
+        let b; try { b = JSON.parse(text); } catch { return refuse(400, "bad request", origin); }
+        delete b.hlc; // only we say who someone is
+        if (url.pathname === "/push/sub" && b.r && env.ARCHIVE && /^[0-9a-f]{64}$/.test(b.k || "")) {
+          const h = await memberHeaders(d1(env.ARCHIVE), b.k);
+          if (h["X-Chat-Handle"]) b.hlc = h["X-Chat-Handle"].toLowerCase();
+        }
+        delete b.k;
+        return stamp(await pusher(env).fetch("https://push" + url.pathname.slice(5), { method: "POST", body: JSON.stringify(b) }), origin);
+      } catch (e) { console.log("push failed:", e.message); return refuse(503, "Notifications are not available right now.", origin); }
     }
     if (url.pathname === "/sync/ws") {
       const k = url.searchParams.get("k") || "";

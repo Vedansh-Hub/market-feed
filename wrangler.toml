@@ -37,6 +37,12 @@ class_name = "ChatRoom"
 name = "RATER"
 class_name = "Rater"
 
+# Phone notifications (19 Dec): the list of devices that asked for Important / Notable / chat-reply
+# notifications, and the sending (worker/push.js). Makes its own signing key: nothing to set up.
+[[durable_objects.bindings]]
+name = "PUSH"
+class_name = "Pusher"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
@@ -56,6 +62,10 @@ new_sqlite_classes = ["ChatRoom"]
 [[migrations]]
 tag = "v5"
 new_sqlite_classes = ["Rater"]
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["Pusher"]
 
 # The archive's own database (Cloudflare D1, "mktflash-archive", TODO 1.1) is NOT listed
 # here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds

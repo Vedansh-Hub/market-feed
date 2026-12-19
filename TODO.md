@@ -12,7 +12,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v19** (18 Dec 
 
 ## 2. Feature ideas (whenever)
 - **2.1** Telegram channel auto-posting Important headlines
-- **2.2** Phone alerts with the app closed
+- ~~**2.2** Phone alerts with the app closed~~ ✅ 19 Dec: phone notifications (Important / Notable / chat replies) in the bell menu
 - **2.3** Watchlist (+ company filings for watched stocks)
 - ~~**2.4** Bookmarks~~ ✅ live 18 Dec as the Notebook, with sync across devices
 - **2.5** Market calendar

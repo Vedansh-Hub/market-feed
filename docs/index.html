@@ -568,6 +568,31 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .nfoot .ntest{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1.5px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .nfoot .ntest:hover{background:var(--chip)}
 .nfoot .ntest svg{width:16px;height:16px}
+/* Phone notifications (owner, 19 Dec): a preview card, then one switch per kind, then the sounds */
+.nsec{margin:14px 2px 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grey)}
+.nsec:first-child{margin-top:8px}
+.npv{position:relative;margin:10px 0 4px;padding:12px 14px 12px 60px;border-radius:18px;background:light-dark(#eef0f3,#1d2126);box-shadow:inset 0 0 0 1px var(--line);min-height:64px}
+.npv img{position:absolute;left:12px;top:12px;width:36px;height:36px;border-radius:10px}
+.npv .nh{display:flex;gap:6px;align-items:baseline;font-size:12px;color:var(--grey)}
+.npv .nh b{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em}
+.npv .nb{margin-top:2px;font-size:14px;font-weight:650;line-height:1.3;color:var(--ink)}
+.npv .nl{margin-top:2px;font-size:12.5px;color:var(--grey)}
+.npv .nl i{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#c0392f;vertical-align:1px}
+.nopt.k-i .ni{color:#c0392f}
+.nopt.k-n .ni{color:var(--amberText,#9a6a2f)}
+.nopt.k-i[aria-checked=true] .ni{background:light-dark(#fbe3e0,#3a1d1a);color:#c0392f}
+.nopt.k-n[aria-checked=true] .ni{background:light-dark(#f5e9da,#33281b);color:var(--amberText,#b07a3a)}
+.nopt.sm{padding:9px 12px}
+.nopt.sm .ni{width:32px;height:32px;border-radius:9px}
+.nopt.sm .ni svg{width:17px;height:17px}
+.nopt.sm b{font-size:14px}
+.nopt.sm small{font-size:12.5px}
+.nstate{display:flex;gap:10px;align-items:flex-start;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--chip);color:var(--ink);font-size:13px;line-height:1.45}
+.nstate svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--grey)}
+.nstate.on{background:light-dark(#f1faf3,#15241a)}
+.nstate.on svg{color:#2f9e57}
+.nstate button{margin-left:auto;flex:none;align-self:center;min-height:30px;padding:0 12px;border:1.5px solid var(--line);border-radius:15px;background:var(--panel,none);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.nopt.busy .sw{opacity:.5}
 .vopt:disabled:hover{background:none}
 .bnote{margin:10px 2px 0;color:var(--grey);font-size:12.5px;line-height:1.45}
 .vopt b{font-weight:600}
@@ -2489,17 +2514,108 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Notifications (owner, 18 Dec): the bell opens a menu of what you want to hear about. Works while MKT Flash is
   // open in a tab (also in the background): "alerts" = new important headlines; "alertChat" = someone replied
   // to your chat message (approved members; a quiet chat connection, see chatPing below).
+  // Phone notifications (owner, 19 Dec: "shows in the notification window of phones"; replaces the 18 Dec "no
+  // pop-ups" rule, opt-in only): Important / Notable / Replies to you, any mix. Web Push: the browser gives us an
+  // address at its push service, the Worker (worker/push.js) sends there, sw.js shows it, also with the app closed.
+  // Setting "pushPrefs" = {i, n, r} (this device only, never synced: each device asks its own permission).
   let alertChat = store("alertChat") === "1";
-  const setBell = () => $("#bell").setAttribute("aria-pressed", alerts || (alertChat && chatMember()));
+  const PUSH_OK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let pushPrefs = (() => { try { return JSON.parse(store("pushPrefs") || "{}") || {}; } catch { return {}; } })();
+  let pushBusy = "";
+  const pushAny = () => !!(pushPrefs.i || pushPrefs.n || pushPrefs.r);
+  const pushState = () => !PUSH_OK ? (IOS ? "ios" : "no") : Notification.permission === "denied" ? "denied" : "ok";
+  const setBell = () => $("#bell").setAttribute("aria-pressed", alerts || (alertChat && chatMember()) || pushAny());
   setBell();
+  const sw = (on, n, cls, icon, title, sub, dis) => `<button class="nopt${cls}${pushBusy === n ? " busy" : ""}" role="switch" data-n="${n}" aria-checked="${on}"${dis ? " disabled" : ""}><span class="ni" aria-hidden="true">${icon}</span><span class="nt"><b>${title}</b><small>${sub}</small></span><span class="sw" aria-hidden="true"></span></button>`;
+  const IC = {
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5M12 7.6h.01"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  };
   function renderBellPanel() {
-    const member = chatMember(); // sound only, no pop-ups (owner, 18 Dec: pop-ups distract)
+    const member = chatMember(), st = pushState(), can = st === "ok";
+    const state = st === "ios" ? `<p class="nstate">${IC.info}<span>On iPhone, add MKT Flash to your Home Screen first (Share → Add to Home Screen), then open it from there and switch these on.</span></p>`
+      : st === "no" ? `<p class="nstate">${IC.info}<span>This browser can't show notifications. Try Chrome, or install MKT Flash as an app.</span></p>`
+      : st === "denied" ? `<p class="nstate">${IC.info}<span>Notifications are blocked for mktflash.in. Allow them in your browser's site settings, then come back here.</span></p>`
+      : pushAny() ? `<p class="nstate on">${IC.ok}<span>On for this device, even when MKT Flash is closed.</span><button type="button" data-n="ptest">Send a test</button></p>` : "";
     $("#bellPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Notifications</span><button data-tp="done">Done</button></div>
-      <div class="tp-body"><div class="nopts">
-        <button class="nopt" role="switch" data-n="imp" aria-checked="${alerts}"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="nt"><b>Important headlines</b><small>A sound when important news arrives</small></span><span class="sw" aria-hidden="true"></span></button>
-        <button class="nopt" role="switch" data-n="chat" aria-checked="${alertChat && member}"${member ? "" : " disabled"}><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="nt"><b>Replies and mentions in chat</b><small>${member ? "A sound when someone replies to you or @mentions you" : "Join the chat to use this"}</small></span><span class="sw" aria-hidden="true"></span></button>
-      </div><div class="nfoot"><button type="button" class="ntest" data-n="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Test sound</button><p class="bnote">Sound only, no pop-ups. Works while MKT Flash is open, also in a background tab.</p></div></div>`;
+      <div class="tp-body"><p class="nsec">In your notification panel</p>
+        <div class="npv" aria-hidden="true"><img src="icon-192.png" alt=""><div class="nh"><b>MKT Flash</b><span>· now</span></div><div class="nb">RBI cuts repo rate by 25 bps to 5.25%</div><div class="nl"><i></i>Important · Reuters</div></div>
+        <div class="nopts">
+        ${sw(!!pushPrefs.i && can, "pi", " k-i", IC.bolt, "Important headlines", "Big news, red on the feed", !can)}
+        ${sw(!!pushPrefs.n && can, "pn", " k-n", IC.flag, "Notable headlines", "Worth knowing, bronze on the feed", !can)}
+        ${sw(!!pushPrefs.r && can && member, "pr", "", IC.chat, "Replies to you", member ? "When someone in chat replies to you or @mentions you" : "Join the chat to use this", !can || !member)}
+        </div>${state}
+        <p class="nsec">Sounds while MKT Flash is open</p>
+        <div class="nopts">
+        ${sw(alerts, "imp", " sm", IC.bolt, "Important headlines", "A short beep when important news arrives")}
+        ${sw(alertChat && member, "chat", " sm", IC.chat, "Replies and mentions in chat", member ? "A beep when someone replies to you" : "Join the chat to use this", !member)}
+        </div><div class="nfoot"><button type="button" class="ntest" data-n="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Test sound</button><p class="bnote">Sounds play in an open tab, also in the background.</p></div></div>`;
   }
+  const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+  async function chatKey() {
+    const c = store("chatCode"); if (!c || !chatMember()) return undefined;
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-chat:" + c.replace(/-/g, "")));
+    return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  const swReady = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error("no service worker")), 8000))]);
+  // Sign this device up (or change / remove it) with the Worker. Returns false if the reader said no.
+  async function pushSave(prefs) {
+    const reg = await swReady();
+    let sub = await reg.pushManager.getSubscription();
+    if (!(prefs.i || prefs.n || prefs.r)) {
+      if (sub) { fetch(LIVE_URL + "push/unsub", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
+      return true;
+    }
+    if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") return false;
+    if (!sub) {
+      const { key } = await (await fetch(LIVE_URL + "push/key", { cache: "no-store" })).json();
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64(key) });
+    }
+    const r = await fetch(LIVE_URL + "push/sub", { method: "POST", body: JSON.stringify({ sub: sub.toJSON(), i: +!!prefs.i, n: +!!prefs.n, r: +!!prefs.r, k: prefs.r ? await chatKey() : undefined }) });
+    if (!r.ok) throw new Error("sign-up failed " + r.status);
+    store("pushAt", String(Date.now()));
+    return true;
+  }
+  async function pushToggle(key) {
+    if (pushBusy) return;
+    const next = { ...pushPrefs, [key]: pushPrefs[key] ? 0 : 1 };
+    pushBusy = "p" + key; renderBellPanel();
+    try {
+      if (!await pushSave(next)) { toast("Notifications not allowed. You can allow them in the browser's site settings."); return; }
+      pushPrefs = next; store("pushPrefs", JSON.stringify(pushPrefs));
+      const what = { i: "Important headlines", n: "Notable headlines", r: "replies to you in chat" }[key];
+      toast(next[key] ? `On: ${what} will show in your notification panel` : `Off: ${what}`);
+    } catch (e) { console.log("push:", e.message); toast("Couldn't switch that on right now. Try again in a minute."); }
+    finally { pushBusy = ""; setBell(); renderBellPanel(); }
+  }
+  // Keep the sign-up fresh: once a day, after joining the chat, or if the browser renewed its push address.
+  async function pushRefresh(force) {
+    if (!PUSH_OK || !pushAny()) return;
+    if (Notification.permission !== "granted") { pushPrefs = {}; store("pushPrefs", "{}"); setBell(); return; } // permission taken away
+    if (!force && Date.now() - +(store("pushAt") || 0) < 864e5) return;
+    try { await pushSave(pushPrefs); } catch {}
+  }
+  setTimeout(pushRefresh, 9000); // after the headlines, never in their way
+  // A tapped notification: open the app at that headline (sw.js posts {type:"open"} to an open app; a fresh one gets ?h=).
+  function openHeadline(id) {
+    let tries = 0;
+    const look = () => {
+      const el = [...document.querySelectorAll("#feed .item")].find(a => a.dataset.id === id);
+      if (el || ++tries > 40) goTo(id); else setTimeout(look, 400);
+    };
+    look();
+  }
+  if (PUSH_OK) navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data?.type !== "open") return;
+    const u = new URL(e.data.url), h = u.searchParams.get("h");
+    if (h) openHeadline(h);
+  });
+  { const h = new URLSearchParams(location.search).get("h"); if (h) { history.replaceState(null, "", location.pathname + location.hash); setTimeout(() => openHeadline(h), 600); } }
   async function wakeAlerts() {
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); } catch {}
     beep();
@@ -2509,7 +2625,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     e.stopPropagation();
     if (e.target.closest('[data-tp="done"]')) return openPicker("bell", false);
     if (e.target.closest('[data-n="test"]')) { await wakeAlerts(); toast("That's the alert sound"); return; }
+    if (e.target.closest('[data-n="ptest"]')) {
+      try {
+        const sub = await (await swReady()).pushManager.getSubscription();
+        const r = sub && await fetch(LIVE_URL + "push/test", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) });
+        toast(r?.ok ? "Test sent: check your notification panel" : "Couldn't send a test right now");
+        if (r && r.status === 404) pushRefresh(true);
+      } catch { toast("Couldn't send a test right now"); }
+      return;
+    }
     const o = e.target.closest(".nopt"); if (!o || o.disabled) return;
+    if (o.dataset.n[0] === "p") return pushToggle(o.dataset.n[1]);
     let on;
     if (o.dataset.n === "imp") { on = !alerts; alerts = !alerts; store("alerts", alerts ? "1" : "0"); toast(alerts ? "On: a sound for new important news" : "Important alerts off"); }
     else { on = !alertChat; alertChat = !alertChat; store("alertChat", alertChat ? "1" : "0"); toast(alertChat ? "On: you'll hear when someone replies to you in chat" : "Chat reply alerts off"); chatPing(); }
@@ -2551,7 +2677,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     beep();
   }
   setTimeout(chatPing, 4000); // after the headlines, never in their way
-  addEventListener("storage", e => { if (e.key === "chatOk" || e.key === "alertChat" || e.key === "chatCode") { alertChat = store("alertChat") === "1"; setBell(); chatPing(); } });
+  addEventListener("storage", e => { if (e.key === "chatOk" || e.key === "alertChat" || e.key === "chatCode") { alertChat = store("alertChat") === "1"; setBell(); chatPing(); if (e.key === "chatOk" && pushPrefs.r) pushRefresh(true); } });
   // Browsers only allow sound after a click, so wake the sound up on the first click anywhere.
   document.addEventListener("click", () => {
     if (alerts && !audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }

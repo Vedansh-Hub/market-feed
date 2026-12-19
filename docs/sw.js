@@ -3,7 +3,7 @@
 // Always the network first, so you never see old news while online; the
 // saved copy is used only when the network fails. Live updates from the
 // Cloudflare Worker (another site) are never touched.
-const CACHE = "market-flash-v4";
+const CACHE = "market-flash-v5";
 const SHELL = ["./", "index.html", "manifest.json", "favicon.svg", "favicon-32.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -39,4 +39,33 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => caches.match(key).then(hit => hit || Response.error()))
   );
+});
+
+// Phone notifications (19 Dec, owner): Important / Notable headlines and chat replies the reader switched on in
+// the bell menu. The Worker (worker/push.js) sends them through the browser's push service; this shows them in
+// the phone's notification panel, also with MKT Flash closed. Tapping one opens the app at that headline.
+const visibleOn = async path => (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+  .some(c => c.visibilityState === "visible" && c.focused && new URL(c.url).pathname.replace(/\/index\.html$/, "/") === path);
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: e.data?.text() || "MKT Flash" }; }
+  const target = new URL(d.url || "./", self.registration.scope);
+  e.waitUntil((async () => {
+    // Already looking at that page: it shows the news itself, no need for a pop-up on top.
+    if (d.k !== "t" && await visibleOn(target.pathname)) return;
+    await self.registration.showNotification(d.title || "MKT Flash", {
+      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "icon-192.png", badge: "badge-96.png",
+      timestamp: d.ts || Date.now(), data: { url: target.href }, lang: "en",
+    });
+  })());
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "./", self.registration.scope);
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const same = list.find(c => new URL(c.url).pathname.replace(/\/index\.html$/, "/") === url.pathname);
+    if (same) { await same.focus(); same.postMessage({ type: "open", url: url.href }); return; }
+    await self.clients.openWindow(url.href);
+  })());
 });

@@ -705,8 +705,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   that with the seconds left. Welcome card `#welcome` (members, once per device: localStorage "chatWelcomeSeen"). Typing:
   the header line scrolls away at the bottom of the room (why the owner never saw "is typing"), so `#typrow` (dots bubble
   + name) is a message-like row appended as the LAST child of #room (`typRow`; owner: a fixed overlay covered messages), re-added after each renderRoom. Toasts sit above the composer (`--cbh`, z-index 30).
-  **No pop-ups at all (owner, 18 Dec: "we don't want MKT Flash distracting users"):** no `Notification()` and no permission
-  prompt anywhere; Important headlines and chat replies/mentions only play our own beep (AudioContext resumed if suspended).
+  **No pop-ups (owner, 18 Dec) — REPLACED 19 Dec by opt-in phone notifications (below):** sounds stay as they were; the only
+  permission prompt is the one a reader triggers by turning on a phone-notification switch.
   **Floating reactions (owner, 18 Dec: "free float on the message"):** `.rx` is one small pill hanging over the bubble's
   bottom edge (absolute, bottom -17px; left for others, right for own), `.m.hasrx` adds 15 px below so it never touches the next message.
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
@@ -773,6 +773,26 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`body.searching`). Line under the box (`#sline`): "N releases match in all days · Only <day>" / "N on <day> · Search all
   days" (`scope`). The Ministries picker works on the results too. var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
+- **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
+  replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
+  preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line
+  (`.nstate`: on + "Send a test" / iPhone needs Home Screen / blocked / unsupported); section "Sounds while MKT Flash is open"
+  = the old two switches (`.nopt.sm`). `pushSave` → permission (only on a tap) → `pushManager.subscribe` with GET /push/key →
+  POST /push/sub {sub, i, n, r, k = chat code fingerprint when r}; all off = /push/unsub + unsubscribe. `pushRefresh` re-sends
+  once a day (9 s after opening) and when chatOk changes; permission taken away = prefs cleared. Worker: `/push/*` (LIMIT_SYNC;
+  the entry checks k in D1 with `memberHeaders` and adds `hlc`, never trusts the browser's) → Durable Object `Pusher`
+  (binding PUSH, migration v6, worker/push.js, own SQLite: subs, sent, jobs, queue, meta). VAPID key pair made by the Pusher
+  on first use and kept in its storage (no secret to set; sub = https://mktflash.in). Only real push hosts accepted
+  (`pushHostOk`: FCM, Mozilla, Apple, Windows). Hub `notifySoon` (from `release()` and `applyAi()`, after the push to readers)
+  → /headlines: major → i=1 devices, notable → n=1, each id once (Notable that turns Important is re-sent to i=1, same tag
+  replaces it), only seen <15 min, never repeats (`g`). ChatRoom `notifyPhones` (in `add()`): reply.u / ats u → hlc via
+  `users` → /chat (r=1 AND hlc). RFC 8291 aes128gcm encryption + ES256 VAPID JWT on WebCrypto; TTL 15 min headlines / 1 h chat,
+  Urgency high; 404/410 = device removed; 400 sends per round, the rest via alarm. Note = title headline, body "Important ·
+  Site\n<summary's first sentence>", tag h-<id>, url ./?h=<id> (page `openHeadline` → goTo, address cleaned); chat url "chat".
+  sw.js `push` (skips if a FOCUSED visible tab is on that page; Chrome allows that), `notificationclick` (focus + postMessage
+  {type:"open"} or openWindow); badge docs/badge-96.png (white bolt, transparent). GET /push/status = counts, today's
+  sent/failed/gone, last error. Test: test/check-push.mjs (decrypts with node:crypto like a phone, VAPID verify, rules; in
+  deploy-worker.yml). Headless Chromium can't register real push (no Google keys): the real end-to-end check is on a phone.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -874,6 +894,7 @@ node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up fe
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
 node test/check-chat-room.mjs # chat room: posting rules, reports, owner controls (node:sqlite)
 node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule, AI answers (node:sqlite)
+node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
