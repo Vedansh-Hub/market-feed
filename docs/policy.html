@@ -35,6 +35,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+@media(min-width:1100px){.wrap.wide{max-width:1240px}}
 header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
 /* The logo: exactly the live page's (index.html .brand). Change all pages together. */
 .brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
@@ -179,6 +180,75 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .status[hidden]{display:none}
 .foot{padding:22px 20px 34px;text-align:center;color:var(--grey);font-size:12.5px;line-height:1.6;border-top:1px solid var(--line)}
 .foot b{color:var(--ink);font-weight:600}
+
+/* ===== All policies (owner, 19 Dec: the default tab, built for scanning 342 entries) ===== */
+.nstrip{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;margin:12px 20px 0;padding:10px 14px;border-radius:10px;width:calc(100% - 40px);
+  background:var(--liveBg);color:var(--live);font-size:14px;font-weight:600;line-height:1.35}
+.nstrip b{font-weight:800}
+.nstrip .go{margin-left:auto;white-space:nowrap}
+.nstrip:hover{filter:brightness(.97)}
+.nstrip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chips.subs{padding-top:6px}
+.chips.subs button{font-size:12px;padding:7px 10px;border-style:dashed}
+.chips.subs button.on{border-style:solid}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px 4px}
+.ctl .cnt{font-size:13px;color:var(--grey);margin-right:auto;font-variant-numeric:tabular-nums}
+.ctl .cnt b{color:var(--ink)}
+.ctl select,.ctl .tog{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:17px;min-height:34px;padding:5px 12px;cursor:pointer}
+.ctl select{appearance:none;-webkit-appearance:none;padding-right:30px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/14px}
+.ctl .tog{display:inline-flex;align-items:center;gap:6px}
+.ctl .tog i{width:8px;height:8px;border-radius:50%;background:var(--live);font-style:normal}
+.ctl .tog[aria-pressed=true]{background:var(--liveBg);border-color:color-mix(in srgb,var(--live) 45%,var(--line));color:var(--live)}
+.ctl select:hover,.ctl .tog:hover{background-color:var(--chip)}
+.ctl :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.split{display:block}
+.pane{display:none}
+/* One row per entry: name + parent, then outlay / status / verdict chips. Tap = the details open underneath. */
+.row{border-bottom:1px solid var(--line)}
+.rh{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:11px 20px;-webkit-tap-highlight-color:transparent}
+.rh:hover{background:var(--chip)}
+.rh:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rh .nm{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.rh .nm small{display:block;font-size:11.5px;font-weight:500;color:var(--grey)}
+.rh .loc{grid-column:1/-1;margin:0}
+.rh .badges{margin:0;justify-content:flex-end;grid-column:auto}
+.rh svg.chev{width:16px;height:16px;color:var(--grey);transition:transform .15s;flex:none}
+.rh[aria-expanded=true] svg.chev{transform:rotate(180deg)}
+.rh .end{display:flex;align-items:center;gap:8px}
+.mark{display:inline-block;margin-left:6px;vertical-align:2px;font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:2px 6px;border-radius:4px;line-height:1.2}
+.mark.new{background:var(--liveBg);color:var(--live)}
+.mark.upd{background:var(--apprBg);color:var(--appr)}
+.row.open,.row.sel{background:color-mix(in srgb,var(--chip) 55%,var(--panel))}
+.row.sel .rh{box-shadow:inset 3px 0 0 var(--ink)}
+.rd{padding:2px 20px 14px}
+.rd[hidden]{display:none}
+.chg{margin:6px 0 10px;padding:10px 12px;border-radius:9px;background:var(--apprBg)}
+.chg .ch{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--appr);margin-bottom:2px}
+.chg .delta{margin-top:6px}
+.chg.new{background:var(--liveBg)}.chg.new .ch{color:var(--live)}
+.empty{padding:28px 20px;text-align:center;color:var(--grey);font-size:14px}
+@media(max-width:600px){
+  .nstrip{margin:10px 12px 0;width:calc(100% - 24px);font-size:13.5px}
+  .ctl{padding:8px 12px 4px}
+  .rh{grid-template-columns:minmax(0,1fr) 16px;padding:11px 12px}
+  .rh .badges{grid-column:1;grid-row:2;justify-content:flex-start}
+  .rh .end{display:contents}
+  .rh svg.chev{grid-column:2;grid-row:1}
+  .rd{padding:2px 12px 14px}
+}
+/* Laptops: list on the left, the chosen entry on the right (stays in view while the list scrolls). */
+@media(min-width:1100px){
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+  .split .list{border-right:1px solid var(--line)}
+  .pane{display:block;position:sticky;top:calc(var(--tabsH,49px) + 0px);max-height:calc(100vh - var(--tabsH,49px));overflow:auto;padding:18px 24px 24px}
+  .pane h3{margin:0 0 4px;font-size:20px;line-height:1.3}
+  .pane .loc{margin-bottom:6px}
+  .pane .kv{grid-template-columns:150px minmax(0,1fr)}
+  .split .rd{display:none}
+  .split .rh svg.chev{transform:rotate(-90deg)}
+  .split .rh .badges{max-width:280px}
+}
+@media(prefers-reduced-motion:reduce){.rh svg.chev{transition:none}}
 @media(max-width:600px){
   header{padding:8px 12px}
   .brand{font-size:19px;gap:6px}
@@ -214,9 +284,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <input id="q" type="search" placeholder="Search schemes, rules, sectors…" aria-label="Search the policy tracker" autocomplete="off">
   </section>
   <nav class="tabs" id="tabs" aria-label="Views" hidden>
+    <button type="button" data-tab="all"><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
     <button type="button" data-tab="new">What's new<span id="nNew"></span></button>
     <button type="button" data-tab="watch">Coming up<span id="nWatch"></span></button>
-    <button type="button" data-tab="all"><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
     <button type="button" data-tab="guide"><i class="lg">How to read</i><i class="sh">Guide</i></button>
   </nav>
   <main id="view"></main>
@@ -240,7 +310,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const ALL_SECTIONS = ["1", "2", "3", "4", "5", "6", "7"]; // "All policies"; 0, 8, 9 are in "How to read", 10 is "Coming up"
   const secName = s => NICE[s.n] || s.title;
 
-  let D = null, tab = "new", sec = "", kind = "", query = "", month = "";
+  let D = null, tab = "all", sec = "", kind = "", query = "", month = "";
   const CH = {}; // month → that month's changes (the newest comes inside policy.json, older ones load when picked)
 
   // ---------- status badges and money chips ----------
@@ -488,26 +558,140 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       return `<article class="wcard">${date}<div><h3>${esc(plain(it.c[0]))}</h3>${it.d ? `<p class="due">${past ? "Date passed" : "Next date"}: ${it.d.getDate()} ${MON[it.d.getMonth()]} ${it.d.getFullYear()}</p>` : ""}<div class="body clamp">${rest}</div><div class="acts">${moreBtn()}${ROWS.has(rowRef(it.c[0])) ? nbBtn(rowRef(it.c[0])) : ""}</div></div></article>`;
   }
 
+
+  // ===== All policies: a scannable list (owner, 19 Dec) =====
+  let fStatus = "", fChanged = false, sortBy = "", subF = "", openKey = "", selKey = "";
+  const wideQ = matchMedia("(min-width:1100px)");
+  let ENTRIES = [], CHG = new Map();
+  // ₹ figures in crore for sorting: "1,97,000" → 197000; "1.5 lakh cr" → 150000.
+  function crore(t) {
+    const s = plain(t).trim(), m = s.match(/^~?\s*₹?\s*([0-9][0-9,]*(?:\.[0-9]+)?)(\s*lakh\s*cr)?/i);
+    if (!m) return -1;
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    return m[2] ? n * 1e5 : n;
+  }
+  function buildEntries() {
+    ENTRIES = []; CHG = new Map();
+    const c = D.changes;
+    if (c) {
+      for (const a of c.added) CHG.set(rowRef(a.c[0], a.p), { k: "new" });
+      for (const r of c.revised) CHG.set(rowRef(r.name, r.p), { k: "upd", fields: r.fields });
+    }
+    let i = 0;
+    for (const s of sections(ALL_SECTIONS)) {
+      let sub = "", subN = 0;
+      for (const b of s.blocks) {
+        if (b.t === "h") { sub = b.title; subN++; continue; }
+        if (b.t !== "table") continue;
+        const iS = col(b.head, /^status$/i), iO = col(b.head, /^outlay$/i), iV = col(b.head, /^verdict$/i);
+        for (const r of b.rows) {
+          const key = rowRef(r.c[0], r.p);
+          const st = iS > 0 ? statusKind(r.c[iS]) : null;
+          ENTRIES.push({ i: i++, key, s: s.n, sub: plain(sub), subId: s.n + ":" + subN, head: b.head, c: r.c, p: r.p,
+            st: st ? st[0] : "", money: iO > 0 ? crore(r.c[iO]) : -1, ch: CHG.get(key) || null,
+            text: plain(r.c.join(" ") + " " + sub + " " + (r.p || "")).toLowerCase() });
+        }
+      }
+    }
+  }
+  const monShort = () => D.changes ? MON[+String(D.changes.month).slice(5, 7) - 1] : "";
+  function badgesFor(e) {
+    const { head, c } = e, out = [];
+    const iO = col(head, /^outlay$/i), iS = col(head, /^status$/i), iV = col(head, /^verdict$/i), iP = col(head, /^(period|vintage|live from|target year|deadline|by when)$/i), iT = col(head, /^tier$/i);
+    if (iO > 0) { const m = money(c[iO]); if (m) out.push(`<span class="b money">${esc(m)}</span>`); }
+    if (iS > 0) { const k = statusKind(c[iS]); if (k) out.push(`<span class="b ${k[0]}">${k[1]}</span>`); }
+    if (iV > 0) { const k = verdictKind(c[iV]); if (k) out.push(`<span class="b ${k[0]}">${k[1]}</span>`); }
+    if (!out.length && iP > 0 && plain(c[iP]).length <= 24 && plain(c[iP]) !== "—" && plain(c[iP])) out.push(`<span class="b">${esc(plain(c[iP]))}</span>`);
+    const tier = iT > 0 && plain(c[iT]).match(/^\s*tier\s*(\d)/i);
+    if (tier) out.push(`<span class="b">Tier ${tier[1]}</span>`);
+    return out.join("");
+  }
+  function rowHtml(e, showLoc) {
+    const name = plain(e.c[0]).replace(/^[—–]\s*/, "");
+    const mark = e.ch ? `<span class="mark ${e.ch.k}">${e.ch.k === "new" ? "New" : "Updated"}</span>` : "";
+    const open = openKey === e.key, sel = selKey === e.key;
+    return `<div class="row${open ? " open" : ""}${sel ? " sel" : ""}" data-key="${esc(e.key)}"><button type="button" class="rh" aria-expanded="${open || sel}">` +
+      `<span class="nm">${e.p ? `<small>${esc(e.p)} ›</small>` : ""}${showLoc ? `<small>${esc(loc(e.s, e.sub))}</small>` : ""}${hl(esc(name))}${mark}</span>` +
+      `<span class="end"><span class="badges">${badgesFor(e)}</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span></button>` +
+      `<div class="rd"${open ? "" : " hidden"}>${open ? detailHtml(e, false) : ""}</div></div>`;
+  }
+  // The full entry: every field (verdict as its box), what changed this month, Save to Notebook.
+  function detailHtml(e, big) {
+    const { head, c } = e;
+    const iV = col(head, /^verdict$/i);
+    const kv = c.slice(1).map((v, j) => {
+      const k = j + 1;
+      if (!plain(v) || plain(v) === "—") return "";
+      if (k === iV) { const vk = verdictKind(v); return `<div class="verdict ${vk ? vk[0] : ""}"><div class="vh">${VICON}Verdict${vk ? ` · <b>${vk[1]}</b>` : ""}</div>${hl(md(v))}</div>`; }
+      return `<div class="kv"><span class="k">${esc(head[k])}</span><span class="v">${hl(md(v))}</span></div>`;
+    }).join("");
+    let chg = "";
+    if (e.ch && e.ch.k === "new") chg = `<div class="chg new"><div class="ch">New in ${esc(monthName(D.changes.month))}</div></div>`;
+    if (e.ch && e.ch.k === "upd") chg = `<div class="chg"><div class="ch">Updated in ${esc(monthName(D.changes.month))}: ${esc(e.ch.fields.map(f => f.f).join(", "))}</div>` +
+      e.ch.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="was"><b>Last month:</b> ${d.was}</p></div>`; }).join("") + `</div>`;
+    const name = plain(c[0]).replace(/^[—–]\s*/, "");
+    return (big ? `<p class="loc">${esc(loc(e.s, e.sub))}</p>${e.p ? `<p class="par">${esc(e.p)} ›</p>` : ""}<h3>${esc(name)}</h3><div class="badges">${badgesFor(e)}</div><div style="height:10px"></div>` : "") +
+      kv + chg + `<div class="acts">${nbBtn(e.key)}</div>`;
+  }
+  function visibleEntries() {
+    let list = ENTRIES.filter(e => (!sec || e.s === sec) && (!subF || e.subId === subF) && (!fStatus || e.st === fStatus) && (!fChanged || e.ch));
+    if (sortBy === "money") list = list.filter(e => e.money >= 0).sort((a, b) => b.money - a.money || a.i - b.i);
+    return list;
+  }
   function renderAll() {
     const secs = sections(ALL_SECTIONS);
-    const count = s => tables(s).reduce((n, b) => n + b.rows.length, 0);
-    let h = `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${secs.reduce((n, s) => n + count(s), 0)}</span></button>` +
-      secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${count(s)}</span></button>`).join("") + `</div>`;
-    for (const s of secs) {
-      if (sec && s.n !== sec) continue;
-      let sub = "", note = [];
-      for (const b of s.blocks) {
-        if (b.t === "h") { sub = b.title; continue; }
-        if (b.t === "p" || b.t === "ul" || b.t === "ol") { note.push(b); continue; }
-        if (b.t !== "table") continue;
-        h += `<h2 class="gh"><span>${sub ? `<small>${esc(secName(s))}</small>${esc(plain(sub))}` : esc(secName(s))}</span><span class="n">${b.rows.length}</span></h2>`;
-        h += note.map(n => n.t === "p" ? `<p class="gnote">${md(n.md)}</p>` : "").join(""); note = [];
-        h += b.rows.map(r => cardHtml(b.head, r.c, { p: r.p })).join("");
-      }
-      h += note.map(n => n.t === "p" ? `<p class="gnote">${md(n.md)}</p>` : "").join("");
+    const inSec = n => ENTRIES.filter(e => !n || e.s === n);
+    const c = D.changes;
+    let h = c ? `<button type="button" class="nstrip" data-goto="new"><span><b>${c.n}</b> policy changes in ${esc(monthName(c.month))}</span><span class="go">See them →</span></button>` : "";
+    h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
+      secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
+    if (sec) {
+      const subs = []; for (const e of inSec(sec)) { const x = subs.find(y => y.id === e.subId); x ? x.n++ : subs.push({ id: e.subId, name: e.sub, n: 1 }); }
+      if (subs.length > 1) h += `<div class="chips subs" role="group" aria-label="Sub-sections">` + subs.map(x => `<button type="button" data-sub="${x.id}" class="${subF === x.id ? "on" : ""}" aria-pressed="${subF === x.id}">${esc(x.name.replace(/\s*[—–].*$/, ""))}<span>${x.n}</span></button>`).join("") + `</div>`;
     }
+    const list = visibleEntries();
+    const nCh = ENTRIES.filter(e => (!sec || e.s === sec) && e.ch).length;
+    h += `<div class="ctl"><span class="cnt"><b>${list.length}</b> of ${inSec(sec).length}</span>` +
+      (c ? `<button type="button" class="tog" id="fChg" aria-pressed="${fChanged}"><i></i>Changed in ${esc(monShort())}<span style="color:var(--grey);font-weight:500">${nCh}</span></button>` : "") +
+      `<select id="fSt" aria-label="Status"><option value="">Any status</option>${[["live", "Live"], ["approved", "Approved"], ["draft", "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
+      `<select id="fSort" aria-label="Order"><option value="">Tracker order</option><option value="money"${sortBy === "money" ? " selected" : ""}>Biggest outlay</option></select></div>`;
+    let rows = "";
+    if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
+    else if (sortBy === "money") rows = list.map(e => rowHtml(e, true)).join("");
+    else {
+      let last = "";
+      for (const e of list) {
+        const g = e.s + "|" + e.sub;
+        if (g !== last) {
+          last = g;
+          const n = list.filter(x => x.s === e.s && x.sub === e.sub).length;
+          const s = D.sections.find(x => x.n === e.s);
+          rows += `<h2 class="gh"><span>${e.sub ? `<small>${esc(secName(s))}</small>${esc(e.sub)}` : esc(secName(s))}</span><span class="n">${n}</span></h2>`;
+        }
+        rows += rowHtml(e, false);
+      }
+    }
+    if (wideQ.matches && list.length && !list.some(e => e.key === selKey)) selKey = list[0].key;
+    const selE = ENTRIES.find(e => e.key === selKey);
+    if (wideQ.matches && selE) rows = rows.replace(`class="row" data-key="${esc(selKey)}"`, `class="row sel" data-key="${esc(selKey)}"`);
+    h += `<div class="split"><div class="list">${rows}</div><aside class="pane" id="pane" aria-live="polite">${wideQ.matches && selE ? detailHtml(selE, true) : ""}</aside></div>`;
     view.innerHTML = h;
   }
+  function pickRow(row) {
+    const key = row.dataset.key, e = ENTRIES.find(x => x.key === key);
+    if (!e) return;
+    if (wideQ.matches) {
+      selKey = key;
+      for (const r of view.querySelectorAll(".row.sel")) { r.classList.remove("sel"); r.querySelector(".rh").setAttribute("aria-expanded", "false"); }
+      row.classList.add("sel"); row.querySelector(".rh").setAttribute("aria-expanded", "true");
+      const pane = $("#pane"); pane.innerHTML = detailHtml(e, true); pane.scrollTop = 0;
+      return;
+    }
+    const rd = row.querySelector(".rd"), open = rd.hidden;
+    rd.hidden = !open; row.classList.toggle("open", open); row.querySelector(".rh").setAttribute("aria-expanded", open);
+    if (open) { rd.innerHTML = detailHtml(e, false); openKey = key; } else { if (openKey === key) openKey = ""; const r = row.getBoundingClientRect(); if (r.top < 0) row.scrollIntoView({ block: "start" }); }
+  }
+  wideQ.addEventListener("change", () => { if (tab === "all" && !query) render(true); });
 
   function proseHtml(s, withTitle) {
     let h = withTitle ? `<h2>${esc(secName(s))}</h2>` : "";
@@ -556,6 +740,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function render(keepScroll) {
     $("#tabs").hidden = !!query;
     for (const b of document.querySelectorAll("#tabs button")) { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
+    $(".wrap").classList.toggle("wide", tab === "all" && !query);
     if (query) renderSearch();
     else if (tab === "watch") renderWatch();
     else if (tab === "all") renderAll();
@@ -580,12 +765,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const monthName = ym => { const [y, m] = String(ym).split("-"); return `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+m - 1] || ""} ${y}`; };
 
   // ---------- events ----------
-  function setHash() { const h = tab === "all" && sec ? `#all-${sec}` : `#${tab}`; history.replaceState(null, "", h === "#new" ? location.pathname : h); }
-  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (!b) return; tab = b.dataset.tab; sec = ""; kind = ""; setHash(); render(); });
+  function setHash() { const h = tab === "all" && sec ? `#all-${sec}` : `#${tab}`; history.replaceState(null, "", h === "#all" ? location.pathname : h); }
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (!b) return; tab = b.dataset.tab; sec = ""; kind = ""; subF = ""; setHash(); render(); });
   view.addEventListener("click", e => {
     const t = e.target.closest("button");
     if (!t) return;
-    if (t.dataset.sec !== undefined) { sec = t.dataset.sec; setHash(); render(); return; }
+    if (t.classList.contains("rh")) { pickRow(t.closest(".row")); return; }
+    if (t.dataset.goto) { tab = t.dataset.goto; setHash(); render(); return; }
+    if (t.dataset.reset) { fStatus = ""; fChanged = false; subF = ""; selKey = ""; render(true); return; }
+    if (t.id === "fChg") { fChanged = !fChanged; selKey = ""; render(true); return; }
+    if (t.dataset.sub !== undefined) { subF = subF === t.dataset.sub ? "" : t.dataset.sub; selKey = ""; render(true); return; }
+    if (t.dataset.sec !== undefined) { sec = t.dataset.sec; subF = ""; selKey = ""; setHash(); render(); return; }
     if (t.dataset.kind !== undefined) { kind = t.dataset.kind; render(true); return; }
     if (t.dataset.month !== undefined) { month = t.dataset.month; kind = ""; render(true); return; }
     if (t.dataset.nb !== undefined) { nbToggle(t.dataset.nb, t); return; }
@@ -604,6 +794,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     body.classList.toggle("clamp", !open);
     t.querySelector("span").textContent = open ? "Show less" : "Show more";
     if (!open) { const r = card.getBoundingClientRect(); if (r.top < 0) card.scrollIntoView({ block: "start" }); } // closing a long card: keep its top in view
+  });
+  view.addEventListener("change", e => {
+    if (e.target.id === "fSt") { fStatus = e.target.value; selKey = ""; render(true); }
+    if (e.target.id === "fSort") { sortBy = e.target.value; selKey = ""; render(true); }
   });
   let qTimer = 0;
   $("#q").addEventListener("input", () => {
@@ -644,7 +838,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     } catch {
       st.hidden = false; st.textContent = "Couldn't load the tracker. Check your connection and refresh."; $("#when").textContent = ""; return;
     }
-    indexRows(); loadSaved();
+    indexRows(); loadSaved(); buildEntries();
     const nAll = sections(ALL_SECTIONS).reduce((n, s) => n + tables(s).reduce((k, b) => k + b.rows.length, 0), 0);
     const w = D.sections.find(x => x.n === "10");
     const nW = w ? tables(w).reduce((k, b) => k + b.rows.length, 0) : 0;
@@ -657,7 +851,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#tabs").hidden = false;
     const m = location.hash.match(/^#(new|watch|all|guide)(?:-(\d+))?$/);
     if (m) { tab = m[1]; sec = m[2] && ALL_SECTIONS.includes(m[2]) ? m[2] : ""; }
-    if (!c && tab === "new") tab = "watch";
+    if (!c && tab === "new") tab = "all";
     render(true);
   })();
 }
