@@ -300,6 +300,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   between the top bar and the filter row (one block), filters = small soft 30 px pills like the date chip; phones keep theirs.
   **Computers ≥1001 px (owner, 19 Dec, final pick):** `placeFilters()` moves `nav.filters` INTO `.search`: the 3 filters
   left, 64 px gap, the icons right, extra vertical padding; the top bar keeps its line. 721-1000 px = the one-block look above.
+- **Date bar, hint, clock (owner, 19 Dec evening):** date chip = calm outline (`.dchip` border, no fill); Today = faint ink
+  tint + bold "Today" (the solid ink chip glared in dark mode). The Important/Notable hint now lives INSIDE the first date
+  bar on every screen (`#impHint` is never shown; `.dhint` has `.dlong` ≥901 px centred, `.dshort` "Try Important/Notable ↑"
+  ≤900 px between chip and count; "Try" hidden ≤400 px). Phones (≤600): chip without the calendar icon and weekday for
+  Today/Yesterday (`.ds`, fDayS/fDayW). The clock sits INSIDE the market pill: `#mkt` = `.mlab` + `.msep` + `#clock`
+  ("Markets closed · 00:37"); renderMarket writes only `.mlab`. At 320 px the hint arrow is clipped (top row wraps there anyway).
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
   while All is chosen (`paintLevel` hides it when impOnly ≠ 0, back on All).
   **Moving blue arrows (owner, 19 Dec: phone readers didn't find Important/Notable):** `.hintarr` = the same small blue
