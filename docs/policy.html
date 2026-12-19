@@ -474,10 +474,16 @@ html.ixopen{overflow:hidden}
 .pcard.mini{border-top:3px solid var(--c);border-radius:14px;margin-top:4px}
 @media(min-width:1100px){.pane{padding:18px 20px 24px}}
 @media(max-width:600px){
-  .pcard.mini{border-radius:12px}
-  .pcb{padding:4px 14px 6px}
-  .pcb .kv{grid-template-columns:minmax(0,1fr);gap:2px;padding:9px 0}
-  .pcf{padding:10px 14px 12px}
+  /* Phones (owner, 19 Dec: "vertical spacing is too much"): label beside its value, tighter rows */
+  .pcard.mini{border-radius:12px;margin-top:2px}
+  .pcb{padding:2px 12px 2px}
+  .pcb .kv{grid-template-columns:96px minmax(0,1fr);gap:0 10px;padding:6px 0;font-size:13.5px;line-height:1.45}
+  .pcb .kv .k{font-size:12px;padding-top:1px}
+  .pcb .verdict{margin:8px 0}
+  .pcb .chg{margin:8px 0 6px}
+  .pcf{padding:7px 12px 8px}
+  .pcf .tbtn{min-height:30px;padding:4px 12px;font-size:12.5px}
+  .rd{padding-bottom:10px}
 }
 }
 </style>
