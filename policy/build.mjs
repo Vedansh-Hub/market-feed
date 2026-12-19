@@ -129,7 +129,7 @@ export function build(dir = HERE) {
     history.push({ month: parsed[i].month, from: parsed[i - 1].month, asOf: parsed[i].d.asOf, ...c, n: c.added.length + c.revised.length + c.removed.length });
   }
   const main = { v: 1, month: cur.month, ...cur.d,
-    history: history.map(h => ({ month: h.month, asOf: h.asOf, n: h.n })), changes: history[0] || null };
+    history: history.map(h => ({ month: h.month, from: h.from, asOf: h.asOf, n: h.n })), changes: history[0] || null };
   const files = { [OUT]: main };
   for (const h of history.slice(1)) files[join(OUT_DIR, h.month + ".json")] = h;
   return files;

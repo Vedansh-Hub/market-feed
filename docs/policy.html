@@ -304,7 +304,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!c) { view.innerHTML = `<p class="status">This is the first month in the tracker: changes show from next month.</p>`; return; }
     const from = monthName(c.from);
     const kinds = [["", "All", c.added.length + c.revised.length + c.removed.length], ["added", "New", c.added.length], ["revised", "Updated", c.revised.length], ["removed", "Removed", c.removed.length]];
-    let h = D.history.length > 1 ? `<div class="chips months" role="group" aria-label="Month">${D.history.map(x => `<button type="button" data-month="${x.month}" class="${x.month === month ? "on" : ""}" aria-pressed="${x.month === month}">${esc(shortMonth(x.month))}<span>${x.n}</span></button>`).join("")}</div>` : "";
+    let h = D.history.length > 1 ? `<div class="chips months" role="group" aria-label="Month">${D.history.map(x => `<button type="button" data-month="${x.month}" class="${x.month === month ? "on" : ""}" aria-pressed="${x.month === month}">${esc(spanLabel(x))}<span>${x.n}</span></button>`).join("")}</div>` : "";
     h += `<p class="intro">What moved between the <b>${esc(from)}</b> and <b>${esc(monthName(c.month))}</b> updates. Green marks the new wording.</p>`;
     h += `<div class="chips" role="group" aria-label="Kind of change">${kinds.map(([k, l, n]) => `<button type="button" data-kind="${k}" class="${kind === k ? "on" : ""}" aria-pressed="${kind === k}">${l}<span>${n}</span></button>`).join("")}</div>`;
     if (!kind || kind === "added") {
@@ -434,6 +434,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
   }
   const shortMonth = ym => { const [y, m] = String(ym).split("-"); return `${MON[+m - 1] || ""} ${y}`; };
+  // An update that covers more than one month (2 Sep → 3 Nov) is labelled "Oct–Nov 2026".
+  function spanLabel(x) {
+    const [fy, fm] = String(x.from || "").split("-").map(Number), [y, m] = String(x.month).split("-").map(Number);
+    const gap = (y * 12 + m) - (fy * 12 + fm);
+    const yr = y === +String(D.month).slice(0, 4) ? "" : ` ${y}`; // the year only when it isn't the current one
+    if (!fy || gap < 2) return MON[m - 1] + yr;
+    const sy = fm === 12 ? fy + 1 : fy, sm = fm % 12 + 1;
+    return sy === y ? `${MON[sm - 1]}–${MON[m - 1]}${yr}` : `${MON[sm - 1]} ${sy}–${MON[m - 1]} ${y}`;
+  }
   async function loadMonth(m) {
     try {
       const r = await fetch(`policy-changes/${m}.json`, { cache: "no-cache" });
