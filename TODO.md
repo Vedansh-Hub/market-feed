@@ -2,8 +2,8 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
-them); the list was renumbered on 18 Dec 2026. Last updated 18 Dec 2026 (night).
-Background on everything is in CLAUDE.md; latest saved version: **v19** (18 Dec night); next will be v20.
+them); the list was renumbered on 18 Dec 2026. Last updated 19 Dec 2026 (evening).
+Background on everything is in CLAUDE.md; latest saved version: **v20** (19 Dec evening); next will be v21.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -52,7 +52,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v19** (18 Dec 
 - **4.10** Move page hosting from GitHub Pages to Cloudflare Pages (some Indian internet providers block GitHub Pages: the owner's laptop on one provider couldn't open mktflash.in on 18 Dec while api.mktflash.in worked). Test address first (mktflash.pages.dev, open it on the blocked connection), then the owner adds mktflash.in as a custom domain in the Cloudflare dashboard; undo = put back the 4 GitHub A records.
 
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
-- **4.12** (~20 Dec) Delete worker/opus-1000.js (one-off: applied the 1,000-headline test ratings to stored headlines)
+- ~~**4.12** Delete worker/opus-1000.js~~ ✅ removed 19 Dec (Worker code 68)
 - **4.13** (early Jan) Compare real AI spend (/admin, Anthropic bill) with the ~$60-80/month estimate; check grouping links on busy market days
 
 ## 5. Long-term

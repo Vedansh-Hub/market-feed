@@ -1,7 +1,7 @@
 # MKT Flash (Market Flash)
 
-A live, flash-style news feed for Indian markets. Headlines from 49 RSS feeds
-across 27 sources, newest first, with exact times in IST.
+A live, flash-style news feed for Indian markets. Headlines from 50 feeds
+across 28 sources, newest first, with exact times in IST.
 
 **New to the project?** Read the beginner's guide:
 [guide/Market-Flash-How-It-Works.pdf](guide/Market-Flash-How-It-Works.pdf).
@@ -15,7 +15,8 @@ across 27 sources, newest first, with exact times in IST.
   Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US),
   Financial Times (India page), NDTV Profit, RBI and SEBI, plus industry news
   from ET's sector sites (EnergyWorld, BFSI, Infra, Realty, Retail,
-  Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy), Mining Technology, ET Now, PV Magazine India and MediaNama (49 RSS feeds)
+  Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy), Mining Technology, ET Now, PV Magazine India and MediaNama (49 RSS feeds), plus
+  the government's important PIB press releases (50 feeds, 28 sources; each source's logo in the Sources picker)
 - Each site's breaking feed is read every 5 seconds and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
@@ -58,7 +59,9 @@ across 27 sources, newest first, with exact times in IST.
   most-covered topics, market open/close), unread dots, a "you left here"
   divider with a jump button, and a temporary important-only view; the tab
   title counts new important headlines while you are on another tab
-- Bell = **Notifications** menu: a sound (no pop-ups) for new important news and for replies or @mentions to you in the chat, while the page is open
+- Bell = **Notifications** menu: **phone notifications** (Web Push, in the phone's notification panel even with
+  MKT Flash closed) for Important and/or Notable headlines and chat replies/@mentions, any mix, with the AI summary
+  attached; plus sounds for important news and replies while the page is open
 
 **Archive**
 - An **Archive** button next to the search box opens a separate, simpler
@@ -67,6 +70,14 @@ across 27 sources, newest first, with exact times in IST.
 - The archive has its own database (Cloudflare D1), so searching never slows the
   live feed; compact rows of month and day buttons with their matches, a date range and
   pinned month/day headings help find your way through a year of results
+
+**Government pages**
+- **Govt. Policy Tracker** (mktflash.in/policy): the owner's monthly tracker of Indian government policy and the
+  listed companies it touches: All policies, What's new this month (word-level changes), Upcoming, Index
+- **PIB** (mktflash.in/pib): the government's daily press releases (Press Information Bureau), by ministry, back
+  to mid-September 2026; one search box over every day; Claude Haiku marks the market-relevant ones in red with
+  tags, short summaries and a daily brief (last 7 days automatically, older days on request); important ones
+  go into the live feed as source "PIB"
 
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
@@ -83,7 +94,10 @@ across 27 sources, newest first, with exact times in IST.
 - Market status in IST ("Markets open", "Markets closed", "Pre-open", "Closing session"; times and holidays in the tooltip)
 - **Aa**: Large, Normal, Compact or Headlines only (up to ~10 headlines per
   laptop screen)
-- Light / dark mode switch (follows the device until you choose)
+- Light / dark mode switch (follows the device until you choose); each side page (Archive, Notebook, Chat,
+  Policy, PIB) has its own switch and remembers its own choice
+- Labelled icon row (Search, Archive, Notebook, Chat, Policy, PIB); on computers the Categories / Topics /
+  Sources filters sit in the same row; each day's date bar stays pinned while you scroll
 - **Installable as an app** (no app store): an icon on the home screen, full
   screen, opens offline with the last saved headlines
 - Designed for phones and desktop alike; bottom sheets on phones
@@ -93,7 +107,7 @@ across 27 sources, newest first, with exact times in IST.
 ## How it works
 
 ```
-  49 RSS feeds ──▶  Cloudflare Worker + "hub" (worker/worker.js)
+  50 feeds ──────▶  Cloudflare Worker + "hub" (worker/worker.js)
                     keeps 90 days of headlines in its own database,
                     reads fast feeds every 5 s (others 20 s), records when
                     each headline was first seen
@@ -142,7 +156,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -165,6 +179,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v17 | Archive in its own database (Cloudflare D1, a year of headlines, fast search, month/day buttons, date range, address mktflash.in/archive); **Notebook** (bookmark headlines); **sync** with one private code, no login (Notebook, settings and reading place on all devices, instantly; cloud button + sync panel on every page); **invite-only chat** at mktflash.in/chat (private names, owner's /admin page, approval alert, messenger look with replies, reactions, delete own, people-here count, $STOCK chips); "How MKT Flash works" guide with What's new (ⓘ button); sections in an "All ▾" dropdown; short market status; SEBI appeal filings folded into one row; long-open tabs trimmed to ~1,000 headlines; instant return from Archive/Notebook; feed works on the http:// fallback some providers force |
 | v18 | Chat like WhatsApp: any-emoji reactions floating on the bubble, emoji picker, typing indicator, edit own message, star, share, swipe to reply, @mentions, pin, admin daily poll, chat search, slow mode, welcome card, 30 days of history; one Share menu on headlines (Copy / Share in chat / WhatsApp / X); **Notifications** menu on the bell (Important headlines, replies and mentions in chat; MKT Flash's own sound only, no pop-ups); tidier admin page (one-line rows, ⋯ menu, search); **Notebook notes**: notes on saved headlines, your own notes as coloured Keep-style cards (pin, colours), labels, search, Saved headlines / Notes tabs, edits sync |
 | v19 | **The AI desk**: Important (red) and Notable (bronze) judged by Claude Opus against the owner's definition (keyword rules deleted), switch All · Important N · Notable N; **AI summaries** under red (Sonnet, 3-5 sentences) and bronze (Haiku, 2-3) headlines; **tags by Haiku** (the 70 kept + 38 specific ones, most specific first); **same story shown once**: Haiku folds repeats from other sites under the first headline ("+N sources"), repeats never rated; **shown once final**: a new headline is held (max 30 s) until all AI work is done; owner's teach flags on admin devices + an importance guide Opus rewrites weekly; ~$60-80/month estimated |
+| v20 | **Phone notifications** (Web Push: Important / Notable / chat replies in the notification panel, AI summary attached); **Govt. Policy Tracker** page (/policy, monthly); **PIB** press releases page (/pib: by ministry, AI-marked important ones, summaries, daily brief, search over every day; important ones into the live feed); **15 more sources, 18 more feeds** (ET Now, 7 ET industry sites, Mercom, PV Magazine, Inc42, MediaNama, ThePrint, Mining Technology, PIB; more BusinessLine and BS feeds: 50 feeds, 28 sources) with source logos; new top: labelled icon row, filters beside the icons on computers, pinned date bars, focus hint; light/dark per side page |
 
 ## Adding or removing a feed
 

@@ -477,7 +477,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   phones the short market status was shortened (owner, 18 Dec): "Opens in 1h 45m", "Pre-open · till 9:15",
   "Open · 6h 0m left", "Closing · till 4 PM", "Opens Mon 9:15", "Holiday · opens Mon". Measured with
   Live + "99" at 360/412: all fit; at 320 only "Connecting…" + holiday clips ~1 px for a moment. Tap = instant
-  jump to the guide. **What's new (owner, 18 Dec): ASK THE OWNER before adding any line.** No dates;
+  jump to the guide. **What's new (owner, 18 Dec): ASK THE OWNER before adding any line.** (19 Dec, owner said yes: GUIDE_NEW 2026-12-19a = phone notifications, Policy, PIB, more sources, tidier look; guide cards updated for bell/Policy/PIB/date bar/per-page theme.) No dates;
   only the latest update's bullets show (`ul.gnow`); the history icon (`#gHistBtn`) opens
   "Earlier updates" (`#gHist`) just below. New update: move the current `gnow` lines to the top of
   `#gHist` as a new `<ul>`, write the new lines, update the matching card, raise `GUIDE_NEW` (any
@@ -950,7 +950,7 @@ slug + base_version from get_artifact), so the link always shows the latest.
 
 ## Saved versions
 
-Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes), `v19` (18 Dec night: the AI desk: Opus Important/Notable, Sonnet/Haiku summaries, Haiku tags + same-story grouping, hold until final, teach flags + weekly guide; Worker code 52) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
+Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes), `v19` (18 Dec night: the AI desk: Opus Important/Notable, Sonnet/Haiku summaries, Haiku tags + same-story grouping, hold until final, teach flags + weekly guide; Worker code 52), `v20` (19 Dec evening: phone notifications, Govt. Policy Tracker /policy, PIB /pib with AI, 50 feeds / 28 sources + source logos, labelled icon row + pinned date bars, light/dark per page; Worker code 78) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
 This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 Owner's rule (16 Dec): never move/replace an old version; save a new vN when a
