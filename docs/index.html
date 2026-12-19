@@ -212,7 +212,7 @@ button{font:inherit;color:inherit}
 .shmenu svg{width:19px;height:19px;flex:none;color:var(--grey)}
 
 /* Filters */
-.filters{display:flex;gap:8px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+.filters{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 20px;border-bottom:1px solid var(--line)} /* centred (owner, 19 Dec) */
 .tpk .pill{white-space:nowrap}
 .pill{min-height:38px;padding:6px 16px;border:0;border-radius:19px;background:var(--chip);cursor:pointer;white-space:nowrap}
 .pill:hover{background:var(--line)}
@@ -363,7 +363,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 #more.beside{left:var(--more-x);top:var(--more-y)}
 @keyframes pillIn{from{opacity:0;transform:translate(-50%,-8px)}}
 @media(prefers-reduced-motion:reduce){#more{animation:none}}
-.day{margin:0;padding:12px 20px;color:var(--grey);font-size:14px;font-weight:500;border-bottom:1px solid var(--line)}
+/* Day header (owner, 19 Dec: "very bland"; "date should remain frozen on top, an older date then freezes over it"):
+   sticky just under the top bar; the next day's header slides up and covers it. Calendar chip + day + date, count right. */
+.day{position:sticky;top:var(--toph,64px);z-index:4;display:flex;align-items:center;gap:10px;margin:0;padding:8px 20px;font-size:13px;font-weight:500;color:var(--grey);background:var(--panel);border-bottom:1px solid var(--line)}
+.day .dchip{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 9px;border-radius:999px;background:var(--chip);color:var(--ink);font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.day .dchip svg{width:14px;height:14px;flex:none;color:var(--grey)}
+.day .dchip .dd{font-weight:500;color:var(--grey)}
+.day .dchip .dw + .dd::before{content:"·";margin:0 6px 0 0;color:var(--grey)}
+.day.today .dchip{background:var(--ink);color:var(--panel)} /* today = solid ink chip (not red: red means important) */
+.day.today .dchip svg,.day.today .dchip .dd,.day.today .dchip .dw + .dd::before{color:color-mix(in srgb,var(--panel) 72%,transparent)}
+.day .dn{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .item{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
 .item:hover{background:var(--chip)}
 .item.hot{border-left-color:var(--red);background:var(--hot)}
@@ -487,7 +496,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .item{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:14px 12px}
   .t{grid-column:1;font-size:13px}
   .lag{display:inline;margin:0 0 0 8px}
-  .day{padding:10px 12px}
+  .day{padding:7px 12px}
   .acts{opacity:1;grid-column:2;grid-row:1/span 2} /* beside the time AND the headline: centred on the whole row */
 }
 @media(max-width:400px){
@@ -592,7 +601,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 :root[data-view=headlines] .acts{flex-direction:row} /* one-line rows: a column would make every row 2-4× taller */
 :root[data-view=headlines] .acts .icon{width:28px;height:28px}
 :root[data-view=headlines] .acts .icon svg{width:16px;height:16px}
-:root[data-view=headlines] .day{padding:8px 20px;font-size:13px}
+:root[data-view=headlines] .day{padding:6px 20px;font-size:12.5px}
 @media(max-width:720px){
   :root[data-view=compact] .item{padding:9px 12px}
   :root[data-view=headlines] .item{padding:7px 12px;grid-template-columns:38px minmax(0,1fr);gap:8px}
@@ -602,7 +611,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   :root[data-view=headlines] .item h3{font-size:14px}
   :root[data-view=headlines] .lag{display:block;margin:0}
   :root[data-view=headlines] .acts{display:none}
-  :root[data-view=headlines] .day{padding:8px 12px}
+  :root[data-view=headlines] .day{padding:6px 12px}
   :root[data-view=large] .item{padding:18px 12px}
 }
 @media(min-width:721px) and (max-width:1150px){
@@ -971,6 +980,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const dayLabel = d => {
     const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
     return (k === today ? "Today · " : k === yest ? "Yesterday · " : "") + fDay.format(d);
+  };
+  // The day header's inside: calendar chip with "Today"/"Yesterday" + the date, and the day's headline count (right).
+  const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  const dayHead = (d, n) => {
+    const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
+    const w = k === today ? "Today" : k === yest ? "Yesterday" : "";
+    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span></span>${n ? `<span class="dn">${n} headline${n === 1 ? "" : "s"}</span>` : ""}</h2>`;
   };
 
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
@@ -1454,10 +1470,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const above = awayMark ? list.filter(it => it.date.getTime() > awayMark).length : 0;
     const note = awayImp ? `<p class="awayfilter">Important while you were away · ${list.length} headline${list.length === 1 ? "" : "s"} <button data-away="imp">Show all</button></p>` : "";
     bundleHead.clear(); bundleOf.clear();
+    const perDay = new Map(); for (const it of list) { const k = fDayKey.format(it.date); perDay.set(k, (perDay.get(k) || 0) + 1); }
     $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
-      let head = k !== last ? `<h2 class="day">${esc(dayLabel(it.date))}</h2>` : "";
+      let head = k !== last ? dayHead(it.date, perDay.get(k)) : "";
       last = k;
       let liveHere = false;
       if (!liveMarked && it.date.getTime() < liveMark) {
