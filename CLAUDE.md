@@ -750,7 +750,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
   page until 19 Dec, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
   English, today only, grouped under ministry headings, release number PRID rising, no time per release) from the
-  minute cron: every 5 min 8 AM-10 PM IST, every 30 min at night (`pibDue`). Other minutes = backfill: ONE past day
+  minute cron: every MINUTE 8 AM-10 PM IST once the history is loaded (owner, 19 Dec; every 5 min while backfilling; var PIB_EVERY), every 30 min at night (`pibDue`). /pib answers are edge-cached 30 s; the open page re-asks every minute and redraws only if something changed. Other minutes = backfill: ONE past day
   per minute through PIB's date form (ASP.NET postback, `fetchPibDay`; result must show the asked date or it's not
   saved), from yesterday back 92 days (`pib_back_next` in D1 meta; var PIB_BACK_TO), then stops. Table `pib` (id =
   PRID, day, title, ministry, seen, ai, tries) in the archive's D1; a past-day page corrects a release's day; kept
