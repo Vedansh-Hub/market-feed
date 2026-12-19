@@ -790,7 +790,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (owner): red titles + edge, "All / Important" switch, red counts. (2) up to 4 feed tags (`ai.t`, same 108 names via
   cleanTags); tap a tag chip = search "#tag_name" over all days (server: ai LIKE '%"TAG"%'). (3) The day's brief: table
   `pib_brief` (day, b = 3-5 bullets, n), made at 10 PM IST for today, past days once all judged (2/run); card on top of
-  the day. (4) Summaries: one PIB release page (PressReleasePage.aspx?PRID=, <p> text, `releaseText`) per ODD minute,
+  the day; today before it exists = small grey line "brief will be written at 10 PM IST" (`.bnote`). (4) Summaries: one PIB release page (PressReleasePage.aspx?PRID=, <p> text, `releaseText`) per ODD minute,
   newest Important first, Haiku 2-3 sentences → `ai.s` ("AI summary", grey); cap 300/day; a 403 stops it without
   counting; `ai.st` = failed tries (3 = give up). (5) FEEDS entry {site "PIB", section Economy, pib: true}: the hub's
   `download()` builds the RSS from D1 (`pibFeedXml`: Important releases first seen on their own day, last 36 h, time =
