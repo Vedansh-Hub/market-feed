@@ -10,7 +10,8 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
-import { teachTable, guideTable, currentGuide, SUMMARY_V } from "./rate.js";
+import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
+import { pibTick, pibAnswer, pibStatus } from "./pib.js";
 import { groupIndex, groupCandidates } from "./group.js";
 import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
@@ -1132,12 +1133,22 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
     if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
+    // PIB press releases (19 Dec, owner): their own page (docs/pib.html), read from the archive's D1
+    // database (worker/pib.js). Never touches the hub. /pib/status = reader + AI health (no secrets).
+    if (url.pathname === "/pib" || url.pathname === "/pib/status") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try {
+        const db = d1(env.ARCHIVE);
+        const body = url.pathname === "/pib" ? await pibAnswer(db, url.searchParams) : await pibStatus(db);
+        return stamp(json(JSON.stringify(body)), origin);
+      } catch (e) { console.log("pib failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
     if (url.pathname.startsWith("/ai/")) {
       try { return stamp(await aiAnswer(request, env, url), origin); }
       catch (e) { console.log("ai failed:", e.message); return refuse(503, "Not available right now.", origin); }
@@ -1216,6 +1227,11 @@ export default {
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
+    // PIB (19 Dec): today's releases every 5 min by day / 30 min at night, else one past day of the
+    // backfill; Haiku then marks new ones market-relevant or not. Switch off with the var PIB_OFF = "1".
+    if (env.ARCHIVE && env.PIB_OFF !== "1")
+      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+        .then(l => console.log("pib:", JSON.stringify(l))).catch(e => console.log("pib failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
     // worker/rate.js rewriteGuide.
