@@ -1981,7 +1981,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   placeFilters(); wideRow.addEventListener("change", () => { openPicker(null, false); placeFilters(); placeMore(); });
   // Phones: Search + Archive into the filter row, the other five pages into a bottom bar (owner, 19 Dec).
   const phoneRow = matchMedia("(max-width: 600px)");
-  const BOTTOM = ["notebookBtn", "readsBtn", "chatBtn", "policyBtn", "pibBtn"]; // owner's order for the bar (19 Dec)
+  const BOTTOM = ["notebookBtn", "policyBtn", "chatBtn", "pibBtn", "readsBtn"]; // owner's order for the bar (19 Dec)
   function placeBottom() {
     const on = phoneRow.matches, html = document.documentElement, nav = $(".filters"), tiles = $(".search .tiles");
     let bn = $("#bnav"), sep = $(".filters .fsep");
