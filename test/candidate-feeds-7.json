@@ -1,0 +1,99 @@
+{
+  "feeds": [
+    {
+      "site": "Swarajya",
+      "name": "All",
+      "url": "https://swarajyamag.com/feed"
+    },
+    {
+      "site": "Swarajya",
+      "name": "Economy",
+      "url": "https://swarajyamag.com/feed/economy"
+    },
+    {
+      "site": "Swarajya",
+      "name": "Business",
+      "url": "https://swarajyamag.com/feeds/business"
+    },
+    {
+      "site": "ThePrint",
+      "name": "All",
+      "url": "https://theprint.in/feed/"
+    },
+    {
+      "site": "ThePrint",
+      "name": "Economy",
+      "url": "https://theprint.in/category/economy/feed/"
+    },
+    {
+      "site": "ThePrint",
+      "name": "India",
+      "url": "https://theprint.in/category/india/feed/"
+    },
+    {
+      "site": "Firstpost",
+      "name": "Business",
+      "url": "https://www.firstpost.com/commonfeeds/v1/mfp/rss/business.xml"
+    },
+    {
+      "site": "Fortune India",
+      "name": "All",
+      "url": "https://www.fortuneindia.com/rss"
+    },
+    {
+      "site": "Outlook Business",
+      "name": "Latest",
+      "url": "https://www.outlookbusiness.com/rss/latest"
+    },
+    {
+      "site": "BusinessWorld",
+      "name": "All",
+      "url": "https://www.businessworld.in/rss/all-article.xml"
+    },
+    {
+      "site": "India Today",
+      "name": "Business",
+      "url": "https://www.indiatoday.in/rss/1206513"
+    },
+    {
+      "site": "Deccan Herald",
+      "name": "Business",
+      "url": "https://www.deccanherald.com/business/rss.xml"
+    },
+    {
+      "site": "News18",
+      "name": "Business",
+      "url": "https://www.news18.com/commonfeeds/v1/eng/rss/business.xml"
+    },
+    {
+      "site": "The Federal",
+      "name": "Business",
+      "url": "https://thefederal.com/category/business/feed/"
+    },
+    {
+      "site": "Scroll",
+      "name": "All",
+      "url": "https://feeds.feedburner.com/ScrollinArticles.rss"
+    },
+    {
+      "site": "Financial Express",
+      "name": "Markets",
+      "url": "https://www.financialexpress.com/market/feed/"
+    },
+    {
+      "site": "ETPharma",
+      "name": "Business",
+      "url": "https://pharma.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "Mining.com",
+      "name": "Commodities",
+      "url": "https://www.mining.com/feed/"
+    },
+    {
+      "site": "Kitco",
+      "name": "Commodities",
+      "url": "https://www.kitco.com/news/rss"
+    }
+  ]
+}

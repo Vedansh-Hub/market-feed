@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-32 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+49 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -289,6 +289,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   forex must not clutter Markets) when a currency tag (RUPEE, FOREX) comes
   first; the ET Forex feed's section is Forex. "Sensex falls as rupee
   weakens" stays in Markets.
+- **Industry news feeds (19 Dec, owner picked "group 2", Worker code 60):** ETEnergyWorld, ETBFSI, ETInfra, ETAuto,
+  ETRealty, ETRetail, ETTelecom (Tech), ETPharma (ET's sector sites, /rss/topstories), Mercom India (solar), Inc42
+  (startups); then ThePrint Economy + Firstpost Business (code 61, owner yes) = 44 feeds; ETAuto + Firstpost then removed (code 62: they block Cloudflare, every Worker read failed though GitHub probes pass) = 42 feeds, 23 sources. LESSON: after adding a feed, check /stats (Peek workflow) for failed reads; source group "Industry news". ~60 headlines/day more. Probe lists
+  test/candidate-feeds-6.json (46 global/commodity/sector candidates) and -7.json (Indian sites: Swarajya feed empty,
+  ThePrint Economy + Firstpost Business work). Owner: global markets + central banks "irrelevant"; commodity/mining
+  feeds: owner picked only Mining Technology (code 63, section Commodities, added to worker SECTIONS; source group
+  "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
+  the Worker (every read 403). Then (code 65, owner from probe 8, test/candidate-feeds-8.json): ET Now (fast,
+  ~58/day), BusinessLine stock-markets + agri-business, BS finance, PV Magazine India, MediaNama = 49 feeds, 27 sources. NSE Online_announcements RSS works (title = company name only; needs AI headline).
+  og-image.png still says "32 feeds · 13 sources": redo once the feed list settles.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
   and still pushes them; the page adds `seen: null` headlines quietly (not
@@ -725,7 +735,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the saved `impOnly` from it. Closing the card keeps the "you left here"
   marker (`#leftHere`) and clears the blue tint of its headlines (owner, 18 Dec).
   The card **hides itself** once every headline it counted has been seen
-  (`awayTidy`, from the seen-timer), keeping the headline being read in place. Unread dots (`unread` set) fade after 1.2 s on screen.
+  (`awayTidy`, from the seen-timer), keeping the headline being read in place, but only after you've scrolled ≥40 px since it appeared (`awayScrolled`; owner, 19 Dec: back at the top, a card with a few headlines vanished after a second). Unread dots (`unread` set) fade after 1.2 s on screen.
   Long jumps scroll instantly (smooth scrolling 60 screens takes too long).
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
   new headlines go to `pending` behind the blue floating pill (`#more`,
@@ -808,7 +818,7 @@ node test/check-chat-room.mjs # chat room: posting rules, reports, owner control
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 32 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 49 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the

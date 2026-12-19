@@ -1,0 +1,124 @@
+{
+  "feeds": [
+    {
+      "site": "CNBC-TV18",
+      "name": "IPO",
+      "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/ipo.xml"
+    },
+    {
+      "site": "CNBC-TV18",
+      "name": "Personal finance",
+      "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/personal-finance.xml"
+    },
+    {
+      "site": "Livemint",
+      "name": "Industry",
+      "url": "https://www.livemint.com/rss/industry"
+    },
+    {
+      "site": "Livemint",
+      "name": "Money",
+      "url": "https://www.livemint.com/rss/money"
+    },
+    {
+      "site": "Business Standard",
+      "name": "Finance",
+      "url": "https://www.business-standard.com/rss/finance-103.rss"
+    },
+    {
+      "site": "Business Standard",
+      "name": "Latest",
+      "url": "https://www.business-standard.com/rss/latest.rss"
+    },
+    {
+      "site": "Hindu BusinessLine",
+      "name": "Agri",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/feeder/default.rss"
+    },
+    {
+      "site": "Hindu BusinessLine",
+      "name": "Stock markets",
+      "url": "https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss"
+    },
+    {
+      "site": "NDTV Profit",
+      "name": "Markets",
+      "url": "https://feeds.feedburner.com/ndtvprofit-markets"
+    },
+    {
+      "site": "Economic Times",
+      "name": "Mutual funds",
+      "url": "https://economictimes.indiatimes.com/mf/rssfeeds/359241701.cms"
+    },
+    {
+      "site": "Economic Times",
+      "name": "Top stories",
+      "url": "https://economictimes.indiatimes.com/rssfeedstopstories.cms"
+    },
+    {
+      "site": "Economic Times",
+      "name": "Tech",
+      "url": "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms"
+    },
+    {
+      "site": "ET Now",
+      "name": "Latest",
+      "url": "https://www.etnownews.com/feeds/gns-etn-latest.xml"
+    },
+    {
+      "site": "YourStory",
+      "name": "All",
+      "url": "https://yourstory.com/feed"
+    },
+    {
+      "site": "PV Magazine India",
+      "name": "Solar",
+      "url": "https://www.pv-magazine-india.com/feed/"
+    },
+    {
+      "site": "Saur Energy",
+      "name": "Solar",
+      "url": "https://www.saurenergy.com/feed"
+    },
+    {
+      "site": "Autocar Professional",
+      "name": "Auto",
+      "url": "https://www.autocarpro.in/rss"
+    },
+    {
+      "site": "MediaNama",
+      "name": "Tech policy",
+      "url": "https://www.medianama.com/feed/"
+    },
+    {
+      "site": "Krishi Jagran",
+      "name": "Agri",
+      "url": "https://krishijagran.com/feeds/rss"
+    },
+    {
+      "site": "BSE",
+      "name": "Notices",
+      "url": "https://www.bseindia.com/data/xml/notices.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Circulars",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Circulars.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Announcements",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"
+    },
+    {
+      "site": "Swarajya",
+      "name": "Business",
+      "url": "https://swarajyamag.com/api/v1/collections/business?limit=5"
+    },
+    {
+      "site": "Moneycontrol",
+      "name": "Sitemap",
+      "url": "https://www.moneycontrol.com/news/news-sitemap.xml"
+    }
+  ]
+}
