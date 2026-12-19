@@ -1,0 +1,189 @@
+{
+ "feeds": [
+  {
+   "site": "ET Prime",
+   "name": "Prime",
+   "url": "https://economictimes.indiatimes.com/prime/rssfeeds/69891145.cms"
+  },
+  {
+   "site": "BusinessLine",
+   "name": "BL Explainer",
+   "url": "https://www.thehindubusinessline.com/blexplainer/feeder/default.rss"
+  },
+  {
+   "site": "BusinessLine",
+   "name": "Data stories",
+   "url": "https://www.thehindubusinessline.com/data-stories/feeder/default.rss"
+  },
+  {
+   "site": "BusinessLine",
+   "name": "Portfolio",
+   "url": "https://www.thehindubusinessline.com/portfolio/feeder/default.rss"
+  },
+  {
+   "site": "BusinessLine",
+   "name": "Columns",
+   "url": "https://www.thehindubusinessline.com/opinion/columns/feeder/default.rss"
+  },
+  {
+   "site": "Business Standard",
+   "name": "Columns",
+   "url": "https://www.business-standard.com/rss/opinion/columns-10502.rss"
+  },
+  {
+   "site": "Business Standard",
+   "name": "Premium",
+   "url": "https://www.business-standard.com/rss/premium-195.rss"
+  },
+  {
+   "site": "Business Standard",
+   "name": "Economy analysis",
+   "url": "https://www.business-standard.com/rss/economy-102.rss"
+  },
+  {
+   "site": "Business Today",
+   "name": "Magazine",
+   "url": "https://www.businesstoday.in/rssfeeds/?id=magazine"
+  },
+  {
+   "site": "Business Today",
+   "name": "Opinion",
+   "url": "https://www.businesstoday.in/rssfeeds/?id=opinion"
+  },
+  {
+   "site": "CNBC-TV18",
+   "name": "Opinion",
+   "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/opinion.xml"
+  },
+  {
+   "site": "CNBC-TV18",
+   "name": "Explainers",
+   "url": "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/explainers.xml"
+  },
+  {
+   "site": "ThePrint",
+   "name": "Opinion",
+   "url": "https://theprint.in/category/opinion/feed/"
+  },
+  {
+   "site": "ThePrint",
+   "name": "Economy opinion",
+   "url": "https://theprint.in/category/opinion/economy-opinion/feed/"
+  },
+  {
+   "site": "The Hindu",
+   "name": "Lead",
+   "url": "https://www.thehindu.com/opinion/lead/feeder/default.rss"
+  },
+  {
+   "site": "The Hindu",
+   "name": "Data",
+   "url": "https://www.thehindu.com/data/feeder/default.rss"
+  },
+  {
+   "site": "The Hindu",
+   "name": "Explainers",
+   "url": "https://www.thehindu.com/news/national/explainers/feeder/default.rss"
+  },
+  {
+   "site": "Times of India",
+   "name": "Editorials",
+   "url": "https://timesofindia.indiatimes.com/rssfeeds/784865811.cms"
+  },
+  {
+   "site": "Financial Times",
+   "name": "Opinion",
+   "url": "https://www.ft.com/opinion?format=rss"
+  },
+  {
+   "site": "Financial Times",
+   "name": "Big Read",
+   "url": "https://www.ft.com/the-big-read?format=rss"
+  },
+  {
+   "site": "Financial Times",
+   "name": "Lex",
+   "url": "https://www.ft.com/lex?format=rss"
+  },
+  {
+   "site": "Inc42",
+   "name": "Features",
+   "url": "https://inc42.com/features/feed/"
+  },
+  {
+   "site": "Inc42",
+   "name": "Datalab",
+   "url": "https://inc42.com/datalab/feed/"
+  },
+  {
+   "site": "Livemint",
+   "name": "Long story",
+   "url": "https://www.livemint.com/rss/opinion/long-story"
+  },
+  {
+   "site": "Livemint",
+   "name": "Mint Lounge Ideas",
+   "url": "https://www.livemint.com/rss/mint-lounge/ideas"
+  },
+  {
+   "site": "Livemint",
+   "name": "Economy",
+   "url": "https://www.livemint.com/rss/economy"
+  },
+  {
+   "site": "Defense News",
+   "name": "Commentary",
+   "url": "https://www.defensenews.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml"
+  },
+  {
+   "site": "RBI",
+   "name": "Speeches",
+   "url": "https://www.rbi.org.in/speeches_rss.xml"
+  },
+  {
+   "site": "RBI",
+   "name": "Publications",
+   "url": "https://www.rbi.org.in/Publication_rss.xml"
+  },
+  {
+   "site": "ETEnergyWorld",
+   "name": "Opinion",
+   "url": "https://energy.economictimes.indiatimes.com/rss/opinion"
+  },
+  {
+   "site": "ETBFSI",
+   "name": "Opinion",
+   "url": "https://bfsi.economictimes.indiatimes.com/rss/opinion"
+  },
+  {
+   "site": "ETInfra",
+   "name": "Opinion",
+   "url": "https://infra.economictimes.indiatimes.com/rss/opinion"
+  },
+  {
+   "site": "MediaNama",
+   "name": "Analysis",
+   "url": "https://www.medianama.com/category/analysis/feed/"
+  },
+  {
+   "site": "Mercom India",
+   "name": "Features",
+   "url": "https://www.mercomindia.com/category/features/feed"
+  },
+  {
+   "site": "PV Magazine India",
+   "name": "Features",
+   "url": "https://www.pv-magazine-india.com/category/features/feed/"
+  },
+  {
+   "site": "NDTV Profit",
+   "name": "Opinion",
+   "url": "https://feeds.feedburner.com/ndtvprofit-opinion"
+  },
+  {
+   "site": "Moneycontrol",
+   "name": "Opinion",
+   "url": "https://www.moneycontrol.com/rss/opinion.xml"
+  }
+ ]
+}
