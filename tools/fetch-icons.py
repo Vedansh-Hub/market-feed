@@ -20,8 +20,13 @@ def candidates(home):
     except Exception as e: print("  home failed:", e)
     p = urllib.parse.urlparse(home)
     out += [(180, f"{p.scheme}://{p.netloc}/apple-touch-icon.png"), (16, f"{p.scheme}://{p.netloc}/favicon.ico")]
-    return sorted(out, key=lambda x: -min(x[0], 256) if x[0] >= 48 else 1000 - x[0])
+    out = sorted(out, key=lambda x: -min(x[0], 256) if x[0] >= 48 else 1000 - x[0])
+    # Last resort for sites that block plain downloads (Business Standard, NDTV Profit, FT): Google's favicon service, once.
+    return out + [(128, f"https://www.google.com/s2/favicons?domain={p.netloc}&sz=128")]
+import os
+only = sys.argv[1:]
 for slug, home in SITES.items():
+    if only and slug not in only: continue
     print(slug, home)
     for size, url in candidates(home):
         try:
@@ -33,6 +38,6 @@ for slug, home in SITES.items():
             if im.size[0] < 32: print("  too small", url, im.size); continue
             im.thumbnail((64, 64), Image.LANCZOS)
             canvas = Image.new("RGBA", (64, 64), (0, 0, 0, 0)); canvas.paste(im, ((64 - im.size[0]) // 2, (64 - im.size[1]) // 2))
-            canvas.save(f"docs/logos/{slug}.png", optimize=True); print("  OK", url, im.size); break
+            canvas.quantize(64, method=Image.FASTOCTREE).save(f"docs/logos/{slug}.png", optimize=True); print("  OK", url, im.size); break
         except Exception as e: print("  fail", url, str(e)[:80])
     else: print("  NONE")
