@@ -339,6 +339,11 @@ button{font:inherit;color:inherit}
 .vinstall button{margin-left:6px;padding:4px 12px;border:0;border-radius:14px;background:var(--on);color:#fff;font-weight:600;cursor:pointer}
 @media(max-width:720px){#install,#away{margin:10px 12px 0}#away{padding:8px 10px 10px 12px}.aw-row{padding-right:34px}.aw-x{position:absolute;top:6px;right:6px}.aw-acts{margin-left:0}.aw-list li:nth-child(4){display:none}.aw-list button{padding:5px 4px;grid-template-columns:40px minmax(0,1fr)}.since{padding:10px 12px}.item::after{left:2px;top:19px;width:7px;height:7px}}
 #away .hotn{color:var(--red);font-weight:600}
+/* Hint under the bar while "All" is chosen (owner, 19 Dec); hidden on Important/Notable (paintLevel). */
+.imphint{margin:8px 20px 0;font-size:12.5px;color:var(--grey);text-align:center}
+.imphint[hidden]{display:none}
+.imphint .ih-hot{color:var(--red);font-weight:600}
+.imphint .ih-soft{color:var(--amberText);font-weight:600}
 .stale{margin:10px 20px 0;padding:8px 14px;border-radius:10px;background:light-dark(#fff6e0,#2a2312);color:light-dark(#7a5a12,#e2c27a);font-size:13px;font-weight:600;text-align:center}
 .stale[hidden]{display:none}
 @media(max-width:720px){.stale{margin:10px 12px 0}}
@@ -732,6 +737,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="dot" hidden></span></button>
   <p id="stale" class="stale" hidden></p>
   <p id="siteDown" class="stale" hidden>Can't reach the MKT Flash website right now: showing the copy saved on this device. Headlines still arrive live.</p>
+  <p id="impHint" class="imphint">Switch to <b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b> for focused feeds.</p>
   <main id="feed"></main>
   <p class="foot" id="speed" hidden></p>
   <!-- "How MKT Flash works" (owner, 18 Dec): the ⓘ button in the top bar jumps here. Stays for everyone:
@@ -2489,7 +2495,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#qClose").addEventListener("click", () => openSearch(false));
   $("#q").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); openSearch(false); } });
   $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
-  const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); };
+  const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); $("#impHint").hidden = impOnly !== 0; };
   paintLevel();
   // One-time tip for the switch (owner, 18 Dec: phone readers have little room for words).
   function impTip() {
