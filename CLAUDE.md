@@ -766,6 +766,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
   `openSearch()`): it replaces the icon row with `#q` + ✕ (`#qClose`); ✕/Esc closes AND clears the search; a search
   restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
+- **Bottom bar on phones (19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
+  `placeFilters`) sets html.bnav, moves #searchBtn/#archiveBtn (class `.ficon`, round icon-only) + a `.fsep` line to the start of
+  `nav.filters`, and Notebook/Chat/Policy/PIB/Insights into a fixed `#bnav` at the bottom (safe-area padding). `.search` is hidden
+  there; Search open (html.sopen) shows the box in the frozen top bar. `bnavScroll`: down >12 px = bar slides away, up = back,
+  always shown above 120 px. --bnh = visible bar height: #toTop, #toast, #trayBack sit above it. Wider screens: tiles go back
+  in their old order with their `.ssep` lines. Pill chevrons hidden ≤380 px.
 - **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
   PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
 - **Install icon (19 Dec, owner: first-time readers never saw the install banner):** `#installBtn` (download arrow) right of
