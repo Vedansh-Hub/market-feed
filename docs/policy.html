@@ -1255,7 +1255,7 @@ html.ixopen{overflow:hidden}
       `<span class="ws">Covers <b>${esc(mShort)}</b>${dShort ? ` · updated ${esc(dShort)}` : ""}</span>`;
     $("#when").title = "Each update covers one calendar month (1st to last day) and is compiled early the next month.";
     $("#nNew").textContent = nC || ""; $("#nWatch").textContent = nW || ""; $("#nAll").textContent = nAll;
-    $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).<br>Company names are <b>exposure maps, not recommendations</b>. Not investment advice.`;
+    $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).`;
     $("#foot").hidden = false;
     $("#tabs").hidden = false; $("#howBtn").hidden = false;
     const m = location.hash.match(/^#(new|watch|all|guide)(?:-(\d+))?$/);
@@ -1279,5 +1279,6 @@ html.ixopen{overflow:hidden}
 </script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
+<script src="sitefoot.js" data-note="<b>Not investment advice.</b> The Govt. Policy Tracker sums up public government schemes, missions and rules, updated once a month. Company names are exposure maps, not recommendations. No logins, no cookies, no tracking: your settings stay on your own device."></script>
 </body>
 </html>

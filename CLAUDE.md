@@ -768,6 +768,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
 - **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
   PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
+- **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
+  docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
+  advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.
 - **Light/dark switch on every page (19 Dec, owner: "some pages are text heavy"; "a flip on a page should remain on that
   page only"):** side pages have `#themeBtn.tbtn` (data-key "theme:<page>") + docs/theme.js. Each page keeps its OWN
   choice in localStorage "theme:<page>" (not synced); its <head> script reads that first, then the live page's "theme",

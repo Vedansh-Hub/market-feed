@@ -417,7 +417,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const waiting = aiOn ? data.items.filter(it => !it.ai).length : 0;
     $("#foot").hidden = false;
     $("#foot").innerHTML = (waiting && data.day >= fKey.format(new Date(Date.now() - 6 * 864e5)) ? `The AI hasn't checked ${waiting} release${waiting === 1 ? "" : "s"} of this day yet. ` : "") +
-      `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. ${aiOn ? "Important marks, tags, summaries and the brief are by AI and can be wrong; " : ""}Not investment advice.`;
+      `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. `;
   }
 
   // The line under the search box: how many match, and the switch between all days and the day you were on.
@@ -450,7 +450,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!shown.length) html = `<p class="empty"><b>No matches</b>No release in any day matches “${esc(q.trim())}”.</p>`;
     $("#list").innerHTML = html;
     $("#foot").hidden = false;
-    $("#foot").innerHTML = `Search looks in titles and ministry names. Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. Not investment advice.`;
+    $("#foot").innerHTML = `Search looks in titles and ministry names. Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>.`;
   }
   async function searchAll() {
     const t = q.trim().slice(0, 100);
@@ -621,5 +621,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script src="theme.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
+<script src="sitefoot.js" data-note="<b>Not investment advice.</b> These are the Government of India’s public press releases from the Press Information Bureau, with links to the full texts on pib.gov.in. Important marks, tags, summaries and briefs are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
 </body>
 </html>
