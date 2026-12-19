@@ -81,6 +81,7 @@ for (const [width, dark] of [[360, false], [412, true], [1280, false]]) {
   ids = await rows(page);
   check(ids.filter(id => /^ap\d/.test(id)).length === 0, `${width}: tap again closes it`);
 
+  if (!(await page.isVisible("#q"))) await page.click("#searchBtn");
   await page.fill("#q", "Meena");
   await page.waitForTimeout(400);
   ids = await rows(page);
