@@ -454,6 +454,7 @@ html.ixopen{overflow:hidden}
 #ddMenu.sheet .ddo b{font-size:15px}
 @keyframes ddUp{from{transform:translateY(100%)}to{transform:none}}
 @media(max-width:600px){.ctl .dd{font-size:12.5px;padding:5px 8px 5px 10px;min-height:32px;gap:5px;justify-content:center;min-width:0}.ctl .dd .ddl{overflow:hidden;text-overflow:ellipsis}}
+@media(min-width:1200px){.ptools .chips{flex-wrap:wrap;overflow:visible}}
 </style>
 </head>
 <body>
@@ -874,7 +875,7 @@ html.ixopen{overflow:hidden}
           const id = "u:" + e.subId;
           if (e.sub) rows += `<button type="button" class="gh sub" id="${domId(id)}" data-fold="${id}" aria-expanded="${!fold.has(id)}">${CHV}<span class="t">${esc(e.sub)}</span><span class="n">${list.filter(x => x.subId === e.subId).length}</span></button>`;
         }
-        if (fold.has("u:" + e.subId)) return;
+        if (e.sub && fold.has("u:" + e.subId)) return; // entries with no sub-heading only fold with their section
         if (e.p && fold.has("p:" + e.s + "|" + e.p)) return;
         const nm = plain(e.c[0]).replace(/^[—–]\s*/, "");
         const next = list[i + 1], kids = e.p ? 0 : (parentOf.get(e.s + "|" + nm) || 0);
@@ -899,7 +900,7 @@ html.ixopen{overflow:hidden}
   }
   function foldAllToggle() {
     if (fold.size) fold.clear();
-    else for (const e of ENTRIES) fold.add("u:" + e.subId), e.sub || fold.add("s:" + e.s);
+    else for (const e of ENTRIES) e.sub ? fold.add("u:" + e.subId) : fold.add("s:" + e.s);
     render(true);
   }
 
