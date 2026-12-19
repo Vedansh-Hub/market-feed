@@ -55,6 +55,7 @@ for (const [width, dark] of [[360, false], [412, true], [1280, false]]) {
   page.on("pageerror", e => errors.push(`${width}: ${e.message}`));
   await page.goto(URL0);
   await page.waitForSelector(".item.bundle");
+  await page.waitForFunction(() => !document.querySelector("#feed.arrive")); // first headlines finished fading in
   let ids = await rows(page);
   check(ids.filter(id => /^ap\d/.test(id)).length === 0 && ids.includes("bundle:ap0"), `${width}: 11 appeals = one row`);
   check(await page.textContent(".bundle h3") === "11 SEBI appeals filed", `${width}: row says "11 SEBI appeals filed"`);
@@ -103,6 +104,7 @@ for (const [width, dark] of [[360, false], [412, true], [1280, false]]) {
   page.on("pageerror", e => errors.push(`unread: ${e.message}`));
   await page.goto(URL0);
   await page.waitForSelector(".item.bundle");
+  await page.waitForFunction(() => !document.querySelector("#feed.arrive")); // first headlines finished fading in
   await page.evaluate(() => window.scrollTo(0, 600));
   await page.waitForTimeout(300);
   const T2 = Date.now() - 5e3;

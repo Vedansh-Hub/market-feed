@@ -281,6 +281,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 
 ## Page behaviour worth knowing
 
+- **Loading placeholder (19 Dec, owner saw the guide flash under the top bar on PC):** while the list is empty
+  `#feed` holds `.skel` (9 grey pulsing rows, min-height 100vh; `SKEL` = its HTML, reused by renderFeed's empty
+  branch), so the guide/footer stay below the fold; the ⚡ Speed line waits for headlines (`renderSpeed`). The first
+  headlines fade in once (`#feed.arrive`, 35 ms stagger, 1.2 s; not for the return copy, `arriveOk`; reduced-motion off).
 - Start-up (written before the hub; the fallback is now the saved copy): the Worker and the
   history load **at the same time**. The Worker's fresh
   headlines are shown first; the history only fills in older ones underneath.
