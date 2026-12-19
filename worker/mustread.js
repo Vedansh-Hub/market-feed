@@ -69,7 +69,6 @@ export const READ_FEEDS = Object.freeze([
   { site: "RBI Speeches", url: "https://www.rbi.org.in/speeches_rss.xml" },
   // Pages without a feed: the listing page is read and article links are picked by `page` (a pattern). The
   // title is replaced by the article's own and too-old pieces are dropped when the article is opened (no AI).
-  { site: "Moneycontrol Opinion", url: "https://www.moneycontrol.com/news/opinion/", page: /^https:\/\/www\.moneycontrol\.com\/news\/opinion\/(?!news\/)[a-z0-9-]+-\d+\.html$/ },
   { site: "HBR", url: "https://hbr.org/the-latest", page: /^https:\/\/hbr\.org\/\d{4}\/\d{2}\/[a-z0-9-]+$/ },
   { site: "MiningVisuals", url: "https://www.miningvisuals.com/", page: /^https:\/\/www\.miningvisuals\.com\/post\/[a-z0-9-]+$/ },
   { site: "Mint Lounge", url: "https://www.livemint.com/mint-lounge", page: /^https:\/\/www\.livemint\.com\/mint-lounge\/(ideas|business-of-life)\/[a-z0-9-]+-\d+\.html$/ },
@@ -165,7 +164,7 @@ const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quic
 export const skipTitle = title => SKIP.test(title);
 
 // Save a feed's pieces. Known ones are left alone (the first sighting decides the day).
-export async function saveReads(db, site, items, now = new Date()) {
+export async function saveReads(db, site, items, now = new Date(), baseline = false) {
   await readsSchema(db);
   if (!items.length) return 0;
   const withId = items.slice(0, 120).map(it => ({ ...it, id: readId(it.link) }));
@@ -183,9 +182,9 @@ export async function saveReads(db, site, items, now = new Date()) {
     const pt = it.published ? Date.parse(it.published) : NaN;
     const when = Number.isFinite(pt) && pt <= now.getTime() ? pt : now.getTime(); // no date or a future one = when we saw it
     const old = Number.isFinite(pt) && pt < oldest;
-    const state = old || skipTitle(it.title) ? "skip" : "new";
+    const state = baseline || old || skipTitle(it.title) ? "skip" : "new";
     if (state === "new") added++;
-    const why = old ? "old" : state === "skip" ? "rule" : null;
+    const why = baseline ? "first" : old ? "old" : state === "skip" ? "rule" : null;
     const ai = it.words >= 300 ? JSON.stringify({ fw: it.words }) : null; // words of the full text in the feed (Substack etc.)
     return ["INSERT INTO reads (id, site, title, link, descr, published, seen, day, state, why, ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [it.id, site, it.title, it.link, it.descr || "", new Date(when).toISOString(), iso, istDay(new Date(when)), state, why, ai]];
@@ -309,7 +308,7 @@ export async function ratePending(db, client, opts = {}) {
       continue;
     }
     if (PAGE_SITES.has(r.site) || SEARCH_SOURCES.some(s => s.site === r.site)) { // found on a page: the article's own title and date
-      if (art.title) r.title = art.title;
+      if (art.title) r.title = art.title.replace(/\s+[|–—-]\s+(Mint|Livemint|HBR|Harvard Business Review|Moneycontrol|MiningVisuals|Swarajya)\s*$/i, "");
       const sets = [["UPDATE reads SET title = ? WHERE id = ?", [r.title, r.id]]];
       if (Number.isFinite(pt) && pt <= t.getTime()) sets.push(["UPDATE reads SET published = ?, day = ? WHERE id = ?", [new Date(pt).toISOString(), istDay(new Date(pt)), r.id]]);
       await db.batch(sets);
@@ -377,13 +376,20 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     await setMeta(db, "reads_v", READS_V);
     log.rescore = from;
   }
+  if (!(await getMeta(db, "reads_fix_pages"))) { // one-off (19 Dec): the first page reads scored old pieces; hide them
+    await db.batch([["UPDATE reads SET state = 'skip', why = 'first' WHERE site IN ('MiningVisuals', 'Mint Lounge', 'Moneycontrol Opinion')", []]]);
+    await setMeta(db, "reads_fix_pages", t.toISOString());
+  }
   const slot = (t.getUTCHours() * 60 + t.getUTCMinutes()) % SLOTS;
   for (const f of feeds.filter((_, i) => i % SLOTS === slot)) {
     log.feed = (log.feed ? log.feed + ", " : "") + f.site;
     try {
       const items = await fetchIt(f.url, f);
       log.found = (log.found || 0) + items.length;
-      log.added = (log.added || 0) + await saveReads(db, f.site, items, t);
+      // A listing page's first read is only a baseline: its links carry no dates, and the page shows weeks of
+      // old pieces (19 Dec: MiningVisuals' 34 old charts were all scored). Only links that appear later count.
+      const first = f.page && !(await db.all("SELECT 1 FROM reads WHERE site = ? LIMIT 1", f.site)).length;
+      log.added = (log.added || 0) + await saveReads(db, f.site, items, t, first);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} ok ${items.length}`);
     } catch (e) {
       log.error = e.message.slice(0, 120);

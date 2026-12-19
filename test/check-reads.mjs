@@ -55,7 +55,7 @@ ok(disc.state === "new" && disc.day === "2026-12-19" && JSON.parse(disc.ai).fw =
 ok(await saveReads(db, "Zerodha Daily Brief", r, now) === 0, "same feed again adds nothing");
 ok(istDay(new Date("2026-12-19T20:00:00Z")) === "2026-12-20", "IST day after 18:30 UTC");
 
-// 4. Schedule: minute of day mod 30 picks the feeds (i and i+30); 41 sources → minutes 11-29 read one.
+// 4. Schedule: minute of day mod 30 picks the feeds (i and i+30); 40 sources → minutes 10-29 read one.
 const asked = [];
 const fakeFetch = async url => { asked.push(url); return []; };
 await readsTick(db, {}, new Date("2026-12-19T00:00:00Z"), { fetch: fakeFetch });
@@ -66,7 +66,7 @@ ok(asked.length === 6 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEE
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 41 && new Set(READ_FEEDS.map(f => f.site)).size === 41, "41 distinct sources");
+ok(READ_FEEDS.length === 40 && new Set(READ_FEEDS.map(f => f.site)).size === 40, "40 distinct sources");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -161,8 +161,17 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(p[1].link === "https://hbr.org/2026/11/short" && p[1].title === "short", "page: query dropped, slug as title when the text is short");
   const mv = parsePage(`<a href="https://www.miningvisuals.com/post/copper-gap">Copper The copper gap explained in charts December 14, 2026</a>`, "https://www.miningvisuals.com/", READ_FEEDS.find(f => f.site === "MiningVisuals").page);
   ok(mv[0].published?.startsWith("2026-12-14") && !mv[0].title.includes("2026"), "page: date in the link text used");
-  const mc = READ_FEEDS.find(f => f.site === "Moneycontrol Opinion").page;
-  ok(mc.test("https://www.moneycontrol.com/news/opinion/india-growth-story-13700123.html") && !mc.test("https://www.moneycontrol.com/news/opinion/news/x-1.html"), "Moneycontrol pattern");
+  {
+    readsSchemaReset();
+    const rawB = new DatabaseSync(":memory:"), dbB = nodeDb(rawB);
+    const hbr = READ_FEEDS.find(f => f.site === "HBR"), i = READ_FEEDS.indexOf(hbr);
+    const tB = new Date(Date.UTC(2026, 11, 19, 0, i));
+    const one = [{ title: "First link on the page", link: "https://hbr.org/2026/12/a", published: null, descr: "", words: 0 }];
+    await readsTick(dbB, {}, tB, { feeds: READ_FEEDS, fetch: async (u, f) => f.page ? one : [] });
+    await readsTick(dbB, {}, new Date(tB.getTime() + 30 * 60e3), { feeds: READ_FEEDS, fetch: async (u, f) => !f.page ? [] : [...one, { ...one[0], title: "A new piece later", link: "https://hbr.org/2026/12/b" }] });
+    const st = Object.fromEntries(rawB.prepare("SELECT link, state FROM reads").all().map(x => [x.link.slice(-1), x.state]));
+    ok(st.a === "skip" && st.b === "new", "a page's first read is a baseline; later links count");
+  }
   ok(new Set(READ_FEEDS.map(f => f.site)).size === READ_FEEDS.length, "source names unique");
   ok(skipTitle("Index Outlook: Stuck inside a range") && skipTitle("F&O Strategy: Consider strangle on DLF") && !skipTitle("IPOs in 2026: Bonanza, but for whom?"), "routine market columns left out");
 
