@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-43 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+49 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -296,7 +296,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ThePrint Economy + Firstpost Business work). Owner: global markets + central banks "irrelevant"; commodity/mining
   feeds: owner picked only Mining Technology (code 63, section Commodities, added to worker SECTIONS; source group
   "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
-  the Worker (every read 403). NSE Online_announcements RSS works (title = company name only; needs AI headline).
+  the Worker (every read 403). Then (code 65, owner from probe 8, test/candidate-feeds-8.json): ET Now (fast,
+  ~58/day), BusinessLine stock-markets + agri-business, BS finance, PV Magazine India, MediaNama = 49 feeds, 27 sources. NSE Online_announcements RSS works (title = company name only; needs AI headline).
   og-image.png still says "32 feeds · 13 sources": redo once the feed list settles.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
@@ -712,6 +713,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
   admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
+- **Policy Tracker page (19 Dec, owner; docs/policy.html at plain /policy):** shows the owner's monthly "Govt. policy
+  tracker" (made in a separate claude.ai project with the policy-tracker skill; keep that routine as it is, no API
+  automation). Round button with a government-building icon after Chat in the search row (`#policyBtn`, own `.ssep`,
+  `openPage()`); phones (≤460 px) say "Search" in the box, the row is tighter at ≤600 px, lines hide at ≤340 px.
+  Data: policy/YYYY-MM.md named by the month the file COVERS (calendar months from Nov 2026; the 5 Dec build =
+  2026-11.md; older files are diff baselines only). `node policy/build.mjs` → docs/policy.json (+ docs/policy-changes/
+  YYYY-MM.json for older months); rows match by first column within section + sub-heading, the same rule as the
+  owner's change report (`node test/check-policy.mjs` checks the counts; the publish workflow runs it). What's new
+  starts at Nov 2026 (`FIRST_SHOWN`). **Monthly:** owner uploads the new md → commit as policy/<covered month>.md →
+  build → check → push. Page: tabs Index (first) / All policies (default; every heading folds, Collapse all, wide
+  screens = list + detail pane) / What's new (month chips, word-level changes) / Coming up; "How to read" link under
+  the title; green strip = "N entries changed in <month>" filter; Save to Notebook = a note labelled Policy;
+  company names stay (footer: exposure maps, not recommendations).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -773,6 +787,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
   that trickle in from a waking Worker are added quietly (not new, not late).
   First visit (no list) flags nothing.
+  Headlines with `seen: null` (a newly added feed's older ones) are never flagged (19 Dec: 5 new feeds put 56 "while away" lines in the tray).
   **Opening load / warm-up guard**: until the Worker first answers "same"
   (`workerSettled`, max 60 s), arrivals stamped before the page opened are
   part of the opening load (slow sites like SEBI/RBI finish after the 0.7 s
@@ -817,7 +832,7 @@ node test/check-chat-room.mjs # chat room: posting rules, reports, owner control
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 43 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 49 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the
