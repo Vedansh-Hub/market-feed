@@ -84,6 +84,15 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .tabs button span{font-weight:500;font-variant-numeric:tabular-nums;margin-left:5px;opacity:.8}
 .tabs button:hover{background:var(--chip);color:var(--ink)}
 .tabs button.on{background:var(--ink);color:var(--panel)}
+/* The three views sit in one segmented control (owner, 19 Dec: the plain row looked dull). */
+.tabs .seg{display:flex;flex:1 1 auto;gap:2px;padding:3px;border-radius:21px;background:var(--chip);border:1px solid var(--line);min-width:0}
+.tabs .seg button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:17px;color:var(--grey);text-align:center}
+.tabs .seg button:hover{background:color-mix(in srgb,var(--panel) 55%,transparent);color:var(--ink)}
+.tabs .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px var(--line)}
+.tabs .seg button.on .ti{color:#c0392f}
+.tabs .seg .ti{width:15px;height:15px;flex:none}
+.tabs .seg button span{background:var(--line);color:var(--ink);border-radius:9px;padding:1px 7px;margin-left:2px;font-size:12px;opacity:1}
+.tabs .seg button.on span{background:var(--ink);color:var(--panel)}
 .tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .tabs[hidden]{display:none}
 .tabs i{font-style:normal}.tabs .sh{display:none}
@@ -195,6 +204,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px 4px}
 .ctl .cnt{font-size:13px;color:var(--grey);margin-right:auto;font-variant-numeric:tabular-nums}
 .ctl .cnt b{color:var(--ink)}
+.ctl .cnt i{font-style:normal}
 .ctl select,.ctl .tog{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:17px;min-height:34px;padding:5px 12px;cursor:pointer}
 .ctl select{appearance:none;-webkit-appearance:none;padding-right:30px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/14px}
 .ctl .tog{display:inline-flex;align-items:center;gap:6px}
@@ -246,7 +256,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .sech,.gh.sub,.row{scroll-margin-top:calc(var(--tabsH,49px) + 6px)}
 .row{scroll-margin-top:calc(var(--tabsH,49px) + 46px)}
 /* How to read: a small button under the title (owner: at the top, not a tab). */
-.howbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-6px 0 16px;font-size:13.5px;font-weight:600;color:var(--grey);padding:4px 8px;border-radius:14px}
+.howbtn{all:unset;cursor:pointer;display:flex;width:max-content;align-items:center;gap:6px;margin:-6px auto 16px;font-size:13.5px;font-weight:600;color:var(--grey);padding:4px 8px;border-radius:14px}
 .howbtn svg{width:16px;height:16px}
 .howbtn:hover{color:var(--ink);background:var(--chip)}
 .howbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -355,6 +365,9 @@ html.ixopen{overflow:hidden}
 }
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}.tabs{gap:2px;padding:7px 8px}.tabs button{padding:7px 10px}}
 @media(max-width:350px){.tabs{gap:2px;padding:7px 6px}.tabs button{padding:7px 8px;font-size:13px}.tabs .ixbtn{padding:6px 8px;margin-right:2px;font-size:13px}.tabs .ixbtn svg{display:none}}
+@media(max-width:600px){.tabs .seg button{padding:6px 7px;gap:5px;font-size:13px}.tabs .seg .ti{width:14px;height:14px}
+  .ctl{flex-wrap:nowrap;gap:6px}.ctl .cnt{white-space:nowrap;font-size:12.5px;flex:none}.ctl .cnt i{font-style:normal}.ctl select,.ctl .tog{font-size:12.5px;padding:5px 10px;min-height:32px;flex:none}.ctl select{padding-right:24px;background-position:right 7px center}}
+@media(max-width:400px){.ctl .cnt .of{display:none}.tabs .seg .ti{display:none}.tabs .seg button{padding:6px 4px}}
 </style>
 </head>
 <body>
@@ -372,9 +385,11 @@ html.ixopen{overflow:hidden}
   </section>
   <nav class="tabs" id="tabs" aria-label="Views" hidden>
     <button type="button" class="ixbtn" id="ixBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Index</button>
-    <button type="button" data-tab="all"><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
-    <button type="button" data-tab="new">What's new<span id="nNew"></span></button>
-    <button type="button" data-tab="watch">Coming up<span id="nWatch"></span></button>
+    <div class="seg" role="group" aria-label="Views">
+    <button type="button" data-tab="all"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
+    <button type="button" data-tab="new"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l1.6 3.4 3.7.5-2.7 2.6.7 3.7L8 10.6l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg><i class="lg">What's new this month</i><i class="sh">This month</i><span id="nNew"></span></button>
+    <button type="button" data-tab="watch"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/></svg><i class="lg">Announced / Upcoming</i><i class="sh">Upcoming</i><span id="nWatch"></span></button>
+    </div>
   </nav>
   <main id="view"></main>
   <p class="status" id="status" aria-live="polite" hidden></p>
@@ -654,6 +669,8 @@ html.ixopen{overflow:hidden}
   // ===== All policies: a scannable list (owner, 19 Dec) =====
   let fStatus = "", fChanged = false, sortBy = "", subF = "", openKey = "", selKey = "";
   const wideQ = matchMedia("(min-width:1100px)");
+  const narrowQ = matchMedia("(max-width:600px)");
+  narrowQ.addEventListener("change", () => { if (typeof render === "function" && D) render(true); });
   let ENTRIES = [], CHG = new Map();
   // ₹ figures in crore for sorting: "1,97,000" → 197000; "1.5 lakh cr" → 150000.
   function crore(t) {
@@ -742,18 +759,15 @@ html.ixopen{overflow:hidden}
     const inSec = n => ENTRIES.filter(e => !n || e.s === n);
     const c = D.changes;
     const nCh = ENTRIES.filter(e => e.ch).length;
-    // The strip IS the "changed this month" filter: tap = only those, tap again = everything.
-    let h = c && nCh ? `<button type="button" class="nstrip${fChanged ? " on" : ""}" id="fChg" aria-pressed="${fChanged}">` +
-      (fChanged ? `<span>Showing the <b>${nCh}</b> entries that changed in ${esc(monthName(c.month))}</span><span class="go">Show all ✕</span>`
-        : `<span><b>${nCh}</b> entries changed in ${esc(monthName(c.month))}</span><span class="go">Show only these</span>`) + `</button>` : "";
+    let h = "";
     h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
       secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
     const list = visibleEntries();
     const anyOpen = !fold.size;
-    h += `<div class="ctl"><span class="cnt"><b>${list.length}</b> of ${inSec(sec).length}</span>` +
-      (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${anyOpen ? "Collapse all" : "Expand all"}</button>`) +
-      `<select id="fSt" aria-label="Status"><option value="">Any status</option>${[["live", "Live"], ["approved", "Approved"], ["draft", "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
-      `<select id="fSort" aria-label="Order"><option value="">Tracker order</option><option value="money"${sortBy === "money" ? " selected" : ""}>Biggest outlay</option></select></div>`;
+    h += `<div class="ctl"><span class="cnt"><b>${list.length}</b><i class="of"> of ${inSec(sec).length}</i></span>` +
+      (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${narrowQ.matches ? (anyOpen ? "Collapse" : "Expand") : (anyOpen ? "Collapse all" : "Expand all")}</button>`) +
+      `<select id="fSt" aria-label="Status"><option value="">${narrowQ.matches ? "Status" : "Any status"}</option>${[["live", "Live"], ["approved", "Approved"], ["draft", narrowQ.matches ? "Draft" : "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
+      `<select id="fSort" aria-label="Order"><option value="">${narrowQ.matches ? "Order" : "Tracker order"}</option><option value="money"${sortBy === "money" ? " selected" : ""}>${narrowQ.matches ? "Biggest" : "Biggest outlay"}</option></select></div>`;
     let rows = "";
     if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
     else if (sortBy === "money") rows = list.map(e => rowHtml(e, true)).join("");
@@ -1026,7 +1040,7 @@ html.ixopen{overflow:hidden}
     const nW = w ? tables(w).reduce((k, b) => k + b.rows.length, 0) : 0;
     const c = D.changes, nC = c ? c.n : 0;
     if (c) { CH[c.month] = c; month = c.month; }
-    $("#when").innerHTML = `Indian government policy and the listed companies it touches · Updated <b>${esc(D.asOf || monthName(D.month))}</b>`;
+    $("#when").innerHTML = `Indian government policy · Updated <b>${esc(D.asOf || monthName(D.month))}</b>`;
     $("#nNew").textContent = nC || ""; $("#nWatch").textContent = nW || ""; $("#nAll").textContent = nAll;
     $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).<br>Company names are <b>exposure maps, not recommendations</b>. Not investment advice.`;
     $("#foot").hidden = false;
