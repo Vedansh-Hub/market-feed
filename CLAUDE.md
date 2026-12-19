@@ -227,7 +227,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   place saved (sessionStorage "freshPlace:<path>", restored ≤2 min) + page/scripts fetched cache:"reload" + reload
   at `window.MKTFresh.url()` (PIB: same day; Archive: same snapshot/search/period). Never reloads by itself.
   Admin has none (owner: not needed). A shared-script change lights every page using it.
-  **Force update from /admin (19 Dec, owner; Worker code 80):** /admin tab "Force update": per page or "All pages",
+  **Force update from /admin (19 Dec, owner; Worker code 81):** /admin tab "Force update": per page or "All pages",
   two taps → POST /ai/force {page} (master key; LIMIT_ADMIN) → D1 meta "force" = {page: server ms}; edge copy of
   GET /force (public, 20 s, answer {f, now}) dropped; "all"/"home" also → hub /force (POST, only via the entry; outside
   POST /force = 404) → {"type":"force",p,t} to every live socket (answer = how many). Pages: docs/fresh.js (all six,
