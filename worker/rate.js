@@ -190,7 +190,7 @@ export class Rater {
       const job = this.queue.shift();
       this.active++;
       (async () => {
-        if (!this.take(job.kind)) return null;
+        if (!this.take(job.kind)) { (this.capped ||= {})[job.kind || "rate"] = (this.capped[job.kind || "rate"] || 0) + 1; return null; }
         job.started?.(); // a rating that got past the cap starts its tag call now
         try {
           const model = this.env.AI_MODEL || MODEL;
@@ -200,8 +200,9 @@ export class Rater {
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
+          if (r == null) (this.empty ||= {})[job.kind || "rate"] = ((this.empty ||= {})[job.kind || "rate"] || 0) + 1; // answered nothing (SKIP, no text…)
           return r;
-        } catch (e) { this.lastError = `${new Date().toISOString()} ${e.status || ""} ${e.message}`.slice(0, 300); return null; }
+        } catch (e) { this.lastError = `${new Date().toISOString()} ${job.kind || "rate"} ${e.status || ""} ${e.message}`.slice(0, 300); return null; }
       })().then(r => job.resolve(r)).finally(() => { this.active--; this.pump(); });
     }
   }
@@ -263,7 +264,7 @@ export class Rater {
     if (url.pathname === "/status") {
       if (this.used.day !== day()) this.used = { day: day(), n: 0 };
       return Response.json({ model: this.env.AI_MODEL || MODEL, key: !!this.env.ANTHROPIC_API_KEY, today: this.used, cap: +this.env.AI_DAILY_MAX || DAILY_MAX,
-        waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError });
+        waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {} });
     }
     return new Response("not here", { status: 404 });
   }
