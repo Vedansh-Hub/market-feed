@@ -166,6 +166,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brief ul{margin:0;padding-left:18px}
 .brief li{font-size:14px;line-height:1.55;margin:3px 0;color:light-dark(#3b3e43,#c8cbcf)}
 .brief li::marker{color:var(--mk)}
+.bnote{column-span:all;margin:-2px 0 12px 2px;font-size:12px;color:var(--grey)}
 .saved-dot{color:var(--ink);font-weight:600}
 .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--mk);background:var(--mkbg);border-radius:6px;padding:1px 7px;letter-spacing:.02em}
 /* One search box for everything (owner, 19 Dec): typing searches every stored day; the date bar steps aside,
@@ -397,6 +398,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (data.brief?.b?.length && !ministry && !w.length)
       html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small></h2>` +
         `<ul>${data.brief.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
+    // Today, before the brief exists (owner, 19 Dec): say when it comes.
+    else if (aiOn && data.day === fKey.format(new Date()) && !ministry && !w.length)
+      html += `<p class="bnote">The day's brief will be written at 10 PM IST.</p>`;
     for (const [m, list] of groups) {
       const sh = short(m);
       html += `<section class="card" style="--hue:${hue(m)}"><div class="ch"><span class="badge" aria-hidden="true">${esc(badge(m))}</span>` +
