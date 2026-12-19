@@ -227,6 +227,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .chg .delta{margin-top:6px}
 .chg.new{background:var(--liveBg)}.chg.new .ch{color:var(--live)}
 .empty{padding:28px 20px;text-align:center;color:var(--grey);font-size:14px}
+/* Three levels, three looks (owner, 19 Dec): section = big title band, sub-section = pinned grey bar,
+   a scheme with parts (PLI 1.0) = bold row with its parts indented under a guide line. */
+.sech{margin:0;padding:22px 20px 10px;font-size:20px;font-weight:750;letter-spacing:-.2px;line-height:1.25;border-top:6px solid var(--bg);display:flex;align-items:baseline;gap:10px}
+.sech:first-child,.ctl + .split .sech:first-child{border-top:0}
+.sech .n{font-size:13px;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}
+.sech .sn{font-size:12px;font-weight:700;color:var(--grey);letter-spacing:.04em}
+.gh.sub{font-size:12.5px;letter-spacing:.02em;text-transform:none;font-weight:650;padding-top:8px;padding-bottom:8px}
+.row.parent .rh .nm{font-weight:750;font-size:15.5px}
+.row.parent .kids{display:block;font-size:11.5px;font-weight:500;color:var(--grey);margin-top:1px}
+.row.kid .rh{padding-left:42px;position:relative}
+.row.kid .rh::before{content:"";position:absolute;left:26px;top:0;bottom:0;border-left:2px solid var(--line)}
+.row.kid.lastkid .rh::before{bottom:50%}
+.row.kid .rh::after{content:"";position:absolute;left:26px;top:50%;width:9px;border-top:2px solid var(--line)}
+.row.kid .rh .nm{font-weight:550;font-size:14.5px}
+.row.kid .rd{padding-left:42px}
+.row.kid{border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent)}
 @media(max-width:600px){
   .nstrip{margin:10px 12px 0;width:calc(100% - 24px);font-size:13.5px}
   .ctl{padding:8px 12px 4px}
@@ -235,6 +251,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .rh .end{display:contents}
   .rh svg.chev{grid-column:2;grid-row:1}
   .rd{padding:2px 12px 14px}
+  .sech{padding:18px 12px 8px;font-size:18px}
+  .row.kid .rh,.row.kid .rd{padding-left:32px}
+  .row.kid .rh::before,.row.kid .rh::after{left:18px}
+  .row.kid .rh::after{width:8px}
 }
 /* Laptops: list on the left, the chosen entry on the right (stays in view while the list scrolls). */
 @media(min-width:1100px){
@@ -606,12 +626,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (tier) out.push(`<span class="b">Tier ${tier[1]}</span>`);
     return out.join("");
   }
-  function rowHtml(e, showLoc) {
+  function rowHtml(e, showLoc, nest) {
     const name = plain(e.c[0]).replace(/^[—–]\s*/, "");
+    const kids = nest ? nest.kids : 0, isKid = nest && nest.kid;
     const mark = e.ch ? `<span class="mark ${e.ch.k}">${e.ch.k === "new" ? "New" : "Updated"}</span>` : "";
     const open = openKey === e.key, sel = selKey === e.key;
-    return `<div class="row${open ? " open" : ""}${sel ? " sel" : ""}" data-key="${esc(e.key)}"><button type="button" class="rh" aria-expanded="${open || sel}">` +
-      `<span class="nm">${e.p ? `<small>${esc(e.p)} ›</small>` : ""}${showLoc ? `<small>${esc(loc(e.s, e.sub))}</small>` : ""}${hl(esc(name))}${mark}</span>` +
+    const cls = (kids ? " parent" : "") + (isKid ? " kid" + (nest.last ? " lastkid" : "") : "");
+    return `<div class="row${cls}${open ? " open" : ""}${sel ? " sel" : ""}" data-key="${esc(e.key)}"><button type="button" class="rh" aria-expanded="${open || sel}">` +
+      `<span class="nm">${e.p && !isKid ? `<small>${esc(e.p)} ›</small>` : ""}${showLoc ? `<small>${esc(loc(e.s, e.sub))}</small>` : ""}${hl(esc(name))}${mark}${kids ? `<span class="kids">${kids} parts below</span>` : ""}</span>` +
       `<span class="end"><span class="badges">${badgesFor(e)}</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span></button>` +
       `<div class="rd"${open ? "" : " hidden"}>${open ? detailHtml(e, false) : ""}</div></div>`;
   }
@@ -659,17 +681,24 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
     else if (sortBy === "money") rows = list.map(e => rowHtml(e, true)).join("");
     else {
-      let last = "";
-      for (const e of list) {
+      let last = "", lastSec = "";
+      const parentOf = new Map(); // parent name → number of its parts shown
+      for (const e of list) if (e.p) parentOf.set(e.s + "|" + e.p, (parentOf.get(e.s + "|" + e.p) || 0) + 1);
+      list.forEach((e, i) => {
+        if (e.s !== lastSec) {
+          lastSec = e.s; last = "";
+          const s = D.sections.find(x => x.n === e.s);
+          rows += `<h2 class="sech">${esc(secName(s))}<span class="n">${list.filter(x => x.s === e.s).length}</span></h2>`;
+        }
         const g = e.s + "|" + e.sub;
         if (g !== last) {
           last = g;
-          const n = list.filter(x => x.s === e.s && x.sub === e.sub).length;
-          const s = D.sections.find(x => x.n === e.s);
-          rows += `<h2 class="gh"><span>${e.sub ? `<small>${esc(secName(s))}</small>${esc(e.sub)}` : esc(secName(s))}</span><span class="n">${n}</span></h2>`;
+          if (e.sub) rows += `<h3 class="gh sub"><span>${esc(e.sub)}</span><span class="n">${list.filter(x => x.s === e.s && x.sub === e.sub).length}</span></h3>`;
         }
-        rows += rowHtml(e, false);
-      }
+        const nm = plain(e.c[0]).replace(/^[—–]\s*/, "");
+        const next = list[i + 1];
+        rows += rowHtml(e, false, { kids: e.p ? 0 : (parentOf.get(e.s + "|" + nm) || 0), kid: !!e.p && list.some(x => x.s === e.s && !x.p && plain(x.c[0]) === e.p), last: !next || next.p !== e.p });
+      });
     }
     if (wideQ.matches && list.length && !list.some(e => e.key === selKey)) selKey = list[0].key;
     const selE = ENTRIES.find(e => e.key === selKey);
