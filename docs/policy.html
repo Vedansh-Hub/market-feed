@@ -459,12 +459,12 @@ html.ixopen{overflow:hidden}
 
 /* Detail = a card (owner, 19 Dec: PC "card like UI, feels better and clear", then "mobile should show similarly") */
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
-/* Dark mode ladder without extra colour (owner, 19 Dec: levels looked the same; then "too much colour"): told apart by
-   size, weight, brightness and letter style only. Section = big, brightest, on a slightly lighter grey band;
-   sub-heading = small UPPERCASE grey label; policy = white; parts under a policy = dimmer. Section dot keeps its hue. */
-.is-dark .sech{color:#f3f4f6;font-weight:760;background:#1e2227}
-.is-dark .gh.sub{color:#9ba1a9;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;background:transparent;padding-top:14px;padding-bottom:8px}
-.is-dark .gh.sub .n{color:#7d838b;letter-spacing:0}
+/* Dark mode ladder, a little colour (owner, 19 Dec: levels looked the same; full colour = "too much"; no colour = "use
+   colour but not too much"). Section = big, brightest, faint tint of its colour; sub-heading = soft tint of the section
+   colour + thin bar; policy = white; parts under a policy = dimmer. Amounts grey, status pills outlined. */
+.is-dark .sech{color:#f3f4f6;font-weight:760;background:color-mix(in srgb,var(--c) 6%,#1d2126)}
+.is-dark .gh.sub{color:color-mix(in srgb,var(--c) 38%,#dfe2e6);font-weight:620;background:transparent;box-shadow:inset 2px 0 0 color-mix(in srgb,var(--c) 45%,transparent)}
+.is-dark .gh.sub .n{color:#7d838b}
 .is-dark .rh .nm{color:#e4e6ea;font-weight:560}
 .is-dark .row.parent .rh .nm{color:#eef0f3;font-weight:620}
 .is-dark .row.kid .rh .nm{color:#a4a9b0;font-weight:450}
