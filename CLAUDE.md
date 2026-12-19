@@ -726,6 +726,22 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   screens = list + detail pane) / What's new (month chips, word-level changes) / Coming up; "How to read" link under
   the title; green strip = "N entries changed in <month>" filter; Save to Notebook = a note labelled Policy;
   company names stay (footer: exposure maps, not recommendations).
+- **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
+  page yet, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
+  English, today only, grouped under ministry headings, release number PRID rising, no time per release) from the
+  minute cron: every 5 min 8 AM-10 PM IST, every 30 min at night (`pibDue`). Other minutes = backfill: ONE past day
+  per minute through PIB's date form (ASP.NET postback, `fetchPibDay`; result must show the asked date or it's not
+  saved), from yesterday back 92 days (`pib_back_next` in D1 meta; var PIB_BACK_TO), then stops. Table `pib` (id =
+  PRID, day, title, ministry, seen, ai, tries) in the archive's D1; a past-day page corrects a release's day; kept
+  forever (owner). **PIB's protection refuses "MKTFlash/1.0; +https://mktflash.in"** and a burst of ~10 quick requests
+  (403 for a while); it accepts "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" (owner chose it): never disguise the
+  reader as a browser, never read fast. AI (Haiku: market-relevant r, area a, why w; batches of 20, ≤60/run) is
+  built but OFF (owner: "only fetch and store, I'll tell later how to filter"); var PIB_AI="1" turns it on; the
+  page hides all AI marks until any release has one. GET /pib?d=YYYY-MM-DD → {day, items, days [[day,n,relevant]],
+  lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
+  Archive), ministry groups (PMO first, then PIB's order), search within the day, bookmark + note per release into the
+  Notebook (id "pib:<PRID>", site "PIB", label = ministry). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -826,6 +842,7 @@ node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day one
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
 node test/check-chat-room.mjs # chat room: posting rules, reports, owner controls (node:sqlite)
+node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule, AI answers (node:sqlite)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`

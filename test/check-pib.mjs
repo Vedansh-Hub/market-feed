@@ -1,0 +1,90 @@
+// PIB releases (worker/pib.js): reading PIB's list page, saving by day, the timer's schedule and
+// backfill, Haiku's answers, and the page's question. Runs on Node's built-in SQLite (no network).
+//   node test/check-pib.mjs
+import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import { parsePibList, savePib, pibDue, pibTick, pibAnswer, pibStatus, readPibAnswer, judgePending, pibSchemaReset } from "../worker/pib.js";
+
+let fails = 0, n = 0;
+const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
+const nodeDb = db => ({
+  all: async (sql, ...p) => db.prepare(sql).all(...p).map(r => ({ ...r })),
+  run: async sql => { db.exec(sql); },
+  batch: async stmts => { db.exec("BEGIN"); try { for (const [sql, p] of stmts) db.prepare(sql).run(...p); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } },
+});
+
+// 1. The real page (19 Dec 2026, 12 releases under 8 ministry headings).
+const html = await readFile(new URL("./pib-sample.html", import.meta.url), "utf8");
+const p = parsePibList(html);
+ok(p.day === "2026-12-19", `page date ${p.day}`);
+ok(p.items.length === 12 && p.shown === 12, `12 releases, got ${p.items.length} (page says ${p.shown})`);
+ok(p.items[0].id === 2351747 && p.items[0].ministry === "Prime Minister's Office", "first: PMO greeting");
+const fin = p.items.find(i => i.id === 2351828);
+ok(fin?.ministry === "Ministry of Finance" && fin.title === "Government Steps Up Efforts to Strengthen Export Credit and Boost Export Growth", "finance release + title");
+ok(p.items.find(i => i.id === 2351786)?.ministry === "PIB Backgrounder", "backgrounder heading");
+ok(p.items.every(i => i.title === i.title.trim() && !/&#|&amp;/.test(i.title)), "titles clean (no entities, trimmed)");
+ok(p.items.some(i => i.title.includes("Morocco’s")), "curly apostrophe kept");
+ok(parsePibList("<html>nothing</html>").items.length === 0, "empty page = nothing");
+
+// 2. Saving: new ones added once; a past-day page moves a release to its own date and keeps its AI answer.
+const raw = new DatabaseSync(":memory:"), db = nodeDb(raw);
+await pibTick(db, {}, new Date("2026-12-19T03:30:00Z"), { fetchToday: async () => p, fetchDay: async () => { throw new Error("no"); } });
+ok((await db.all("SELECT COUNT(*) AS n FROM pib"))[0].n === 12, "12 saved by the timer (09:00 IST = due)");
+ok(await savePib(db, "2026-12-19", p.items) === 0, "same list again adds nothing");
+await db.batch([["UPDATE pib SET ai = ? WHERE id = ?", ['{"r":1,"a":"Exports","w":"x"}', 2351828]]]);
+await savePib(db, "2026-12-18", [fin]);
+const row = (await db.all("SELECT day, ai FROM pib WHERE id = 2351828"))[0];
+ok(row.day === "2026-12-18" && row.ai.includes("Exports"), "day corrected, AI answer kept");
+await savePib(db, "2026-12-19", [fin]);
+
+// 3. Schedule: every 5 min 8 AM-10 PM IST, every 30 min at night.
+const at = s => pibDue(new Date(s));
+ok(at("2026-12-19T03:30:00Z") && at("2026-12-19T03:35:00Z") && !at("2026-12-19T03:33:00Z"), "day: every 5 min");
+ok(at("2026-12-19T20:30:00Z") && !at("2026-12-19T20:35:00Z") && at("2026-12-19T21:00:00Z"), "night (2 AM IST): every 30 min");
+ok(at("2026-12-19T16:25:00Z") && !at("2026-12-19T16:35:00Z"), "21:55 IST due, 22:05 not");
+
+// 4. Backfill: off-minutes read one past day each, going back, and stop at the limit.
+const asked = [];
+const fetchDay = async d => { asked.push(d); return { day: d, items: [{ id: 1000 + asked.length, title: `Release of ${d}`, ministry: "Ministry of Finance" }] }; };
+const env = { PIB_BACK_TO: "2026-12-16" };
+for (const t of ["2026-12-19T03:31:00Z", "2026-12-19T03:32:00Z", "2026-12-19T03:33:00Z", "2026-12-19T03:34:00Z", "2026-12-19T03:36:00Z"])
+  await pibTick(db, env, new Date(t), { fetchToday: async () => p, fetchDay });
+ok(asked.join() === "2026-12-18,2026-12-17,2026-12-16", `backfill 18→16 then stops: ${asked.join()}`);
+// A failing day is retried next time, not skipped.
+const raw2 = new DatabaseSync(":memory:"), db2 = nodeDb(raw2); pibSchemaReset();
+const l1 = await pibTick(db2, env, new Date("2026-12-19T03:31:00Z"), { fetchDay: async () => { throw new Error("PIB answered 403"); } });
+const l2 = await pibTick(db2, env, new Date("2026-12-19T03:32:00Z"), { fetchDay });
+ok(l1.error && l2.back === "2026-12-18", "a blocked day is tried again");
+ok((await pibStatus(db2)).pib_last_error?.includes("403"), "error shown in /pib/status");
+
+// 5. Haiku's answers: only known ids, r must be 0/1; wrong JSON = nothing.
+const a = readPibAnswer('Here: [{"id":1,"r":1,"a":"GST","w":"Lower GST on cars."},{"id":2,"r":0},{"id":9,"r":1},{"id":3,"r":"maybe"}]', [1, 2, 3]);
+ok(a.get(1).a === "GST" && a.get(2).r === 0 && !a.has(9) && !a.has(3), "answers read safely");
+ok(readPibAnswer("no json", [1]) === null, "no JSON = null");
+// judgePending: batches of 20, newest first, failures counted; a broken answer doesn't mark anything.
+let calls = 0;
+const client = { messages: { create: async body => {
+  calls++;
+  const ids = body.messages[0].content.split("\n").map(l => +l.match(/^id (\d+)/)[1]);
+  return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(ids.map(id => ({ id, r: id === 2351828 ? 1 : 0, a: "Exports", w: "More export credit." }))) }] };
+} } };
+const judged = await judgePending(db, client, "m", "2026-12-19");
+ok(judged === 14 && calls === 1, `14 judged (one already had an answer) in one call (got ${judged}, ${calls} calls)`);
+ok((await db.all("SELECT COUNT(*) AS n FROM pib WHERE ai IS NULL"))[0].n === 0, "none left waiting");
+const bad = { messages: { create: async () => ({ content: [{ type: "text", text: "sorry" }] }) } };
+await db.batch([["INSERT INTO pib (id, day, title, ministry, seen) VALUES (5, '2026-12-19', 't', 'm', 'x')", []]]);
+await judgePending(db, bad, "m", "2026-12-19");
+ok((await db.all("SELECT ai, tries FROM pib WHERE id = 5"))[0].tries === 1, "bad answer: tries + 1, still waiting");
+
+// 6. The page's question.
+pibSchemaReset();
+const ans = await pibAnswer(db, new URLSearchParams());
+ok(ans.day === "2026-12-19" && ans.items.length === 13 && ans.items[0].id === 2351830, `newest day by default, newest release first (${ans.items[0]?.id})`);
+ok(ans.days[0][0] === "2026-12-19" && ans.days[0][2] === 1, "day list: relevant count");
+ok(ans.items.find(i => i.id === 2351828).ai.a === "Exports", "AI answer in the item");
+const past = await pibAnswer(db, new URLSearchParams("d=2026-12-17"));
+ok(past.items.length === 1 && past.items[0].title === "Release of 2026-12-17", "a past day");
+ok((await pibAnswer(db, new URLSearchParams("d=drop table"))).day === "2026-12-19", "bad date ignored");
+
+console.log(fails ? `${fails} of ${n} checks FAILED` : `All ${n} PIB checks passed`);
+process.exit(fails ? 1 : 0);
