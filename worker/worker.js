@@ -271,7 +271,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19e (morning headlines without summary asked once more)";
+const CODE = "2026-12-19f (yesterday's headlines get the repeat check once)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -279,7 +279,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 58; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 59; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -393,6 +393,28 @@ export class Hub {
       // Notable (bronze): short Haiku summaries (owner, 18 Dec), newest 60 of the last day
       .concat([...this.items.values()].filter(it => it.ai?.l === "notable" && worth(it)).sort(newest).slice(0, 60));
     if (noSum.length) setTimeout(() => this.summarySoon(noSum), 5000);
+    // One-off (19 Dec, code 59, owner: "multiple same Canada $250bn headlines, why not grouped?"): headlines from
+    // before grouping went live (18 Dec 22:50 UTC) never had the repeat check. Run it once over the last ~36 h
+    // (oldest first, Haiku, ~$0.05 in all; stored flag = never again). Delete after 21 Dec.
+    setTimeout(async () => {
+      try {
+        if (!this.env.RATER || await this.state.storage.get("oneoff-group-19dec")) return;
+        await this.state.storage.put("oneoff-group-19dec", 1);
+        const since = Date.now() - 36 * 3600e3;
+        const pool = [...this.items.values()].filter(o => Date.parse(o.published) > since - 26 * 3600e3);
+        const idx = groupIndex(pool);
+        const todo = [...this.items.values()].filter(it => it.seen && !it.g && !it.dateOnly && Date.parse(it.published) > since && it.seen < "2026-12-18T22:50")
+          .sort((a, b) => (a.published < b.published ? -1 : 1));
+        const jobs = [];
+        for (const it of todo) { const c = groupCandidates(it, idx); if (c.length) jobs.push({ id: it.id, title: it.title, site: it.site, cands: c.map(o => ({ id: o.id, title: o.title, site: o.site })) }); }
+        for (let i = 0; i < jobs.length; i += 50) { // in order, so a later copy joins the story's first headline
+          const r = await rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(jobs.slice(i, i + 50)) });
+          const res = r.ok ? await r.json() : [];
+          res.sort((a, b) => (this.items.get(a.id)?.published < this.items.get(b.id)?.published ? -1 : 1));
+          for (const x of res) this.applyGroup([x]);
+        }
+      } catch {}
+    }, 12000);
     // One-off (19 Dec, code 58): this morning's red/bronze headlines that got no summary because the cap was used
     // up are asked once more (remembered in storage so later restarts don't repeat it). Delete after 20 Dec.
     setTimeout(async () => {
