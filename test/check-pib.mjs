@@ -90,5 +90,15 @@ const past = await pibAnswer(db, new URLSearchParams("d=2026-12-17"));
 ok(past.items.length === 1 && past.items[0].title === "Release of 2026-12-17", "a past day");
 ok((await pibAnswer(db, new URLSearchParams("d=drop table"))).day === "2026-12-19", "bad date ignored");
 
+
+// Search across every stored day (owner, 19 Dec: one search box does both).
+const s1 = await pibAnswer(db, new URLSearchParams("q=export"));
+ok(s1.total >= 1 && s1.items.every(i => /export/i.test(i.title + i.ministry)) && s1.items[0].day, `search finds export releases with their day (${s1.total})`);
+const s2 = await pibAnswer(db, new URLSearchParams("q=release 2026-12-17"));
+ok(s2.total === 1 && s2.items[0].day === "2026-12-17", "every word must match; finds an older day");
+const s3 = await pibAnswer(db, new URLSearchParams("q=finance ministry"));
+ok(s3.items.length && s3.items.every(i => /finance/i.test(i.ministry + i.title)), "ministry name searchable");
+ok((await pibAnswer(db, new URLSearchParams("q=%_"))).total === 0 && (await pibAnswer(db, new URLSearchParams("q=a"))).q === "", "% and _ are plain letters; 1-letter words ignored");
+const days = s1.items.map(i => i.day); ok(days.join() === [...days].sort().reverse().join(), "newest day first");
 console.log(fails ? `${fails} of ${n} checks FAILED` : `All ${n} PIB checks passed`);
 process.exit(fails ? 1 : 0);

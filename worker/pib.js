@@ -212,8 +212,23 @@ export async function pibTick(db, env, t = new Date(), { client = null, fetchTod
 // --- the page's question --------------------------------------------------------------------------------
 // GET /pib?d=YYYY-MM-DD (default: the newest day with releases) →
 //   { day, items: [{ id, title, ministry, seen, ai }], days: [[day, releases, relevant], …] newest first, status }
+// Search every stored release (owner, 19 Dec: "one search bar does both"): every word (≥2 letters, max 8)
+// must be in the title or ministry; newest first, ≤SEARCH_CAP rows + the total and per-day counts.
+const SEARCH_CAP = 300;
+export async function pibSearch(db, q) {
+  const ws = [...new Set(String(q || "").slice(0, 100).toLowerCase().split(/\s+/).filter(w => w.length >= 2))].slice(0, 8);
+  if (!ws.length) return { q: "", items: [], total: 0 };
+  const esc = w => "%" + w.replace(/[\\%_]/g, c => "\\" + c) + "%";
+  const where = ws.map(() => "(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(ministry) LIKE ? ESCAPE '\\')").join(" AND ");
+  const args = ws.flatMap(w => [esc(w), esc(w)]);
+  const total = (await db.all(`SELECT COUNT(*) AS n FROM pib WHERE ${where}`, ...args))[0]?.n || 0;
+  const items = (await db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE ${where} ORDER BY day DESC, id DESC LIMIT ${SEARCH_CAP}`, ...args))
+    .map(r => ({ id: r.id, day: r.day, title: r.title, ministry: r.ministry, seen: r.seen, ai: r.ai ? JSON.parse(r.ai) : null }));
+  return { q: ws.join(" "), items, total, cap: SEARCH_CAP };
+}
 export async function pibAnswer(db, params) {
   await pibSchema(db);
+  if (params.has("q")) return pibSearch(db, params.get("q"));
   const days = (await db.all("SELECT day, COUNT(*) AS n, SUM(CASE WHEN ai LIKE '{\"r\":1%' THEN 1 ELSE 0 END) AS rel FROM pib GROUP BY day ORDER BY day DESC")).map(r => [r.day, r.n, r.rel || 0]);
   const want = params.get("d");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());

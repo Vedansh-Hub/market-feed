@@ -764,7 +764,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
   Archive), ministry groups (PMO first, then PIB's order), search within the day + "Ministries ▾" picker (`#minBtn` → `#mpanel`; owner 19 Dec: the chip wall scrolled sideways on phones; bottom sheet ≤600 px, 2-column popover wider), bookmark per release into the
   Notebook (id "pib:<PRID>", site "PIB", label = ministry; owner 19 Dec: no notes on /pib, notes are added in the Notebook,
-  which has its own "PIB" tab next to Headlines/Notes, `isPib`; toast link notebook#pib opens that tab). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  which has its own "PIB" tab next to Headlines/Notes, `isPib`; toast link notebook#pib opens that tab). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). **One search box for everything (owner, 19 Dec: "1 search bar does both", Worker code 68):** typing in `#q`
+  narrows the shown list at once, then (≥1 word of 2+ letters, 250 ms later) asks GET /pib?q=words → every stored release
+  whose title or ministry has every word (LIKE, ≤8 words, newest 300 + total; edge-cached 30 s per query; `pibSearch`).
+  Results = one card per day, newest first, each with "Open day →" and the release's ministry; the date bar + stats hide
+  (`body.searching`). Line under the box (`#sline`): "N releases match in all days · Only <day>" / "N on <day> · Search all
+  days" (`scope`). The Ministries picker works on the results too. var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
