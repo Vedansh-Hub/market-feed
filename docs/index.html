@@ -119,6 +119,7 @@ button{font:inherit;color:inherit}
 .livetag.down{color:var(--grey);background:var(--chip)}
 .livetag.down::before{animation:none}
 .livetag[hidden]{display:none}
+.lsep:has(+ .livetag[hidden]){display:none}
 /* The people count, set apart from Live by a thin line so the two are not read as one */
 .viewers{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--grey);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px;border-left:1px solid var(--line);line-height:16px}
 .viewers svg{width:14px;height:14px;flex:none}
@@ -243,8 +244,8 @@ button{font:inherit;color:inherit}
 html.inapp .aa{margin-right:0}
 #viewBtn{margin-right:4px}html.inapp #viewBtn{margin-right:0}
 /* Tucked onto the top-right corner of the "Aa" letters themselves (owner, 19 Dec night), not the button's corner */
-.abadge{position:absolute;top:-2px;right:0;width:6px;height:6px;display:grid;place-items:center;color:light-dark(currentColor,#fff);animation:abob 1.6s ease-in-out infinite;pointer-events:none}
-#viewBtn .abadge svg{width:6px;height:6px}
+.abadge{position:absolute;top:-5px;left:-4px;width:7px;height:7px;display:grid;place-items:center;color:currentColor;pointer-events:none}
+#viewBtn .abadge svg{width:7px;height:7px}
 @keyframes abob{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
 html.instseen .abadge{animation:none}
 html.inapp .abadge{display:none}
@@ -836,6 +837,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <h1 class="brand" aria-label="MKT Flash">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></h1>
     <div class="status">
       <span id="mkt" class="mkt"><span class="mlab"></span><span class="msep" aria-hidden="true">·</span><span id="clock" title="Indian Standard Time (IST)">IST</span></span>
+      <span class="vsep lsep" aria-hidden="true"></span>
       <span id="live" class="livetag" hidden>Live</span>
       <span id="viewers" class="viewers" title="Counting people online…" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>–</span></span>
       <span class="vsep" aria-hidden="true"></span>
@@ -853,7 +855,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <button type="button" role="radio" data-lv="1" title="Notable (bronze) and important (red) headlines · number = notable ones today"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
       </div>
       <div class="tpk">
-        <button class="icon" id="viewBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="viewPanel" title="Text size and density" aria-label="Text size and density"><span class="aa">Aa<span class="abadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span></span></button>
+        <button class="icon" id="viewBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="viewPanel" title="Text size and density" aria-label="Text size and density"><span class="aa">Aa<span class="abadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/></svg></span></span></button>
         <div id="viewPanel" class="tpanel narrow" role="dialog" aria-label="Text size and density" hidden></div>
         <button id="installBtn" class="refresh" hidden type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="instPanel" title="Install MKT Flash as an app" aria-label="Install MKT Flash as an app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button><div id="instPanel" class="tpanel narrow right" role="dialog" aria-label="Install MKT Flash" hidden></div>
       </div>
