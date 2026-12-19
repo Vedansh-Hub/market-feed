@@ -279,6 +279,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   today = solid ink chip, never red) + "N headlines" on the right (`.dn`, count of the shown list for that day).
   **Filters on screens ≥721 px (owner, 19 Dec: big pills "old fashioned", then the 3 bands "not blending in"):** no line
   between the top bar and the filter row (one block), filters = small soft 30 px pills like the date chip; phones keep theirs.
+  **Computers ≥1001 px (owner, 19 Dec, final pick):** `placeFilters()` moves `nav.filters` INTO `.search`: the 3 filters
+  left, 64 px gap, the icons right, extra vertical padding; the top bar keeps its line. 721-1000 px = the one-block look above.
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
@@ -368,8 +370,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   to the rating instructions after SYSTEM_OWNER and before the owner's marks (`withExamples(rows, guide)`); rewritten by
   the model (`rewriteGuide`, GUIDE_WRITER) when due: none yet / 7+ days (owner: weekly only, no early rewrite after flags; rating instructions cached 1 h, code 48, owner: lower cost); red summaries written by SONNET 5.5 since code 49 (owner: cost; same prompt, test /mnt/project-files/important-ai/red-summaries-sonnet-vs-opus.md); checked hourly at :30 by the
   cron; /admin → "AI guide" tab shows versions + "Rewrite now" (GET/POST /ai/guide, master key). Switching models = change
-  AI_MODEL; definition (repo) + guide + marks (D1) carry over. One-off: worker/opus-1000.js applied the 1,000-headline test
-  ratings to stored headlines on hub load (delete after ~20 Dec). Real check: workflow "Important AI check", models =
+  AI_MODEL; definition (repo) + guide + marks (D1) carry over. One-off backfills of 18-19 Dec (opus-1000.js test ratings,
+  morning summary re-ask, 36-h repeat check) did their job and were removed in code 68. Real check: workflow "Important AI check", models =
   summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
@@ -764,7 +766,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
   Archive), ministry groups (PMO first, then PIB's order), search within the day + "Ministries ▾" picker (`#minBtn` → `#mpanel`; owner 19 Dec: the chip wall scrolled sideways on phones; bottom sheet ≤600 px, 2-column popover wider), bookmark per release into the
   Notebook (id "pib:<PRID>", site "PIB", label = ministry; owner 19 Dec: no notes on /pib, notes are added in the Notebook,
-  which has its own "PIB" tab next to Headlines/Notes, `isPib`; toast link notebook#pib opens that tab). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). **One search box for everything (owner, 19 Dec: "1 search bar does both", Worker code 68):** typing in `#q`
+  which has its own "PIB" tab next to Headlines/Notes, `isPib`; toast link notebook#pib opens that tab). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). **One search box for everything (owner, 19 Dec: "1 search bar does both", Worker code 69):** typing in `#q`
   narrows the shown list at once, then (≥1 word of 2+ letters, 250 ms later) asks GET /pib?q=words → every stored release
   whose title or ministry has every word (LIKE, ≤8 words, newest 300 + total; edge-cached 30 s per query; `pibSearch`).
   Results = one card per day, newest first, each with "Open day →" and the release's ministry; the date bar + stats hide

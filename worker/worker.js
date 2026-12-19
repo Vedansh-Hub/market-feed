@@ -13,7 +13,6 @@ import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
 import { pibTick, pibAnswer, pibStatus } from "./pib.js";
 import { groupIndex, groupCandidates } from "./group.js";
-import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
@@ -299,7 +298,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19o (PIB: one search box searches every stored release)";
+const CODE = "2026-12-19p (PIB: one search box searches every stored release)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -307,7 +306,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 68; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 69; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -395,18 +394,6 @@ export class Hub {
       const rev = this.rev = Math.max(Date.now(), this.rev + 1);
       for (const it of fixed) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
     }
-    // One-off (owner, 18 Dec): the 1,000 headlines of 17-18 Dec that Opus rated in the model test (same
-    // instructions as live) get those ratings for free, instead of staying plain. Only headlines with no
-    // rating yet; harmless to run again. Delete worker/opus-1000.js and this block after ~20 Dec.
-    const byTitle = new Map(OPUS_1000.map(r => [r.t, r])), rated = [];
-    for (const it of this.items.values()) {
-      const r = !it.ai && byTitle.get(it.title);
-      if (r) { it.ai = { l: r.l, w: r.w || "" }; rated.push(it); }
-    }
-    if (rated.length) {
-      const rev = this.rev = Math.max(Date.now(), this.rev + 1);
-      for (const it of rated) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
-    }
     // Red headlines of the last day without an article summary yet (e.g. rated before summaries existed,
     // owner 18 Dec): ask for them once when the hub starts (newest 20; the daily cap still applies).
     const dayAgo = Date.now() - 864e5;
@@ -421,38 +408,6 @@ export class Hub {
       // Notable (bronze): short Haiku summaries (owner, 18 Dec), newest 60 of the last day
       .concat([...this.items.values()].filter(it => it.ai?.l === "notable" && worth(it)).sort(newest).slice(0, 60));
     if (noSum.length) setTimeout(() => this.summarySoon(noSum), 5000);
-    // One-off (19 Dec, code 59, owner: "multiple same Canada $250bn headlines, why not grouped?"): headlines from
-    // before grouping went live (18 Dec 22:50 UTC) never had the repeat check. Run it once over the last ~36 h
-    // (oldest first, Haiku, ~$0.05 in all; stored flag = never again). Delete after 21 Dec.
-    setTimeout(async () => {
-      try {
-        if (!this.env.RATER || await this.state.storage.get("oneoff-group-19dec")) return;
-        await this.state.storage.put("oneoff-group-19dec", 1);
-        const since = Date.now() - 36 * 3600e3;
-        const pool = [...this.items.values()].filter(o => Date.parse(o.published) > since - 26 * 3600e3);
-        const idx = groupIndex(pool);
-        const todo = [...this.items.values()].filter(it => it.seen && !it.g && !it.dateOnly && Date.parse(it.published) > since && it.seen < "2026-12-18T22:50")
-          .sort((a, b) => (a.published < b.published ? -1 : 1));
-        const jobs = [];
-        for (const it of todo) { const c = groupCandidates(it, idx); if (c.length) jobs.push({ id: it.id, title: it.title, site: it.site, cands: c.map(o => ({ id: o.id, title: o.title, site: o.site })) }); }
-        for (let i = 0; i < jobs.length; i += 50) { // in order, so a later copy joins the story's first headline
-          const r = await rater(this.env).fetch("https://rater/group", { method: "POST", body: JSON.stringify(jobs.slice(i, i + 50)) });
-          const res = r.ok ? await r.json() : [];
-          res.sort((a, b) => (this.items.get(a.id)?.published < this.items.get(b.id)?.published ? -1 : 1));
-          for (const x of res) this.applyGroup([x]);
-        }
-      } catch {}
-    }, 12000);
-    // One-off (19 Dec, code 58): this morning's red/bronze headlines that got no summary because the cap was used
-    // up are asked once more (remembered in storage so later restarts don't repeat it). Delete after 20 Dec.
-    setTimeout(async () => {
-      try {
-        if (await this.state.storage.get("oneoff-sum-19dec")) return;
-        await this.state.storage.put("oneoff-sum-19dec", 1);
-        const morning = [...this.items.values()].filter(it => (it.ai?.l === "major" || it.ai?.l === "notable") && !it.ai.s && it.link && it.seen && it.seen > "2026-12-19T00:00" && !noSum.includes(it));
-        if (morning.length) this.summarySoon(morning.slice(0, 30));
-      } catch {}
-    }, 8000);
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
     this.bump();
