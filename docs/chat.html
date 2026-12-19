@@ -405,7 +405,7 @@ button:disabled{opacity:.55;cursor:default}
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <button type="button" id="themeBtn" class="tbtn" data-key="theme:chat" title="Switch light / dark mode" aria-label="Switch light / dark mode"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <a class="cloud" id="cloudLink" data-sync-cloud aria-controls="syncPanel" href="notebook#synchint" title="Sync is off: tap to turn it on in your Notebook" aria-label="Sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/><path class="i-check" d="m9.3 13.6 2 2 3.6-3.8"/></svg></a>
-    <a class="back adm" id="admLink" href="admin" hidden title="Chat admin">Admin</a>
+    <a class="back adm" id="admLink" href="console" hidden title="Manage the chat in the Console">Manage</a>
     <a class="back" href="./">← Live<span class="lf2"> feed</span></a>
   </header>
   <section class="hero">
@@ -979,7 +979,7 @@ button:disabled{opacity:.55;cursor:default}
   }
   // The owner's room controls from this page (device with the admin key).
   const adminPost = (body, okMsg) => fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    .then(r => { if (okMsg || !r.ok) toast(r.ok ? okMsg : r.status === 401 ? "The admin key on this device no longer works: unlock /admin again" : "Couldn't do that. Try again."); return r.ok; })
+    .then(r => { if (okMsg || !r.ok) toast(r.ok ? okMsg : r.status === 401 ? "The admin key on this device no longer works: unlock the Console again" : "Couldn't do that. Try again."); return r.ok; })
     .catch(() => { toast("Couldn't reach MKT Flash: check your connection"); return false; });
 
   // ---------- Daily poll (owner, 18 Dec): the admin starts it here, members vote, everyone sees results ----------
@@ -1022,7 +1022,7 @@ button:disabled{opacity:.55;cursor:default}
     const ok = await adminPost({ action: "poll", q, opts, hours: h === "close" ? hoursToClose() : +h });
     if (ok) { pollForm = false; renderPoll(); renderTools(); toast("Poll started"); } else { const b = $("#pollStart"); if (b) b.disabled = false; }
   }
-  // The owner (owner, 18 Dec): chats as a normal member; on a device where /admin is unlocked, a switch
+  // The owner (owner, 18 Dec): chats as a normal member; on a device where the Console is unlocked, a switch
   // at the top posts as "MKT Flash" (Official) through the admin's room controls instead.
   const adminKey = () => ls.get("adminKey") || "";
   // "Post as MKT Flash" lives at the top, next to Chat rules (owner, 18 Dec: "I want it up"); the box shows
@@ -1131,7 +1131,7 @@ button:disabled{opacity:.55;cursor:default}
       sending(true); setWhy("");
       try {
         const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }) });
-        if (res.status === 401) setWhy("The admin key on this device no longer works: unlock /admin again.");
+        if (res.status === 401) setWhy("The admin key on this device no longer works: unlock the Console again.");
         else if (!res.ok) setWhy("Couldn't post. Try again.");
         else { t.value = ""; grow(t); count(); replyTo = null; renderReply(); share = null; renderShare(); }
       } catch { setWhy("Couldn't post. Check your connection."); }
@@ -1266,7 +1266,7 @@ button:disabled{opacity:.55;cursor:default}
         if (res.status === 403 && a.status === "banned") { me = a; view = "banned"; render(); return; }
         if (!res.ok) throw 0;
         code = c; key = k; ls.set("chatCode", c); me = a;
-        // The owner on a device where /admin is unlocked: approve their own request at once (no DM needed).
+        // The owner on a device where the Console is unlocked: approve their own request at once (no DM needed).
         if (adminKey() && a.rid) {
           const ok = await fetch(API + "admin/act", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "approve", rid: a.rid }) }).then(r => r.ok).catch(() => false);
           if (ok) { await check(); view = null; render(); schedule(); reconnect(); adminLink(); toast("You're in, as the admin. Chat away!"); return; }
@@ -1297,8 +1297,8 @@ button:disabled{opacity:.55;cursor:default}
     }
   });
 
-  // Owner's shortcut (18 Dec): on a device where /admin is unlocked, "Admin" + waiting requests in the header.
-  // Synced devices only carry a harmless flag ("chatAdminHint", no powers): there it shows "Admin 🔒" and the
+  // Owner's shortcut (18 Dec): on a device where the Console is unlocked, "Manage" (→ Console) + waiting requests in the header.
+  // Synced devices only carry a harmless flag ("chatAdminHint", no powers): there it shows "Manage 🔒" and the
   // admin page asks for the master key once. The key itself never leaves the device it was typed on.
   async function adminLink() {
     const a = $("#admLink"), k = adminKey();
@@ -1307,14 +1307,14 @@ button:disabled{opacity:.55;cursor:default}
     if (k && ls.get("chatAdminHint") !== "1") ls.set("chatAdminHint", "1");
     if (!k && ls.get("chatAdminHint") !== "1") { a.hidden = true; return; }
     a.hidden = false;
-    if (!k) { a.innerHTML = "Admin 🔒"; a.title = "Chat admin: type your master key once on this device"; return; }
+    if (!k) { a.innerHTML = "Manage 🔒"; a.title = "Console: type your master key once on this device"; return; }
     try {
       const res = await fetch(API + "admin/list?view=requests", { cache: "no-store", headers: { Authorization: "Bearer " + k } });
-      if (res.status === 401) { a.innerHTML = "Admin 🔒"; a.title = "The master key on this device no longer works: unlock again"; return; }
+      if (res.status === 401) { a.innerHTML = "Manage 🔒"; a.title = "The master key on this device no longer works: unlock the Console again"; return; }
       const n = res.ok ? (await res.json()).counts?.requests || 0 : 0;
-      a.innerHTML = "Admin" + (n ? ` <b>${n}</b>` : "");
-      a.title = n ? `Chat admin: ${n} join request${n === 1 ? "" : "s"} waiting` : "Chat admin";
-    } catch { a.innerHTML = "Admin"; }
+      a.innerHTML = "Manage" + (n ? ` <b>${n}</b>` : "");
+      a.title = n ? `Console: ${n} join request${n === 1 ? "" : "s"} waiting` : "Manage the chat in the Console";
+    } catch { a.innerHTML = "Manage"; }
   }
   adminLink(); setInterval(() => { if (!document.hidden) adminLink(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) adminLink(); });

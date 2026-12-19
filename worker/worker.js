@@ -314,7 +314,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19z9 (Insights: page baseline on first read, old page pieces hidden, Moneycontrol dropped)";
+const CODE = "2026-12-19z10 (Console: /ai/console totals for the owner's Console page)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -322,7 +322,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 88; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 89; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -922,6 +922,19 @@ export class Hub {
       if (this.env.RATER) try { const st = await (await rater(this.env).fetch("https://rater/status")).json(); out.ai = { today: st.today, waiting: st.waiting, active: st.active, empty: st.empty, capped: st.capped, lastError: st.lastError }; } catch {}
       return json(JSON.stringify(out, null, 1));
     }
+    if (url.pathname === "/console") { // the owner's Console (entry's /ai/console, master key); 404 from outside
+      // Today's (IST) headlines and AI levels, live readers, feed health. Totals only: nothing about who reads.
+      const now = Date.now(), dayOf = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10), today = dayOf(now);
+      let n = 0, major = 0, notable = 0, newest = 0;
+      for (const it of this.items.values()) {
+        if (it.seen) { const t = Date.parse(it.seen); if (t > newest) newest = t; }
+        const p = Date.parse(it.published); if (!p || dayOf(p) !== today) continue;
+        n++; if (it.ai?.l === "major") major++; else if (it.ai?.l === "notable") notable++;
+      }
+      const failing = this.feeds.filter(f => this.feedState.get(f.url)?.failed).map(f => `${f.site} ${f.section}`);
+      return json(JSON.stringify({ day: today, headlines: n, major, notable, viewers: this.viewers(), feeds: this.feeds.length, failing,
+        newestSeenMinAgo: newest ? Math.round((now - newest) / 60000) : null, held: this.held?.size || 0, code: `${CODE_SEQ} · ${CODE}` }));
+    }
     if (url.pathname === "/health") return this.healthAnswer();
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426, headers: CORS });
@@ -1061,6 +1074,24 @@ async function aiAnswer(request, env, url) {
   const out = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
   if (auth !== "ok") return out({ error: auth }, auth === "not set up" ? 503 : 401);
   if (url.pathname === "/ai/status") return env.RATER ? rater(env).fetch("https://rater/status") : out({ error: "not set up" }, 503);
+  // The owner's Console (19 Dec, docs/console.html): one answer with the site's totals for Overview + Site stats.
+  // Each part is asked separately; one that fails is just missing (the Console shows "–").
+  if (url.pathname === "/ai/console") {
+    const part = async f => { try { return await f(); } catch (e) { return { error: e.message }; } };
+    const db = env.ARCHIVE ? d1(env.ARCHIVE) : null;
+    const [feed, ai, push, pib, reads, teach] = await Promise.all([
+      part(async () => (await hub(env).fetch("https://hub/console", { headers: { "X-Hub-Seq": String(CODE_SEQ) } })).json()),
+      part(async () => env.RATER ? (await rater(env).fetch("https://rater/status")).json() : null),
+      part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
+      part(async () => { if (!db) return null; const s = await pibStatus(db); return { releases: s.releases, important: s.important, summaries: s.summaries, briefs: s.briefs, waitingForAi: s.waitingForAi }; }),
+      part(async () => { if (!db) return null; const s = await readsStatus(db); delete s.recent; return s; }),
+      part(async () => { if (!env.ARCHIVE) return null; await teachTable(env.ARCHIVE); await guideTable(env.ARCHIVE);
+        const m = await env.ARCHIVE.prepare("SELECT COUNT(*) AS n, MAX(at) AS last, SUM(level = 'major') AS major, SUM(level = 'notable') AS notable FROM ai_teach").first();
+        const g = await currentGuide(env.ARCHIVE);
+        return { marks: m?.n || 0, lastMark: m?.last || null, major: m?.major || 0, notable: m?.notable || 0, guideV: g?.v || 0, guideAt: g?.at || null }; }),
+    ]);
+    return out({ at: Date.now(), feed, ai, push, pib, reads, teach });
+  }
   // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
   // POST {"action":"rewrite"} = the model rewrites it now (takes up to a minute or two).
   if (url.pathname === "/ai/guide") {
@@ -1166,7 +1197,7 @@ export default {
     const ok = !origin || allowedOrigins(env).includes(origin);
     if (!ok) return new Response("This feed is for MKT Flash's own website.", { status: 403 });
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
-    if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai") return new Response("not here", { status: 404 }); // only the timer may use these
+    if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai" || url.pathname === "/console") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;

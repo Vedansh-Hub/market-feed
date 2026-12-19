@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Chat admin · MKT Flash</title>
+<title>Console · MKT Flash</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,8 +14,10 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 </style>
 <style>
-/* The owner's chat admin page (18 Dec). Not linked from anywhere; does nothing without the master key,
-   and every action is checked again by the Worker (worker/chat.js adminAnswer). Phone first. */
+/* The owner's Console (19 Dec; replaces /admin, owner: "not /admin, someone may reach it by mistake").
+   Not linked for readers (only a shield on devices with the master key); does nothing without the key,
+   and every action is checked again by the Worker (worker/chat.js adminAnswer, worker/worker.js aiAnswer).
+   Sections: Overview · Chat members · Reports · AI teaching · Site stats (totals only, nobody's identity). */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;
@@ -25,7 +27,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+.wrap{max-width:1240px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
 header{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line)}
 .brand{display:inline-flex;align-items:center;gap:7px;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;white-space:nowrap;color:var(--ink);text-decoration:none}
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
@@ -58,11 +60,11 @@ input{font:inherit;font-size:16px;min-height:44px;padding:6px 12px;border:1.5px 
 input:focus{outline:none;border-color:var(--ink)}
 .err{color:var(--red);font-weight:600;font-size:14px;margin-top:10px}
 .err:empty{display:none}
-nav{display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-nav::-webkit-scrollbar{display:none}
-nav button{flex:none;min-height:36px;padding:4px 14px;font-size:13.5px}
-nav button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
-nav b{font-variant-numeric:tabular-nums}
+nav.subs{display:flex;gap:6px;padding:10px 20px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav.subs::-webkit-scrollbar{display:none}
+nav.subs button{flex:none;min-height:36px;padding:4px 14px;font-size:13.5px}
+nav.subs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.subs b{font-variant-numeric:tabular-nums}
 .bar{display:flex;align-items:center;gap:8px;padding:10px 20px 0;color:var(--grey);font-size:13px}
 .bar span{margin-right:auto}
 .list{padding:6px 0 40px}
@@ -102,24 +104,112 @@ nav b{font-variant-numeric:tabular-nums}
   header{padding:8px 12px}
   .brand{font-size:19px;gap:6px}
   .brand em{padding:3px 7px 3px 5px;border-radius:6px}
-  nav,.bar{padding-left:12px;padding-right:12px}
+  nav.subs,.bar{padding-left:12px;padding-right:12px}
   .post{margin:10px 12px 0}
   .it{padding:12px}
 }
+
+/* ---------- Console frame (owner, 19 Dec): left menu on computers, a row of section buttons on phones ---------- */
+.ctag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--grey);padding-left:10px;border-left:1px solid var(--line);white-space:nowrap}
+.ctag svg{width:15px;height:15px}
+.hr{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pill{min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:4px 13px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600;background:var(--panel);white-space:nowrap}
+.pill:hover{background:var(--chip)}
+.pill svg{width:15px;height:15px;flex:none}
+.pill.sure{background:var(--red);border-color:var(--red);color:#fff}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 66px)}
+.layout[hidden]{display:none}
+#side{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;align-self:start;min-height:calc(100vh - 66px)}
+#side .sd{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font-weight:600;font-size:14.5px;min-height:42px;text-align:left;width:100%}
+#side .sd:hover{background:var(--chip)}
+#side .sd svg{width:18px;height:18px;color:var(--grey);flex:none}
+#side .sd.on{background:var(--chip)}
+#side .sd.on svg{color:var(--red)}
+.n{margin-left:auto;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--amber);color:#fff;font-variant-numeric:tabular-nums}
+.n.r{background:var(--red)}
+#side .gap{flex:1;min-height:20px}
+#side .lk{color:var(--grey);font-size:13px;font-weight:600;text-decoration:none;padding:5px 12px}
+#side .lk:hover{color:var(--ink)}
+#ptabs{display:none}
+.titlerow{padding:16px 20px 4px}
+.titlerow h1{font-size:22px}
+.pad{padding:12px 20px 30px}
+.sub{color:var(--grey);font-size:13px;margin-bottom:14px;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:13px 16px}
+.card .k{color:var(--grey);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.card .v{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.25}
+.card .d{color:var(--grey);font-size:13px}
+.card.warn{border-color:var(--amber)}
+.card.warn>.v{color:var(--amber)}
+.card .v .ok,.ok{color:var(--green)}
+.card .v .ok,.card .v .bad{font-size:22px}
+.bad{color:var(--red)}
+.hot{color:var(--red);font-weight:700}
+button.lnk{border:0;background:none;padding:0;min-height:0;color:light-dark(#2f63b8,#7ea6e8);font-size:13px;font-weight:700}
+h2{font-size:15px;margin:24px 0 10px}
+.box{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.box .row{display:flex;align-items:center;gap:10px;padding:10px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:14px;width:100%;background:none;text-align:left;font-weight:400;min-height:46px}
+.box .row:last-child{border-bottom:0}
+.box button.row:hover{background:var(--chip)}
+.box .row .tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.box .row .g{color:var(--grey)}
+.box .row .m{color:var(--grey);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.box .row .m.v{color:var(--ink);font-size:14px;font-weight:600;white-space:normal;text-align:right;max-width:60%;overflow-wrap:anywhere}
+.box .row b{font-weight:700}
+button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.dot.g{background:var(--green)}.dot.a{background:var(--amber)}.dot.r{background:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 16px}
+@media(max-width:760px){
+  header{padding:8px 12px}
+  .ctag{display:none}
+  .layout{display:block}
+  #side{display:none}
+  #ptabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  #ptabs::-webkit-scrollbar{display:none}
+  #ptabs .pt{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;font-size:13.5px}
+  #ptabs .pt.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+  #ptabs .n{font-size:11px;font-weight:800;padding:0 6px;border-radius:9px;margin-left:0}
+  .titlerow{padding:12px 12px 2px}
+  .titlerow h1{font-size:19px}
+  .pad{padding:10px 12px 28px}
+  .cards{grid-template-columns:1fr 1fr;gap:8px}
+  .card{padding:10px 12px}
+  .card .v{font-size:23px}
+  .card .v .ok,.card .v .bad{font-size:17px}
+  .two{grid-template-columns:1fr;gap:0}
+  .grid{grid-template-columns:1fr}
+  .box .row{padding:10px 12px}
+  .find{padding:10px 12px 2px}
+}
+@media(max-width:400px){.pill{padding:4px 10px}.hr{gap:6px}.brand{font-size:18px}}
+@media(max-width:340px){.pill .lw.opt{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <a class="brand" href="./">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
-    <a class="tochat" href="chat" title="Back to the chat">← Chat</a>
+    <a class="brand" href="./" title="Live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <span class="ctag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="currentColor" stroke-width="1"/></svg>Console</span>
+    <div class="hr">
+      <a class="pill" href="./" title="Back to the live feed">← <span class="lw opt">Live feed</span></a>
+      <button class="pill" type="button" id="forget" hidden title="Lock: forget the master key on this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lw">Lock</span></button>
+    </div>
   </header>
-  <div class="titlerow" id="top" hidden><h1>Chat admin</h1><button type="button" id="refresh" title="Load the latest requests and messages"><span class="ic">↻</span><span class="rw"> Refresh</span></button><button type="button" id="forget" title="Forget the master key on this device">Log out</button></div>
-  <div id="app"></div>
+  <div id="lockbox" hidden></div>
+  <div class="layout" id="shell" hidden>
+    <aside id="side" aria-label="Console sections"></aside>
+    <main>
+      <nav id="ptabs" aria-label="Console sections"></nav>
+      <div class="titlerow"><h1 id="h1">Overview</h1><button type="button" id="refresh" title="Load the latest numbers"><span class="ic">↻</span><span class="rw"> Refresh</span></button></div>
+      <div id="app"></div>
+    </main>
+  </div>
 </div>
 <script>
-{
-  history.replaceState(null, "", location.pathname.replace(/admin\.html$/, "admin"));
+  history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console"));
   const API = "https://api.mktflash.in/chat/admin/";
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -131,11 +221,38 @@ nav b{font-variant-numeric:tabular-nums}
   const when = t => t ? fWhen.format(new Date(t)) : "";
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
-  const VIEWS = [["requests", "Requests"], ["room", "Room"], ["reports", "Reports"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"], ["guide", "AI guide"], ["force", "Force update"]];
+  // The Console's left menu (owner, 19 Dec): five sections, each with its own small tabs on top.
+  const IC = {overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', ai: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', stats: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'};
+  const SECTIONS = [
+    ["overview", "Overview", [["summary", "Summary"], ["force", "Force update"]]],
+    ["members", "Chat members", [["requests", "Requests"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
+    ["reports", "Reports", [["reports", "Reported"], ["room", "Chat room"]]],
+    ["ai", "AI teaching", [["guide", "Importance guide"]]],
+    ["stats", "Site stats", [["stats", "Site stats"]]],
+  ];
+  const secOf = v => SECTIONS.find(s => s[2].some(x => x[0] === v)) || SECTIONS[0];
+  const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  // Badges: amber = join requests waiting, red = reported messages still to decide.
+  function badges() {
+    const rep = roomInfo ? roomInfo.reported.filter(r => r.reports).length : 0;
+    return { members: counts.requests ? [counts.requests, ""] : null, reports: rep ? [rep, " r"] : null };
+  }
+  function paintSide() {
+    const sec = secOf(view)[0], bd = badges();
+    const item = ([k, l, subs], chip) => `<button type="button" class="${chip ? "pt" : "sd"}${k === sec ? " on" : ""}" data-view="${subs[0][0]}" aria-current="${k === sec ? "page" : "false"}">${chip ? "" : ico(k)}<span>${l}</span>${bd[k] ? `<span class="n${bd[k][1]}">${bd[k][0]}</span>` : ""}</button>`;
+    $("#side").innerHTML = SECTIONS.map(s => item(s, false)).join("") + `<div class="gap"></div><a class="lk" href="chat">Chat room →</a><a class="lk" href="./">Live feed →</a>`;
+    $("#ptabs").innerHTML = SECTIONS.map(s => item(s, true)).join("");
+    $("#ptabs .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    $("#h1").textContent = secOf(view)[1];
+  }
+  function subnav(n = {}) {
+    const subs = secOf(view)[2];
+    return subs.length > 1 ? `<nav class="subs">${subs.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>` : "";
+  }
   let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Log out" forgets it.
-  let key = ls.get("adminKey"), view = "requests", data = null, armed = null, loaded = 0, openRow = null, q = "";
+  let key = ls.get("adminKey"), view = "summary", data = null, armed = null, loaded = 0, openRow = null, q = "";
 
   async function call(path, body) {
     const res = await fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", headers: { Authorization: "Bearer " + key, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -174,22 +291,88 @@ nav b{font-variant-numeric:tabular-nums}
       ${g ? `${head}<div class="it"><div class="txt" style="white-space:pre-wrap">${esc(g.text)}</div></div>` : `<div class="empty">No guide yet. The first one is written within the hour, or tap Rewrite now.</div>`}
       ${vs.length > 1 ? `<div class="bar"><span>Earlier versions:</span>${vs.map(x => `<button type="button" data-a="guideV" data-v="${x.v}" aria-pressed="${x.v === (g && g.v)}">v${x.v} · ${esc(when(x.at))}</button>`).join("")}</div>` : ""}`;
   }
+
+  // ---------- Overview (owner, 19 Dec): what needs you + today's totals ----------
+  const num = v => v == null ? "–" : Number(v).toLocaleString("en-IN");
+  const minsAgo = m => m == null ? "–" : m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  const errText = e => !e ? "" : typeof e === "string" ? e : (e.error || e.message || e.status || JSON.stringify(e)) + (e.at ? ` (${when(Date.parse(e.at))})` : "");
+  // A site with two feeds that both fail shows once, with "×2".
+  const uniqFails = a => Object.entries((a || []).reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})).map(([x, n]) => n > 1 ? `${x} ×${n}` : x);
+  function card(k, v, d, cls = "") { return `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`; }
+  function guideDue(t) { if (!t || !t.guideAt) return null; const d = Math.ceil((t.guideAt + 7 * 864e5 - Date.now()) / 864e5); return d; }
+  function summaryHtml() {
+    const c = data.c || {}, f = c.feed && !c.feed.error ? c.feed : null, ai = c.ai && !c.ai.error ? c.ai : null, t = c.teach && !c.teach.error ? c.teach : null;
+    const rep = roomInfo ? roomInfo.reported.filter(r => r.reports) : [], hid = rep.filter(r => r.hidden);
+    const okFeeds = f ? f.feeds - f.failing.length : null, stale = f && f.newestSeenMinAgo != null && f.newestSeenMinAgo > 30;
+    const u = ai?.today || {};
+    const cards = [
+      card("Join requests", num(counts.requests), counts.requests ? `waiting · <button type="button" class="lnk" data-view="requests">Review →</button>` : "none waiting", counts.requests ? "warn" : ""),
+      card("Reports", num(rep.length), rep.length ? `${hid.length ? `${hid.length} hidden · ` : ""}<button type="button" class="lnk" data-view="reports">Decide →</button>` : "nothing reported", rep.length ? "warn" : ""),
+      card("Online now", f ? num(f.viewers) : "–", `on the live feed${roomInfo ? ` · ${num(roomInfo.online)} chat connection${roomInfo.online === 1 ? "" : "s"}` : ""}`),
+      card("Headlines today", f ? num(f.headlines) : "–", f ? `<span class="hot">${num(f.major)} Important</span> · ${num(f.notable)} Notable` : "not available"),
+      card("Feeds", f ? `<span class="${f.failing.length || stale ? "bad" : "ok"}">${okFeeds} of ${f.feeds} OK</span>` : "–", f ? `newest headline ${minsAgo(f.newestSeenMinAgo)}` : "not available", f && (f.failing.length || stale) ? "warn" : "", ),
+      card("AI today", ai ? num(u.n || 0) : "–", ai ? `ratings · ${num((u.s || 0) + (u.ns || 0))} summaries · ${ai.lastError ? `<span class="bad">last error</span>` : "no errors"}` : "not available"),
+    ].join("");
+    const needs = [];
+    for (const r of data.req.slice(0, 5)) needs.push(`<button type="button" class="row" data-view="requests"><span class="dot a"></span><span class="tx"><b>${esc(r.rid)}</b> · ${esc(r.name || "")} <span class="g">@${esc(r.handle)}</span> wants to join</span><span class="m">${esc(ago(r.created))}</span></button>`);
+    if (data.req.length > 5) needs.push(`<button type="button" class="row" data-view="requests"><span class="dot a"></span><span class="tx">and ${data.req.length - 5} more requests</span><span class="m">→</span></button>`);
+    for (const r of rep.slice(0, 4)) needs.push(`<button type="button" class="row" data-view="reports"><span class="dot r"></span><span class="tx">Message by <b>${esc(r.official ? "MKT Flash" : r.name)}</b> ${r.hidden ? "hidden after" : "has"} ${r.reports} report${r.reports > 1 ? "s" : ""}</span><span class="m">${esc(ago(r.at))}</span></button>`);
+    if (f) for (const x of uniqFails(f.failing).slice(0, 4)) needs.push(`<button type="button" class="row" data-view="stats"><span class="dot r"></span><span class="tx">Feed not answering: <b>${esc(x)}</b></span><span class="m">now</span></button>`);
+    if (stale) needs.push(`<button type="button" class="row" data-view="stats"><span class="dot r"></span><span class="tx">No new headline for ${minsAgo(f.newestSeenMinAgo).replace(" ago", "")}</span><span class="m">check</span></button>`);
+    if (ai?.lastError) needs.push(`<button type="button" class="row" data-view="stats"><span class="dot a"></span><span class="tx">AI desk's last error: ${esc(errText(ai.lastError)).slice(0, 140)}</span><span class="m">details</span></button>`);
+    const due = guideDue(t);
+    if (due != null) needs.push(`<button type="button" class="row" data-view="guide"><span class="dot g"></span><span class="tx">${due > 0 ? `AI guide rewrite due in ${due} day${due === 1 ? "" : "s"}` : "AI guide rewrite due within the hour"}</span><span class="m">weekly</span></button>`);
+    const paused = roomInfo && !roomInfo.on;
+    return `<div class="pad"><div class="sub">${esc(when(loaded))} IST · refreshes every minute while open</div>
+      <div class="cards">${cards}</div>
+      <div class="two"><div><h2>Needs you</h2><div class="box">${needs.join("") || `<div class="row"><span class="dot g"></span><span class="tx">Nothing needs you right now.</span></div>`}</div></div>
+      <div><h2>Quick tools</h2><div class="box">
+        <div class="row"><span class="tx">Force update pages</span><button type="button" class="sm" data-view="force">Open…</button></div>
+        <div class="row"><span class="tx">Post in chat as MKT Flash</span><button type="button" class="sm" data-view="room">Write…</button></div>
+        <div class="row"><span class="tx">${paused ? `<span class="bad">Chat is paused</span>` : "Chat is open"}</span>${roomInfo ? `<button type="button" class="sm ${paused ? "good" : "bad"}" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume chat" : "Pause chat"}</button>` : ""}</div>
+        <div class="row"><span class="tx">Importance guide${t?.guideV ? ` v${t.guideV}` : ""}</span><button type="button" class="sm" data-view="guide">Open…</button></div>
+      </div></div></div></div>`;
+  }
+  // ---------- Site stats (owner, 19 Dec): totals only, nothing about who reads ----------
+  function statsHtml() {
+    const c = data.c || {};
+    const box = (title, rows, err) => `<section><h2>${title}</h2><div class="box">${err ? `<div class="row"><span class="tx bad">Not available: ${esc(err)}</span></div>` : rows.filter(Boolean).map(([k, v]) => `<div class="row"><span class="tx">${k}</span><span class="m v">${v}</span></div>`).join("")}</div></section>`;
+    const E = x => !x ? "not set up" : x.error || null;
+    const f = c.feed || null, ai = c.ai || null, p = c.push || null, t = c.teach || null, pib = c.pib || null, rd = c.reads || null;
+    const u = ai?.today || {}, pt = p?.today || {};
+    return `<div class="pad"><div class="sub">${esc(when(loaded))} IST · today = Indian day · numbers since midnight IST unless said otherwise</div><div class="grid">
+      ${box("Live feed", f && !f.error ? [["People reading now", num(f.viewers)], ["Headlines today", num(f.headlines)], ["Important today", `<span class="hot">${num(f.major)}</span>`], ["Notable today", num(f.notable)],
+        ["Feeds", `${f.feeds - f.failing.length} of ${f.feeds} OK`], ...uniqFails(f.failing).map(x => [`<span class="bad">Not answering</span>`, esc(x)]), ["Newest headline", minsAgo(f.newestSeenMinAgo)], ["Waiting for AI right now", num(f.held)], ["Worker version", esc(String(f.code).split(" (")[0])]] : [], E(f))}
+      ${box("AI desk today", ai && !ai.error ? [["Ratings (Important / Notable)", `${num(u.n || 0)} of ${num(ai.cap)}`], ["Red summaries", num(u.s || 0)], ["Bronze summaries", num(u.ns || 0)], ["Web searches for summaries", num(u.nw || 0)], ["Tag checks", num(u.nt || 0)], ["Repeat checks", num(u.ng || 0)],
+        ["Waiting in line", num(ai.waiting)], ["Rating model", esc(ai.model || "")], ["Last error", ai.lastError ? `<span class="bad">${esc(errText(ai.lastError)).slice(0, 160)}</span>` : "none"]] : [], E(ai))}
+      ${box("Chat", [["Members", num(counts.members)], ["Join requests waiting", num(counts.requests)], ["Banned accounts", num(counts.banned)], roomInfo && ["Open chat connections", num(roomInfo.online)], roomInfo && ["Messages (last 30 days)", roomInfo.msgs.length >= 300 ? "300+" : num(roomInfo.msgs.length)], roomInfo && ["Chat", roomInfo.on ? "open" : `<span class="bad">paused</span>`]])}
+      ${box("Phone notifications", p && !p.error ? [["Phones signed up", num(p.devices)], ["… for Important", num(p.important)], ["… for Notable", num(p.notable)], ["… for chat replies", num(p.replies)], ["Sent today", num(pt.sent || 0)], ["Failed today", num(pt.failed || 0)], ["Removed today (phone gone)", num(pt.gone || 0)], ["Last error", p.lastError ? `<span class="bad">${esc(errText(p.lastError)).slice(0, 160)}</span>` : "none"]] : [], E(p))}
+      ${box("AI teaching", t && !t.error ? [["Your marks", num(t.marks)], ["… Important", num(t.major)], ["… Notable", num(t.notable)], ["Last mark", t.lastMark ? esc(when(t.lastMark)) : "none yet"], ["Importance guide", t.guideV ? `v${t.guideV} · ${esc(when(t.guideAt))}` : "none yet"]] : [], E(t))}
+      ${box("PIB page", pib && !pib.error ? [["Releases stored", num(pib.releases)], ["Important", num(pib.important)], ["AI summaries", num(pib.summaries)], ["Daily briefs", num(pib.briefs)], ["Waiting for AI", num(pib.waitingForAi)]] : [], E(pib))}
+      ${box("Insights page", rd && !rd.error ? [["Picks shown (score 6+)", num(rd.shown)], ["Pieces rated", num(rd.done || 0)], ["Skipped (rules / old)", num(rd.skip || 0)], ["Waiting to be rated", num(rd.new || 0)]] : [], E(rd))}
+    </div></div>`;
+  }
   function lock(msg = "") {
-    key = null; ls.set("adminKey", null); $("#top").hidden = true;
-    $("#app").innerHTML = `<div class="lock"><h1>Chat admin</h1><p>Enter your master key. It is the <b>ADMIN_KEY</b> secret you set in Cloudflare. This device will remember it until you tap Log out.</p>
+    key = null; ls.set("adminKey", null); $("#shell").hidden = true; $("#forget").hidden = true;
+    $("#lockbox").innerHTML = `<div class="lock"><h1>Console</h1><p>Enter your master key. It is the <b>ADMIN_KEY</b> secret you set in Cloudflare. This device will remember it until you tap Lock.</p>
       <input id="keyIn" type="password" autocomplete="current-password" placeholder="Master key" aria-label="Master key">
       <div class="err" id="err">${esc(msg)}</div><p><button class="main" id="unlock" type="button">Unlock</button></p></div>`;
+    $("#lockbox").hidden = false;
     $("#keyIn").focus();
   }
   async function load() {
     try {
-      if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
+      if (view === "summary" || view === "stats") {
+        const [c, l, r] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null)]);
+        counts = l.counts || counts; roomInfo = r || roomInfo; data = { rows: [], c, req: l.rows || [] };
+      }
+      else if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
-      else { data = await call(`list?view=${view}`); counts = data.counts || counts; }
+      else { data = await call(`list?view=${view}`); counts = data.counts || counts; if (!roomInfo) call("room").then(r => { roomInfo = r; paintSide(); }).catch(() => {}); }
       loaded = Date.now(); render();
     }
-    catch (e) { if (e.message !== "locked") { $("#app").innerHTML = `<div class="empty">${esc(e.message)}<br><br><button type="button" id="refresh2">Try again</button></div>`; } }
+    catch (e) { if (e.message !== "locked") { showShell(); paintSide(); $("#app").innerHTML = `<div class="empty">${esc(e.message)}<br><br><button type="button" id="refresh2">Try again</button></div>`; } }
   }
   function row(r) {
     const head = `<div class="l1">${r.rid ? `<span class="rid">${esc(r.rid)}</span>` : ""}${r.name ? `<span class="nm">${esc(r.name)}</span>` : ""}${r.handle ? xLink(r.handle) : ""}${r.status ? `<span class="st">${esc(r.status)}</span>` : ""}</div>`;
@@ -216,10 +399,13 @@ nav b{font-variant-numeric:tabular-nums}
       <div class="acts"><button class="${sure("unban") ? "sure" : ""}" data-a="unban" type="button">${sure("unban") ? "Tap again to unban" : "Unban"}</button></div></div>`;
     return `<div class="it"><div class="l1"><b>${esc(r.action)}</b>${r.rid ? `<span class="rid" style="font-size:14px">${esc(r.rid)}</span>` : ""}${r.handle ? xLink(r.handle) : ""}</div><div class="meta">${esc(when(r.at))}${r.note ? " · " + esc(r.note) : ""}</div></div>`;
   }
+  function showShell() { $("#shell").hidden = false; $("#lockbox").hidden = true; $("#forget").hidden = false; }
   function render() {
-    $("#top").hidden = false;
+    showShell(); paintSide();
+    if (view === "summary") { $("#app").innerHTML = subnav() + summaryHtml(); return; }
+    if (view === "stats") { $("#app").innerHTML = statsHtml(); return; }
     const c = counts;
-    const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length : undefined };
+    const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length || undefined : undefined };
     const help = { requests: "Approve only if a DM with this number came from this X account.", members: "Revoke = their code stops; they can ask again. Ban = they can never ask again.", closed: "Rejected, revoked, banned and expired requests (newest 300).", banned: "Banned X accounts.", log: "Every admin action, newest first.", room: "", reports: "Messages readers reported. 3 reports hide a message until you Delete or Keep it." }[view];
     const roomTop = view === "room" && roomInfo ? `<div class="post">
         <div class="l1"><span>${roomInfo.online} reading now · ${roomInfo.members} of them members</span>
@@ -231,16 +417,16 @@ nav b{font-variant-numeric:tabular-nums}
         ${roomInfo.mutes.length ? `<div class="meta">Muted: ${roomInfo.mutes.map(m => `@${esc(m.handle)} until ${esc(when(m.until))} <button type="button" data-a="unmute" data-h="${esc(m.handle)}">Unmute</button>`).join(" · ")}</div>` : ""}
       </div>` : "";
     if (view === "force") {
-      $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>${forceHtml()}`;
+      $("#app").innerHTML = `${subnav(n)}${forceHtml()}`;
       return;
     }
     if (view === "guide") {
-      $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
+      $("#app").innerHTML = `${subnav(n)}
         <div class="bar"><span>What the AI has learnt about Important and Notable. It is kept in our database, so a new model gets it too.</span></div>${guideHtml()}
         <p class="note">Updated ${esc(when(loaded))}</p>`;
       return;
     }
-    $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
+    $("#app").innerHTML = `${subnav(n)}
       <div class="bar"><span>${esc(help)}</span>${view === "banned" ? `<button type="button" data-a="banAsk">Ban a handle…</button>` : ""}</div>
       ${roomTop}${FINDABLE.includes(view) && data.rows.length > 1 ? `<div class="find"><input id="find" type="search" placeholder="Search name, @handle or number" aria-label="Search" value="${esc(q)}" autocomplete="off"><small id="findN"></small></div>` : ""}<div class="list" id="list"></div>
       <p class="note">Updated ${esc(when(loaded))} · refreshes every minute while open</p>`;
@@ -251,7 +437,7 @@ nav b{font-variant-numeric:tabular-nums}
     const el = $("#list"); if (!el) return;
     const t = q.trim().toLowerCase().replace(/^@/, "");
     const rows = !t || !FINDABLE.includes(view) ? data.rows : data.rows.filter(r => [r.name, r.handle, r.rid, r.action, r.note, r.reason].some(v => String(v || "").toLowerCase().includes(t)));
-    el.innerHTML = rows.length ? rows.map(row).join("") : `<div class="empty">${t ? "No match." : view === "requests" ? "No requests waiting." : view === "room" ? "No messages in the last 7 days." : view === "reports" ? "No reports." : "Nothing here."}</div>`;
+    el.innerHTML = rows.length ? rows.map(row).join("") : `<div class="empty">${t ? "No match." : view === "requests" ? "No requests waiting." : view === "room" ? "No messages in the last 30 days." : view === "reports" ? "No reports." : "Nothing here."}</div>`;
     const n = $("#findN"); if (n) n.textContent = t ? `${rows.length} of ${data.rows.length}` : `${data.rows.length}`;
   }
   document.addEventListener("input", e => { if (e.target.id === "find") { q = e.target.value; openRow = null; renderList(); } });
@@ -267,13 +453,14 @@ nav b{font-variant-numeric:tabular-nums}
       const k = $("#keyIn").value.trim();
       if (!k) return;
       key = k;
-      try { await call("ping"); ls.set("adminKey", key); ls.set("chatAdminHint", "1"); view = "requests"; await load(); } catch (err) { if (err.message !== "locked") $("#err").textContent = err.message; }
+      try { await call("ping"); ls.set("adminKey", key); ls.set("chatAdminHint", "1"); view = "summary"; await load(); } catch (err) { if (err.message !== "locked") $("#err").textContent = err.message; }
       return;
     }
     if (b.id === "forget") {
-      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.className = "sure"; b.textContent = "Sure? Log out"; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.className = ""; b.textContent = "Log out"; } }, 4000); return; }
-      b.dataset.sure = ""; b.className = ""; b.textContent = "Log out";
-      return lock("Logged out. The master key was removed from this device.");
+      const lab = b.querySelector(".lw");
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.classList.add("sure"); lab.textContent = "Sure? Lock"; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.classList.remove("sure"); lab.textContent = "Lock"; } }, 4000); return; }
+      b.dataset.sure = ""; b.classList.remove("sure"); lab.textContent = "Lock";
+      return lock("Locked. The master key was removed from this device.");
     }
     if (b.id === "refresh" || b.id === "refresh2") {
       const r = $("#refresh"); if (r.classList.contains("busy")) return;
@@ -348,7 +535,6 @@ nav b{font-variant-numeric:tabular-nums}
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
   key ? load() : lock();
-}
 </script>
 </body>
 </html>

@@ -226,8 +226,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   of the light/dark switch (copies its look; narrow headers: "← Live feed" → "← Live", smaller gap). Tap = scroll
   place saved (sessionStorage "freshPlace:<path>", restored ≤2 min) + page/scripts fetched cache:"reload" + reload
   at `window.MKTFresh.url()` (PIB: same day; Archive: same snapshot/search/period). Never reloads by itself.
-  Admin has none (owner: not needed). A shared-script change lights every page using it.
-  **Force update from /admin (19 Dec, owner; Worker code 81):** /admin tab "Force update": per page or "All pages",
+  The Console has none (owner: not needed). A shared-script change lights every page using it.
+  **Force update from the Console (19 Dec, owner; Worker code 81; was /admin):** Console → Overview → "Force update": per page or "All pages",
   two taps → POST /ai/force {page} (master key; LIMIT_ADMIN) → D1 meta "force" = {page: server ms}; edge copy of
   GET /force (public, 20 s, answer {f, now}) dropped; "all"/"home" also → hub /force (POST, only via the entry; outside
   POST /force = 404) → {"type":"force",p,t} to every live socket (answer = how many). Pages: docs/fresh.js (all six,
@@ -236,6 +236,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   skew corrected with `now`), waits a random 0-30 s (1,000 readers ≠ one spike; hub stress test 17 Dec: 10k joins OK)
   and never while typing (8 s after a key; a half-written text waits ≤3 min). Home = a tap on Refresh
   (`MKTFresh.force`); side pages = the dot's update (place kept). Test: test/check-force.mjs (in deploy-worker.yml).
+- **Console (19 Dec, owner; Worker code 89; replaces docs/admin.html, deleted):** docs/console.html at plain `/console` (owner:
+  NOT /admin, "someone by mistake will reach there"); noindex, no reader links, only a key box without localStorage "adminKey".
+  Left menu (`SECTIONS`; phones: `#ptabs` chip row) Overview (Summary | Force update) · Chat members (Requests | Members |
+  Closed | Banned | Log) · Reports (Reported | Chat room) · AI teaching (Importance guide) · Site stats; badges amber =
+  requests, red = reports. Summary/Stats load GET /ai/console (master key, worker.js `aiAnswer`: hub private `/console`
+  (404 from outside: today's IST headlines + major/notable, viewers, feeds + failing, newest seen, held, code), Rater /status,
+  Pusher /status, pibStatus, readsStatus, ai_teach counts + guide) + /chat/admin/list + /chat/admin/room. Totals only, never
+  reader identities. Main page: shield with the Flash bolt (owner picked "C" from a 10-option sheet) after the sync cloud,
+  own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
+  count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"
@@ -626,7 +636,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   secret chat code (Crockford 16, localStorage "chatCode"; server sees SHA-256("mktflash-chat:"+code)), reader
   types X handle + display name, gets a 6-char public REQUEST NUMBER to DM from that X account to MKT Flash's X
   account (`MKT_X` in chat.html = "mktFlashfeed", owner 18 Dec; never DM the code). Page polls /chat/me every
-  15 s while pending. docs/admin.html (/admin, not linked, noindex): master key = Cloudflare SECRET `ADMIN_KEY`
+  15 s while pending. docs/admin.html (/admin, not linked, noindex; REPLACED 19 Dec by the Console, /console): master key = Cloudflare SECRET `ADMIN_KEY`
   (owner adds it; never in repo/chat), kept in that device's localStorage "adminKey" ("Lock" forgets it);
   tabs Requests / Members / Closed / Banned / Log; approve, reject (+reason), rename, revoke, ban/unban (two taps).
   Rules: approving a request revokes that handle's other codes; max 3 waiting per handle; pending expires after
