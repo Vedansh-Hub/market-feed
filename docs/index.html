@@ -213,9 +213,6 @@ button{font:inherit;color:inherit}
 
 /* Filters */
 .filters{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 20px;border-bottom:1px solid var(--line)} /* centred (owner, 19 Dec) */
-/* Computers (owner, 19 Dec: "lot of space on PC"): the three filter buttons move into the icon row, left of Search,
-   with extra space before the icons (moved by placeFilters()); smaller screens keep their own row. */
-.search > .filters{padding:0;border:0;margin-right:30px;flex:none}
 .tpk .pill{white-space:nowrap}
 .pill{min-height:38px;padding:6px 16px;border:0;border-radius:19px;background:var(--chip);cursor:pointer;white-space:nowrap}
 .pill:hover{background:var(--line)}
@@ -1743,14 +1740,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // just under the top bar, centred (the CSS default).
   // The search box lives behind the Search icon (owner, 19 Dec). Open = the box (+ ✕) takes the icons' row;
   // closing clears the search, so a closed box never hides a filter.
-  // Wide screens: Categories / Topics / Sources join the icon row (left of Search); narrower: their own row under the bar.
-  const wideRow = matchMedia("(min-width: 1001px)");
-  function placeFilters() {
-    const nav = $(".filters"), row = $(".search");
-    if (wideRow.matches) { if (nav.parentNode !== row) row.prepend(nav); }
-    else if (nav.parentNode === row) $(".top").after(nav);
-  }
-  placeFilters(); wideRow.addEventListener("change", () => { openPicker(null, false); placeFilters(); placeMore(); });
   function openSearch(on, focus) {
     $(".search .sbox").hidden = !on; $(".search .tiles").hidden = on;
     $("#searchBtn").setAttribute("aria-expanded", String(on));
