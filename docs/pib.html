@@ -80,11 +80,11 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .strip button .m{color:var(--mk);font-weight:700}
 
 /* The day at a glance */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 20px 0}
-.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
-.stat b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.4px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stat small{font-size:12px;color:var(--grey)}
-.stat.busy b{font-size:15px;line-height:1.5}
+/* One quiet line (owner, 19 Dec: the three boxes took too much space) */
+.stats{margin:10px 22px 0;font-size:13px;color:var(--grey);line-height:1.5}
+.stats b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.stats b.mkn{color:var(--mk)}
+.stats .dot{margin:0 6px;opacity:.6}
 
 /* Search + filters */
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 20px 0}
@@ -171,13 +171,31 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .brand em{padding:3px 7px 3px 5px;border-radius:6px}
   .top{padding:16px 12px 2px}
   .top h1{font-size:22px}
-  .datebar{margin:12px 12px 0;padding:10px}
-  .dtitle b{font-size:16px}
-  .stats{margin:10px 12px 0;gap:6px}
-  .stat{padding:8px 10px}
-  .stat b{font-size:19px}
-  .stat.busy b{font-size:13px;line-height:1.75}
-  .tools{margin:12px 12px 0}
+  .datebar{margin:10px 12px 0}
+  .stats{margin:8px 14px 0;font-size:12.5px}
+  /* Phones (owner, 19 Dec: "more improvements on mobile"): tighter top, smaller date bar and cards. */
+  .eyebrow{display:none}
+  .top{align-items:center;flex-wrap:nowrap;padding:12px 12px 0}
+  .top h1{margin:0;font-size:20px;white-space:nowrap}
+  .live{font-size:11.5px;padding:3px 9px;white-space:nowrap}
+  .datebar{padding:8px 8px 6px}
+  .arrow{width:32px;height:32px}
+  .arrow svg{width:16px;height:16px}
+  .dtitle{line-height:1.2}
+  .dtitle b{font-size:15px}
+  .dtitle #dSmall{font-size:12px}
+  .month{min-height:32px;padding:4px 4px;font-size:12px}
+  .strip{margin-top:8px;gap:5px}
+  .strip button{width:44px;padding:5px 0 4px;border-radius:9px}
+  .strip button small{font-size:9.5px}
+  .strip button b{font-size:15px;margin:1px 0 0}
+  .strip button span{font-size:10px}
+  .tools{gap:6px}
+  #q,#minBtn{min-height:40px}
+  .ch{padding:9px 12px;gap:9px}
+  .badge{width:28px;height:28px;font-size:11px;border-radius:8px}
+  .card{margin-bottom:12px}
+  .tools{margin:10px 12px 0}
   #list{padding:12px 12px 4px}
   .rel{padding:10px 4px 10px 12px}
 }
@@ -204,7 +222,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     </div>
     <div class="strip" id="strip" aria-label="Days of the month"></div>
   </section>
-  <section class="stats" id="stats" aria-label="This day at a glance"></section>
+  <p class="stats" id="stats" aria-label="This day at a glance"></p>
   <section class="tools">
     <input id="q" type="search" placeholder="Search this day's releases" aria-label="Search this day's releases" autocomplete="off">
     <button type="button" id="minBtn" hidden aria-haspopup="dialog" aria-expanded="false"><i></i><span class="ml">Ministries</span><span class="mn"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -298,10 +316,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (ministry && !all.some(([m]) => m === ministry)) ministry = "";
     // Stats
     const total = data.items.length, mk = data.items.filter(isMk).length;
-    $("#stats").innerHTML = `<div class="stat"><b>${num(total)}</b><small>release${total === 1 ? "" : "s"}</small></div>` +
-      `<div class="stat"><b>${num(all.length)}</b><small>ministr${all.length === 1 ? "y" : "ies"}</small></div>` +
-      (aiOn ? `<div class="stat"><b style="color:var(--mk)">${num(mk)}</b><small>market-relevant</small></div>`
-        : `<div class="stat busy"><b title="${esc(all[0]?.[0] || "")}">${esc(all.length ? short([...all].sort((a, b) => b[1] - a[1])[0][0]) : "—")}</b><small>busiest</small></div>`);
+    const dot = `<span class="dot" aria-hidden="true">·</span>`;
+    const busiest = all.length ? [...all].sort((a, b) => b[1] - a[1])[0][0] : "";
+    $("#stats").innerHTML = `<b>${num(total)}</b> release${total === 1 ? "" : "s"}${dot}<b>${num(all.length)}</b> ministr${all.length === 1 ? "y" : "ies"}` +
+      (aiOn ? `${dot}<b class="mkn">${num(mk)}</b> market-relevant` : busiest && all.length > 1 ? `${dot}busiest <b title="${esc(busiest)}">${esc(short(busiest))}</b>` : "");
     // Ministry picker (only when there's a choice): one button + a list in a panel / bottom sheet on phones.
     const mb = $("#minBtn");
     mb.hidden = all.length < 2;
