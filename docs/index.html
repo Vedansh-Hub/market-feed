@@ -7,11 +7,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MKT Flash · India</title>
 <!-- How the link looks when shared on X, WhatsApp, LinkedIn… (og-image.png is 1200×630) -->
-<meta name="description" content="Live Indian market headlines from 32 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
+<meta name="description" content="Live Indian market headlines from 49 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MKT Flash">
 <meta property="og:title" content="MKT Flash · Live Indian market headlines">
-<meta property="og:description" content="Live Indian market headlines from 32 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
+<meta property="og:description" content="Live Indian market headlines from 49 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
 <meta property="og:url" content="https://mktflash.in/">
 <meta property="og:image" content="https://mktflash.in/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="MKT FLASH: live Indian market headlines, seconds after they're published. mktflash.in">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MKT Flash · Live Indian market headlines">
-<meta name="twitter:description" content="Live Indian market headlines from 32 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
+<meta name="twitter:description" content="Live Indian market headlines from 49 feeds (ET, Mint, CNBC-TV18, Business Standard, RBI, SEBI and more), seconds after they're published. Free, no login.">
 <meta name="twitter:image" content="https://mktflash.in/og-image.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -213,7 +213,6 @@ button{font:inherit;color:inherit}
 .pill.on{background:var(--ink);color:var(--panel)}
 /* Topic picker */
 .tpk{position:relative}
-.pill .ls{display:none}
 #secBtn,#topicBtn,#siteBtn{display:inline-flex;align-items:center;gap:8px}
 #secBtn::after,#topicBtn::after,#siteBtn::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px;flex:none}
 #secBtn[aria-expanded=true]::after,#topicBtn[aria-expanded=true]::after,#siteBtn[aria-expanded=true]::after{transform:rotate(-135deg) translateY(-1px)}
@@ -230,6 +229,8 @@ button{font:inherit;color:inherit}
 .srow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 20px;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:14px}
 .srow:hover{background:var(--chip)}
 .srow i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.02em}
+.srow i.slogo{background:#fff;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.srow i.slogo img{width:100%;height:100%;object-fit:contain;display:block}
 .srow span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srow small{color:var(--grey);font-variant-numeric:tabular-nums}
 .srow b{width:18px;height:18px;border-radius:5px;border:2px solid var(--grey)}
@@ -470,7 +471,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .search #q{max-width:none;min-height:36px;padding-right:8px}
   .archbtn{min-height:36px;padding:5px 10px}
   .nbbtn{width:36px;padding:0}
-  /* Section (All ▾), Topics and Sources share one row */
+  /* Categories ▾, Topics and Sources share one row */
   .filters{padding:8px 12px;gap:8px}
   .filters .tpk{min-width:0}
   .filters .tpk:first-child{flex:0 1 auto}
@@ -488,14 +489,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:400px){
   /* Narrow phones: clock without " IST" (every time here is IST; see its tooltip and the footer), slimmer badges */
   .cist{display:none}
-  /* A section name is chosen ("Commodities"): "All topics/sources" shorten to "Topics/Sources" so all fit */
-  .filters:has(#secBtn.on) .pill .lf{display:none}
-  .filters:has(#secBtn.on) .pill .ls{display:inline}
 }
 @media(max-width:350px){
   /* Very small phones (iPhone SE, 320 px): always the short labels */
-  .filters .pill .lf{display:none}
-  .filters .pill .ls{display:inline}
   .filters{gap:6px}
   .filters .pill{padding:5px 9px;font-size:13px;gap:4px}
   .filters .tpk,.filters .tpk:first-child{flex:1 1 auto}
@@ -614,6 +610,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .status{order:3;width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Search row with five buttons (Policy Tracker added 19 Dec): tighter on phones so the box keeps room */
+@media(max-width:600px){.search{gap:4px}.search #q{padding-left:33px;padding-right:6px;background-position:11px 50%}.search .archbtn{padding:5px 9px}.search .nbbtn{width:34px;min-height:34px}.search .archbtn:not(.nbbtn){min-height:34px}.search #q{min-height:34px}}
+@media(max-width:340px){.search .ssep{display:none}.search #q{padding-left:31px;padding-right:4px;background-position:10px 50%}.search .nbbtn{width:32px;min-height:32px}.search .archbtn{padding:5px 8px}}
 </style>
 </head>
 <body>
@@ -632,7 +631,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span class="vsep" aria-hidden="true"></span>
       <button id="syncBtn" class="refresh cloudbtn" type="button" data-sync-cloud data-state="off" aria-controls="syncPanel" aria-expanded="false" aria-label="Sync" title="Sync: use MKT Flash on all your devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></button>
     </div>
-    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="archbtn nbbtn chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></a></div>
+    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="archbtn nbbtn chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></a><span class="vsep ssep" aria-hidden="true"></span><a id="policyBtn" class="archbtn nbbtn" href="policy" target="_blank" rel="noopener" title="Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Policy Tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/></svg></a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
@@ -657,7 +656,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <nav class="filters" aria-label="Filters">
     <!-- Sections (Markets, Economy…) live in a dropdown on "All" (owner, 18 Dec: frees the row for new features) -->
     <div class="tpk">
-      <button class="pill" id="secBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="secPanel" title="Choose a section">All</button>
+      <button class="pill" id="secBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="secPanel" title="Choose a category">Categories</button>
       <div id="secPanel" class="tpanel narrow" role="dialog" aria-label="Choose a section" hidden></div>
     </div>
     <div class="tpk">
@@ -683,7 +682,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
        add a line to "What's new" (and raise GUIDE_NEW in the script) whenever a feature changes, so returning readers get the dot. -->
   <section id="guide" class="guide" aria-labelledby="guideTitle" tabindex="-1">
     <h2 id="guideTitle">How MKT Flash works</h2>
-    <p class="glead">Live Indian market headlines from 32 news feeds, a few seconds after they are published. Free, no login. Here is what every button and label means.</p>
+    <p class="glead">Live Indian market headlines from 49 news feeds, a few seconds after they are published. Free, no login. Here is what every button and label means.</p>
     <!-- What's new (owner, 18 Dec): no dates; only the latest update here, older ones in the history box.
          New update: move the current <ul class="gnow"> lines to the TOP of #gHist as a new <ul>,
          put the new lines here, raise GUIDE_NEW. Ask the owner before adding any line. History keeps 10 updates. -->
@@ -748,7 +747,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. On a computer it opens in a new tab, so your live page keeps running.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark. Kept on this device; turn on sync (the cloud at the top) to have it on all your devices.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked. Tap a message (or its ⋯ on a laptop) to reply, react or copy it.</dd>
-          <dt>Sections (All ▾)</dt><dd>Tap “All” to pick one section: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
+          <dt>Categories ▾</dt><dd>Tap “Categories” to pick one: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators. A story about gold or the rupee goes to Commodities or Forex, not Markets.</dd>
           <dt><span class="gb">All topics</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
           <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want. All ticked = everything.</dd>
         </dl>
@@ -1171,6 +1170,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Late while away = stamped before you left but first seen after. The hub's
     // first-seen time says so exactly; without it, the saved list of IDs decides.
     const late = list.filter(it => it.group === it && !it.dateOnly && !justIn.includes(it) && it.date.getTime() < openT
+      && it.seen !== null // the hub didn't see it arrive (a newly added feed's older headlines; owner, 19 Dec: 56 "while away"): quiet
       && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !wasSeen(it.id) && it.date.getTime() >= prevFrom));
     if (!late.length) return;
     for (const it of late) { unread.add(it.id); it.whileAway = true; }
@@ -1221,7 +1221,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const fresh = awayNew();
     if (!fresh.length) { [awayMark, awayBack] = prev; return; } // nothing new after you left: keep the earlier marker
     for (const it of fresh) unread.add(it.id);
-    awayImp = false;
+    awayImp = false; awayY = window.scrollY; awayScrolled = false;
     renderAway();
     renderFeed();
   }
@@ -1259,9 +1259,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   // The away card hides itself once every headline it counted has been seen
   // (scrolled through), without moving the headline you're reading.
+  // Only once you've scrolled (owner, 19 Dec: back from being away at the top of the page, the card vanished
+  // after a second because its few headlines were all on screen). It stays until you scroll through or close it.
+  let awayY = 0, awayScrolled = false;
+  addEventListener("scroll", () => {
+    if (awayScrolled || !awayMark || Math.abs(window.scrollY - awayY) < 40) return;
+    awayScrolled = true; setTimeout(awayTidy, 0);
+  }, { passive: true });
   function awayTidy() {
     const el = $("#away");
-    if (el.hidden || !awayMark || awayImp) return;
+    if (el.hidden || !awayMark || awayImp || !awayScrolled) return;
     if (awayNew().some(it => unread.has(it.id))) return;
     const line = $(".top").getBoundingClientRect().bottom; // the headline you're reading stays put
     const top = window.scrollY > 0 && [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > line);
@@ -1573,13 +1580,26 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Sources: one chip per site with its count; several can be chosen.
   // Sources, grouped; every known source is listed, even with no stories now.
   const SOURCE_GROUPS = [
-    ["Indian business news", ["CNBC-TV18", "Economic Times", "Livemint", "Business Standard", "Hindu BusinessLine", "The Hindu", "Business Today", "Times of India", "NDTV Profit"]],
+    ["Indian business news", ["CNBC-TV18", "Economic Times", "Livemint", "Business Standard", "Hindu BusinessLine", "The Hindu", "Business Today", "Times of India", "NDTV Profit", "ET Now", "ThePrint"]],
+    ["Industry news", ["ETEnergyWorld", "ETBFSI", "ETInfra", "ETRealty", "ETRetail", "ETTelecom", "ETPharma", "Mercom India", "PV Magazine India", "Inc42", "MediaNama"]],
+    ["Commodities & mining", ["Mining Technology"]],
     ["Regulators", ["RBI", "SEBI"]],
     ["Global", ["CNBC (US)", "Financial Times"]],
   ];
   const SOURCE_COLOURS = ["#c0392f", "#2f5d9e", "#2f7637", "#8f5f17", "#69479e", "#1f7469", "#9c3a5a", "#4b5563"];
   const badgeColour = name => SOURCE_COLOURS[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % SOURCE_COLOURS.length];
   const initials = name => name.replace(/\(.*?\)/g, "").split(/[\s-]+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  // Each source's own icon (19 Dec, owner: Sources panel only, never the feed). Small PNGs in docs/logos/, fetched
+  // once by the "Fetch source icons" workflow (tools/icon-sites.json); a missing one falls back to the initials.
+  const SITE_LOGOS = { "CNBC-TV18": "cnbctv18", "Economic Times": "et", "Livemint": "livemint", "Business Standard": "bs",
+    "Hindu BusinessLine": "hbl", "The Hindu": "thehindu", "Business Today": "businesstoday", "Times of India": "toi",
+    "NDTV Profit": "ndtvprofit", "ET Now": "etnow", "ThePrint": "theprint", "ETEnergyWorld": "etenergy", "ETBFSI": "etbfsi",
+    "ETInfra": "etinfra", "ETRealty": "etrealty", "ETRetail": "etretail", "ETTelecom": "ettelecom", "ETPharma": "etpharma",
+    "Mercom India": "mercom", "PV Magazine India": "pvmag", "Inc42": "inc42", "MediaNama": "medianama",
+    "Mining Technology": "miningtech", "CNBC (US)": "cnbc", "Financial Times": "ft", "RBI": "rbi", "SEBI": "sebi" };
+  const badge = n => SITE_LOGOS[n]
+    ? `<i class="slogo" data-ini="${esc(initials(n))}" data-bg="${badgeColour(n)}"><img src="logos/${SITE_LOGOS[n]}.png" alt="" width="28" height="28"></i>`
+    : `<i style="background:${badgeColour(n)}">${esc(initials(n))}</i>`;
   function renderSitePanel() {
     const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
     const grouped = SOURCE_GROUPS.map(([g, names]) => [g, names.filter(n => all.includes(n))]);
@@ -1587,11 +1607,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const other = all.filter(n => !listed.includes(n));
     if (other.length) grouped[0][1].push(...other);
     const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${!sites.size || sites.has(n)}">
-        <i style="background:${badgeColour(n)}">${esc(initials(n))}</i><span>${esc(n)}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
+        ${badge(n)}<span>${esc(n)}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
     $("#sitePanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sources</span>` +
       `<button data-tp="all">Select all</button><button data-tp="done">Done</button></div>` +
       `<div class="tp-body">${grouped.filter(([, n]) => n.length).map(([g, names]) =>
         `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("")}</div>`;
+    for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before
+      const i = img.parentNode; i.className = ""; i.style.background = i.dataset.bg; i.textContent = i.dataset.ini; }, { once: true });
   }
 
   // Sections: pick one (All = every story); the list closes on a tap.
@@ -1599,9 +1621,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function renderSecPanel() {
     const rows = [["All", items.length], ...secList.map(s => [s, secCounts[s] || 0])];
     if (sel !== "All" && !secList.includes(sel)) rows.push([sel, 0]);
-    $("#secPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sections</span><button data-tp="done">Done</button></div>` +
+    $("#secPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Categories</span><button data-tp="done">Done</button></div>` +
       `<div class="tp-body"><div class="secrows">${rows.map(([s, n]) =>
-        `<button class="secrow" data-s="${esc(s)}" aria-pressed="${sel === s}"><span>${esc(s)}</span><small>${n}</small></button>`).join("")}</div></div>`;
+        `<button class="secrow" data-s="${esc(s)}" aria-pressed="${sel === s}"><span>${s === "All" ? "All categories" : esc(s)}</span><small>${n}</small></button>`).join("")}</div></div>`;
   }
 
   // Opening one panel closes the other; each opens towards the side with room.
@@ -1655,13 +1677,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const it of items) for (const s of sectionsOf(it)) secCounts[s] = (secCounts[s] || 0) + 1;
     const xbtn = $("#secBtn");
     xbtn.classList.toggle("on", sel !== "All");
-    xbtn.innerHTML = `<span class="pl">${esc(sel)}</span>`;
+    xbtn.innerHTML = sel === "All" ? `<span class="pl">Categories</span>` : `<span class="pl">${esc(sel)}</span>`;
     if (!$("#secPanel").hidden) renderSecPanel();
     const counts = Object.fromEntries(allTags().map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
     topicCounts = counts;
     const btn = $("#topicBtn");
     btn.classList.toggle("on", topics.size > 0);
-    btn.innerHTML = topics.size === 0 ? `<span class="pl"><span class="lf">All topics</span><span class="ls">Topics</span></span>`
+    btn.innerHTML = topics.size === 0 ? `<span class="pl">Topics</span>`
       : topics.size === 1 ? `<span class="pl">${esc([...topics][0])}</span>`
       : `<span class="pl">Topics</span> <span class="n">${topics.size}</span>`;
     if (!$("#topicPanel").hidden) renderTopicPanel();
@@ -1669,7 +1691,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const it of items) siteCounts[it.site] = (siteCounts[it.site] || 0) + 1;
     const sbtn = $("#siteBtn");
     sbtn.classList.toggle("on", sites.size > 0);
-    sbtn.innerHTML = sites.size === 0 ? `<span class="pl"><span class="lf">All sources</span><span class="ls">Sources</span></span>`
+    sbtn.innerHTML = sites.size === 0 ? `<span class="pl">Sources</span>`
       : sites.size === 1 ? `<span class="pl">${esc([...sites][0])}</span>`
       : `<span class="pl">Sources</span> <span class="n">${sites.size}</span>`;
     if (!$("#sitePanel").hidden) renderSitePanel();
@@ -2566,8 +2588,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   // Chat (step 4): opens like the Archive. The blue dot = messages newer than the last one you saw
   // there (chat.html keeps "chatSeenId"). Shown only to readers who have opened the chat before.
-  // With the chat button the phone search box is ~150 px: "Search headlines" would be cut, so phones say "Search".
-  { const mq = matchMedia("(max-width: 400px)"), ph = () => { $("#q").placeholder = mq.matches ? "Search" : "Search headlines"; }; ph(); mq.addEventListener("change", ph); }
+  // With the chat and Policy Tracker buttons the phone search box is ~120-150 px: "Search headlines" would be cut, so phones say "Search".
+  { const mq = matchMedia("(max-width: 460px)"), ph = () => { $("#q").placeholder = mq.matches ? "Search" : "Search headlines"; }; ph(); mq.addEventListener("change", ph); }
+  $("#policyBtn").addEventListener("click", e => { e.preventDefault(); openPage("policy"); });
   $("#chatBtn").addEventListener("click", e => { e.preventDefault(); $("#chatBtn .cdot").hidden = $("#chatBtn .cnum").hidden = true; openPage("chat"); });
   // The chat icon (owner, 18 Dec): number = messages since you last had the chat open; blue dot = one of them
   // replies to you (or you were just approved); amber dot = join requests waiting (devices with the admin key).
@@ -2872,12 +2895,25 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // The same check also notices when the website itself can't be reached (18 Dec: a laptop on one
   // internet provider couldn't reach GitHub Pages; the service worker quietly showed the saved copy).
   // Then a note says so (#siteDown); it goes away once the website answers again.
+  // One failed check is NOT enough (19 Dec, owner saw the note while the site was fine, after 22 min away:
+  // a laptop waking up has no network for a few seconds). The note shows only after 3 failures in a row
+  // (retried after 10 s and 30 s), never while the device itself is offline; while it shows, the site is
+  // re-checked every 2 min so it goes away soon after the website answers.
+  let siteFails = 0, siteRetry = 0;
   async function pageVersion() {
     try {
       const res = await fetch(pageUrl, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+      siteFails = 0; clearTimeout(siteRetry);
       $("#siteDown").hidden = true;
       return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified")) : null;
-    } catch { $("#siteDown").hidden = false; return null; }
+    } catch {
+      clearTimeout(siteRetry);
+      if (navigator.onLine === false) { siteFails = 0; $("#siteDown").hidden = true; return null; }
+      siteFails++;
+      if (siteFails >= 3) $("#siteDown").hidden = false;
+      siteRetry = setTimeout(pageVersion, siteFails === 1 ? 10e3 : siteFails === 2 ? 30e3 : 120e3);
+      return null;
+    }
   }
   // GitHub gives every file a new tag whenever ANYTHING is published to the
   // repository (notes, tests…), so a new tag alone doesn't mean a new page.

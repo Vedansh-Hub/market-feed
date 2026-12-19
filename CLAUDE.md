@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-32 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+49 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -266,15 +266,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Do NOT show the history instantly again to hide it, even when it's recent.
   Real speed-ups of the wake-up itself are fine.
 - **Sections dropdown (18 Dec, owner: "we badly need space"):** the section buttons (Markets, Economy…)
-  moved into a picker on the "All ▾" pill (`#secBtn`/`#secPanel`, `renderSecPanel`, one choice, closes on
-  tap, counts per section). Phones: All / Topics / Sources share ONE row (was two, ~42 px saved); at ≤400 px
-  with a section chosen, "All topics/sources" read "Topics/Sources" (`.lf`/`.ls`); at ≤350 px (iPhone SE) always the short labels, smaller pills. Desktop row is mostly free
+  moved into a picker on the "Categories ▾" pill (was "All ▾" until 19 Dec; owner: buttons read Categories / Topics / Sources) (`#secBtn`/`#secPanel`, `renderSecPanel`, one choice, closes on
+  tap, counts per section). Phones: All / Topics / Sources share ONE row (was two, ~42 px saved); at ≤350 px (iPhone SE) smaller pills. Desktop row is mostly free
   for new features. Narrow bottom sheets (incl. Aa) now span the full phone width.
   **Search-row lines (owner, 18 Dec):** thin `.vsep.ssep` lines (22 px) between Search | Archive | Notebook;
   a future chat button after Notebook gets one too. Phones: .search gap 6px, Archive padding 10px, #q
   padding-right 8px so "Search headlines" fits at 360 (320 shows "Search head…" as before).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
+  **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
+  (64×64, white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
+  workflow (tools/fetch-icons.py + tools/icon-sites.json; runs on claude/* branches when those change, set env ONLY to refetch
+  a few; Google's favicon service as last resort for BS/NDTV Profit/FT, which block downloads). New source = add it there too.
 - A BREAKING label was tried and **removed at the owner's request** — don't
   bring it back. (Stories still carry `fast` from breaking feeds; unused.)
 - ⚡ lag = arrival time − publish time, only for headlines seen arriving.
@@ -290,6 +293,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   forex must not clutter Markets) when a currency tag (RUPEE, FOREX) comes
   first; the ET Forex feed's section is Forex. "Sensex falls as rupee
   weakens" stays in Markets.
+- **Industry news feeds (19 Dec, owner picked "group 2", Worker code 60):** ETEnergyWorld, ETBFSI, ETInfra, ETAuto,
+  ETRealty, ETRetail, ETTelecom (Tech), ETPharma (ET's sector sites, /rss/topstories), Mercom India (solar), Inc42
+  (startups); then ThePrint Economy + Firstpost Business (code 61, owner yes) = 44 feeds; ETAuto + Firstpost then removed (code 62: they block Cloudflare, every Worker read failed though GitHub probes pass) = 42 feeds, 23 sources. LESSON: after adding a feed, check /stats (Peek workflow) for failed reads; source group "Industry news". ~60 headlines/day more. Probe lists
+  test/candidate-feeds-6.json (46 global/commodity/sector candidates) and -7.json (Indian sites: Swarajya feed empty,
+  ThePrint Economy + Firstpost Business work). Owner: global markets + central banks "irrelevant"; commodity/mining
+  feeds: owner picked only Mining Technology (code 63, section Commodities, added to worker SECTIONS; source group
+  "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
+  the Worker (every read 403). Then (code 65, owner from probe 8, test/candidate-feeds-8.json): ET Now (fast,
+  ~58/day), BusinessLine stock-markets + agri-business, BS finance, PV Magazine India, MediaNama = 49 feeds, 27 sources. NSE Online_announcements RSS works (title = company name only; needs AI headline).
+  og-image.png redone 19 Dec ("49 feeds · 27 sources"): source test/og-image.html, render it 1200×630 with Playwright.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
   and still pushes them; the page adds `seen: null` headlines quietly (not
@@ -704,6 +717,37 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
   admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
+- **Policy Tracker page (19 Dec, owner; docs/policy.html at plain /policy):** shows the owner's monthly "Govt. policy
+  tracker" (made in a separate claude.ai project with the policy-tracker skill; keep that routine as it is, no API
+  automation). Round button with a government-building icon after Chat in the search row (`#policyBtn`, own `.ssep`,
+  `openPage()`); phones (≤460 px) say "Search" in the box, the row is tighter at ≤600 px, lines hide at ≤340 px.
+  Data: policy/YYYY-MM.md named by the month the file COVERS (calendar months from Nov 2026; the 5 Dec build =
+  2026-11.md; older files are diff baselines only). `node policy/build.mjs` → docs/policy.json (+ docs/policy-changes/
+  YYYY-MM.json for older months); rows match by first column within section + sub-heading, the same rule as the
+  owner's change report (`node test/check-policy.mjs` checks the counts; the publish workflow runs it). What's new
+  starts at Nov 2026 (`FIRST_SHOWN`). **Monthly:** owner uploads the new md → commit as policy/<covered month>.md →
+  build → check → push. Page: tabs Index (first) / All policies (default; every heading folds, Collapse all, wide
+  screens = list + detail pane) / What's new (month chips, word-level changes) / Coming up; "How to read" link under
+  the title; views = segmented control "All policies / What's new this month / Announced / Upcoming" (phones: Policies /
+  This month / Upcoming); owner removed the green "N entries changed" strip (19 Dec); phones keep the count + Collapse +
+  Status + Order on one line (short labels via `narrowQ`); Save to Notebook = a note labelled Policy;
+  company names stay (footer: exposure maps, not recommendations).
+- **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
+  page yet, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
+  English, today only, grouped under ministry headings, release number PRID rising, no time per release) from the
+  minute cron: every 5 min 8 AM-10 PM IST, every 30 min at night (`pibDue`). Other minutes = backfill: ONE past day
+  per minute through PIB's date form (ASP.NET postback, `fetchPibDay`; result must show the asked date or it's not
+  saved), from yesterday back 92 days (`pib_back_next` in D1 meta; var PIB_BACK_TO), then stops. Table `pib` (id =
+  PRID, day, title, ministry, seen, ai, tries) in the archive's D1; a past-day page corrects a release's day; kept
+  forever (owner). **PIB's protection refuses "MKTFlash/1.0; +https://mktflash.in"** and a burst of ~10 quick requests
+  (403 for a while); it accepts "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" (owner chose it): never disguise the
+  reader as a browser, never read fast. AI (Haiku: market-relevant r, area a, why w; batches of 20, ≤60/run) is
+  built but OFF (owner: "only fetch and store, I'll tell later how to filter"); var PIB_AI="1" turns it on; the
+  page hides all AI marks until any release has one. GET /pib?d=YYYY-MM-DD → {day, items, days [[day,n,relevant]],
+  lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
+  Archive), ministry groups (PMO first, then PIB's order), search within the day, bookmark + note per release into the
+  Notebook (id "pib:<PRID>", site "PIB", label = ministry). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -713,6 +757,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   installed shows the newest page. (The one open that installs it can still show the old copy.)
   **"Can't reach the website" note (`#siteDown`, 18 Dec):** the 15-min HEAD check (`pageVersion`, now 15 s
   timeout) shows it when the website itself fails (the sw then serves the saved copy); hides on success.
+  **Only after 3 failures in a row (19 Dec, owner saw it while the site was up, after waking the laptop):** a failed
+  check retries after 10 s and 30 s (`siteFails`, `siteRetry`), never shows while `navigator.onLine` is false, and
+  while shown re-checks every 2 min. Tested locally: hidden after 1 and 2 failures, shown after the 3rd.
   Cause found: the owner's laptop ISP couldn't reach GitHub Pages while api.mktflash.in (Cloudflare) worked. The install banner shows only when Chrome
   offers install (beforeinstallprompt) or on iPhone (Share → Add to Home
   Screen); "Not now" hides it for good (installDismissed), the Aa panel
@@ -723,7 +770,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the saved `impOnly` from it. Closing the card keeps the "you left here"
   marker (`#leftHere`) and clears the blue tint of its headlines (owner, 18 Dec).
   The card **hides itself** once every headline it counted has been seen
-  (`awayTidy`, from the seen-timer), keeping the headline being read in place. Unread dots (`unread` set) fade after 1.2 s on screen.
+  (`awayTidy`, from the seen-timer), keeping the headline being read in place, but only after you've scrolled ≥40 px since it appeared (`awayScrolled`; owner, 19 Dec: back at the top, a card with a few headlines vanished after a second). Unread dots (`unread` set) fade after 1.2 s on screen.
   Long jumps scroll instantly (smooth scrolling 60 screens takes too long).
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
   new headlines go to `pending` behind the blue floating pill (`#more`,
@@ -762,6 +809,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
   that trickle in from a waking Worker are added quietly (not new, not late).
   First visit (no list) flags nothing.
+  Headlines with `seen: null` (a newly added feed's older ones) are never flagged (19 Dec: 5 new feeds put 56 "while away" lines in the tray).
   **Opening load / warm-up guard**: until the Worker first answers "same"
   (`workerSettled`, max 60 s), arrivals stamped before the page opened are
   part of the opening load (slow sites like SEBI/RBI finish after the 0.7 s
@@ -800,13 +848,14 @@ node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day one
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
 node test/check-chat-room.mjs # chat room: posting rules, reports, owner controls (node:sqlite)
+node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule, AI answers (node:sqlite)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 32 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 49 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the

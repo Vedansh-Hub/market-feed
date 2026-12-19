@@ -10,14 +10,15 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
-import { teachTable, guideTable, currentGuide, SUMMARY_V } from "./rate.js";
+import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
+import { pibTick, pibAnswer, pibStatus } from "./pib.js";
 import { groupIndex, groupCandidates } from "./group.js";
 import OPUS_1000 from "./opus-1000.js"; // one-off: Opus ratings from the 18 Dec test run (see load())
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js"; // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
 // Sections shown as filter buttons, in this order.
-export const SECTIONS = ["Latest", "Markets", "Economy", "Forex", "Business", "Tech", "India", "Regulators"];
+export const SECTIONS = ["Latest", "Markets", "Economy", "Commodities", "Forex", "Business", "Tech", "India", "Regulators"];
 
 // "fast: true" marks the feeds where new stories appear first (each site's
 // latest/markets feed): they are read every 5 seconds. Government sites
@@ -45,12 +46,15 @@ export const FEEDS = [
   { site: "Business Standard", section: "Markets", url: "https://www.business-standard.com/rss/markets-106.rss", fast: true },
   { site: "Business Standard", section: "Economy", url: "https://www.business-standard.com/rss/economy-102.rss" },
   { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/companies-101.rss" },
+  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/finance-103.rss" }, // banks, NBFCs, RBI rules (19 Dec, owner)
 
   { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", fast: true },
   { site: "Hindu BusinessLine", section: "Economy", url: "https://www.thehindubusinessline.com/economy/feeder/default.rss" },
   { site: "Hindu BusinessLine", section: "Business", url: "https://www.thehindubusinessline.com/companies/feeder/default.rss" },
   { site: "Hindu BusinessLine", section: "Economy", url: "https://www.thehindubusinessline.com/money-and-banking/feeder/default.rss" },
   { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/commodities/feeder/default.rss", fast: true },
+  { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss" }, // 19 Dec, owner
+  { site: "Hindu BusinessLine", section: "Economy", url: "https://www.thehindubusinessline.com/economy/agri-business/feeder/default.rss" },  // crops, procurement (19 Dec, owner)
 
   { site: "The Hindu", section: "Business", url: "https://www.thehindu.com/business/feeder/default.rss" },
 
@@ -63,7 +67,31 @@ export const FEEDS = [
   // Financial Times, India page (16 Dec, owner): ~1-2 stories a day, the FT's view of India; articles are mostly for FT subscribers.
   { site: "Financial Times", section: "India", url: "https://www.ft.com/world/asia-pacific/india?format=rss" },
 
+  // 19 Dec (owner said yes): ThePrint's economy page (~4 a day).
+  { site: "ThePrint",  section: "Economy",  url: "https://theprint.in/category/economy/feed/" },
+
   { site: "NDTV Profit", section: "Latest", url: "https://feeds.feedburner.com/ndtvprofit-latest", fast: true },
+
+  // ET Now (19 Dec, owner): the business TV channel's site, ~58 a day, market-focused. Feed is ~600 KB but has ETag.
+  { site: "ET Now", section: "Latest", url: "https://www.etnownews.com/feeds/gns-etn-latest.xml", fast: true },
+
+  // Industry news (19 Dec, owner chose "group 2"): ET's sector sites + solar (Mercom) + startups (Inc42). ~2-14 a day each.
+  { site: "ETEnergyWorld", section: "Business", url: "https://energy.economictimes.indiatimes.com/rss/topstories" },
+  { site: "ETBFSI",        section: "Business", url: "https://bfsi.economictimes.indiatimes.com/rss/topstories" },
+  { site: "ETInfra",       section: "Business", url: "https://infra.economictimes.indiatimes.com/rss/topstories" },
+  // ETAuto and Firstpost Business: tried 19 Dec (code 61), they block Cloudflare (every read failed, fine from GitHub).
+  { site: "ETRealty",      section: "Business", url: "https://realty.economictimes.indiatimes.com/rss/topstories" },
+  { site: "ETRetail",      section: "Business", url: "https://retail.economictimes.indiatimes.com/rss/topstories" },
+  { site: "ETTelecom",     section: "Tech",     url: "https://telecom.economictimes.indiatimes.com/rss/topstories" },
+  { site: "ETPharma",      section: "Business", url: "https://pharma.economictimes.indiatimes.com/rss/topstories" },
+  { site: "Mercom India",  section: "Business", url: "https://www.mercomindia.com/feed" },
+  { site: "Inc42",         section: "Business", url: "https://inc42.com/feed/" },
+  { site: "PV Magazine India", section: "Business", url: "https://www.pv-magazine-india.com/feed/" }, // solar (19 Dec, owner)
+  { site: "MediaNama",         section: "Tech",     url: "https://www.medianama.com/feed/" },          // tech policy (19 Dec, owner)
+
+  // Mining (19 Dec, owner picked Mining Technology from the commodity candidates; ~1-3 a day). Mining.com was tried
+  // (code 63) and removed: its bot shield (403 "Access Denied") blocks GitHub AND Cloudflare.
+  { site: "Mining Technology", section: "Commodities", url: "https://www.mining-technology.com/feed/" },
 
   { site: "RBI",  section: "Regulators", url: "https://www.rbi.org.in/pressreleases_rss.xml" },
   { site: "RBI",  section: "Regulators", url: "https://www.rbi.org.in/notifications_rss.xml" },
@@ -271,7 +299,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19f (yesterday's headlines get the repeat check once)";
+const CODE = "2026-12-19m (PIB releases page: reader + backfill, AI off)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -279,7 +307,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 59; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 66; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1113,12 +1141,22 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
     if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
+    // PIB press releases (19 Dec, owner): their own page (docs/pib.html), read from the archive's D1
+    // database (worker/pib.js). Never touches the hub. /pib/status = reader + AI health (no secrets).
+    if (url.pathname === "/pib" || url.pathname === "/pib/status") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try {
+        const db = d1(env.ARCHIVE);
+        const body = url.pathname === "/pib" ? await pibAnswer(db, url.searchParams) : await pibStatus(db);
+        return stamp(json(JSON.stringify(body)), origin);
+      } catch (e) { console.log("pib failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
     if (url.pathname.startsWith("/ai/")) {
       try { return stamp(await aiAnswer(request, env, url), origin); }
       catch (e) { console.log("ai failed:", e.message); return refuse(503, "Not available right now.", origin); }
@@ -1197,6 +1235,12 @@ export default {
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
+    // PIB (19 Dec): today's releases every 5 min by day / 30 min at night, else one past day of the
+    // backfill. Switch off with the var PIB_OFF = "1". The AI check (Haiku: market-relevant or not) is OFF until
+    // the owner says how to filter (owner, 19 Dec: "only fetch and store, don't run AI"); var PIB_AI = "1" turns it on.
+    if (env.ARCHIVE && env.PIB_OFF !== "1")
+      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI === "1" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+        .then(l => console.log("pib:", JSON.stringify(l))).catch(e => console.log("pib failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
     // worker/rate.js rewriteGuide.

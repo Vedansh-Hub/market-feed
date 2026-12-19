@@ -1,0 +1,234 @@
+{
+  "feeds": [
+    {
+      "site": "Mining.com",
+      "name": "Commodities",
+      "url": "https://www.mining.com/feed/"
+    },
+    {
+      "site": "Mining Technology",
+      "name": "Commodities",
+      "url": "https://www.mining-technology.com/feed/"
+    },
+    {
+      "site": "Northern Miner",
+      "name": "Commodities",
+      "url": "https://www.northernminer.com/feed/"
+    },
+    {
+      "site": "Kitco",
+      "name": "Commodities",
+      "url": "https://www.kitco.com/rss/KitcoNews.xml"
+    },
+    {
+      "site": "OilPrice.com",
+      "name": "Commodities",
+      "url": "https://oilprice.com/rss/main"
+    },
+    {
+      "site": "Rigzone",
+      "name": "Commodities",
+      "url": "https://www.rigzone.com/news/rss/rigzone_latest.aspx"
+    },
+    {
+      "site": "EIA",
+      "name": "Commodities",
+      "url": "https://www.eia.gov/rss/todayinenergy.xml"
+    },
+    {
+      "site": "Offshore Energy",
+      "name": "Commodities",
+      "url": "https://www.offshore-energy.biz/feed/"
+    },
+    {
+      "site": "Investing.com",
+      "name": "Commodities",
+      "url": "https://www.investing.com/rss/news_11.rss"
+    },
+    {
+      "site": "Investing.com",
+      "name": "Economy",
+      "url": "https://www.investing.com/rss/news_14.rss"
+    },
+    {
+      "site": "FXStreet",
+      "name": "Forex",
+      "url": "https://www.fxstreet.com/rss/news"
+    },
+    {
+      "site": "Bloomberg",
+      "name": "Markets",
+      "url": "https://feeds.bloomberg.com/markets/news.rss"
+    },
+    {
+      "site": "Bloomberg",
+      "name": "Economy",
+      "url": "https://feeds.bloomberg.com/economics/news.rss"
+    },
+    {
+      "site": "Bloomberg",
+      "name": "Politics",
+      "url": "https://feeds.bloomberg.com/politics/news.rss"
+    },
+    {
+      "site": "Bloomberg",
+      "name": "Tech",
+      "url": "https://feeds.bloomberg.com/technology/news.rss"
+    },
+    {
+      "site": "MarketWatch",
+      "name": "Markets",
+      "url": "https://feeds.content.dowjones.io/public/rss/mw_marketpulse"
+    },
+    {
+      "site": "WSJ",
+      "name": "World",
+      "url": "https://feeds.a.dj.com/rss/RSSWorldNews.xml"
+    },
+    {
+      "site": "Nikkei Asia",
+      "name": "Global",
+      "url": "https://asia.nikkei.com/rss/feed/nar"
+    },
+    {
+      "site": "SCMP",
+      "name": "Business",
+      "url": "https://www.scmp.com/rss/92/feed"
+    },
+    {
+      "site": "The Economist",
+      "name": "Economy",
+      "url": "https://www.economist.com/finance-and-economics/rss.xml"
+    },
+    {
+      "site": "Guardian",
+      "name": "Business",
+      "url": "https://www.theguardian.com/business/rss"
+    },
+    {
+      "site": "Seeking Alpha",
+      "name": "Markets",
+      "url": "https://seekingalpha.com/market_currents.xml"
+    },
+    {
+      "site": "CNBC (US)",
+      "name": "Energy",
+      "url": "https://www.cnbc.com/id/19836768/device/rss/rss.html"
+    },
+    {
+      "site": "CNBC (US)",
+      "name": "Finance",
+      "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html"
+    },
+    {
+      "site": "CNBC (US)",
+      "name": "Earnings",
+      "url": "https://www.cnbc.com/id/15839135/device/rss/rss.html"
+    },
+    {
+      "site": "Federal Reserve",
+      "name": "Regulators",
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml"
+    },
+    {
+      "site": "ECB",
+      "name": "Regulators",
+      "url": "https://www.ecb.europa.eu/rss/press.html"
+    },
+    {
+      "site": "Bank of England",
+      "name": "Regulators",
+      "url": "https://www.bankofengland.co.uk/rss/news"
+    },
+    {
+      "site": "IMF",
+      "name": "Economy",
+      "url": "https://www.imf.org/en/News/rss?language=eng"
+    },
+    {
+      "site": "ET EnergyWorld",
+      "name": "Business",
+      "url": "https://energy.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET Auto",
+      "name": "Business",
+      "url": "https://auto.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET BFSI",
+      "name": "Business",
+      "url": "https://bfsi.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET Infra",
+      "name": "Business",
+      "url": "https://infra.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET Telecom",
+      "name": "Business",
+      "url": "https://telecom.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET Realty",
+      "name": "Business",
+      "url": "https://realty.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET Retail",
+      "name": "Business",
+      "url": "https://retail.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "ET Pharma",
+      "name": "Business",
+      "url": "https://health.economictimes.indiatimes.com/rss/topstories"
+    },
+    {
+      "site": "Mercom India",
+      "name": "Business",
+      "url": "https://www.mercomindia.com/feed"
+    },
+    {
+      "site": "Moneylife",
+      "name": "Markets",
+      "url": "https://www.moneylife.in/rss"
+    },
+    {
+      "site": "Inc42",
+      "name": "Business",
+      "url": "https://inc42.com/feed/"
+    },
+    {
+      "site": "Entrackr",
+      "name": "Business",
+      "url": "https://entrackr.com/feed/"
+    },
+    {
+      "site": "LiveLaw",
+      "name": "India",
+      "url": "https://www.livelaw.in/feed/"
+    },
+    {
+      "site": "BSE",
+      "name": "Exchange",
+      "url": "https://www.bseindia.com/data/xml/notices.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Exchange",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"
+    },
+    {
+      "site": "NSE",
+      "name": "Exchange",
+      "url": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml"
+    },
+    {
+      "site": "CoinDesk",
+      "name": "Crypto",
+      "url": "https://www.coindesk.com/arc/outboundfeeds/rss/"
+    }
+  ]
+}

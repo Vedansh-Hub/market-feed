@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Security: this page may only run its own code and read its own files (policy.json). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy Tracker · MKT FLASH</title>
+<meta name="description" content="India government policy tracker: schemes, mandates, missions, plans, tax and trade policy, and what changed this month. Updated monthly.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" id="themeColor" content="#171a1e">
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="policy.json" as="fetch" crossorigin>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
+</style>
+<style>
+/* Policy tracker (19 Dec, owner): the owner's monthly India policy → listed equity tracker, shown as cards.
+   Data: policy.json, built from policy/YYYY-MM.md by policy/build.mjs. Calm colours: red stays for the logo. */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
+  --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
+  --red:light-dark(#b83a34,#e07a72);
+  --live:light-dark(#2f6b47,#7cc49a);--liveBg:light-dark(#e6f1ea,#1b2a22);
+  --appr:light-dark(#2f5a86,#8db4dc);--apprBg:light-dark(#e6eef6,#1a2430);
+  --draft:light-dark(#7a6420,#d2b86a);--draftBg:light-dark(#f6efda,#2a2516);
+  --end:light-dark(#7b5a57,#c59a95);--endBg:light-dark(#f4e9e7,#2b1f1e);
+  --new:light-dark(#2f6b47,#7cc49a);--ins:light-dark(#dcefe2,#1f3a2a);--del:light-dark(#f3dedb,#3a2422)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+@media(min-width:1100px){.wrap.wide{max-width:1240px}}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+/* The logo: exactly the live page's (index.html .brand). Change all pages together. */
+.brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
+.brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
+.brand em svg{width:.62em;height:.86em;flex:none}
+.back{min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.back:hover{background:var(--chip)}
+/* Light / dark switch, same icons as the live page (the choice is shared with every MKT Flash page). */
+#themeBtn{all:unset;box-sizing:border-box;margin-left:auto;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;display:inline-grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
+#themeBtn:hover{background:var(--chip)}
+#themeBtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#themeBtn svg{width:18px;height:18px}
+#themeBtn .sun{display:none}
+.is-dark #themeBtn .sun{display:block}
+.is-dark #themeBtn .moon{display:none}
+/* Verdict (Missions & targets): a coloured box under the card, same colours as its badge. */
+.verdict{margin:4px 0 8px;padding:9px 12px 10px;border-radius:9px;border-left:3px solid var(--grey);background:var(--chip);font-size:14px;line-height:1.55}
+.verdict .vh{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--grey)}
+.verdict .vh b{letter-spacing:0;text-transform:none;font-size:12.5px}
+.verdict .vh svg{width:14px;height:14px;flex:none}
+.verdict.live{background:var(--liveBg);border-color:var(--live)}.verdict.live .vh{color:var(--live)}
+.verdict.approved{background:var(--apprBg);border-color:var(--appr)}.verdict.approved .vh{color:var(--appr)}
+.verdict.draft{background:var(--draftBg);border-color:var(--draft)}.verdict.draft .vh{color:var(--draft)}
+.verdict.ended{background:var(--endBg);border-color:var(--end)}.verdict.ended .vh{color:var(--end)}
+/* Save to Notebook (owner, 19 Dec): a note in the reader's Notebook, labelled "Policy". */
+.tbtn.nb svg{color:var(--grey)}
+.tbtn.nb[aria-pressed=true]{color:var(--live);border-color:color-mix(in srgb,var(--live) 40%,var(--line))}
+.tbtn.nb[aria-pressed=true] svg{color:var(--live);fill:currentColor}
+.tbtn.nb[aria-pressed=true]:hover{background:var(--liveBg)}
+#toast{position:fixed;left:50%;bottom:22px;width:max-content;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;z-index:20;max-width:calc(100vw - 24px);
+  background:var(--ink);color:var(--panel);border-radius:22px;padding:10px 16px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast a{color:inherit;text-decoration:underline;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.hero{padding:30px 20px 14px;text-align:center}
+.hero h1{margin:0 0 4px;font-size:26px;letter-spacing:-.3px}
+.when{margin:0 0 16px;color:var(--grey);font-size:14px}
+.when b{color:var(--ink);font-weight:600}
+#q{width:100%;max-width:640px;min-height:50px;padding:10px 20px 10px 50px;border:1.5px solid var(--line);border-radius:25px;font:inherit;font-size:16px;color:var(--ink);
+  background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 18px center/20px}
+#q:focus{border-color:var(--ink);outline:none}
+/* Tabs: What's new / Coming up / All policies / How to read. Pinned at the top while scrolling. */
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:8px 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{all:unset;flex:none;cursor:pointer;padding:7px 13px;border-radius:17px;font-size:14px;font-weight:600;color:var(--grey);white-space:nowrap}
+.tabs button span{font-weight:500;font-variant-numeric:tabular-nums;margin-left:5px;opacity:.8}
+.tabs button:hover{background:var(--chip);color:var(--ink)}
+.tabs button.on{background:var(--ink);color:var(--panel)}
+/* The three views sit in one segmented control (owner, 19 Dec: the plain row looked dull). */
+.tabs .seg{display:flex;flex:1 1 auto;gap:2px;padding:3px;border-radius:21px;background:var(--chip);border:1px solid var(--line);min-width:0}
+.tabs .seg button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 12px;border-radius:17px;color:var(--grey);text-align:center}
+.tabs .seg button:hover{background:color-mix(in srgb,var(--panel) 55%,transparent);color:var(--ink)}
+.tabs .seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px var(--line)}
+.tabs .seg button.on .ti{color:#c0392f}
+.tabs .seg .ti{width:15px;height:15px;flex:none}
+.tabs .seg button span{background:var(--line);color:var(--ink);border-radius:9px;padding:1px 7px;margin-left:2px;font-size:12px;opacity:1}
+.tabs .seg button.on span{background:var(--ink);color:var(--panel)}
+.tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.tabs[hidden]{display:none}
+.tabs i{font-style:normal}.tabs .sh{display:none}
+@media(max-width:600px){.tabs button span,.tabs .lg{display:none}.tabs .sh{display:inline}}
+.intro{margin:14px 20px 4px;color:var(--grey);font-size:13.5px;line-height:1.5}
+.intro b{color:var(--ink);font-weight:600}
+/* Chips: sections (All policies) and kinds (What's new). One row, scrolls sideways on phones, wraps on wide screens. */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 20px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+@media(min-width:700px){.chips{flex-wrap:wrap;overflow:visible}}
+.chips button{all:unset;flex:none;cursor:pointer;font-size:12.5px;line-height:1;padding:8px 11px;border:1px solid var(--line);border-radius:8px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chips button span{color:var(--grey);margin-left:4px}
+.chips button:hover{background:var(--chip)}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.chips button.on span{color:var(--panel);opacity:.75}
+.chips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Group headings (sub-sections), pinned under the tabs. */
+.gh{margin:0;padding:9px 20px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--chip);
+  position:sticky;top:var(--tabsH,49px);z-index:2;display:flex;justify-content:space-between;gap:10px}
+.gh .n{color:var(--grey);font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;flex:none}
+.gh small{display:block;font-size:11px;font-weight:600;color:var(--grey);letter-spacing:.04em}
+.gnote{margin:0;padding:10px 20px 0;color:var(--grey);font-size:13.5px;line-height:1.55}
+.gnote b{color:var(--ink)}
+/* One card per row of the tracker. */
+.card{padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.card,.wcard{scroll-margin-top:calc(var(--tabsH,49px) + 44px)}
+.card.hit{background:light-dark(#f8f4e8,#1f1d17)}
+.par{margin:0 0 1px;font-size:12px;color:var(--grey);font-weight:500}
+.card h3{margin:0;font-size:16px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+.badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.b{font-size:11.5px;font-weight:600;line-height:1;padding:4px 7px;border-radius:5px;background:var(--chip);color:var(--grey);white-space:nowrap;font-variant-numeric:tabular-nums}
+.b.money{color:var(--ink)}
+.b.live{background:var(--liveBg);color:var(--live)}
+.b.approved{background:var(--apprBg);color:var(--appr)}
+.b.draft{background:var(--draftBg);color:var(--draft)}
+.b.ended{background:var(--endBg);color:var(--end)}
+.b.new{background:var(--liveBg);color:var(--new)}
+.b.rev{background:var(--apprBg);color:var(--appr)}
+.loc{font-size:11.5px;color:var(--grey);margin:0 0 3px;letter-spacing:.01em}
+.body{margin-top:8px;position:relative}
+.body.clamp{max-height:7.6em;overflow:hidden}
+.body.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.4em;background:linear-gradient(transparent,var(--panel))}
+.card.hit .body.clamp::after{background:linear-gradient(transparent,light-dark(#f8f4e8,#1f1d17))}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:2px 14px;margin:0 0 6px;font-size:14px;line-height:1.55}
+.kv .k{color:var(--grey);font-size:12.5px;font-weight:600;padding-top:1px}
+.kv .v{overflow-wrap:anywhere}
+.kv .v b{font-weight:650}
+/* Card buttons (owner, 19 Dec: proper buttons): small outlined pills with a chevron that turns when open. */
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.acts:empty{display:none}
+.tbtn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px 6px 14px;border:1px solid var(--line);border-radius:17px;
+  background:var(--panel);font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;-webkit-tap-highlight-color:transparent}
+.tbtn:hover{background:var(--chip);border-color:color-mix(in srgb,var(--grey) 45%,var(--line))}
+.tbtn svg{width:14px;height:14px;flex:none;color:var(--grey);transition:transform .15s}
+.tbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.tbtn.past{color:var(--appr)}
+.tbtn.past svg{color:var(--appr)}
+.tbtn[hidden]{display:none}
+.tbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tbtn svg{transition:none}}
+/* What changed: the new wording, with what's new in it tinted green; "Before" shows the old wording. */
+.delta{margin:8px 0 0}
+.delta .k{font-size:12.5px;font-weight:600;color:var(--grey)}
+.delta .now,.delta .was{margin:2px 0 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.delta .was{color:var(--grey);border-left:3px solid var(--line);padding-left:10px;margin-top:6px}
+.delta .was[hidden]{display:none}
+ins{text-decoration:none;background:var(--ins);border-radius:3px;padding:0 1px}
+del{text-decoration:line-through;text-decoration-color:var(--grey);background:var(--del);border-radius:3px;padding:0 1px}
+.gone{padding:10px 20px;border-bottom:1px solid var(--line);font-size:14.5px}
+.gone .loc{margin:0}
+.gone s{color:var(--grey);text-decoration-color:color-mix(in srgb,var(--grey) 60%,transparent)}
+/* Coming up: a dated list made from the watchlist. */
+.wcard{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:14px 20px 12px;border-bottom:1px solid var(--line)}
+.date{text-align:center;border:1px solid var(--line);border-radius:9px;padding:6px 0 7px;line-height:1.1;height:max-content}
+.date b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.date span{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grey)}
+.date.past{opacity:.55}
+.date.none span{padding:7px 0}
+.wcard h3{margin:0;font-size:16px;font-weight:650;line-height:1.4}
+.due{font-size:12px;color:var(--grey);margin:2px 0 0}
+/* How to read: the owner's guide text, tables kept as tables on wide screens. */
+.prose{padding:6px 20px 10px;font-size:14.5px;line-height:1.65}
+.prose p{margin:10px 0}
+.prose ul,.prose ol{margin:8px 0;padding-left:22px}
+.prose li{margin:4px 0}
+.prose h3{margin:22px 0 4px;font-size:16px}
+.prose h2{margin:26px 0 6px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--grey)}
+.tw{overflow-x:auto;margin:10px 0}
+.prose table{border-collapse:collapse;font-size:13.5px;line-height:1.5;min-width:560px}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+.prose th{font-size:12px;color:var(--grey);font-weight:700}
+mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
+.status{padding:18px 20px;color:var(--grey);font-size:14px;text-align:center}
+.status[hidden]{display:none}
+.foot{padding:22px 20px 34px;text-align:center;color:var(--grey);font-size:12.5px;line-height:1.6;border-top:1px solid var(--line)}
+.foot b{color:var(--ink);font-weight:600}
+
+/* ===== All policies (owner, 19 Dec: the default tab, built for scanning 342 entries) ===== */
+.nstrip{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;margin:12px 20px 0;padding:10px 14px;border-radius:10px;width:calc(100% - 40px);
+  background:var(--liveBg);color:var(--live);font-size:14px;font-weight:600;line-height:1.35}
+.nstrip b{font-weight:800}
+.nstrip .go{margin-left:auto;white-space:nowrap;flex:none}
+.nstrip>span:first-child{flex:1 1 auto;min-width:0}
+.nstrip:hover{filter:brightness(.97)}
+.nstrip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.chips.subs{padding-top:6px}
+.chips.subs button{font-size:12px;padding:7px 10px;border-style:dashed}
+.chips.subs button.on{border-style:solid}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 20px 4px}
+.ctl .cnt{font-size:13px;color:var(--grey);margin-right:auto;font-variant-numeric:tabular-nums}
+.ctl .cnt b{color:var(--ink)}
+.ctl .cnt i{font-style:normal}
+.ctl select,.ctl .tog{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:17px;min-height:34px;padding:5px 12px;cursor:pointer}
+.ctl select{appearance:none;-webkit-appearance:none;padding-right:30px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center/14px}
+.ctl .tog{display:inline-flex;align-items:center;gap:6px}
+.ctl .tog i{width:8px;height:8px;border-radius:50%;background:var(--live);font-style:normal}
+.ctl .tog[aria-pressed=true]{background:var(--liveBg);border-color:color-mix(in srgb,var(--live) 45%,var(--line));color:var(--live)}
+.ctl select:hover,.ctl .tog:hover{background-color:var(--chip)}
+.ctl :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.split{display:block}
+.pane{display:none}
+/* One row per entry: name + parent, then outlay / status / verdict chips. Tap = the details open underneath. */
+.row{border-bottom:1px solid var(--line)}
+.rh{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:11px 20px;-webkit-tap-highlight-color:transparent}
+.rh:hover{background:var(--chip)}
+.rh:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rh .nm{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.rh .nm small{display:block;font-size:11.5px;font-weight:500;color:var(--grey)}
+.rh .loc{grid-column:1/-1;margin:0}
+.rh .badges{margin:0;justify-content:flex-end;grid-column:auto}
+.rh svg.chev{width:16px;height:16px;color:var(--grey);transition:transform .15s;flex:none}
+.rh[aria-expanded=true] svg.chev{transform:rotate(180deg)}
+.rh .end{display:flex;align-items:center;gap:8px}
+.mark{display:inline-block;margin-left:6px;vertical-align:2px;font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:2px 6px;border-radius:4px;line-height:1.2}
+.mark.new{background:var(--liveBg);color:var(--live)}
+.mark.upd{background:var(--apprBg);color:var(--appr)}
+.row.open,.row.sel{background:color-mix(in srgb,var(--chip) 55%,var(--panel))}
+.row.sel .rh{box-shadow:inset 3px 0 0 var(--ink)}
+.rd{padding:2px 20px 14px}
+.rd[hidden]{display:none}
+.chg{margin:6px 0 10px;padding:10px 12px;border-radius:9px;background:var(--apprBg)}
+.chg .ch{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--appr);margin-bottom:2px}
+.chg .delta{margin-top:6px}
+.chg.new{background:var(--liveBg)}.chg.new .ch{color:var(--live)}
+.empty{padding:28px 20px;text-align:center;color:var(--grey);font-size:14px}
+/* Folding headings: tap = close / open; the chevron turns. */
+.sech,.gh.sub,.kidsbar{cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit;text-align:left;color:var(--ink);width:100%;box-sizing:border-box}
+.sech,.gh.sub{border:0;border-radius:0}
+.sech{background:var(--panel)}
+.sech .fchev,.gh.sub .fchev,.kidsbar .fchev{width:16px;height:16px;flex:none;color:var(--grey);transition:transform .15s;align-self:center}
+.sech[aria-expanded=false] .fchev,.gh.sub[aria-expanded=false] .fchev,.kidsbar[aria-expanded=false] .fchev{transform:rotate(-90deg)}
+.sech:hover,.gh.sub:hover{filter:brightness(.98)}
+.sech:focus-visible,.gh.sub:focus-visible,.kidsbar:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.sech .t,.gh.sub .t{flex:1;min-width:0}
+.gh.sub{align-items:center;gap:8px}
+.kidsbar{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;padding:0 20px 9px 20px;margin-top:-6px;font-size:12px;font-weight:600;color:var(--grey);border-bottom:1px solid var(--line)}
+.kidsbar:hover{color:var(--ink)}
+.kidsbar .fchev{width:13px;height:13px}
+.row.parent{border-bottom:0}
+.row.parent .kids{display:none}
+.sech,.gh.sub,.row{scroll-margin-top:calc(var(--tabsH,49px) + 6px)}
+.row{scroll-margin-top:calc(var(--tabsH,49px) + 46px)}
+/* How to read: a small button under the title (owner: at the top, not a tab). */
+.howbtn{all:unset;cursor:pointer;display:flex;width:max-content;align-items:center;gap:6px;margin:-6px auto 16px;font-size:13.5px;font-weight:600;color:var(--grey);padding:4px 8px;border-radius:14px}
+.howbtn svg{width:16px;height:16px}
+.howbtn:hover{color:var(--ink);background:var(--chip)}
+.howbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.howbtn[hidden]{display:none}
+/* Index: a panel from the right on laptops, a tall sheet from the bottom on phones. */
+.ixbtn{all:unset;cursor:pointer;margin-right:6px;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:17px;font-size:14px;font-weight:600;color:var(--ink)}
+.ixbtn svg{width:15px;height:15px}
+.ixbtn:hover{background:var(--chip)}
+.ixbtn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.ixbtn[hidden]{display:none}
+.tabs .ixbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);color:var(--ink);padding:6px 12px;margin-right:6px}
+.tabs .ixbtn.on,.ixopen .tabs .ixbtn{background:var(--chip)}
+.ixveil{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30}
+.ixveil[hidden],.index[hidden]{display:none}
+.index{position:fixed;z-index:31;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.ixhead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ixhead h2{margin:0;font-size:18px}
+.ixclose{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-size:16px;color:var(--grey)}
+.ixclose:hover{background:var(--chip);color:var(--ink)}
+.ixclose:focus-visible{outline:2px solid var(--ink)}
+.ixbody{overflow:auto;padding:6px 0 30px;overscroll-behavior:contain}
+.ix-s{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.ix-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;padding:8px 18px;font-size:14px;line-height:1.35}
+.ix-go:hover,.ix-u summary:hover{background:var(--chip)}
+.ix-go:focus-visible,.ix-u summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.ix-sec{font-size:16px;font-weight:750;padding-top:12px}
+.n{font-variant-numeric:tabular-nums}
+.ix-go .n,.ix-u summary .n{color:var(--grey);font-weight:600;font-size:12.5px;flex:none}
+.ix-u summary{cursor:pointer;list-style:none;display:flex;gap:8px;padding:8px 18px 8px 18px;font-size:14px;font-weight:600}
+.ix-u summary::-webkit-details-marker{display:none}
+.ix-u summary::before{content:"";width:7px;height:7px;flex:none;margin-top:6px;border-right:2px solid var(--grey);border-bottom:2px solid var(--grey);transform:rotate(-45deg);transition:transform .15s}
+.ix-u[open] summary::before{transform:rotate(45deg);margin-top:4px}
+.ix-u summary span:first-of-type{flex:1}
+.ix-e{padding:6px 18px 6px 40px;font-size:13.5px;color:var(--ink);justify-content:flex-start}
+.ix-e.ix-kid{padding-left:56px;color:var(--grey)}
+.ix-all{padding:6px 18px 6px 40px;font-size:13px;font-weight:600;color:var(--appr)}
+html.ixopen{overflow:hidden}
+@media(max-width:600px){
+  .index{top:auto;left:0;width:100%;height:86vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+  .kidsbar{padding:0 12px 9px}
+  .tabs .ixbtn{padding:6px 9px;font-size:13.5px;gap:4px;margin-right:2px}
+}
+@media(prefers-reduced-motion:reduce){.fchev,.ix-u summary::before{transition:none}}
+/* Three levels, three looks (owner, 19 Dec): section = big title band, sub-section = pinned grey bar,
+   a scheme with parts (PLI 1.0) = bold row with its parts indented under a guide line. */
+.sech{margin:0;padding:22px 20px 10px;font-size:22px;font-weight:750;letter-spacing:-.2px;line-height:1.25;border-top:6px solid var(--bg);display:flex;align-items:baseline;gap:10px}
+.nstrip.on{background:var(--ink);color:var(--panel)}
+.sech:first-child,.ctl + .split .sech:first-child{border-top:0}
+.sech .n{font-size:13px;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}
+.sech .sn{font-size:12px;font-weight:700;color:var(--grey);letter-spacing:.04em}
+.gh.sub{font-size:16.5px;letter-spacing:-.1px;text-transform:none;font-weight:700;padding-top:11px;padding-bottom:11px}
+.row.parent .rh .nm{font-weight:700;font-size:15px}
+.row.parent .kids{display:block;font-size:11.5px;font-weight:500;color:var(--grey);margin-top:1px}
+.row.kid .rh{padding-left:42px;position:relative}
+.row.kid .rh::before{content:"";position:absolute;left:26px;top:0;bottom:0;border-left:2px solid var(--line)}
+.row.kid.lastkid .rh::before{bottom:50%}
+.row.kid .rh::after{content:"";position:absolute;left:26px;top:50%;width:9px;border-top:2px solid var(--line)}
+.row.kid .rh .nm{font-weight:550;font-size:14.5px}
+.row.kid .rd{padding-left:42px}
+.row.kid{border-bottom-color:color-mix(in srgb,var(--line) 60%,transparent)}
+@media(max-width:600px){
+  .nstrip{margin:10px 12px 0;width:calc(100% - 24px);font-size:13.5px}
+  .ctl{padding:8px 12px 4px}
+  .rh{grid-template-columns:minmax(0,1fr) 16px;padding:11px 12px}
+  .rh .badges{grid-column:1;grid-row:2;justify-content:flex-start}
+  .rh .end{display:contents}
+  .rh svg.chev{grid-column:2;grid-row:1}
+  .rd{padding:2px 12px 14px}
+  .sech{padding:18px 12px 8px;font-size:18.5px}
+  .gh.sub{font-size:15.5px}
+  .row.kid .rh,.row.kid .rd{padding-left:32px}
+  .row.kid .rh::before,.row.kid .rh::after{left:18px}
+  .row.kid .rh::after{width:8px}
+}
+/* Laptops: list on the left, the chosen entry on the right (stays in view while the list scrolls). */
+@media(min-width:1100px){
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+  .split .list{border-right:1px solid var(--line)}
+  .pane{display:block;position:sticky;top:calc(var(--tabsH,49px) + 0px);max-height:calc(100vh - var(--tabsH,49px));overflow:auto;padding:18px 24px 24px}
+  .pane h3{margin:0 0 4px;font-size:20px;line-height:1.3}
+  .pane .loc{margin-bottom:6px}
+  .pane .kv{grid-template-columns:150px minmax(0,1fr)}
+  .split .rd{display:none}
+  .split .rh svg.chev{transform:rotate(-90deg)}
+  .split .rh .badges{max-width:280px}
+}
+@media(prefers-reduced-motion:reduce){.rh svg.chev{transition:none}}
+@media(max-width:600px){
+  header{padding:8px 12px}
+  .brand{font-size:19px;gap:6px}
+  .brand em{padding:3px 7px 3px 5px;border-radius:6px}
+  .hero{padding:22px 12px 12px}
+  .hero h1{font-size:22px}
+  #q{min-height:46px}
+  .tabs{padding:7px 12px}
+  .tabs button{padding:7px 11px;font-size:13.5px}
+  .chips{padding:10px 12px 4px}
+  .intro{margin:12px 12px 2px}
+  .gh{padding:8px 12px}
+  .gnote{padding:10px 12px 0}
+  .card,.gone{padding-left:12px;padding-right:12px}
+  .wcard{padding:12px;gap:12px;grid-template-columns:50px minmax(0,1fr)}
+  .kv{grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:8px}
+  .prose{padding:4px 12px 10px}
+  .status,.foot{padding-left:12px;padding-right:12px}
+}
+@media(max-width:400px){.brand{font-size:16.5px;gap:5px}.tabs{gap:2px;padding:7px 8px}.tabs button{padding:7px 10px}}
+@media(max-width:350px){.tabs{gap:2px;padding:7px 6px}.tabs button{padding:7px 8px;font-size:13px}.tabs .ixbtn{padding:6px 8px;margin-right:2px;font-size:13px}.tabs .ixbtn svg{display:none}}
+@media(max-width:600px){.tabs .seg button{padding:6px 7px;gap:5px;font-size:13px}.tabs .seg .ti{width:14px;height:14px}
+  .ctl{flex-wrap:nowrap;gap:6px}.ctl .cnt{white-space:nowrap;font-size:12.5px;flex:none}.ctl .cnt i{font-style:normal}.ctl select,.ctl .tog{font-size:12.5px;padding:5px 10px;min-height:32px;flex:none}.ctl select{padding-right:24px;background-position:right 7px center}}
+@media(max-width:400px){.ctl .cnt .of{display:none}.tabs .seg .ti{display:none}.tabs .seg button{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./" id="logo" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <button type="button" id="themeBtn" title="Switch light / dark mode" aria-label="Switch light / dark mode"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <a class="back" href="./" id="backLink">← Live feed</a>
+  </header>
+  <section class="hero">
+    <h1>Policy Tracker</h1>
+    <p class="when" id="when">Loading…</p>
+    <button type="button" class="howbtn" id="howBtn" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.3v4M8 4.9v.1"/></svg>How to read this tracker</button>
+    <input id="q" type="search" placeholder="Search schemes, rules, sectors…" aria-label="Search the policy tracker" autocomplete="off">
+  </section>
+  <nav class="tabs" id="tabs" aria-label="Views" hidden>
+    <button type="button" class="ixbtn" id="ixBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Index</button>
+    <div class="seg" role="group" aria-label="Views">
+    <button type="button" data-tab="all"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"/></svg><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
+    <button type="button" data-tab="new"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l1.6 3.4 3.7.5-2.7 2.6.7 3.7L8 10.6l-3.3 1.8.7-3.7-2.7-2.6 3.7-.5z"/></svg><i class="lg">What's new this month</i><i class="sh">This month</i><span id="nNew"></span></button>
+    <button type="button" data-tab="watch"><svg class="ti" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/></svg><i class="lg">Announced / Upcoming</i><i class="sh">Upcoming</i><span id="nWatch"></span></button>
+    </div>
+  </nav>
+  <main id="view"></main>
+  <p class="status" id="status" aria-live="polite" hidden></p>
+  <footer class="foot" id="foot" hidden></footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="ixveil" id="ixVeil" hidden></div>
+<section class="index" id="index" role="dialog" aria-modal="true" aria-labelledby="ixTitle" hidden>
+  <div class="ixhead"><h2 id="ixTitle">Index</h2><button type="button" class="ixclose" id="ixClose" aria-label="Close the index">✕</button></div>
+  <div class="ixbody" id="ixBody"></div>
+</section>
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // The tracker's own formatting: **bold** and *italic* only (everything else is shown as plain text).
+  const md = s => esc(s).replace(/\*\*([^*]+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1<i>$2</i>");
+  const plain = s => String(s ?? "").replace(/\*\*/g, "").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1$2");
+  const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // Short names for the section chips; the tracker's own titles are used for anything new.
+  const SHORT = { 1: "Schemes", 2: "Mandates", 3: "Missions", 4: "Plans", 5: "Tax", 6: "Trade", 7: "Reversals & risks", 8: "Sources", 9: "Framework", 10: "Watchlist" };
+  const NICE = { 0: "How to use this tracker", 1: "Expenditure schemes", 2: "Regulatory mandates & policy decisions", 3: "Missions & targets", 4: "National plans & planning documents",
+    5: "Tax & fiscal incentives", 6: "Trade policy & FTAs", 7: "Reversals, sunsets & risks", 8: "Tracking sources", 9: "Analytical framework", 10: "Current watchlist" };
+  const ALL_SECTIONS = ["1", "2", "3", "4", "5", "6", "7"]; // "All policies"; 0, 8, 9 are in "How to read", 10 is "Coming up"
+  const secName = s => NICE[s.n] || s.title;
+
+  let D = null, tab = "all", sec = "", kind = "", query = "", month = "";
+  const CH = {}; // month → that month's changes (the newest comes inside policy.json, older ones load when picked)
+
+  // ---------- status badges and money chips ----------
+  // Status kind from the start of the Status column (the first words say it: "Live…", "Approved 25 Nov…", "ENDED 31 Mar").
+  function statusKind(t) {
+    const s = plain(t).slice(0, 70).toLowerCase();
+    if (/\b(ended|expired|lapsed|withdrawn|shelved|scrapped|rescinded|rolled back|wound up|closed)\b/.test(s)) return ["ended", "Ended"];
+    if (/^(draft|proposed|pending|under consultation|in consultation|at cabinet|announced)|\bdraft\b/.test(s)) return ["draft", "Draft / pending"];
+    if (/^(approved|cleared|sanctioned)/.test(s)) return ["approved", "Approved"];
+    if (/^(live|in force|notified|operational|effective|active|ongoing|implemented|running)/.test(s)) return ["live", "Live"];
+    return null;
+  }
+  // "1,97,000" / "**14,500** (vs …)" / "4,788 BE FY27" → "₹1,97,000 cr" (+ " BE" when it's one year's budget).
+  function money(t) {
+    const s = plain(t).trim();
+    const m = s.match(/^~?\s*₹?\s*([0-9][0-9,]*(?:\.[0-9]+)?)(\s*lakh\s*cr|\s*cr)?/i);
+    if (!m) return "";
+    const be = /^\S+\s+BE\b/.test(s) ? " BE" : "";
+    return "₹" + m[1] + (/lakh/i.test(m[2] || "") ? " lakh cr" : " cr") + be;
+  }
+  const col = (head, re) => head.findIndex(h => re.test(h));
+  // Missions & targets: the tracker's Verdict column as a coloured badge (owner, 19 Dec: "Stretched etc").
+  // Only clear verdicts get one; anything else ("Directional", "Long-dated", figures) is left as text.
+  function verdictKind(t) {
+    const s = plain(t).slice(0, 60).toLowerCase().trim();
+    if (/^(partially missed)/.test(s)) return ["ended", "Partly missed"];
+    if (/^missed/.test(s)) return ["ended", "Missed"];
+    if (/^very stretched/.test(s)) return ["ended", "Very stretched"];
+    if (/^(merchandise stretched)/.test(s)) return ["draft", "Mixed"];
+    if (/^stretched/.test(s)) return ["draft", "Stretched"];
+    if (/^(execution risk high)/.test(s)) return ["draft", "Execution risk"];
+    if (/^(slipping)/.test(s)) return ["draft", "Slipping"];
+    if (/^achievable, tight/.test(s)) return ["approved", "Achievable, tight"];
+    if (/^plausible/.test(s)) return ["approved", "Plausible"];
+    if (/^(done|essentially done|largely delivered)/.test(s)) return ["live", "Delivered"];
+    if (/^(on track|best-executed)/.test(s)) return ["live", "On track"];
+    if (/^(credible|well-funded, credible|most credible)/.test(s)) return ["live", "Credible"];
+    return null;
+  }
+
+  // Card buttons: "Show more" (long cards) and, on updated entries, last month's wording.
+  const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+  const moreBtn = () => `<button type="button" class="tbtn more" aria-expanded="false" hidden><span>Show more</span>${CHEV}</button>`;
+  const pastBtn = () => `<button type="button" class="tbtn past" aria-expanded="false"><span>Last month's wording</span>${CHEV}</button>`;
+
+  const VICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5v13M3 4.5h10M1.5 10 3 4.5 4.5 10a1.6 1.6 0 0 1-3 0zM11.5 10 13 4.5l1.5 5.5a1.6 1.6 0 0 1-3 0zM5.5 14.5h5"/></svg>';
+  const BOOK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h8v12.4l-4-3-4 3z"/></svg>';
+  const nbBtn = key => `<button type="button" class="tbtn nb" data-nb="${esc(key)}" aria-pressed="${saved.has(key)}">${BOOK}<span>${saved.has(key) ? "In your Notebook" : "Save to Notebook"}</span></button>`;
+
+  // ---------- one card for one row ----------
+  const MAXV = 8; // more than ~5 lines of text → "Show more"
+  function cardHtml(head, c, opts = {}) {
+    const [first, ...rest] = c;
+    const badges = [];
+    if (opts.badge) badges.push(opts.badge);
+    const iV = col(head, /^verdict$/i), iT = col(head, /^tier$/i), iS = col(head, /^status$/i), iO = col(head, /^outlay$/i), iP = col(head, /^(period|vintage|live from|target year|deadline|by when)$/i);
+    if (iO > 0) { const mny = money(c[iO]); if (mny) badges.push(`<span class="b money">${esc(mny)}</span>`); }
+    if (iP > 0 && plain(c[iP]).length && plain(c[iP]).length <= 24 && plain(c[iP]) !== "—") badges.push(`<span class="b">${esc(plain(c[iP]))}</span>`);
+    if (iS > 0) { const k = statusKind(c[iS]); if (k) badges.push(`<span class="b ${k[0]}">${k[1]}</span>`); }
+    if (iV > 0) { const k = verdictKind(c[iV]); if (k) badges.push(`<span class="b ${k[0]}" title="Verdict">${k[1]}</span>`); }
+    const tier = iT > 0 && plain(c[iT]).match(/^\s*tier\s*(\d)/i);
+    if (tier) badges.push(`<span class="b" title="How reliable this document is as a guide to orders (see How to read)">Tier ${tier[1]}</span>`);
+    const kv = rest.map((v, j) => {
+      const k = j + 1;
+      if (!plain(v) || plain(v) === "—") return "";
+      if (k === iP && plain(v).length <= 24) return ""; // already a chip
+      if (k === iT && /^\s*tier\s*\d\s*$/i.test(plain(v))) return ""; // just "Tier 2": the chip says it
+      if (k === iV) { const vk = verdictKind(v); return `<div class="verdict ${vk ? vk[0] : ""}"><div class="vh">${VICON}Verdict${vk ? ` · <b>${vk[1]}</b>` : ""}</div>${hl(md(v))}</div>`; }
+      if (k === iO && money(v) && plain(v).replace(/[*~₹\s]/g, "").length <= money(v).replace(/[₹\s]|cr|BE/g, "").length + 2) return "";
+      return `<div class="kv"><span class="k">${esc(head[k])}</span><span class="v">${hl(md(v))}</span></div>`;
+    }).join("");
+    const title = plain(first).replace(/^[—–]\s*/, "");
+    const key = rowRef(c[0], opts.p);
+    return `<article class="card${opts.hit ? " hit" : ""}">${opts.loc ? `<p class="loc">${esc(opts.loc)}</p>` : ""}` +
+      (opts.p ? `<p class="par">${esc(opts.p)} ›</p>` : "") +
+      `<h3>${hl(esc(title))}</h3>${badges.length ? `<div class="badges">${badges.join("")}</div>` : ""}` +
+      (kv ? `<div class="body clamp">${kv}</div>` : "") + `<div class="acts">${kv ? moreBtn() : ""}${ROWS.has(key) ? nbBtn(key) : ""}</div>` + `</article>`;
+  }
+
+  // ---------- search highlighting ----------
+  let words = [];
+  function hl(html) {
+    if (!words.length) return html;
+    const re = new RegExp("(" + words.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+    return html.split(/(<[^>]+>)/).map(p => p.startsWith("<") ? p : p.replace(re, "<mark>$1</mark>")).join("");
+  }
+  const matches = text => { const t = text.toLowerCase(); return words.every(w => t.includes(w)); };
+
+  // ---------- word-level change marking for "What's new" ----------
+  function wordDiff(a, b) {
+    const tok = x => plain(x).match(/\S+\s*/g) || []; // each word keeps its trailing space, so marked runs read as one piece
+    const A = tok(a), B = tok(b);
+    const n = A.length, m = B.length;
+    if (n * m > 400000) return { was: esc(plain(a)), now: esc(plain(b)) };
+    const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0, was = "", now = "", insRun = "", delRun = "";
+    const flush = () => { if (delRun) { was += /\S/.test(delRun) ? `<del>${esc(delRun)}</del>` : esc(delRun); delRun = ""; } if (insRun) { now += /\S/.test(insRun) ? `<ins>${esc(insRun)}</ins>` : esc(insRun); insRun = ""; } };
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) { flush(); was += esc(A[i]); now += esc(B[j]); i++; j++; }
+      else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { insRun += B[j++]; }
+      else { delRun += A[i++]; }
+    }
+    flush();
+    return { was, now };
+  }
+
+  // ---------- Coming up: the first date at or after the tracker's date, found in the watchlist text ----------
+  function asOfDate() { const m = (D.asOf || "").match(/(\d{1,2}) ([A-Za-z]+) (\d{4})/); return m ? new Date(+m[3], MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()), +m[1]) : new Date(); }
+  function nextDate(text, from) {
+    const s = plain(text), found = [];
+    const re = /\b(\d{1,2})(?:\s*[–-]\s*\d{1,2})?\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?(?:\s+(\d{4}))?\b/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const mo = MONTHS.indexOf(m[2].toLowerCase());
+      let y = m[3] ? +m[3] : from.getFullYear();
+      let d = new Date(y, mo, +m[1]);
+      if (!m[3] && d < from - 40 * 864e5) d = new Date(y + 1, mo, +m[1]); // "1 Feb" said in December = next year
+      if (d >= from) found.push(d);
+    }
+    found.sort((a, b) => a - b);
+    return found[0] || null;
+  }
+
+  // ---------- Save to Notebook ----------
+  // Every row of the newest tracker, by a stable reference (its name, plus the parent scheme for PLI sub-rows).
+  const rowRef = (name, p) => (p ? plain(p) + " › " : "") + plain(name).replace(/^[—–]\s*/, "").replace(/\s+/g, " ").trim();
+  const ROWS = new Map();
+  function indexRows() {
+    for (const s of D.sections) {
+      if (s.n === "0" || s.n === "9") continue;
+      let sub = "";
+      for (const b of s.blocks) {
+        if (b.t === "h") { sub = b.title; continue; }
+        if (b.t === "table") for (const r of b.rows) ROWS.set(rowRef(r.c[0], r.p), { head: b.head, c: r.c, p: r.p, where: loc(s.n, sub) });
+      }
+    }
+  }
+  // The reader's Notebook (localStorage "notebook", same list as notebook.html; synced by sync.js when sync is on).
+  // A saved entry is one of the Notebook's own notes: {id:"note:<18 hex>", kind:"note", text, savedAt, noteAt,
+  // labels:["Policy"], color:"blue", src:"policy:<row>"}. The first line of text is the note's title.
+  const NB = "notebook";
+  const nbLoad = () => { try { const v = JSON.parse(localStorage.getItem(NB) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const nbSave = list => { try { localStorage.setItem(NB, JSON.stringify(list)); return true; } catch { return false; } };
+  let saved = new Set();
+  const loadSaved = () => { saved = new Set(nbLoad().filter(x => x && typeof x.src === "string" && x.src.startsWith("policy:")).map(x => x.src.slice(7))); };
+  const rid = () => { const b = new Uint8Array(9); crypto.getRandomValues(b); return [...b].map(x => x.toString(16).padStart(2, "0")).join(""); };
+  function noteText(key) {
+    const r = ROWS.get(key);
+    const lines = [key];
+    r.head.forEach((h, k) => { if (k && plain(r.c[k]) && plain(r.c[k]) !== "—") lines.push(`${plain(h)}: ${plain(r.c[k])}`); });
+    lines.push("", `From MKT Flash Policy Tracker · ${r.where} · as of ${D.asOf}`);
+    let t = lines.join("\n");
+    if (t.length > 4900) t = t.slice(0, 4890) + "…";
+    return t;
+  }
+  let toastT = 0;
+  function toast(html) { const t = $("#toast"); t.innerHTML = html; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 4000); }
+  function nbToggle(key, btn) {
+    const list = nbLoad();
+    const i = list.findIndex(x => x && x.src === "policy:" + key);
+    if (i >= 0) {
+      list.splice(i, 1);
+      if (!nbSave(list)) return;
+      saved.delete(key);
+      toast("Removed from your Notebook");
+    } else {
+      const now = new Date().toISOString();
+      list.unshift({ id: "note:" + rid(), kind: "note", text: noteText(key), savedAt: now, noteAt: now, labels: ["Policy"], color: "blue", src: "policy:" + key });
+      if (!nbSave(list)) { toast("Couldn't save: this browser's storage is full or blocked"); return; }
+      saved.add(key);
+      try { localStorage.setItem("nbTab", "n"); } catch {} // the Notebook then opens on its Notes tab, where this is
+      toast(`Saved to your Notebook <a href="notebook">Open →</a>`);
+    }
+    for (const b of document.querySelectorAll(".tbtn.nb")) if (b.dataset.nb === key) { b.setAttribute("aria-pressed", saved.has(key)); b.querySelector("span").textContent = saved.has(key) ? "In your Notebook" : "Save to Notebook"; }
+    window.MKTSync?.now?.();
+  }
+  // Removed in the Notebook (another tab), or arrived from another device: repaint the buttons.
+  function paintSaved() { if (!D) return; loadSaved(); for (const b of document.querySelectorAll(".tbtn.nb")) { const on = saved.has(b.dataset.nb); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "In your Notebook" : "Save to Notebook"; } }
+  addEventListener("storage", e => { if (e.key === NB) paintSaved(); });
+  addEventListener("load", () => window.MKTSync?.on?.(e => {
+    if (!e || !e.changed) return;
+    if (e.changed.notebook) paintSaved();
+    if (e.changed.settings && e.changed.settings.includes("theme")) { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") { document.documentElement.dataset.theme = t; paintTheme(); } }
+  }));
+
+  // ---------- views ----------
+  const view = $("#view");
+  const loc = (s, sub) => (SHORT[s] || NICE[s] || "§" + s) + (sub ? " · " + plain(sub) : "");
+  function sections(list) { return D.sections.filter(s => list.includes(s.n)); }
+  const tables = s => s.blocks.filter(b => b.t === "table");
+
+  function renderNew() {
+    const c = CH[month];
+    if (D.history.length && !c) { view.innerHTML = `<p class="status">Loading ${esc(monthName(month))}…</p>`; loadMonth(month); return; }
+    if (!c) { view.innerHTML = `<p class="status">This is the first month in the tracker: changes show from next month.</p>`; return; }
+    const kinds = [["", "All", c.added.length + c.revised.length + c.removed.length], ["added", "New", c.added.length], ["revised", "Updated", c.revised.length], ["removed", "Removed", c.removed.length]];
+    let h = D.history.length > 1 ? `<div class="chips months" role="group" aria-label="Month">${D.history.map(x => `<button type="button" data-month="${x.month}" class="${x.month === month ? "on" : ""}" aria-pressed="${x.month === month}">${esc(shortMonth(x.month))}<span>${x.n}</span></button>`).join("")}</div>` : "";
+    h += `<p class="intro">Policy changes in <b>${esc(monthName(c.month))}</b></p>`;
+    h += `<div class="chips" role="group" aria-label="Kind of change">${kinds.map(([k, l, n]) => `<button type="button" data-kind="${k}" class="${kind === k ? "on" : ""}" aria-pressed="${kind === k}">${l}<span>${n}</span></button>`).join("")}</div>`;
+    if (!kind || kind === "added") {
+      h += `<h2 class="gh">New in the tracker<span class="n">${c.added.length}</span></h2>`;
+      h += c.added.map(a => cardHtml(a.head, a.c, { loc: loc(a.s, a.sub), p: a.p, badge: `<span class="b new">New</span>` })).join("");
+    }
+    if (!kind || kind === "revised") {
+      h += `<h2 class="gh">Updated<span class="n">${c.revised.length}</span></h2>`;
+      h += c.revised.map((r, i) => {
+        const ds = r.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="now">${d.now}</p><p class="was" hidden><b>Last month:</b> ${d.was}</p></div>`; }).join("");
+        return `<article class="card">${`<p class="loc">${esc(loc(r.s, r.sub))}</p>`}${r.p ? `<p class="par">${esc(r.p)} ›</p>` : ""}<h3>${esc(plain(r.name).replace(/^[—–]\s*/, ""))}</h3>` +
+          `<div class="body clamp">${ds}</div><div class="acts">${moreBtn()}${pastBtn()}${ROWS.has(rowRef(r.name, r.p)) ? nbBtn(rowRef(r.name, r.p)) : ""}</div></article>`;
+      }).join("");
+    }
+    if (!kind || kind === "removed") {
+      h += `<h2 class="gh">Removed<span class="n">${c.removed.length}</span></h2>`;
+      h += `<p class="gnote">Usually renamed or moved (a scheme that ended moves to <b>Reversals &amp; risks</b>; a watchlist item that happened leaves the list).</p>`;
+      h += c.removed.map(r => `<div class="gone"><p class="loc">${esc(loc(r.s, r.sub))}</p><s>${esc(plain(r.c[0]).replace(/^[—–]\s*/, ""))}</s></div>`).join("");
+    }
+    view.innerHTML = h;
+  }
+
+  function renderWatch() {
+    const s = D.sections.find(x => x.n === "10");
+    if (!s) { view.innerHTML = `<p class="status">No watchlist this month.</p>`; return; }
+    const from = asOfDate(), today = new Date(); today.setHours(0, 0, 0, 0);
+    const items = [];
+    for (const b of tables(s)) for (const r of b.rows) items.push({ head: b.head, c: r.c, d: nextDate(r.c.join(" "), from) });
+    // Upcoming dates first (soonest on top), then items without a date, then dates that passed since the update.
+    const rank = it => !it.d ? 1 : it.d < today ? 2 : 0;
+    items.sort((a, b) => rank(a) - rank(b) || (a.d ? a.d.getTime() : 0) - (b.d ? b.d.getTime() : 0));
+    let h = `<p class="intro">The tracker's watchlist as of <b>${esc(D.asOf)}</b>, ordered by the next date each item mentions. Faded dates have passed since then: the next monthly update will say what happened.</p>`;
+    let lastRank = -1;
+    const heads = ["Next dates", "No date given", "Dates passed since the update"];
+    h += items.map(it => {
+      const r = rank(it), gh = r !== lastRank ? `<h2 class="gh">${heads[r]}<span class="n">${items.filter(x => rank(x) === r).length}</span></h2>` : "";
+      lastRank = r;
+      return gh + watchCard(it, today);
+    }).join("");
+    view.innerHTML = h;
+  }
+  function watchCard(it, today) {
+      const past = it.d && it.d < today;
+      const date = it.d ? `<div class="date${past ? " past" : ""}" title="${past ? "Passed since the last update" : "Next date mentioned"}"><b>${it.d.getDate()}</b><span>${MON[it.d.getMonth()]}</span></div>`
+        : `<div class="date none" title="No date given"><span>Open</span></div>`;
+      const rest = it.c.slice(1).map((v, j) => plain(v) ? `<div class="kv"><span class="k">${esc(it.head[j + 1])}</span><span class="v">${md(v)}</span></div>` : "").join("");
+      return `<article class="wcard">${date}<div><h3>${esc(plain(it.c[0]))}</h3>${it.d ? `<p class="due">${past ? "Date passed" : "Next date"}: ${it.d.getDate()} ${MON[it.d.getMonth()]} ${it.d.getFullYear()}</p>` : ""}<div class="body clamp">${rest}</div><div class="acts">${moreBtn()}${ROWS.has(rowRef(it.c[0])) ? nbBtn(rowRef(it.c[0])) : ""}</div></div></article>`;
+  }
+
+
+  // ===== All policies: a scannable list (owner, 19 Dec) =====
+  let fStatus = "", fChanged = false, sortBy = "", subF = "", openKey = "", selKey = "";
+  const wideQ = matchMedia("(min-width:1100px)");
+  const narrowQ = matchMedia("(max-width:600px)");
+  narrowQ.addEventListener("change", () => { if (typeof render === "function" && D) render(true); });
+  let ENTRIES = [], CHG = new Map();
+  // ₹ figures in crore for sorting: "1,97,000" → 197000; "1.5 lakh cr" → 150000.
+  function crore(t) {
+    const s = plain(t).trim(), m = s.match(/^~?\s*₹?\s*([0-9][0-9,]*(?:\.[0-9]+)?)(\s*lakh\s*cr)?/i);
+    if (!m) return -1;
+    const n = parseFloat(m[1].replace(/,/g, ""));
+    return m[2] ? n * 1e5 : n;
+  }
+  function buildEntries() {
+    ENTRIES = []; CHG = new Map();
+    const c = D.changes;
+    if (c) {
+      for (const a of c.added) CHG.set(rowRef(a.c[0], a.p), { k: "new" });
+      for (const r of c.revised) CHG.set(rowRef(r.name, r.p), { k: "upd", fields: r.fields });
+    }
+    let i = 0;
+    for (const s of sections(ALL_SECTIONS)) {
+      let sub = "", subN = 0;
+      for (const b of s.blocks) {
+        if (b.t === "h") { sub = b.title; subN++; continue; }
+        if (b.t !== "table") continue;
+        const iS = col(b.head, /^status$/i), iO = col(b.head, /^outlay$/i), iV = col(b.head, /^verdict$/i);
+        for (const r of b.rows) {
+          const key = rowRef(r.c[0], r.p);
+          const st = iS > 0 ? statusKind(r.c[iS]) : null;
+          ENTRIES.push({ i: i++, key, s: s.n, sub: plain(sub), subId: s.n + ":" + subN, head: b.head, c: r.c, p: r.p,
+            st: st ? st[0] : "", money: iO > 0 ? crore(r.c[iO]) : -1, ch: CHG.get(key) || null,
+            text: plain(r.c.join(" ") + " " + sub + " " + (r.p || "")).toLowerCase() });
+        }
+      }
+    }
+  }
+  const monShort = () => D.changes ? MON[+String(D.changes.month).slice(5, 7) - 1] : "";
+  function badgesFor(e) {
+    const { head, c } = e, out = [];
+    const iO = col(head, /^outlay$/i), iS = col(head, /^status$/i), iV = col(head, /^verdict$/i), iP = col(head, /^(period|vintage|live from|target year|deadline|by when)$/i), iT = col(head, /^tier$/i);
+    if (iO > 0) { const m = money(c[iO]); if (m) out.push(`<span class="b money">${esc(m)}</span>`); }
+    if (iS > 0) { const k = statusKind(c[iS]); if (k) out.push(`<span class="b ${k[0]}">${k[1]}</span>`); }
+    if (iV > 0) { const k = verdictKind(c[iV]); if (k) out.push(`<span class="b ${k[0]}">${k[1]}</span>`); }
+    if (!out.length && iP > 0 && plain(c[iP]).length <= 24 && plain(c[iP]) !== "—" && plain(c[iP])) out.push(`<span class="b">${esc(plain(c[iP]))}</span>`);
+    const tier = iT > 0 && plain(c[iT]).match(/^\s*tier\s*(\d)/i);
+    if (tier) out.push(`<span class="b">Tier ${tier[1]}</span>`);
+    return out.join("");
+  }
+  function rowHtml(e, showLoc, nest) {
+    const name = plain(e.c[0]).replace(/^[—–]\s*/, "");
+    const kids = nest ? nest.kids : 0, isKid = nest && nest.kid;
+    const mark = e.ch ? `<span class="mark ${e.ch.k}">${e.ch.k === "new" ? "New" : "Updated"}</span>` : "";
+    const open = openKey === e.key, sel = selKey === e.key;
+    const cls = (kids ? " parent" : "") + (isKid ? " kid" + (nest.last ? " lastkid" : "") : "");
+    return `<div class="row${cls}${open ? " open" : ""}${sel ? " sel" : ""}" data-key="${esc(e.key)}"><button type="button" class="rh" aria-expanded="${open || sel}">` +
+      `<span class="nm">${e.p && !isKid ? `<small>${esc(e.p)} ›</small>` : ""}${showLoc ? `<small>${esc(loc(e.s, e.sub))}</small>` : ""}${hl(esc(name))}${mark}${kids ? `<span class="kids">${kids} parts below</span>` : ""}</span>` +
+      `<span class="end"><span class="badges">${badgesFor(e)}</span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span></button>` +
+      `<div class="rd"${open ? "" : " hidden"}>${open ? detailHtml(e, false) : ""}</div></div>`;
+  }
+  // The full entry: every field (verdict as its box), what changed this month, Save to Notebook.
+  function detailHtml(e, big) {
+    const { head, c } = e;
+    const iV = col(head, /^verdict$/i);
+    const kv = c.slice(1).map((v, j) => {
+      const k = j + 1;
+      if (!plain(v) || plain(v) === "—") return "";
+      if (k === iV) { const vk = verdictKind(v); return `<div class="verdict ${vk ? vk[0] : ""}"><div class="vh">${VICON}Verdict${vk ? ` · <b>${vk[1]}</b>` : ""}</div>${hl(md(v))}</div>`; }
+      return `<div class="kv"><span class="k">${esc(head[k])}</span><span class="v">${hl(md(v))}</span></div>`;
+    }).join("");
+    let chg = "";
+    if (e.ch && e.ch.k === "new") chg = `<div class="chg new"><div class="ch">New in ${esc(monthName(D.changes.month))}</div></div>`;
+    if (e.ch && e.ch.k === "upd") chg = `<div class="chg"><div class="ch">Updated in ${esc(monthName(D.changes.month))}: ${esc(e.ch.fields.map(f => f.f).join(", "))}</div>` +
+      e.ch.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="was"><b>Last month:</b> ${d.was}</p></div>`; }).join("") + `</div>`;
+    const name = plain(c[0]).replace(/^[—–]\s*/, "");
+    return (big ? `<p class="loc">${esc(loc(e.s, e.sub))}</p>${e.p ? `<p class="par">${esc(e.p)} ›</p>` : ""}<h3>${esc(name)}</h3><div class="badges">${badgesFor(e)}</div><div style="height:10px"></div>` : "") +
+      kv + chg + `<div class="acts">${nbBtn(e.key)}</div>`;
+  }
+  function visibleEntries() {
+    let list = ENTRIES.filter(e => (!sec || e.s === sec) && (!subF || e.subId === subF) && (!fStatus || e.st === fStatus) && (!fChanged || e.ch));
+    if (sortBy === "money") list = list.filter(e => e.money >= 0).sort((a, b) => b.money - a.money || a.i - b.i);
+    return list;
+  }
+  // Folding (owner, 19 Dec): sections, sub-sections and schemes with parts (PLI 1.0) open and close.
+  // Ids: "s:<section>", "u:<subId>", "p:<section>|<parent name>". Everything starts open.
+  const fold = new Set();
+  const domId = x => x.replace(/[^a-z0-9]/gi, "-");
+  const CHV = '<svg class="fchev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
+  function renderAll() {
+    const secs = sections(ALL_SECTIONS);
+    const inSec = n => ENTRIES.filter(e => !n || e.s === n);
+    const c = D.changes;
+    const nCh = ENTRIES.filter(e => e.ch).length;
+    let h = "";
+    h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
+      secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
+    const list = visibleEntries();
+    const anyOpen = !fold.size;
+    h += `<div class="ctl"><span class="cnt"><b>${list.length}</b><i class="of"> of ${inSec(sec).length}</i></span>` +
+      (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${narrowQ.matches ? (anyOpen ? "Collapse" : "Expand") : (anyOpen ? "Collapse all" : "Expand all")}</button>`) +
+      `<select id="fSt" aria-label="Status"><option value="">${narrowQ.matches ? "Status" : "Any status"}</option>${[["live", "Live"], ["approved", "Approved"], ["draft", narrowQ.matches ? "Draft" : "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
+      `<select id="fSort" aria-label="Order"><option value="">${narrowQ.matches ? "Order" : "Tracker order"}</option><option value="money"${sortBy === "money" ? " selected" : ""}>${narrowQ.matches ? "Biggest" : "Biggest outlay"}</option></select></div>`;
+    let rows = "";
+    if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
+    else if (sortBy === "money") rows = list.map(e => rowHtml(e, true)).join("");
+    else {
+      let last = "", lastSec = "";
+      const parentOf = new Map(); // parent name → number of its parts shown
+      for (const e of list) if (e.p) parentOf.set(e.s + "|" + e.p, (parentOf.get(e.s + "|" + e.p) || 0) + 1);
+      list.forEach((e, i) => {
+        if (e.s !== lastSec) {
+          lastSec = e.s; last = "";
+          const s = D.sections.find(x => x.n === e.s), id = "s:" + e.s, shut = fold.has(id);
+          rows += `<button type="button" class="sech" id="${domId(id)}" data-fold="${id}" aria-expanded="${!shut}">${CHV}<span class="t">${esc(secName(s))}</span><span class="n">${list.filter(x => x.s === e.s).length}</span></button>`;
+        }
+        if (fold.has("s:" + e.s)) return;
+        const g = e.s + "|" + e.sub;
+        if (g !== last) {
+          last = g;
+          const id = "u:" + e.subId;
+          if (e.sub) rows += `<button type="button" class="gh sub" id="${domId(id)}" data-fold="${id}" aria-expanded="${!fold.has(id)}">${CHV}<span class="t">${esc(e.sub)}</span><span class="n">${list.filter(x => x.subId === e.subId).length}</span></button>`;
+        }
+        if (fold.has("u:" + e.subId)) return;
+        if (e.p && fold.has("p:" + e.s + "|" + e.p)) return;
+        const nm = plain(e.c[0]).replace(/^[—–]\s*/, "");
+        const next = list[i + 1], kids = e.p ? 0 : (parentOf.get(e.s + "|" + nm) || 0);
+        rows += rowHtml(e, false, { kids, kid: !!e.p && list.some(x => x.s === e.s && !x.p && plain(x.c[0]) === e.p), last: !next || next.p !== e.p });
+        if (kids) { const id = "p:" + e.s + "|" + nm, shut = fold.has(id); rows += `<button type="button" class="kidsbar" data-fold="${esc(id)}" aria-expanded="${!shut}">${CHV}${shut ? `Show its ${kids} parts` : `${kids} parts`}</button>`; }
+      });
+    }
+    if (wideQ.matches && list.length && !list.some(e => e.key === selKey)) selKey = list[0].key;
+    const selE = ENTRIES.find(e => e.key === selKey);
+    if (wideQ.matches && selE) rows = rows.replace(`class="row" data-key="${esc(selKey)}"`, `class="row sel" data-key="${esc(selKey)}"`);
+    h += `<div class="split"><div class="list">${rows}</div><aside class="pane" id="pane" aria-live="polite">${wideQ.matches && selE ? detailHtml(selE, true) : ""}</aside></div>`;
+    view.innerHTML = h;
+  }
+  function foldToggle(id) {
+    fold.has(id) ? fold.delete(id) : fold.add(id);
+    const el = document.getElementById(domId(id));
+    const y = el ? el.getBoundingClientRect().top : null;
+    render(true);
+    // Keep the heading that was tapped where it was on screen (the list above it didn't change).
+    const el2 = document.getElementById(domId(id));
+    if (el2 && y !== null) scrollBy(0, el2.getBoundingClientRect().top - y);
+  }
+  function foldAllToggle() {
+    if (fold.size) fold.clear();
+    else for (const e of ENTRIES) fold.add("u:" + e.subId), e.sub || fold.add("s:" + e.s);
+    render(true);
+  }
+
+  // ---------- Index (owner, 19 Dec): every section, sub-section and entry; tap = go straight there ----------
+  function indexHtml() {
+    let h = "";
+    for (const s of sections(ALL_SECTIONS)) {
+      const es = ENTRIES.filter(e => e.s === s.n);
+      h += `<div class="ix-s"><button type="button" class="ix-go ix-sec" data-go="s:${s.n}"><span>${esc(secName(s))}</span><span class="n">${es.length}</span></button>`;
+      const subs = [];
+      for (const e of es) { const x = subs.find(y => y.id === e.subId); x ? x.list.push(e) : subs.push({ id: e.subId, name: e.sub, list: [e] }); }
+      for (const u of subs) {
+        if (!u.name) { h += u.list.map(e => `<button type="button" class="ix-go ix-e" data-go="e:${esc(e.key)}">${esc(plain(e.c[0]).replace(/^[—–]\s*/, ""))}</button>`).join(""); continue; }
+        h += `<details class="ix-u"><summary><span>${esc(u.name)}</span><span class="n">${u.list.length}</span></summary>` +
+          `<button type="button" class="ix-go ix-all" data-go="u:${u.id}">Go to this part of the list →</button>` +
+          u.list.map(e => `<button type="button" class="ix-go ix-e${e.p ? " ix-kid" : ""}" data-go="e:${esc(e.key)}">${esc(plain(e.c[0]).replace(/^[—–]\s*/, ""))}${e.ch ? `<span class="mark ${e.ch.k}">${e.ch.k === "new" ? "New" : "Updated"}</span>` : ""}</button>`).join("") + `</details>`;
+      }
+      h += `</div>`;
+    }
+    return h;
+  }
+  function openIndex() {
+    const ix = $("#index");
+    $("#ixBody").innerHTML = indexHtml();
+    ix.hidden = false; $("#ixVeil").hidden = false;
+    document.documentElement.classList.add("ixopen");
+    $("#ixClose").focus();
+  }
+  function closeIndex() { $("#index").hidden = true; $("#ixVeil").hidden = true; document.documentElement.classList.remove("ixopen"); }
+  function goTo(target) {
+    closeIndex();
+    // Clear whatever would hide it, open its folds, then scroll it to just under the pinned bars.
+    query = ""; $("#q").value = ""; words = [];
+    tab = "all"; sec = ""; subF = ""; fStatus = ""; fChanged = false; sortBy = "";
+    let elId = "", key = "";
+    if (target.startsWith("e:")) {
+      key = target.slice(2);
+      const e = ENTRIES.find(x => x.key === key);
+      if (!e) return;
+      fold.delete("s:" + e.s); fold.delete("u:" + e.subId); if (e.p) fold.delete("p:" + e.s + "|" + e.p);
+      if (wideQ.matches) selKey = key; else openKey = key;
+    } else {
+      const [k, id] = [target.slice(0, 1), target.slice(2)];
+      fold.delete(target);
+      if (k === "u") { const e = ENTRIES.find(x => x.subId === id); if (e) fold.delete("s:" + e.s); }
+      elId = domId(target);
+    }
+    setHash(); render(true);
+    const el = key ? [...view.querySelectorAll(".row")].find(r => r.dataset.key === key) : document.getElementById(elId);
+    if (el) el.scrollIntoView({ block: "start" });
+  }
+  function pickRow(row) {
+    const key = row.dataset.key, e = ENTRIES.find(x => x.key === key);
+    if (!e) return;
+    if (wideQ.matches) {
+      selKey = key;
+      for (const r of view.querySelectorAll(".row.sel")) { r.classList.remove("sel"); r.querySelector(".rh").setAttribute("aria-expanded", "false"); }
+      row.classList.add("sel"); row.querySelector(".rh").setAttribute("aria-expanded", "true");
+      const pane = $("#pane"); pane.innerHTML = detailHtml(e, true); pane.scrollTop = 0;
+      return;
+    }
+    const rd = row.querySelector(".rd"), open = rd.hidden;
+    rd.hidden = !open; row.classList.toggle("open", open); row.querySelector(".rh").setAttribute("aria-expanded", open);
+    if (open) { rd.innerHTML = detailHtml(e, false); openKey = key; } else { if (openKey === key) openKey = ""; const r = row.getBoundingClientRect(); if (r.top < 0) row.scrollIntoView({ block: "start" }); }
+  }
+  wideQ.addEventListener("change", () => { if (tab === "all" && !query) render(true); });
+
+  function proseHtml(s, withTitle) {
+    let h = withTitle ? `<h2>${esc(secName(s))}</h2>` : "";
+    for (const b of s.blocks) {
+      if (b.t === "h") h += `<h3>${md(b.title)}</h3>`;
+      else if (b.t === "p") h += `<p>${md(b.md)}</p>`;
+      else if (b.t === "ul" || b.t === "ol") h += `<${b.t}>${b.items.map(i => `<li>${md(i)}</li>`).join("")}</${b.t}>`;
+      else if (b.t === "table") h += `<div class="tw"><table><thead><tr>${b.head.map(x => `<th>${md(x)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.c.map(x => `<td>${md(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+    return h;
+  }
+  function renderGuide() {
+    let h = `<div class="prose"><button type="button" class="tbtn" data-goto="all">← Back to the policies</button><h2 style="margin-top:18px">How to read this tracker</h2><p>${md(D.note)}</p>`;
+    for (const n of ["0", "9", "8"]) { const s = D.sections.find(x => x.n === n); if (s) h += proseHtml(s, true); }
+    view.innerHTML = h + `</div>`;
+  }
+
+  // Search: every word must appear somewhere in the row. Covers all tables (policies, watchlist, sources).
+  function renderSearch() {
+    let h = "", n = 0;
+    for (const s of D.sections) {
+      let sub = "";
+      for (const b of s.blocks) {
+        if (b.t === "h") { sub = b.title; continue; }
+        if (b.t !== "table") continue;
+        const hits = b.rows.filter(r => matches(plain(r.c.join(" ") + " " + sub + " " + (r.p || ""))));
+        if (!hits.length) continue;
+        n += hits.length;
+        h += `<h2 class="gh"><span>${sub ? `<small>${esc(secName(s))}</small>${esc(plain(sub))}` : esc(secName(s))}</span><span class="n">${hits.length}</span></h2>`;
+        h += hits.map(r => cardHtml(b.head, r.c, { p: r.p })).join("");
+      }
+    }
+    view.innerHTML = `<p class="intro">${n ? `<b>${n}</b> ${n === 1 ? "entry matches" : "entries match"} “${esc(query)}”` : `Nothing matches “${esc(query)}”. Try fewer or shorter words.`}</p>` + h;
+  }
+
+  // Long cards: clamp to ~5 lines and offer "Show more" only where text is really cut.
+  function fitCards() {
+    for (const b of view.querySelectorAll(".body.clamp")) {
+      const btn = b.parentElement.querySelector(".tbtn.more");
+      if (b.scrollHeight <= b.clientHeight + 4) { b.classList.remove("clamp"); if (btn) btn.remove(); }
+      else if (btn) btn.hidden = false;
+    }
+  }
+
+
+  function render(keepScroll) {
+    $("#tabs").hidden = !!query;
+    for (const b of document.querySelectorAll("#tabs button")) { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
+    $(".wrap").classList.toggle("wide", tab === "all" && !query);
+    if (query) renderSearch();
+    else if (tab === "watch") renderWatch();
+    else if (tab === "all") renderAll();
+    else if (tab === "guide") renderGuide();
+    else renderNew();
+    document.documentElement.style.setProperty("--tabsH", (query ? 0 : $("#tabs").offsetHeight) + "px");
+    fitCards();
+    if (!keepScroll) {
+      const top = $("#tabs").hidden ? 0 : $("#tabs").offsetTop;
+      if (scrollY > top) scrollTo(0, top);
+    }
+  }
+  const shortMonth = ym => { const [y, m] = String(ym).split("-"); return `${MON[+m - 1] || ""} ${y}`; };
+  async function loadMonth(m) {
+    try {
+      const r = await fetch(`policy-changes/${m}.json`, { cache: "no-cache" });
+      if (!r.ok) throw new Error(r.status);
+      CH[m] = await r.json();
+      if (tab === "new" && month === m && !query) render(true);
+    } catch { if (month === m) view.innerHTML = `<p class="status">Couldn't load ${esc(monthName(m))}. Check your connection and try again.</p>`; }
+  }
+  const monthName = ym => { const [y, m] = String(ym).split("-"); return `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][+m - 1] || ""} ${y}`; };
+
+  // ---------- events ----------
+  function setHash() { const h = tab === "all" && sec ? `#all-${sec}` : `#${tab}`; history.replaceState(null, "", h === "#all" ? location.pathname : h); }
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (!b) return; tab = b.dataset.tab; sec = ""; kind = ""; subF = ""; setHash(); render(); });
+  view.addEventListener("click", e => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.classList.contains("rh")) { pickRow(t.closest(".row")); return; }
+    if (t.dataset.goto) { tab = t.dataset.goto; setHash(); render(); return; }
+    if (t.dataset.reset) { fStatus = ""; fChanged = false; subF = ""; selKey = ""; render(true); return; }
+    if (t.id === "fChg") { fChanged = !fChanged; selKey = ""; render(true); return; }
+    if (t.id === "foldAll") { foldAllToggle(); return; }
+    if (t.dataset.fold) { foldToggle(t.dataset.fold); return; }
+    if (t.dataset.sub !== undefined) { subF = subF === t.dataset.sub ? "" : t.dataset.sub; selKey = ""; render(true); return; }
+    if (t.dataset.sec !== undefined) { sec = t.dataset.sec; subF = ""; selKey = ""; setHash(); render(); return; }
+    if (t.dataset.kind !== undefined) { kind = t.dataset.kind; render(true); return; }
+    if (t.dataset.month !== undefined) { month = t.dataset.month; kind = ""; render(true); return; }
+    if (t.dataset.nb !== undefined) { nbToggle(t.dataset.nb, t); return; }
+    const card = t.closest(".card, .wcard");
+    if (!card || !t.classList.contains("tbtn")) return;
+    const body = card.querySelector(".body"), more = card.querySelector(".tbtn.more");
+    const open = t.getAttribute("aria-expanded") !== "true";
+    t.setAttribute("aria-expanded", open);
+    if (t.classList.contains("past")) {
+      for (const w of card.querySelectorAll(".was")) w.hidden = !open;
+      t.querySelector("span").textContent = open ? "Hide last month's wording" : "Last month's wording";
+      if (open && body) { body.classList.remove("clamp"); if (more) more.hidden = true; } // the whole entry is shown with it
+      if (!open && more) { body.classList.add("clamp"); more.hidden = false; more.setAttribute("aria-expanded", "false"); more.querySelector("span").textContent = "Show more"; }
+      return;
+    }
+    body.classList.toggle("clamp", !open);
+    t.querySelector("span").textContent = open ? "Show less" : "Show more";
+    if (!open) { const r = card.getBoundingClientRect(); if (r.top < 0) card.scrollIntoView({ block: "start" }); } // closing a long card: keep its top in view
+  });
+  $("#ixBtn").addEventListener("click", openIndex);
+  $("#ixClose").addEventListener("click", closeIndex);
+  $("#ixVeil").addEventListener("click", closeIndex);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !$("#index").hidden) closeIndex(); });
+  $("#ixBody").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) goTo(b.dataset.go); });
+  $("#howBtn").addEventListener("click", () => { tab = "guide"; query = ""; $("#q").value = ""; words = []; setHash(); render(); });
+  view.addEventListener("change", e => {
+    if (e.target.id === "fSt") { fStatus = e.target.value; selKey = ""; render(true); }
+    if (e.target.id === "fSort") { sortBy = e.target.value; selKey = ""; render(true); }
+  });
+  let qTimer = 0;
+  $("#q").addEventListener("input", () => {
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => {
+      query = $("#q").value.trim().slice(0, 100);
+      words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      render();
+    }, 150);
+  });
+  // "← Live feed" / logo: go back if the live page opened this one in the same tab (keeps its place), else open it.
+  for (const a of [$("#backLink"), $("#logo")]) a.addEventListener("click", e => {
+    try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch {}
+  });
+
+  // ---------- light / dark: follows the device until you choose (shared with the live page) ----------
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : darkQuery.matches; };
+  const paintTheme = () => { document.documentElement.classList.toggle("is-dark", isDark()); $("#themeColor").content = isDark() ? "#171a1e" : "#fdfcfa"; };
+  paintTheme();
+  darkQuery.addEventListener("change", paintTheme);
+  $("#themeBtn").addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch {}
+    paintTheme();
+    window.MKTSync?.now?.();
+  });
+  addEventListener("storage", e => { if (e.key === "theme" && (e.newValue === "light" || e.newValue === "dark")) { document.documentElement.dataset.theme = e.newValue; paintTheme(); } });
+
+  // ---------- start ----------
+  (async () => {
+    const st = $("#status");
+    try {
+      const r = await fetch("policy.json", { cache: "no-cache" });
+      if (!r.ok) throw new Error(r.status);
+      D = await r.json();
+    } catch {
+      st.hidden = false; st.textContent = "Couldn't load the tracker. Check your connection and refresh."; $("#when").textContent = ""; return;
+    }
+    indexRows(); loadSaved(); buildEntries();
+    const nAll = sections(ALL_SECTIONS).reduce((n, s) => n + tables(s).reduce((k, b) => k + b.rows.length, 0), 0);
+    const w = D.sections.find(x => x.n === "10");
+    const nW = w ? tables(w).reduce((k, b) => k + b.rows.length, 0) : 0;
+    const c = D.changes, nC = c ? c.n : 0;
+    if (c) { CH[c.month] = c; month = c.month; }
+    $("#when").innerHTML = `Indian government policy · Updated <b>${esc(D.asOf || monthName(D.month))}</b>`;
+    $("#nNew").textContent = nC || ""; $("#nWatch").textContent = nW || ""; $("#nAll").textContent = nAll;
+    $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).<br>Company names are <b>exposure maps, not recommendations</b>. Not investment advice.`;
+    $("#foot").hidden = false;
+    $("#tabs").hidden = false; $("#howBtn").hidden = false;
+    const m = location.hash.match(/^#(new|watch|all|guide)(?:-(\d+))?$/);
+    if (m) { tab = m[1]; sec = m[2] && ALL_SECTIONS.includes(m[2]) ? m[2] : ""; }
+    if (!c && tab === "new") tab = "all";
+    render(true);
+  })();
+}
+</script>
+<script src="sync.js" defer></script>
+</body>
+</html>
