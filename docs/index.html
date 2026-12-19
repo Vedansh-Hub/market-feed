@@ -382,19 +382,23 @@ html.inapp .abadge{display:none}
 /* Install banner (owner, 19 Dec night, picked look "B" from a sheet of 4): a soft blue card under the first date bar,
    from a reader's SECOND visit (had "lastSeen" before this open), on every browser; hidden in the installed app, after
    installing ("instDone") and for 30 days after ✕ ("instBanOff" = time). Install = Chrome's box, else the steps inline. */
-#instBan{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 20px;padding:12px 10px 12px 14px;border-radius:12px;background:light-dark(#eef4ff,#16233a);border:1px solid light-dark(#d6e4fd,#22365a);font-size:13.5px;line-height:1.35;color:var(--ink)}
-#instBan .ibt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-#instBan .ibt>b{color:var(--ink)}
-#instBan .ibs{color:var(--grey);font-size:12.5px}
-#instBan .mkb{font-weight:800}#instBan .mkb b{background:#c0392f;color:#fff;padding:0 3px;border-radius:3px;font-weight:800}
-#instBan [data-ib=go]{flex:none;border:0;border-radius:18px;padding:8px 14px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-#instBan [data-ib=x]{flex:none;border:0;background:none;color:var(--grey);font-size:14px;cursor:pointer;padding:4px 6px}
-#instBan .ibsteps{flex-basis:100%;color:var(--ink)}
-#instBan .ibsteps[hidden]{display:none}
-#instBan .ibsteps ol{margin:4px 0 0;padding-left:20px;color:var(--grey)}#instBan .ibsteps li{margin:3px 0}
-#instBan .ibsteps svg{width:15px;height:15px;vertical-align:-3px}
-#instBan .ibsteps .inote{margin:4px 0 0;color:var(--grey)}
-@media(max-width:600px){#instBan{margin:8px 12px}}
+:is(#instBan,#tourBan){display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 20px;padding:12px 10px 12px 14px;border-radius:12px;background:light-dark(#eef4ff,#16233a);border:1px solid light-dark(#d6e4fd,#22365a);font-size:13.5px;line-height:1.35;color:var(--ink)}
+:is(#instBan,#tourBan) .ibt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+:is(#instBan,#tourBan) .ibt>b{color:var(--ink)}
+:is(#instBan,#tourBan) .ibs{color:var(--grey);font-size:12.5px}
+:is(#instBan,#tourBan) .mkb{font-weight:800}:is(#instBan,#tourBan) .mkb b{background:#c0392f;color:#fff;padding:0 3px;border-radius:3px;font-weight:800}
+:is(#instBan,#tourBan) :is([data-ib=go],[data-tb=go]){flex:none;border:0;border-radius:18px;padding:8px 14px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+:is(#instBan,#tourBan) :is([data-ib=x],[data-tb=x]){flex:none;border:0;background:none;color:var(--grey);font-size:14px;cursor:pointer;padding:4px 6px}
+:is(#instBan,#tourBan) .ibsteps{flex-basis:100%;color:var(--ink)}
+:is(#instBan,#tourBan) .ibsteps[hidden]{display:none}
+:is(#instBan,#tourBan) .ibsteps ol{margin:4px 0 0;padding-left:20px;color:var(--grey)}:is(#instBan,#tourBan) .ibsteps li{margin:3px 0}
+:is(#instBan,#tourBan) .ibsteps svg{width:15px;height:15px;vertical-align:-3px}
+:is(#instBan,#tourBan) .ibsteps .inote{margin:4px 0 0;color:var(--grey)}
+@media(max-width:600px){:is(#instBan,#tourBan){margin:8px 12px}}
+/* "How MKT Flash works" banner (owner, 19 Dec night): same card, on a reader's FIRST visit only, with the blue ⓘ;
+   while it's on the page the top ⓘ is blue too (html.tourblue), so the reader learns where the guide lives. */
+#tourBan>svg{width:26px;height:26px;flex:none;color:light-dark(#1f6feb,#3b82f6)}
+html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 #install{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 20px 0;padding:10px 14px;border-radius:10px;background:light-dark(#fbefee,#2a1a1b);font-size:14px}
 #install[hidden]{display:none}
 #install svg{width:16px;height:16px;vertical-align:-3px}
@@ -1231,7 +1235,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const banReturning = !!store("lastSeen");
   let banOpen = false;
   const banShow = () => !banApp && banReturning && !store("instDone") && !(+store("instBanOff") > Date.now());
-  const banHtml = () => banShow() ? `<div id="instBan" role="region" aria-label="Install MKT Flash"><div class="ibt"><b>Install <span class="mkb">MKT <b>FLASH</b></span></b><span class="ibs">Opens full screen like an app. Free, no app store, takes a few seconds.</span></div><button type="button" data-ib="go">Install app</button><button type="button" data-ib="x" aria-label="Hide for now" title="Hide for now">✕</button><div class="ibsteps"${banOpen ? "" : " hidden"}>${banOpen ? installSteps() : ""}</div></div>` : "";
+  // First visit (owner, 19 Dec night): a "How MKT Flash works" card in the same spot, ⓘ in blue here and in the top bar.
+  const tourShow = () => !banReturning && !store("tourBanOff");
+  if (tourShow()) document.documentElement.classList.add("tourblue");
+  const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg>';
+  const tourHtml = () => `<div id="tourBan" role="region" aria-label="How MKT Flash works">${INFO}<div class="ibt"><b>How <span class="mkb">MKT <b>FLASH</b></span> works</b><span class="ibs">New here? Every button explained. Always under the blue ⓘ at the top.</span></div><button type="button" data-tb="go">Show me</button><button type="button" data-tb="x" aria-label="Hide" title="Hide">✕</button></div>`;
+  const banHtml = () => tourShow() ? tourHtml() : banShow() ? `<div id="instBan" role="region" aria-label="Install MKT Flash"><div class="ibt"><b>Install <span class="mkb">MKT <b>FLASH</b></span></b><span class="ibs">Opens full screen like an app. Free, no app store, takes a few seconds.</span></div><button type="button" data-ib="go">Install app</button><button type="button" data-ib="x" aria-label="Hide for now" title="Hide for now">✕</button><div class="ibsteps"${banOpen ? "" : " hidden"}>${banOpen ? installSteps() : ""}</div></div>` : "";
 
   // Everything shown in Indian time, whatever the viewer's computer is set to.
   const TZ = "Asia/Kolkata";
@@ -3010,6 +3019,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     e.stopPropagation(); $(`#imp [data-lv="${b.dataset.dlv}"]`).click();
   }, true);
   $("#feed").addEventListener("click", e => {
+    const tb = e.target.closest("[data-tb]");
+    if (tb) { if (tb.dataset.tb === "x") { store("tourBanOff", "1"); $("#tourBan")?.remove(); } else openGuide(); return; }
     const ib = e.target.closest("[data-ib]");
     if (ib) {
       if (ib.dataset.ib === "x") { store("instBanOff", String(Date.now() + 30 * 864e5)); banOpen = false; $("#instBan")?.remove(); return; }
