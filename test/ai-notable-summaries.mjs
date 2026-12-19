@@ -4,10 +4,13 @@
 import { apiClient, fetchArticle, summarise } from "../worker/rate.js";
 const LEVEL = process.argv[2] || "notable"; // "major" = red headlines (owner, 18 Dec: Sonnet for red summaries?)
 const ALL = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], "claude-opus-5-5": [4, 20] };
-const PRICE = LEVEL === "major" ? { "claude-sonnet-5-5": ALL["claude-sonnet-5-5"], "claude-opus-5-5": ALL["claude-opus-5-5"] } : ALL; // $ per million in/out
+let PRICE = LEVEL === "major" ? { "claude-sonnet-5-5": ALL["claude-sonnet-5-5"], "claude-opus-5-5": ALL["claude-opus-5-5"] } : { ...ALL }; // $ per million in/out
 const base = apiClient(process.env.ANTHROPIC_API_KEY);
 const feed = await (await fetch("https://api.mktflash.in/")).json();
-const items = (feed.items || []).filter(it => it.ai?.l === LEVEL).slice(0, 15);
+// "missing" = Notable headlines that went out WITHOUT a summary: retry them exactly like the Worker (Haiku, short) and show why.
+const MISSING = LEVEL === "missing";
+const items = (feed.items || []).filter(it => MISSING ? it.ai?.l === "notable" && !it.ai.s : it.ai?.l === LEVEL).slice(0, 15);
+if (MISSING) for (const k of Object.keys(PRICE)) if (k !== "claude-haiku-5-5") delete PRICE[k];
 const tot = {};
 console.log("=====REPORT=====");
 for (const it of items) {
@@ -18,7 +21,7 @@ for (const it of items) {
     let use = null;
     const client = { messages: { create: async (b, o) => { const r = await base.messages.create(b, o); use = r.usage; return r; } } };
     const t0 = Date.now();
-    const s = await summarise(client, { title: it.title, site: it.site, link: it.link, summary: it.summary }, m, async () => text).catch(e => "ERROR " + e.message);
+    const s = await summarise(client, { title: it.title, site: it.site, link: it.link, summary: it.summary }, m, async () => text, MISSING).catch(e => "ERROR " + e.message);
     const [pi, po] = PRICE[m];
     const cost = use ? (use.input_tokens * pi + (use.cache_read_input_tokens || 0) * pi * 0.1 + (use.cache_creation_input_tokens || 0) * pi * 1.25 + use.output_tokens * po) / 1e6 : 0;
     const t = tot[m] ||= { n: 0, ok: 0, cost: 0, ms: 0 };
