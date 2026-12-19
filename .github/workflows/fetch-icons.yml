@@ -7,7 +7,7 @@ on:
     branches: ["claude/**"]
     paths: ["tools/icon-sites.json", "tools/fetch-icons.py", ".github/workflows/fetch-icons.yml"]
 env:
-  ONLY: "bs ndtvprofit ft businesstoday"
+  ONLY: "renewablewatch powerline defensenews"
 permissions:
   contents: write
 jobs:
