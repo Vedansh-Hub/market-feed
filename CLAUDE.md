@@ -300,7 +300,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      (seen) headline in `this.held`, not `this.items`: not stored, pushed or in any answer. `holdUntilFinal` runs steps
      2-5, then `release()` stores + pushes it ONCE (rated, tagged, with its summary), `seen` = release time (⚡ honest).
      Safety limit `HOLD_MAX` 30 s (var HOLD_MAX_MS): unfinished ones go out as they are; late answers update them live
-     (applyAi/applySummary). AI down = released at once, plain. No RATER binding = old behaviour (shown at once).
+     (applyAi/applySummary). AI down = released at once, plain. A red/bronze one released without its summary (a brand-new article page often isn't readable yet; seen 19 Dec) is asked again after 3 and 12 min (`retrySummary`, `SUM_RETRY`), the summary then arrives live. Summaries that talk about their source ("The description adds…") are dropped. No RATER binding = old behaviour (shown at once).
      `hw` on a released headline = ms it was held (for measuring). Expected waits: plain ~1-2 s, repeat ~0.5-1 s, bronze ~3-6 s, red ~4-10 s (article site speed). A hub restart
      loses held ones; the next feed read finds them again (they were never stored). Tests: check-group #4, check-rate #3.
   2. **Free word check** in the hub (worker/group.js, no AI, <1 ms): earlier headlines (24 h, other sites) sharing ≥2

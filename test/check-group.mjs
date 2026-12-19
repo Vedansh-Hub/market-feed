@@ -86,6 +86,25 @@ check(n === 2 && pushed.length === 2, "changed headlines are pushed again");
   check(p("n2").length === 1 && p("n2")[0].l === "major" && p("n2")[0].s === "Summary n2", "a red one goes out once, with its summary");
   check(!hub.held.size && hub.items.has("r1") && hub.items.get("n2").seen !== t(7), "nothing left waiting; seen = when readers got it");
 
+  // No summary at release (brand-new article page not readable yet): asked again later, shown live
+  {
+    const hub3 = mk(); let tries = 0;
+    hub3.items.set("h", head);
+    const brz = nh({ id: "b1", title: "Japan warns of possible major earthquake", site: "CNBC-TV18", link: "https://x/b1" });
+    hub3.held.set("b1", brz);
+    hub3.env = { HOLD_MAX_MS: "500", SUM_RETRY_MS: "30,30", RATER: { idFromName: () => "id", get: () => ({ fetch: async (u, init) => {
+      const b = JSON.parse(init.body);
+      if (u.endsWith("/rate")) return new Response(JSON.stringify(b.map(x => ({ id: x.id, ai: { l: "notable", w: "" } }))));
+      tries++; return new Response(JSON.stringify(tries < 2 ? [] : b.map(x => ({ id: x.id, s: "Later summary" }))));
+    } }) } };
+    hub3.applySummary = Hub.prototype.applySummary;
+    hub3.holdUntilFinal([brz]);
+    await new Promise(r => setTimeout(r, 20));
+    check(hub3.pushed.length === 1 && hub3.pushed[0].l === "notable" && !hub3.pushed[0].s, "bronze with no summary yet: still shown once (not held longer)");
+    await new Promise(r => setTimeout(r, 150));
+    check(tries === 2 && hub3.pushed.length === 2 && hub3.pushed[1].s === "Later summary", `…and the summary is asked again later and arrives live (${tries} tries)`);
+  }
+
   // Safety limit: the AI hangs → released plain after HOLD_MAX; a late answer then updates it live
   const hub2 = mk(); let late;
   hub2.items.set("h", head);

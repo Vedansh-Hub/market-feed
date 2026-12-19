@@ -271,12 +271,15 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-18z13 (shown once final + hold time recorded)";
+const CODE = "2026-12-19a (summaries retried when missing at release)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
 const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work (owner, 18 Dec night)
-const CODE_SEQ = 53; // raise by 1 with every Worker change: a hub on a lower number restarts
+// A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
+// brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
+const SUM_RETRY = [3 * 60e3, 12 * 60e3];
+const CODE_SEQ = 54; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -691,6 +694,18 @@ export class Hub {
     }
     if (lateSum.length) this.applySummary(lateSum);
     this.release(sum);
+    this.retrySummary(sum.filter(it => !it.ai?.s));
+  }
+  // No summary yet (article page not ready, or a slow answer): ask again a few minutes later, twice.
+  retrySummary(list, step = 0) {
+    const waits = this.env.SUM_RETRY_MS ? String(this.env.SUM_RETRY_MS).split(",").map(Number) : SUM_RETRY;
+    if (!list.length || step >= waits.length) return;
+    setTimeout(() => {
+      const still = list.filter(it => this.items.get(it.id) === it && (it.ai?.l === "major" || it.ai?.l === "notable") && needsSummary(it));
+      if (!still.length) return;
+      this.summarySoon(still);
+      this.retrySummary(still, step + 1);
+    }, waits[step]);
   }
   // Held headlines that are final (or out of time) join the list: stored, version bumped, pushed together.
   release(list) {

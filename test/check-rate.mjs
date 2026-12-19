@@ -101,6 +101,7 @@ check(pt.includes("Paragraph 7") && pt.includes("& more") && !pt.includes("Home 
 const sumClient = text => ({ messages: { create: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text }] }) } });
 const long = async () => "x ".repeat(400);
 check(await summarise(sumClient("RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates."), { title: "t", link: "https://a" }, "m", long) === "RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates.", "a summary is written from the article");
+check(await summarise(sumClient("The description adds that the remark came during a bilateral meeting with South Korea's president."), { title: "t", link: "https://a" }, "m", long) === null, "a summary that talks about its source (\"The description adds…\") is not shown");
 check(await summarise(sumClient("SKIP"), { title: "t", link: "https://a" }, "m", long) === null, "SKIP (paywall / wrong page) = no summary");
 check(await summarise(sumClient("never called"), { title: "t", link: "https://a" }, "m", async () => "short paywall text") === null, "too little article text (paywall) and no feed description = no summary, no AI call");
 { let sent = ""; const c = { messages: { create: async b => { sent = b.messages[0].content; return { stop_reason: "end_turn", content: [{ type: "text", text: "Canada pledged the sum over 15 years. Exporters of leather and auto parts gain." }] }; } } };

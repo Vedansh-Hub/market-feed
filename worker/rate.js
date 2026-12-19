@@ -403,6 +403,8 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle,
   if (res.stop_reason === "refusal") return null;
   const out = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
   if (!out || /^SKIP\b/.test(out) || out.length < 40) return null;
+  // Talking about its source ("The description adds that…", seen live 19 Dec) instead of the news: not shown.
+  if (/\b(the|this) (description|article|text|snippet)\b (adds|says|does not|doesn't|only|gives|notes|mentions)/i.test(out)) return null;
   return wholeSentences(out.replace(/\s+/g, " "), short ? 400 : 750);
 }
 // Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.
