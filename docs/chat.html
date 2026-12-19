@@ -34,6 +34,7 @@
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
   --red:light-dark(#b83a34,#e07a72);--green:light-dark(#2f7637,#7cc485);--amber:light-dark(#9a6412,#e2b25a)}
 *{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:var(--hh,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
@@ -137,11 +138,15 @@ button:disabled{opacity:.55;cursor:default}
 .synchint button{border:0;background:none;color:var(--grey);font-size:16px;width:32px;height:32px;cursor:pointer}
 .bar button{min-height:36px;padding:4px 14px;font-size:13.5px}
 .bar a{color:var(--grey);font-weight:600;text-decoration:none}
-.tools{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;margin:10px 20px 0}
+.tools{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;margin:0;padding:10px 20px 6px;border-bottom:1px solid var(--line)}
+/* "Chat · N online" and the tools row stay on screen under the top bar (owner, 19 Dec: a long chat scrolled them away).
+   Tops come from setHh(): --t1 = top bar's height, --t2 = top bar + "Chat" title. */
+.hero{position:sticky;top:var(--t1,0px);z-index:5;background:var(--panel)}
+.tools{position:sticky;top:var(--t2,0px);z-index:5;background:var(--panel)}
 .rules{flex:1 1 auto;font-size:13px;color:var(--grey)}
 .tright{display:flex;align-items:center;min-height:32px;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
 .tright:empty{display:none}
-.tright button{min-height:32px;height:32px;padding:3px 12px;font-size:13px}
+.tright button{min-height:32px;height:32px;padding:3px 12px;font-size:13px;white-space:nowrap}
 .rules summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
 .rules summary::-webkit-details-marker{display:none}
 .rules summary::before{content:"▸";color:var(--grey);font-size:11px}
@@ -354,7 +359,13 @@ button:disabled{opacity:.55;cursor:default}
 @media(max-width:600px){
   .hero{padding:12px 12px 2px;gap:10px}
   .hicon{width:38px;height:38px}
-  .bar,.tools,.pin,.poll,.conn,.welcome{margin-left:12px;margin-right:12px}
+  .bar,.pin,.poll,.conn,.welcome{margin-left:12px;margin-right:12px}
+  .tools{padding-left:12px;padding-right:12px}
+  /* Phones: the right-hand tools stay on ONE line (owner, 19 Dec: they split over two). Short labels. */
+  .tright{flex-wrap:nowrap;gap:6px}
+  .tright button{padding:3px 10px}
+  .slowsel .tw{display:none}
+  .asmf .tw{display:none}
   .m{padding:5px 8px 0 12px;gap:6px}
   .m.cont{padding-top:2px}
   .bub{max-width:80%}
@@ -362,6 +373,11 @@ button:disabled{opacity:.55;cursor:default}
   .menu{left:46px}
   .m.mine .menu{right:12px}
   .compose .in{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+  .tright{gap:5px}
+  #pollNew .tw{display:none}
+  #pollNew{padding:3px 9px}
 }
 </style>
 </head>
@@ -645,8 +661,13 @@ button:disabled{opacity:.55;cursor:default}
     };
   }
   // Day labels stick just under the pinned top bar.
-  const setHh = () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
+  // Day labels stick just under the pinned block: top bar + "Chat" title + tools row (all three stay on screen).
+  const setHh = () => {
+    const st = document.documentElement.style, h1 = $("header").offsetHeight, h2 = h1 + $(".hero").offsetHeight;
+    st.setProperty("--t1", h1 + "px"); st.setProperty("--t2", h2 + "px"); st.setProperty("--hh", h2 + $(".tools").offsetHeight + "px");
+  };
   setHh(); addEventListener("resize", setHh);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(setHh); ["header", ".hero", ".tools"].forEach(q => ro.observe($(q))); }
   function liveState(on) { $("#ldot").classList.toggle("on", on); if (!on) here = 0; renderHere(); }
   // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
   // "Ravi is typing…" (like WhatsApp) takes the place of "N here" for a few seconds.
@@ -988,11 +1009,11 @@ button:disabled{opacity:.55;cursor:default}
   }
   function renderTools() {
     const el = $("#tright");
-    const boss = !!adminKey(), pb = boss && !view && !pollForm && (!poll || pollClosed(poll)) ? `<button type="button" id="pollNew" title="Start a poll (admin)">📊 Poll</button>` : "";
+    const boss = !!adminKey(), pb = boss && !view && !pollForm && (!poll || pollClosed(poll)) ? `<button type="button" id="pollNew" title="Start a poll (admin)" aria-label="Start a poll">📊<span class="tw"> Poll</span></button>` : "";
     const slow = room.slow || 0;
-    const slowUi = view ? "" : boss ? `<label class="slowsel" title="Slow mode (admin): seconds between one member's messages">🐢 Slow <select id="slowSel" aria-label="Slow mode">${[[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]].map(([v, t]) => `<option value="${v}"${v === slow ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
+    const slowUi = view ? "" : boss ? `<label class="slowsel" title="Slow mode (admin): seconds between one member's messages">🐢<span class="tw"> Slow</span> <select id="slowSel" aria-label="Slow mode">${[[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]].map(([v, t]) => `<option value="${v}"${v === slow ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       : slow ? `<span class="slowchip" title="Slow mode: one message per person every ${slow === 60 ? "minute" : slow + " seconds"}">🐢 Slow mode · ${slow === 60 ? "1 min" : slow + " s"}</span>` : "";
-    el.innerHTML = (view ? "" : `<button type="button" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`) + slowUi + (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}> Post as <b>MKT Flash</b></label>` : ""}` : "");
+    el.innerHTML = (view ? "" : `<button type="button" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`) + slowUi + (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}><span class="tw"> Post</span> as <b>MKT Flash</b></label>` : ""}` : "");
   }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();

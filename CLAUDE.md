@@ -710,6 +710,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   + name) is a message-like row appended as the LAST child of #room (`typRow`; owner: a fixed overlay covered messages), re-added after each renderRoom. Toasts sit above the composer (`--cbh`, z-index 30).
   **No pop-ups (owner, 18 Dec) — REPLACED 19 Dec by opt-in phone notifications (below):** sounds stay as they were; the only
   permission prompt is the one a reader triggers by turning on a phone-notification switch.
+  **Frozen chat top (owner, 19 Dec):** the "Chat · N online" title (`.hero`) and the tools row (`.tools`: Chat rules +
+  `#tright`) are sticky under the top bar (`setHh` sets --t1/--t2/--hh with a ResizeObserver; day labels stick under all
+  three). Phones: `#tright` never wraps (short labels via `.tw`: "🐢 Off", "as MKT Flash", ≤380 px Poll = 📊); measured
+  with search + slow + ★ + poll + post-as at 320/360/412: one line, no sideways scroll.
   **Floating reactions (owner, 18 Dec: "free float on the message"):** `.rx` is one small pill hanging over the bubble's
   bottom edge (absolute, bottom -17px; left for others, right for own), `.m.hasrx` adds 15 px below so it never touches the next message.
   **Notifications menu v2 (owner, 18 Dec: tick boxes hard to see; sound played on OFF):** rows `.nopt` (role=switch,
