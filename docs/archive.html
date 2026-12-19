@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="mkt-ver" data-page="archive" content="dev">
 <!-- Security: this page may only run its own code and talk to MKT Flash's Worker (a poisoned headline can't load or send anything elsewhere). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -167,6 +168,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // opens a fresh snapshot of the archive.
   const cleanUrl = location.pathname.replace(/archive\.html$/, "archive");
   history.replaceState(null, "", cleanUrl);
+  // The update dot (fresh.js): reopen the same snapshot, search and period after updating the page.
+  window.MKTFresh = { url: () => cleanUrl + "?" + params };
   const lastDay = fKey.format(new Date(until));
   let q = params.get("q") || "";
   $("#q").value = q;
@@ -359,5 +362,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
 </script>
 <script src="theme.js" defer></script>
+<script src="fresh.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,102 @@
+// New-version dot for the side pages (PIB, Policy, Archive, Notebook, Chat) — owner, 19 Dec.
+//
+// The publish step (tools/stamp-versions.mjs, in publish-site.yml) writes a tiny "notice board",
+// versions.json = {page: fingerprint}, and stamps each page's own fingerprint into
+// <meta name="mkt-ver" data-page="pib" content="…">. This script reads the notice board (~300 bytes)
+// 5 s after opening, when you come back to the tab (at most every 2 min) and every 15 min while the
+// tab is in view. If this page's line differs from its own stamp, a small refresh button with a blue
+// dot appears next to the light/dark switch. Nothing reloads by itself: a tap updates the page and
+// puts you back where you were (same address state via window.MKTFresh.url(), same scroll position).
+(() => {
+  const meta = document.querySelector('meta[name="mkt-ver"]');
+  const page = meta?.dataset.page, mine = meta?.content;
+  const PLACE = "freshPlace:" + location.pathname;
+
+  // ---- back from an update: the same spot as before the tap ----
+  let place = null;
+  try { place = JSON.parse(sessionStorage.getItem(PLACE) || "null"); sessionStorage.removeItem(PLACE); } catch {}
+  if (place && Date.now() - place.t < 120e3 && place.y > 0) {
+    // The page draws its content after loading data, so try a few times until it's tall enough;
+    // stop as soon as the reader scrolls themselves.
+    let moved = false;
+    const mine = () => { moved = true; };
+    addEventListener("wheel", mine, { once: true, passive: true });
+    addEventListener("touchstart", mine, { once: true, passive: true });
+    addEventListener("keydown", mine, { once: true });
+    const tries = [300, 800, 1500, 2500, 4000];
+    for (const ms of tries) setTimeout(() => {
+      if (moved) return;
+      if (document.documentElement.scrollHeight >= place.y + innerHeight * 0.5) scrollTo(0, place.y);
+    }, ms);
+  }
+
+  if (!page || !mine || mine === "dev") return; // local copy or not stamped: nothing to compare
+
+  let last = 0, shown = false;
+  async function check() {
+    if (shown) return;
+    last = Date.now();
+    try {
+      const r = await fetch("versions.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const v = (await r.json())[page];
+      if (v && v !== mine) show();
+    } catch {}
+  }
+
+  function show() {
+    if (shown) return;
+    const theme = document.getElementById("themeBtn");
+    if (!theme) return;
+    shown = true;
+    const st = document.createElement("style");
+    st.textContent = `.mkt-upd{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.mkt-upd svg{width:17px;height:17px}
+.mkt-upd i{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#2f7de1;box-shadow:0 0 0 2px var(--mkt-upd-ring,#fff)}
+.mkt-upd.spin svg{animation:mktupd .8s linear infinite}
+@keyframes mktupd{to{transform:rotate(360deg)}}`;
+    document.head.appendChild(st);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mkt-upd " + theme.className.replace(/\bon\b/g, "");
+    b.title = "A newer version of this page is ready: tap to update";
+    b.setAttribute("aria-label", b.title);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i></i>';
+    // Look like the light/dark switch next to it (same size, border, colours), whatever the page styled it with.
+    const cs = getComputedStyle(theme);
+    for (const k of ["width", "height", "borderTop", "borderRight", "borderBottom", "borderLeft", "borderRadius", "backgroundColor", "color"])
+      b.style[k] = cs[k];
+    b.style.setProperty("--mkt-upd-ring", cs.backgroundColor === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.body).backgroundColor : cs.backgroundColor);
+    b.addEventListener("click", update);
+    // The switch carries the "push to the right" margin; the new button takes it over.
+    if (cs.marginLeft !== "0px") { b.style.marginLeft = cs.marginLeft === "auto" || parseFloat(cs.marginLeft) > 24 ? "auto" : cs.marginLeft; theme.style.marginLeft = "0"; }
+    theme.before(b);
+    // Narrow phones: keep the header on one line ("← Live feed" becomes "← Live", then a smaller gap).
+    const head = b.parentElement, back = head.querySelector("a.back");
+    if (back) back.style.whiteSpace = "nowrap";
+    const brand = head.firstElementChild;
+    const tight = () => head.scrollWidth > head.clientWidth + 1 || (back && back.offsetHeight > 44) || (brand && brand !== b && [brand, ...brand.querySelectorAll("*")].some(e => e.scrollWidth > e.clientWidth + 1));
+    if (tight() && back && /Live feed/.test(back.textContent)) for (const n of back.childNodes) if (n.nodeType === 3) n.textContent = n.textContent.replace("Live feed", "Live");
+    if (tight()) head.style.gap = "8px";
+  }
+
+  async function update(e) {
+    const b = e.currentTarget;
+    b.classList.add("spin");
+    try { sessionStorage.setItem(PLACE, JSON.stringify({ y: Math.round(scrollY), t: Date.now() })); } catch {}
+    // Fetch the newest page and its own scripts past the browser's 10-minute copy (at most 3 s, then reload anyway).
+    const urls = [location.pathname, ...[...document.scripts].map(s => s.src).filter(s => s && new URL(s).origin === location.origin)];
+    const prep = Promise.all([
+      ...urls.map(u => fetch(u, { cache: "reload" }).catch(() => {})),
+      ("serviceWorker" in navigator ? navigator.serviceWorker.getRegistration().then(r => r && r.update()) : null),
+    ]).catch(() => {});
+    await Promise.race([prep, new Promise(r => setTimeout(r, 3000))]);
+    let to = null;
+    try { to = window.MKTFresh?.url?.(); } catch {}
+    if (to && to !== location.pathname + location.search + location.hash) location.href = to; else location.reload();
+  }
+
+  setTimeout(check, 5000);
+  setInterval(() => { if (!document.hidden) check(); }, 15 * 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 2 * 60e3) check(); });
+})();

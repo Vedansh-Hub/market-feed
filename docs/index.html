@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="mkt-ver" data-page="home" content="dev">
 <!-- Security: this page may only run its own code and talk to MKT Flash's Worker (a poisoned headline can't load or send anything elsewhere). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3165,15 +3166,35 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     b.title = "A newer version of MKT Flash is ready: tap to refresh";
     b.setAttribute("aria-label", b.title);
   }
+  // The notice board (owner, 19 Dec): the publish step stamps this page's fingerprint into <meta name="mkt-ver">
+  // and lists every page's in versions.json (~300 bytes). Reading that replaces downloading the whole page
+  // (~73 KB) after every push. If it's missing or unreadable, the old page download is used instead.
+  const myVer = document.querySelector('meta[name="mkt-ver"]')?.content || "dev";
+  async function boardSays() { // true = newer page out, false = same, null = no answer (use the old way)
+    if (myVer === "dev") return null;
+    try {
+      const r = await fetch("versions.json", { cache: "no-store" });
+      const v = r.ok ? (await r.json()).home : null;
+      return v ? v !== myVer : null;
+    } catch { return null; }
+  }
   async function checkForUpdate() {
     lastUpdateCheck = Date.now();
     const v = await pageVersion();
     if (!v) return;
-    if (!pageTag) { pageTag = v; pagePrint = await pageFingerprint(); return; } // first check: remember what we're running
+    if (!pageTag) { // first check: remember what we're running
+      pageTag = v;
+      const b = await boardSays();
+      if (b) showUpdateDot(); else if (b === null) pagePrint = await pageFingerprint();
+      return;
+    }
     if (v === pageTag) return; // nothing published since the last look
     pageTag = v;
+    const b = await boardSays();
+    if (b !== null) { if (b) showUpdateDot(); return; }
     const print = await pageFingerprint();
-    if (!print || !pagePrint) return;
+    if (!print) return;
+    if (!pagePrint) { pagePrint = print; return; }
     if (print !== pagePrint) showUpdateDot();
   }
   setTimeout(checkForUpdate, 5000); // after the headlines have loaded

@@ -217,6 +217,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   service worker, reload. GitHub Pages sends max-age=600, so the dot appears
   within ~10-25 min of a page update. Worker-only changes need no refresh.
   Phone row was re-measured with all 5 status texts at 320/360/375/412.
+  **Notice board + dot on every page (19 Dec, owner):** the publish job runs `node tools/stamp-versions.mjs docs`
+  (not committed): fingerprint per page = SHA-256 of the page + the site's own scripts it loads → docs/versions.json
+  (~300 bytes, {home, archive, notebook, chat, policy, pib}) and stamped into each page's
+  `<meta name="mkt-ver" data-page="…" content="dev">` (keep that exact tag; "dev" = local copy, no checks). Home:
+  `boardSays()` after the HEAD tag changes (no more 73 KB page download; missing board = old fingerprint way).
+  Side pages: docs/fresh.js (same moments: 5 s, return ≥2 min, 15 min) adds a refresh button with a blue dot left
+  of the light/dark switch (copies its look; narrow headers: "← Live feed" → "← Live", smaller gap). Tap = scroll
+  place saved (sessionStorage "freshPlace:<path>", restored ≤2 min) + page/scripts fetched cache:"reload" + reload
+  at `window.MKTFresh.url()` (PIB: same day; Archive: same snapshot/search/period). Never reloads by itself.
+  Admin has none (owner: not needed). A shared-script change lights every page using it.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"

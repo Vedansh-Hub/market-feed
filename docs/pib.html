@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="mkt-ver" data-page="pib" content="dev">
 <!-- Security: this page may only run its own code and talk to MKT Flash's Worker. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -306,6 +307,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const want = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") || "") ? params.get("d") : "";
   let filter = store("pibFilter") === "m" ? "m" : "a";
   history.replaceState(null, "", location.pathname.replace(/pib\.html$/, "pib"));
+  // The update dot (fresh.js): reopen the same day after updating the page.
+  window.MKTFresh = { url: () => data && !data.q ? location.pathname + "?d=" + data.day : null };
   let data = null, q = "", editing = null, aiOn = false, ministry = "", busy = false;
   // Search over every stored day: `found` = the Worker's answer for `found.for`; scope "all" (default) or "day".
   let found = null, scope = "all", sSeq = 0, sBusy = false;
@@ -617,5 +620,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 </script>
 <script src="theme.js" defer></script>
 <script src="sync.js" defer></script>
+<script src="fresh.js" defer></script>
 </body>
 </html>

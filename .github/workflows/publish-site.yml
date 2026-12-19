@@ -43,6 +43,8 @@ jobs:
         run: node test/test-parser.mjs
       - name: Policy tracker data (policy/*.md read fully, docs/policy.json rebuilt)
         run: node test/check-policy.mjs
+      - name: Notice board for the update dot (every page carries its version stamp)
+        run: cp -r docs /tmp/site && node tools/stamp-versions.mjs /tmp/site
 
   publish:
     needs: test
@@ -54,6 +56,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # The blue update dot (19 Dec): docs/versions.json + each page's own version stamp, made only here (not committed).
+      - name: Notice board (versions.json)
+        run: node tools/stamp-versions.mjs docs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
