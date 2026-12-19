@@ -445,7 +445,9 @@ html.inapp .abadge{display:none}
   .day:has(.dlvl) .dn{margin-left:0;flex:none}
   .day:has(.dlvl) .dn{text-align:right}
   .day .dn .dnn{font-weight:500}
-  .day.today:has(.dlvl) .dchip .ds,.day:has(.dlvl) .dchip .dw ~ .ds{display:none} /* "Today" / "Yesterday" alone */
+  html:not(.dscroll) .day.today:has(.dlvl) .dchip .ds,html:not(.dscroll) .day:has(.dlvl) .dchip .dw ~ .ds{display:none} /* "Today" / "Yesterday" alone */
+  html.dscroll .day .dlvl{display:none} /* one switch, in the top date bar, gone once you scroll (owner, 19 Dec night) */
+  html.dscroll .day .dn{margin-left:auto}
   .day .dlvl{display:flex;margin:0 auto;align-items:center;gap:1px;padding:2px;border:1px solid var(--line);border-radius:999px;white-space:nowrap;flex:none}
   .dlvl button{display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--grey);font:inherit;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;cursor:pointer;min-height:26px}
   .dlvl button[data-dlv="2"] .lw{color:var(--red)}.dlvl button[data-dlv="1"] .lw{color:var(--amberText)}
@@ -1697,7 +1699,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
-      let head = k !== last ? dayHead(it.date, perDay.get(k), last === "", dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) : "";
+      let head = k !== last ? dayHead(it.date, perDay.get(k), last === "", last === "" && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) : "";
       last = k;
       let liveHere = false;
       if (!liveMarked && it.date.getTime() < liveMark) {
@@ -2011,6 +2013,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (Math.abs(y - bnTurn) > 12) bnavShow(!down);
   }
   addEventListener("scroll", bnavScroll, { passive: true });
+  // Phones: the All / Important / Notable switch lives in the top date bar and hides once the page is scrolled (owner, 19 Dec night)
+  const dScroll = () => document.documentElement.classList.toggle("dscroll", scrollY > 60);
+  addEventListener("scroll", dScroll, { passive: true }); dScroll();
   placeBottom(); phoneRow.addEventListener("change", () => { openPicker(null, false); placeBottom(); placeMore(); renderFeed(); });
   function openSearch(on, focus) {
     $(".search .sbox").hidden = !on; $(".search .tiles").hidden = on;

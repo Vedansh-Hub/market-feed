@@ -306,8 +306,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ≤900 px between chip and count; "Try" hidden ≤400 px). Phones (≤600): chip without the calendar icon and weekday for
   Today/Yesterday (`.ds`, fDayS/fDayW). The clock sits INSIDE the market pill: `#mkt` = `.mlab` + `.msep` + `#clock`
   ("Markets closed · 00:37"); renderMarket writes only `.mlab`. At 320 px the hint arrow is clipped (top row wraps there anyway).
-- **Phones: switch in the date bars (owner, 19 Dec night):** at ≤600 px the top-bar All/Important/Notable switch, its arrow
-  and the "Try Important/Notable" hint are hidden; every date bar carries the switch centred (`dayLvl`, `.dlvl`, buttons
+- **Phones: switch in the date bar (owner, 19 Dec night):** at ≤600 px the top-bar All/Important/Notable switch, its arrow
+  and the "Try Important/Notable" hint are hidden; ONLY the first date bar carries the switch centred (hidden once scrollY > 60, html.dscroll; owner: "only 1 toggle") (`dayLvl`, `.dlvl`, buttons
   `data-dlv` click the hidden `#imp` ones) with that day's Important/Notable counts (level filter off), date chip = "Today"/
   "Yesterday" alone, "N headlines" right (stacked number over a small word ≤420 px). Computers unchanged.
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
