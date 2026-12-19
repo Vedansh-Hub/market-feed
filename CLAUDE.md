@@ -750,8 +750,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   built but OFF (owner: "only fetch and store, I'll tell later how to filter"); var PIB_AI="1" turns it on; the
   page hides all AI marks until any release has one. GET /pib?d=YYYY-MM-DD → {day, items, days [[day,n,relevant]],
   lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
-  Archive), ministry groups (PMO first, then PIB's order), search within the day, bookmark + note per release into the
-  Notebook (id "pib:<PRID>", site "PIB", label = ministry). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  Archive), ministry groups (PMO first, then PIB's order), search within the day, bookmark per release into the
+  Notebook (id "pib:<PRID>", site "PIB", label = ministry; owner 19 Dec: no notes on /pib, notes are added in the Notebook,
+  which has its own "PIB" tab next to Headlines/Notes, `isPib`; toast link notebook#pib opens that tab). Linked from the main page's icon row since 19 Dec (`#pibBtn`, after Policy). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
