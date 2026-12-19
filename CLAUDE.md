@@ -283,6 +283,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   left, 64 px gap, the icons right, extra vertical padding; the top bar keeps its line. 721-1000 px = the one-block look above.
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
   while All is chosen (`paintLevel` hides it when impOnly ≠ 0, back on All).
+  ≥901 px: shown INSIDE the first date bar, centred (`dayHead(d, n, hint)` → `.dhint`; owner, 19 Dec); narrower: the line above (a Today chip would touch it).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
