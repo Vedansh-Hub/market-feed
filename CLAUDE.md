@@ -717,6 +717,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
   admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
+- **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy,
+  each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
+  (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
+  `openSearch()`): it replaces the icon row with `#q` + ✕ (`#qClose`); ✕/Esc closes AND clears the search; a search
+  restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
 - **Policy Tracker page (19 Dec, owner; docs/policy.html at plain /policy):** shows the owner's monthly "Govt. policy
   tracker" (made in a separate claude.ai project with the policy-tracker skill; keep that routine as it is, no API
   automation). Round button with a government-building icon after Chat in the search row (`#policyBtn`, own `.ssep`,
