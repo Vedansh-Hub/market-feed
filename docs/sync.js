@@ -164,6 +164,16 @@
     } finally { busy = false; if (again) soon(0); else settle(); }
   }
   const soon = ms => { clearTimeout(timer); timer = setTimeout(() => cycle(), ms); };
+  // Leaving the page (owner, 19 Dec: the phone's reading place didn't reach the PC). A round that's already
+  // running would leave this one to a timer, and phones freeze timers in the background: send what's
+  // waiting (your reading place) right now instead, as a request that survives the page closing.
+  // Sending it twice is harmless (an equal or older change loses on the server).
+  function leave() {
+    if (!busy) return cycle();
+    const f = st.p;
+    if (!key || !Object.keys(f).length) return;
+    fetch(API, { method: "POST", body: JSON.stringify({ k: key, d: device, since: st.m, f }), keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});
+  }
 
   // ---- the live connection to this code's room ----
   let ws = null, wsTries = 0, wsTimer = 0, lastPull = 0;
@@ -204,10 +214,10 @@
     }, 5000);
     document.addEventListener("visibilitychange", () => {
       if (!code) return;
-      if (document.hidden) { scan(); cycle(); disconnect(); } // a hidden page doesn't need instant updates
+      if (document.hidden) { scan(); leave(); disconnect(); } // a hidden page doesn't need instant updates
       else { cycle(); connect(); }
     });
-    addEventListener("pagehide", () => { if (code) { scan(); cycle(); } });
+    addEventListener("pagehide", () => { if (code) { scan(); leave(); } });
     addEventListener("online", () => code && cycle());
   }
 
