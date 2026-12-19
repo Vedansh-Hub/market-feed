@@ -16,10 +16,10 @@ console.log("=====REPORT=====");
 for (const it of items) {
   let text = "";
   try { text = await fetchArticle(it.link); } catch {}
-  console.log(`\n### ${it.title}\n_${it.site} · article text ${text.length} chars_\n`);
+  console.log(`\n### ${it.title}\n_${it.site} · article text ${text.length} chars · feed description ${String(it.summary || "").length} chars_\n`);
   for (const m of Object.keys(PRICE)) {
     let use = null;
-    const client = { messages: { create: async (b, o) => { const r = await base.messages.create(b, o); use = r.usage; return r; } } };
+    const client = { messages: { create: async (b, o) => { const r = await base.messages.create(b, o); use = r.usage; if (MISSING) console.log(`  (asked with ${b.messages[0].content.length} chars; answer: ${JSON.stringify(r.content.filter(x => x.type === "text").map(x => x.text).join("")).slice(0, 300)} stop ${r.stop_reason})`); return r; } } };
     const t0 = Date.now();
     const s = await summarise(client, { title: it.title, site: it.site, link: it.link, summary: it.summary }, m, async () => text, MISSING).catch(e => "ERROR " + e.message);
     const [pi, po] = PRICE[m];
