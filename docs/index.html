@@ -229,6 +229,8 @@ button{font:inherit;color:inherit}
 .srow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 20px;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:14px}
 .srow:hover{background:var(--chip)}
 .srow i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.02em}
+.srow i.slogo{background:#fff;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.srow i.slogo img{width:100%;height:100%;object-fit:contain;display:block}
 .srow span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srow small{color:var(--grey);font-variant-numeric:tabular-nums}
 .srow b{width:18px;height:18px;border-radius:5px;border:2px solid var(--grey)}
@@ -1583,6 +1585,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const SOURCE_COLOURS = ["#c0392f", "#2f5d9e", "#2f7637", "#8f5f17", "#69479e", "#1f7469", "#9c3a5a", "#4b5563"];
   const badgeColour = name => SOURCE_COLOURS[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % SOURCE_COLOURS.length];
   const initials = name => name.replace(/\(.*?\)/g, "").split(/[\s-]+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  // Each source's own icon (19 Dec, owner: Sources panel only, never the feed). Small PNGs in docs/logos/, fetched
+  // once by the "Fetch source icons" workflow (tools/icon-sites.json); a missing one falls back to the initials.
+  const SITE_LOGOS = { "CNBC-TV18": "cnbctv18", "Economic Times": "et", "Livemint": "livemint", "Business Standard": "bs",
+    "Hindu BusinessLine": "hbl", "The Hindu": "thehindu", "Business Today": "businesstoday", "Times of India": "toi",
+    "NDTV Profit": "ndtvprofit", "ET Now": "etnow", "ThePrint": "theprint", "ETEnergyWorld": "etenergy", "ETBFSI": "etbfsi",
+    "ETInfra": "etinfra", "ETRealty": "etrealty", "ETRetail": "etretail", "ETTelecom": "ettelecom", "ETPharma": "etpharma",
+    "Mercom India": "mercom", "PV Magazine India": "pvmag", "Inc42": "inc42", "MediaNama": "medianama",
+    "Mining Technology": "miningtech", "CNBC (US)": "cnbc", "Financial Times": "ft", "RBI": "rbi", "SEBI": "sebi" };
+  const badge = n => SITE_LOGOS[n]
+    ? `<i class="slogo" data-ini="${esc(initials(n))}" data-bg="${badgeColour(n)}"><img src="logos/${SITE_LOGOS[n]}.png" alt="" width="28" height="28"></i>`
+    : `<i style="background:${badgeColour(n)}">${esc(initials(n))}</i>`;
   function renderSitePanel() {
     const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
     const grouped = SOURCE_GROUPS.map(([g, names]) => [g, names.filter(n => all.includes(n))]);
@@ -1590,11 +1603,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const other = all.filter(n => !listed.includes(n));
     if (other.length) grouped[0][1].push(...other);
     const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${!sites.size || sites.has(n)}">
-        <i style="background:${badgeColour(n)}">${esc(initials(n))}</i><span>${esc(n)}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
+        ${badge(n)}<span>${esc(n)}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
     $("#sitePanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sources</span>` +
       `<button data-tp="all">Select all</button><button data-tp="done">Done</button></div>` +
       `<div class="tp-body">${grouped.filter(([, n]) => n.length).map(([g, names]) =>
         `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("")}</div>`;
+    for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before
+      const i = img.parentNode; i.className = ""; i.style.background = i.dataset.bg; i.textContent = i.dataset.ini; }, { once: true });
   }
 
   // Sections: pick one (All = every story); the list closes on a tap.

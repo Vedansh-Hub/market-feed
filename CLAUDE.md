@@ -274,6 +274,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   padding-right 8px so "Search headlines" fits at 360 (320 shows "Search head…" as before).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
+  **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
+  (64×64, white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
+  workflow (tools/fetch-icons.py + tools/icon-sites.json; runs on claude/* branches when those change, set env ONLY to refetch
+  a few; Google's favicon service as last resort for BS/NDTV Profit/FT, which block downloads). New source = add it there too.
 - A BREAKING label was tried and **removed at the owner's request** — don't
   bring it back. (Stories still carry `fast` from breaking feeds; unused.)
 - ⚡ lag = arrival time − publish time, only for headlines seen arriving.
@@ -298,7 +302,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
   the Worker (every read 403). Then (code 65, owner from probe 8, test/candidate-feeds-8.json): ET Now (fast,
   ~58/day), BusinessLine stock-markets + agri-business, BS finance, PV Magazine India, MediaNama = 49 feeds, 27 sources. NSE Online_announcements RSS works (title = company name only; needs AI headline).
-  og-image.png still says "32 feeds · 13 sources": redo once the feed list settles.
+  og-image.png redone 19 Dec ("49 feeds · 27 sources"): source test/og-image.html, render it 1200×630 with Playwright.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
   and still pushes them; the page adds `seen: null` headlines quietly (not
@@ -728,6 +732,22 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   This month / Upcoming); owner removed the green "N entries changed" strip (19 Dec); phones keep the count + Collapse +
   Status + Order on one line (short labels via `narrowQ`); Save to Notebook = a note labelled Policy;
   company names stay (footer: exposure maps, not recommendations).
+- **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
+  page yet, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
+  English, today only, grouped under ministry headings, release number PRID rising, no time per release) from the
+  minute cron: every 5 min 8 AM-10 PM IST, every 30 min at night (`pibDue`). Other minutes = backfill: ONE past day
+  per minute through PIB's date form (ASP.NET postback, `fetchPibDay`; result must show the asked date or it's not
+  saved), from yesterday back 92 days (`pib_back_next` in D1 meta; var PIB_BACK_TO), then stops. Table `pib` (id =
+  PRID, day, title, ministry, seen, ai, tries) in the archive's D1; a past-day page corrects a release's day; kept
+  forever (owner). **PIB's protection refuses "MKTFlash/1.0; +https://mktflash.in"** and a burst of ~10 quick requests
+  (403 for a while); it accepts "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" (owner chose it): never disguise the
+  reader as a browser, never read fast. AI (Haiku: market-relevant r, area a, why w; batches of 20, ≤60/run) is
+  built but OFF (owner: "only fetch and store, I'll tell later how to filter"); var PIB_AI="1" turns it on; the
+  page hides all AI marks until any release has one. GET /pib?d=YYYY-MM-DD → {day, items, days [[day,n,relevant]],
+  lastOk, backTo}; GET /pib/status = counts + last error (LIMIT_ARCHIVE). Page: month + day chips (like the
+  Archive), ministry groups (PMO first, then PIB's order), search within the day, bookmark + note per release into the
+  Notebook (id "pib:<PRID>", site "PIB", label = ministry). var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -828,6 +848,7 @@ node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day one
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
 node test/check-chat-room.mjs # chat room: posting rules, reports, owner controls (node:sqlite)
+node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule, AI answers (node:sqlite)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`
