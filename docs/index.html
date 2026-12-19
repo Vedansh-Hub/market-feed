@@ -357,6 +357,7 @@ button{font:inherit;color:inherit}
 .hintarr[hidden],.dhint .hintarr{display:none}
 @media(min-width:901px){#impArrow{display:none}}
 @media(prefers-reduced-motion:reduce){.hintarr{animation:none}}
+.impknown .hintarr{animation:none}
 /* Screens ≥901 px (owner, 19 Dec): the hint sits inside the first date bar, centred between the date and the count. */
 .day .dhint{position:absolute;left:50%;transform:translateX(-50%);font-size:12.5px;font-weight:400;color:var(--grey);white-space:nowrap}
 @media(min-width:901px){#impHint{display:none}}
@@ -2524,6 +2525,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#qClose").addEventListener("click", () => openSearch(false));
   $("#q").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); openSearch(false); } });
   $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
+  // Readers who've picked Important/Notable 3 times know the switch: their arrows stay still (owner, 19 Dec).
+  // Device only (localStorage "impUses"), not synced.
+  const IMP_KNOWN = 3;
+  const calmArrows = () => document.documentElement.classList.toggle("impknown", (+localStorage.getItem("impUses") || 0) >= IMP_KNOWN);
+  function noteImpUse() { try { localStorage.setItem("impUses", String((+localStorage.getItem("impUses") || 0) + 1)); } catch {} calmArrows(); }
+  calmArrows();
   const paintLevel = () => { for (const b of $("#imp").children) b.setAttribute("aria-checked", String(+b.dataset.lv === impOnly)); $("#impHint").hidden = impOnly !== 0; $("#impArrow").hidden = impOnly !== 0; };
   paintLevel();
   // One-time tip for the switch (owner, 18 Dec: phone readers have little room for words).
@@ -2545,7 +2552,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     setTimeout(close, 12000);
   }
   setTimeout(impTip, 2500);
-  $("#imp").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; impOnly = +b.dataset.lv; store("impOnly", String(impOnly)); paintLevel(); renderFeed(); });
+  $("#imp").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; impOnly = +b.dataset.lv; store("impOnly", String(impOnly)); if (impOnly) noteImpUse(); paintLevel(); renderFeed(); });
 
   // Notifications (owner, 18 Dec): the bell opens a menu of what you want to hear about. Works while MKT Flash is
   // open in a tab (also in the background): "alerts" = new important headlines; "alertChat" = someone replied
