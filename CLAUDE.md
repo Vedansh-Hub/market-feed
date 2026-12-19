@@ -266,9 +266,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Do NOT show the history instantly again to hide it, even when it's recent.
   Real speed-ups of the wake-up itself are fine.
 - **Sections dropdown (18 Dec, owner: "we badly need space"):** the section buttons (Markets, Economy…)
-  moved into a picker on the "All categories ▾" pill (was "All ▾" until 19 Dec, owner) (`#secBtn`/`#secPanel`, `renderSecPanel`, one choice, closes on
-  tap, counts per section). Phones: All / Topics / Sources share ONE row (was two, ~42 px saved); at ≤400 px
-  "All topics/sources" always read "Topics/Sources" (since "All categories", 19 Dec) (`.lf`/`.ls`); at ≤350 px (iPhone SE) always the short labels, smaller pills. Desktop row is mostly free
+  moved into a picker on the "Categories ▾" pill (was "All ▾" until 19 Dec; owner: buttons read Categories / Topics / Sources) (`#secBtn`/`#secPanel`, `renderSecPanel`, one choice, closes on
+  tap, counts per section). Phones: All / Topics / Sources share ONE row (was two, ~42 px saved); at ≤350 px (iPhone SE) smaller pills. Desktop row is mostly free
   for new features. Narrow bottom sheets (incl. Aa) now span the full phone width.
   **Search-row lines (owner, 18 Dec):** thin `.vsep.ssep` lines (22 px) between Search | Archive | Notebook;
   a future chat button after Notebook gets one too. Phones: .search gap 6px, Archive padding 10px, #q
