@@ -1885,7 +1885,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   placeFilters(); wideRow.addEventListener("change", () => { openPicker(null, false); placeFilters(); placeMore(); });
   // Phones: Search + Archive into the filter row, the other five pages into a bottom bar (owner, 19 Dec).
   const phoneRow = matchMedia("(max-width: 600px)");
-  const BOTTOM = ["notebookBtn", "chatBtn", "policyBtn", "pibBtn", "readsBtn"];
+  const BOTTOM = ["notebookBtn", "readsBtn", "chatBtn", "policyBtn", "pibBtn"]; // owner's order for the bar (19 Dec)
   function placeBottom() {
     const on = phoneRow.matches, html = document.documentElement, nav = $(".filters"), tiles = $(".search .tiles");
     let bn = $("#bnav"), sep = $(".filters .fsep");
@@ -1901,7 +1901,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     } else {
       sb.classList.remove("ficon"); ab.classList.remove("ficon"); sep?.remove();
       // back in their old order, each after a thin line
-      const order = ["searchBtn", "archiveBtn", ...BOTTOM];
+      const order = ["searchBtn", "archiveBtn", "notebookBtn", "chatBtn", "policyBtn", "pibBtn", "readsBtn"];
       tiles.textContent = "";
       order.forEach((id, i) => { if (i) { const l = document.createElement("span"); l.className = "vsep ssep"; l.setAttribute("aria-hidden", "true"); tiles.append(l); } tiles.append($("#" + id)); });
       bn?.remove(); html.style.removeProperty("--bnh");
