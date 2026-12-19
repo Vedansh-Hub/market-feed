@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PIB · MKT Flash</title>
-<meta name="description" content="Every Press Information Bureau release, day by day, sorted by ministry, with the market-relevant ones marked.">
+<meta name="description" content="Every Press Information Bureau release, day by day, sorted by ministry, with the important ones marked.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" id="themeColor" content="#171a1e">
@@ -20,13 +20,13 @@
 /* PIB (19 Dec, owner): a day dashboard of Press Information Bureau releases. Owner, same day: the first version
    "looks like text dumped, not intuitive" → date bar with arrows + day strip, a summary of the day, ministry
    filter chips, and one card per ministry (colour badge, count). Calm colours: red stays for important
-   headlines on the live page; ministries get soft label hues; "market-relevant" (AI, off for now) is teal. */
+   headlines on the live page; ministries get soft label hues; AI marks (owner, 19 Dec: "only 1 color which is important color") use the live page's Important red. */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--card:light-dark(#ffffff,#1c2025);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
-  --red:light-dark(#b83a34,#e07a72);--mk:light-dark(#2f7a72,#6cc2b6);--mkbg:light-dark(#e8f3f1,#16302d)}
+  --red:light-dark(#b83a34,#e07a72);--mk:var(--red);--mkbg:light-dark(#fbeeed,#2a1a1a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -149,6 +149,19 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .rel .meta a{color:inherit;text-decoration:none}
 .rel .meta a:hover{color:var(--ink);text-decoration:underline}
 .rel.mk{box-shadow:inset 3px 0 var(--mk)}
+.rel.mk h3{color:var(--mk);font-weight:500}
+/* AI extras (owner, 19 Dec): feed tags (tap = every release with that tag), a short summary, the day's brief */
+.tchip{all:unset;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--grey);background:var(--chip);border-radius:6px;padding:1px 7px}
+.tchip:hover{color:var(--ink)}
+.tchip:focus-visible{outline:2px solid var(--ink)}
+.sum{margin:5px 0 0;color:var(--grey);font-size:13px;line-height:1.55}
+.sum i{font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-right:6px;opacity:.8}
+.brief{column-span:all;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px 16px 12px;box-shadow:inset 3px 0 var(--mk)}
+.brief h2{margin:0 0 6px;font-size:14.5px;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.brief h2 small{font-size:12px;font-weight:500;color:var(--grey)}
+.brief ul{margin:0;padding-left:18px}
+.brief li{font-size:14px;line-height:1.55;margin:3px 0;color:light-dark(#3b3e43,#c8cbcf)}
+.brief li::marker{color:var(--mk)}
 .saved-dot{color:var(--ink);font-weight:600}
 .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--mk);background:var(--mkbg);border-radius:6px;padding:1px 7px;letter-spacing:.02em}
 /* One search box for everything (owner, 19 Dec): typing searches every stored day; the date bar steps aside,
@@ -250,7 +263,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <button type="button" id="minBtn" hidden aria-haspopup="dialog" aria-expanded="false"><i></i><span class="ml">Ministries</span><span class="mn"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="mveil" id="mveil" hidden></div>
     <div class="mpanel" id="mpanel" role="dialog" aria-label="Choose a ministry" hidden><div class="mh">Ministries<button type="button" id="mclose" aria-label="Close">✕</button></div><div class="mlist" id="mlist"></div></div>
-    <div class="seg" id="seg" hidden role="group" aria-label="Show"><button type="button" data-f="a" class="on" aria-pressed="true">All</button><button type="button" data-f="m" aria-pressed="false">Market-relevant</button></div>
+    <div class="seg" id="seg" hidden role="group" aria-label="Show"><button type="button" data-f="a" class="on" aria-pressed="true">All</button><button type="button" data-f="m" aria-pressed="false">Important</button></div>
   </section>
   <p class="sline" id="sline" hidden aria-live="polite"></p>
   <main id="list"></main>
@@ -299,7 +312,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const nbLoad = () => { try { const v = JSON.parse(store(NB)); return Array.isArray(v) ? v : []; } catch { return []; } };
   const nbSave = list => { try { localStorage.setItem(NB, JSON.stringify(list)); window.MKTSync?.now(); return true; } catch { toast("Couldn't save: this browser's storage is full"); return false; } };
   const nbId = it => "pib:" + it.id;
-  const nbItem = it => ({ id: nbId(it), title: it.title, link: link(it.id), summary: isMk(it) && it.ai.w ? it.ai.w : "", site: "PIB",
+  const nbItem = it => ({ id: nbId(it), title: it.title, link: link(it.id), summary: isMk(it) ? it.ai.s || it.ai.w || "" : "", site: "PIB",
     published: noon(it.day || data.day).toISOString(), dateOnly: true, tags: [], savedAt: new Date().toISOString(), labels: [short(it.ministry).slice(0, 24)] });
   let toastT = 0;
   function toast(text, more) {
@@ -318,13 +331,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   // Mostly capital letters = an ALL-CAPS title.
   const isCaps = t => { const l = String(t).replace(/[^A-Za-z]/g, ""); return l.length > 12 && l.replace(/[^A-Z]/g, "").length / l.length > 0.8; };
+  // Feed tags (same names as the live feed); a tap searches every day for that tag ("#name" in the box).
+  const tagKey = t => "#" + t.toLowerCase().replace(/ /g, "_");
+  const tagsHtml = it => (it.ai.t || []).map(t => `<button type="button" class="tchip" data-tag="${esc(tagKey(t))}" title="Every release tagged ${esc(t)}">${esc(t)}</button>`).join("");
   function relHtml(it, saved, withMin) {
     const s = saved.get(nbId(it));
     const mt = withMin ? `<span class="mtag" style="--hue:${hue(it.ministry)}" title="${esc(it.ministry)}"><i></i>${hl(short(it.ministry))}</span>` : "";
     return `<article class="rel${isMk(it) ? " mk" : ""}" data-id="${it.id}"><div class="b">` +
       `<h3${isCaps(it.title) ? ' class="caps"' : ""}><a href="${esc(link(it.id))}" target="_blank" rel="noopener" title="${esc(it.title)}">${hl(it.title)}</a></h3>` +
-      (mt || isMk(it) || s ? `<div class="meta">${mt}${isMk(it) ? `<span class="tag">Market${it.ai.a ? " · " + esc(it.ai.a) : ""}</span>` : ""}${s ? `<span class="saved-dot">Saved</span>` : ""}</div>` : "") +
-      (isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
+      (mt || isMk(it) || s ? `<div class="meta">${mt}${isMk(it) ? tagsHtml(it) : ""}${s ? `<span class="saved-dot">Saved</span>` : ""}</div>` : "") +
+      (isMk(it) && it.ai.s ? `<p class="sum"><i>AI summary</i>${hl(it.ai.s)}</p>` : isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
       `</div><div class="acts"><button type="button" data-act="save" aria-pressed="${!!s}" title="${s ? "Saved in Notebook: tap to remove" : "Save to Notebook"}" aria-label="Save to Notebook">${bookmark}</button></div></article>`;
   }
 
@@ -343,7 +359,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const src = S ? found.items : data.items;
     const base = src.filter(it => filter === "a" || isMk(it));
     const shown = base.filter(it => (!ministry || it.ministry === ministry) &&
-      (!w.length || w.every(x => (it.title + " " + it.ministry + " " + (it.ai?.w || "") + " " + (it.ai?.a || "")).toLowerCase().includes(x))));
+      (!w.length || w.every(x => (it.title + " " + it.ministry + " " + (it.ai?.w || "") + " " + (it.ai?.a || "") + " " + (it.ai?.s || "") + " " + (it.ai?.t || []).map(tagKey).join(" ")).toLowerCase().includes(x))));
     const all = ministries(src);
     if (ministry && !all.some(([m]) => m === ministry)) ministry = "";
     // Stats
@@ -351,7 +367,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const dot = `<span class="dot" aria-hidden="true">·</span>`;
     const busiest = all.length ? [...all].sort((a, b) => b[1] - a[1])[0][0] : "";
     $("#stats").innerHTML = `<b>${num(total)}</b> release${total === 1 ? "" : "s"}${dot}<b>${num(all.length)}</b> ministr${all.length === 1 ? "y" : "ies"}` +
-      (aiOn ? `${dot}<b class="mkn">${num(mk)}</b> market-relevant` : busiest && all.length > 1 ? `${dot}busiest <b title="${esc(busiest)}">${esc(short(busiest))}</b>` : "");
+      (aiOn ? `${dot}<b class="mkn">${num(mk)}</b> important` : busiest && all.length > 1 ? `${dot}busiest <b title="${esc(busiest)}">${esc(short(busiest))}</b>` : "");
     // Ministry picker (only when there's a choice): one button + a list in a panel / bottom sheet on phones.
     const mb = $("#minBtn");
     mb.hidden = all.length < 2;
@@ -369,6 +385,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const groups = new Map(ministries(shown).map(([m]) => [m, []]));
     for (const it of [...shown].sort((a, b) => a.id - b.id)) groups.get(it.ministry).push(it);
     let html = "";
+    // The day's brief (AI, made at 10 PM IST) on top while nothing narrows the day.
+    if (data.brief?.b?.length && !ministry && !w.length)
+      html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small></h2>` +
+        `<ul>${data.brief.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
     for (const [m, list] of groups) {
       const sh = short(m);
       html += `<section class="card" style="--hue:${hue(m)}"><div class="ch"><span class="badge" aria-hidden="true">${esc(badge(m))}</span>` +
@@ -377,12 +397,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
     if (!shown.length) html = `<p class="empty">${total === 0
       ? `<b>No releases yet</b>${data.day === fKey.format(new Date()) ? "PIB usually starts publishing in the morning. New ones show up within a minute or two." : "PIB published nothing on this day, or it isn't loaded yet."}`
-      : w.length ? `<b>No matches</b>Nothing on this day matches “${esc(q.trim())}”.` : `<b>Nothing here</b>No market-relevant releases on this day.`}</p>`;
+      : w.length ? `<b>No matches</b>Nothing on this day matches “${esc(q.trim())}”.` : `<b>Nothing here</b>No important releases on this day.`}</p>`;
     $("#list").innerHTML = html;
     const waiting = aiOn ? data.items.filter(it => !it.ai).length : 0;
     $("#foot").hidden = false;
     $("#foot").innerHTML = (waiting ? `The AI hasn't checked ${waiting} release${waiting === 1 ? "" : "s"} of this day yet. ` : "") +
-      `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. ${aiOn ? "Market marks are by AI and can be wrong; " : ""}Not investment advice.`;
+      `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. ${aiOn ? "Important marks, tags, summaries and the brief are by AI and can be wrong; " : ""}Not investment advice.`;
   }
 
   // The line under the search box: how many match, and the switch between all days and the day you were on.
@@ -494,7 +514,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   $("#month").addEventListener("change", e => { const d = data.days.find(x => x[0].startsWith(e.target.value)); if (d) load(d[0]); });
   $("#strip").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b && b.dataset.d !== data?.day) load(b.dataset.d); });
-  if (matchMedia("(max-width:460px)").matches) $("#q").placeholder = "Search all releases";
+  if (matchMedia("(max-width:460px)").matches) $("#q").placeholder = "Search all";
   const minOpen = open => {
     $("#mpanel").hidden = $("#mveil").hidden = !open; $("#minBtn").setAttribute("aria-expanded", String(open));
     if (open) ($("#mlist .on") || $("#mlist button"))?.focus({ preventScroll: true }); else $("#minBtn").focus({ preventScroll: true });
@@ -536,6 +556,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (scope === "all") searchAll(); else render();
   });
   $("#list").addEventListener("click", e => {
+    const tg = e.target.closest("[data-tag]");
+    if (tg) { $("#q").value = tg.dataset.tag; q = tg.dataset.tag; scope = "all"; ministry = ""; searchAll(); scrollTo({ top: 0 }); return; }
     const o = e.target.closest("[data-open]");
     if (o) { scope = "day"; ministry = ""; load(o.dataset.open).then(() => scrollTo({ top: 0 })); return; }
     const b = e.target.closest("[data-act]"); if (!b) return;

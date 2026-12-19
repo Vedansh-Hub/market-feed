@@ -9,6 +9,11 @@
 // going back day by day until PIB_BACK_TO, then stops. Slow on purpose: PIB's security service blocks
 // fast readers. We read with an honest identity and never try to get around a block.
 //
+// AI (owner, 19 Dec: "build 1 to 5"): Haiku judges each release (Important or not, area, why, feed tags);
+// Important ones get a short summary from the release text (one PIB page read every 2 minutes, newest first);
+// each day gets a brief at 10 PM IST; Important releases of today also go to the live feed as source "PIB"
+// (pibFeedXml, read by the hub like any RSS feed, straight from D1).
+//
 // Everything takes the small `db` helper from archive.js (D1 in the Worker, node:sqlite in tests).
 // Only functions are exported (a plain exported value would break the Worker).
 
@@ -22,6 +27,9 @@ const AI_BATCH = 20;            // releases per Haiku call
 const AI_PER_RUN = 60;          // releases judged per timer run (the backfill gets judged over a few hours)
 const AI_DAY_MAX = 4000;        // releases judged per day at most (cost guard; ~150/day normally)
 export const PIB_MODEL = "claude-haiku-5-5";
+const SUM_DAY_MAX = 300;        // summaries per day at most (each = one PIB page read + one Haiku call)
+const BRIEF_PER_RUN = 2;        // past days' briefs made per run once every release is judged
+import { TAGS, cleanTags } from "./tags.js";
 
 const SCHEMA = [
   // id = PIB's own release number (PRID), rising. day = PIB's date (India time). seen = when we first read it.
@@ -122,7 +130,13 @@ export function pibDue(t, every = 1) {
 // --- Claude Haiku: is it market-relevant? ---------------------------------------------------------------
 export const PIB_SYSTEM = `You screen Indian government press releases (PIB, Press Information Bureau) for MKT FLASH, a news site read by Indian stock market investors.
 
-For each release (ministry + title) decide whether it is MARKET-RELEVANT: something that could matter to listed companies, a sector, markets, the economy or investors. For example:
+For each release (ministry + title) decide whether it is IMPORTANT for investors: something that could matter to listed companies, a sector, markets or the economy.
+MOST IMPORTANT (the owner's top categories; these matter for many listed companies, always mark them):
+- government spending schemes and money for an industry (e.g. a container manufacturing scheme, PLI schemes, capital subsidies, viability gap funding)
+- government incentive schemes and rules that create demand or costs for companies (e.g. EPR rules, ethanol blending, battery or waste rules, quality control orders)
+- government restrictions (e.g. bans or curbs on Chinese imports, anti-dumping duties, export bans, import licensing)
+- updates on large national projects and programmes (e.g. Sagarmala 2.0, Gati Shakti, Bharatmala, railway corridors, new ports, nuclear or power capacity) with money, targets or dates
+Also important, for example:
 - policy decisions, Cabinet approvals, new or changed schemes and incentives (PLI, subsidies), budgets and spending
 - taxes, customs or export duties, GST, tariffs, trade agreements, export or import rules, minimum prices (MSP)
 - rules and regulation for a sector, approvals and bans, auctions (coal or mineral blocks, spectrum), disinvestment, PSU news
@@ -131,10 +145,12 @@ For each release (ministry + title) decide whether it is MARKET-RELEVANT: someth
 - energy, fuel, power, mining, commodities, agriculture output, monsoon and crop estimates
 
 NOT relevant: greetings, condolences, tributes, ceremonies, convocations, speeches and visits without a decision or number, awareness campaigns, culture, sports, routine meetings, appointments of junior officials, "Year End Review" summaries of old news.
-If unsure, answer not relevant: a wrong pick is worse than a missed one.
+If unsure, answer not important: a wrong pick is worse than a missed one.
+
+For important releases also pick up to 4 topic tags from this fixed list, most specific first (readers skim and filter by them; a wrong tag is worse than none): ${TAGS.map(t => t[0]).join(", ")}. A commodity not in the list may be written as "COMMODITY - NAME" in capitals.
 
 Answer with only JSON, one entry per release, same order:
-[{"id": <id>, "r": 1 or 0, "a": "<area, 1-3 words, e.g. Exports, Defence orders, GST, Coal, Railways, Economic data; only if r is 1>", "w": "<only if r is 1: one plain sentence, at most 18 words, on what it means for investors>"}]`;
+[{"id": <id>, "r": 1 or 0, "a": "<area, 1-3 words, e.g. Exports, Defence orders, GST, Coal, Railways, Economic data; only if r is 1>", "w": "<only if r is 1: one plain sentence, at most 18 words, on what it means for investors>", "t": ["<only if r is 1: 0-4 tags>"]}]`;
 
 export function readPibAnswer(text, ids) {
   const m = text.match(/\[[\s\S]*\]/);
@@ -146,7 +162,8 @@ export function readPibAnswer(text, ids) {
     const id = +x?.id;
     if (!want.has(id) || (x.r !== 0 && x.r !== 1 && x.r !== true && x.r !== false)) continue;
     const r = x.r === 1 || x.r === true ? 1 : 0;
-    out.set(id, r ? { r, a: String(x.a || "").slice(0, 40), w: String(x.w || "").slice(0, 200) } : { r: 0 });
+    const t = r ? cleanTags(x.t) : [];
+    out.set(id, r ? { r, a: String(x.a || "").slice(0, 40), w: String(x.w || "").slice(0, 200), ...(t.length ? { t } : {}) } : { r: 0 });
   }
   return out;
 }
@@ -178,9 +195,96 @@ export async function judgePending(db, client, model = PIB_MODEL, today = istDay
   return done;
 }
 
+// --- Summaries of Important releases (the release text from PIB's own page) ------------------------------
+const releaseUrl = id => `https://www.pib.gov.in/PressReleasePage.aspx?PRID=${id}`;
+// The release page → its text: the <p> paragraphs (PIB prints them twice; kept once), up to the "****" end mark.
+export function releaseText(html) {
+  const out = [], seen = new Set();
+  for (const m of html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = clean(m[1]);
+    if (/^\*{3,}$/.test(t)) break;
+    if (t.length < 3 || seen.has(t)) continue;
+    seen.add(t); out.push(t);
+  }
+  return out.join("\n").slice(0, 6000);
+}
+export const SUM_SYSTEM = `You write short summaries of Indian government press releases (PIB) for MKT FLASH, read by Indian stock market investors.
+From the release text, write 2-3 plain sentences (40-70 words): the decision or numbers (amounts, targets, dates, who gains), then what it means for listed companies or sectors if that is clear. Facts from the text only; no advice, no hype, never mention "the release" or "the text".
+Answer with only the summary.`;
+export async function summarizeOne(db, client, model = PIB_MODEL, { fetchText = async id => releaseText((await get(releaseUrl(id))).text) } = {}) {
+  const row = (await db.all(`SELECT id, title, ministry, ai FROM pib WHERE ai LIKE '{"r":1%' AND ai NOT LIKE '%"s":%' AND ai NOT LIKE '%"st":3%' ORDER BY id DESC LIMIT 1`))[0];
+  if (!row) return null;
+  const ai = JSON.parse(row.ai);
+  let text = "", err = "";
+  try { text = await fetchText(row.id); } catch (e) { err = e.message; }
+  if (!err && text.length < 100) err = "release text too short";
+  if (!err) {
+    try {
+      const res = await client.messages.create({ model, max_tokens: 400, system: [{ type: "text", text: SUM_SYSTEM, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: `${row.ministry}\n${row.title}\n\n${text}` }] });
+      const s = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
+      if (s.length >= 40 && !/\b(the|this) (release|text|press release) (says|states|adds)\b/i.test(s)) ai.s = s.slice(0, 700); else err = "empty summary";
+    } catch (e) { err = e.message; }
+  }
+  if (err) ai.st = (ai.st || 0) + 1;
+  // A PIB block (403) stops the summaries for this run without counting against the release.
+  if (err && /answered 403/.test(err)) { ai.st--; await setMeta(db, "pib_sum_error", `${new Date().toISOString()} ${err}`); }
+  else if (err) await setMeta(db, "pib_sum_error", `${new Date().toISOString()} ${row.id} ${err.slice(0, 140)}`);
+  await db.batch([["UPDATE pib SET ai = ? WHERE id = ?", [JSON.stringify(ai), row.id]]]);
+  return ai.s ? row.id : 0;
+}
+
+// --- The day's brief (10 PM IST; past days once everything is judged) --------------------------------------
+const BRIEF_SCHEMA = "CREATE TABLE IF NOT EXISTS pib_brief (day TEXT PRIMARY KEY, b TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL)";
+export const BRIEF_SYSTEM = `You write the end-of-day brief of Indian government press releases (PIB) for MKT FLASH, read by Indian stock market investors.
+You get the day's releases that matter for investors. Write 3-5 bullets, most important first: what the government decided or announced and which sectors or kinds of listed companies it touches. Each bullet one plain sentence, at most 25 words; merge releases about the same thing. No advice, no hype.
+Answer with only JSON: ["bullet", "bullet", …]`;
+export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Date().toISOString()) {
+  await db.run(BRIEF_SCHEMA);
+  const rows = await db.all(`SELECT id, title, ministry, ai FROM pib WHERE day = ? AND ai LIKE '{"r":1%' ORDER BY id`, day);
+  if (!rows.length) { await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?)", [day, "[]", now]]]); return 0; }
+  const list = rows.slice(0, 40).map(r => { const a = JSON.parse(r.ai); return `- ${r.ministry} | ${r.title}${a.s ? " | " + a.s : a.w ? " | " + a.w : ""}`; }).join("\n");
+  const res = await client.messages.create({ model, max_tokens: 700, system: [{ type: "text", text: BRIEF_SYSTEM, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: `Releases of ${day}:\n${list}` }] });
+  const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
+  let b; try { b = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)); } catch { b = null; }
+  if (!Array.isArray(b) || !b.length) throw new Error("unreadable brief");
+  b = b.map(x => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 5);
+  await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, ?, ?)", [day, JSON.stringify(b), rows.length, now]]]);
+  return b.length;
+}
+// Which days need a brief now: today after 10 PM IST (once), then past days without one (newest first),
+// only once no release of that day is still waiting for its AI answer.
+export async function briefsDue(db, t) {
+  await db.run(BRIEF_SCHEMA);
+  const today = istDay(t), ist = new Date(t.getTime() + 5.5 * 3600e3), late = ist.getUTCHours() >= 22;
+  const have = new Set((await db.all("SELECT day FROM pib_brief")).map(r => r.day));
+  const waiting = new Set((await db.all("SELECT DISTINCT day FROM pib WHERE ai IS NULL AND tries < 3")).map(r => r.day));
+  const days = (await db.all("SELECT DISTINCT day FROM pib ORDER BY day DESC")).map(r => r.day);
+  return days.filter(d => !have.has(d) && !waiting.has(d) && (d < today || (d === today && late))).slice(0, BRIEF_PER_RUN);
+}
+
+// --- Important releases into the live feed (owner, 19 Dec: step 5) -----------------------------------------
+// An RSS feed of today's Important releases, built straight from D1 for the hub (FEEDS entry with pib: true)
+// and served at /pib/rss. Time = when MKT Flash first saw the release (PIB gives no time), like SEBI.
+// Only releases first seen on their own day (the 3-month backfill never floods the live feed).
+const xmlEsc = s => String(s).replace(/[<>&'"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
+export async function pibFeedXml(db, now = new Date()) {
+  await pibSchema(db);
+  const since = new Date(now.getTime() - 36 * 3600e3).toISOString();
+  const rows = await db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE seen >= ? AND ai LIKE '{"r":1%' ORDER BY id DESC LIMIT 40`, since);
+  const items = rows.filter(r => istDay(new Date(r.seen)) === r.day).map(r => {
+    const a = JSON.parse(r.ai);
+    return `<item><title>${xmlEsc(r.title)}</title><link>${xmlEsc(releaseUrl(r.id))}</link><guid isPermaLink="false">pib:${r.id}</guid>` +
+      `<pubDate>${new Date(r.seen).toUTCString()}</pubDate><description>${xmlEsc(a.s || a.w || r.ministry)}</description></item>`;
+  }).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>PIB · Important releases (MKT Flash)</title><link>https://mktflash.in/pib</link><description>Government press releases marked Important by MKT Flash's AI</description>${items}</channel></rss>`;
+}
+
 // --- the timer's job ------------------------------------------------------------------------------------
 // One run: today's page if due, else one step of the backfill; then judge what's new. Never throws.
-export async function pibTick(db, env, t = new Date(), { client = null, fetchToday = fetchPibToday, fetchDay = fetchPibDay } = {}) {
+export async function pibTick(db, env, t = new Date(), opts = {}) {
+  const { client = null, fetchToday = fetchPibToday, fetchDay = fetchPibDay } = opts;
   await pibSchema(db);
   const log = { at: t.toISOString() };
   try {
@@ -205,7 +309,17 @@ export async function pibTick(db, env, t = new Date(), { client = null, fetchTod
     log.error = e.message.slice(0, 160);
     await setMeta(db, "pib_last_error", `${t.toISOString()} ${log.error}`).catch(() => {});
   }
-  if (client) { try { log.judged = await judgePending(db, client, env.PIB_MODEL || PIB_MODEL, istDay(t)); } catch (e) { log.aiError = e.message.slice(0, 160); } }
+  if (client) {
+    const model = env.PIB_MODEL || PIB_MODEL;
+    try { log.judged = await judgePending(db, client, model, istDay(t)); } catch (e) { log.aiError = e.message.slice(0, 160); }
+    // One release page every 2 minutes at most (PIB blocks fast readers), newest Important first.
+    if (t.getUTCMinutes() % 2 === 1) try {
+      const key = `pib_sum_${istDay(t)}`, used = +(await getMeta(db, key)) || 0;
+      if (used < SUM_DAY_MAX) { const r = await summarizeOne(db, client, model, opts.fetchText ? { fetchText: opts.fetchText } : {}); if (r !== null) { log.summary = r; await setMeta(db, key, used + 1); } }
+    } catch (e) { log.sumError = e.message.slice(0, 160); }
+    try { for (const d of await briefsDue(db, t)) { log.brief = (log.brief || []).concat(d); await makeBrief(db, client, d, model, t.toISOString()); } }
+    catch (e) { log.briefError = e.message.slice(0, 160); await setMeta(db, "pib_brief_error", `${t.toISOString()} ${log.briefError}`).catch(() => {}); }
+  }
   return log;
 }
 
@@ -219,8 +333,10 @@ export async function pibSearch(db, q) {
   const ws = [...new Set(String(q || "").slice(0, 100).toLowerCase().split(/\s+/).filter(w => w.length >= 2))].slice(0, 8);
   if (!ws.length) return { q: "", items: [], total: 0 };
   const esc = w => "%" + w.replace(/[\\%_]/g, c => "\\" + c) + "%";
-  const where = ws.map(() => "(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(ministry) LIKE ? ESCAPE '\\')").join(" AND ");
-  const args = ws.flatMap(w => [esc(w), esc(w)]);
+  // "#coal" / "#psu_banks" = a feed tag the AI gave (tap a tag on the page); other words = title or ministry.
+  const tagOf = w => w.slice(1).replace(/_/g, " ").toUpperCase();
+  const where = ws.map(w => w[0] === "#" ? "ai LIKE ?" : "(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(ministry) LIKE ? ESCAPE '\\')").join(" AND ");
+  const args = ws.flatMap(w => w[0] === "#" ? [`%"${tagOf(w).replace(/["%_\\]/g, "")}"%`] : [esc(w), esc(w)]);
   const total = (await db.all(`SELECT COUNT(*) AS n FROM pib WHERE ${where}`, ...args))[0]?.n || 0;
   const items = (await db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE ${where} ORDER BY day DESC, id DESC LIMIT ${SEARCH_CAP}`, ...args))
     .map(r => ({ id: r.id, day: r.day, title: r.title, ministry: r.ministry, seen: r.seen, ai: r.ai ? JSON.parse(r.ai) : null }));
@@ -235,12 +351,17 @@ export async function pibAnswer(db, params) {
   const items = (await db.all("SELECT id, title, ministry, seen, ai FROM pib WHERE day = ? ORDER BY id DESC", day))
     .map(r => ({ id: r.id, title: r.title, ministry: r.ministry, seen: r.seen, ai: r.ai ? JSON.parse(r.ai) : null }));
   const lastOk = await getMeta(db, "pib_last_ok"), backNext = await getMeta(db, "pib_back_next");
-  return { day, items, days, lastOk, backTo: backNext ? istDay(new Date(Date.parse(`${backNext}T12:00:00+05:30`) + 864e5)) : null };
+  await db.run(BRIEF_SCHEMA);
+  const br = (await db.all("SELECT b, n, at FROM pib_brief WHERE day = ?", day))[0];
+  const brief = br && br.n ? { b: JSON.parse(br.b), n: br.n, at: br.at } : null;
+  return { day, items, days, lastOk, brief, backTo: backNext ? istDay(new Date(Date.parse(`${backNext}T12:00:00+05:30`) + 864e5)) : null };
 }
 // For /stats-style checks (no secrets).
 export async function pibStatus(db) {
   await pibSchema(db);
-  const n = (await db.all("SELECT COUNT(*) AS n, SUM(ai IS NULL) AS waiting FROM pib"))[0];
-  const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'pib_%' ORDER BY k DESC LIMIT 12")).map(r => [r.k, r.v]));
-  return { releases: n.n, waitingForAi: n.waiting || 0, ...m };
+  await db.run(BRIEF_SCHEMA);
+  const n = (await db.all(`SELECT COUNT(*) AS n, SUM(ai IS NULL) AS waiting, SUM(ai LIKE '{"r":1%') AS imp, SUM(ai LIKE '%"s":%') AS sum FROM pib`))[0];
+  const briefs = (await db.all("SELECT COUNT(*) AS n FROM pib_brief WHERE n > 0"))[0].n;
+  const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'pib_%' ORDER BY k DESC LIMIT 24")).map(r => [r.k, r.v]));
+  return { releases: n.n, waitingForAi: n.waiting || 0, important: n.imp || 0, summaries: n.sum || 0, briefs, ...m };
 }

@@ -771,7 +771,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   whose title or ministry has every word (LIKE, ≤8 words, newest 300 + total; edge-cached 30 s per query; `pibSearch`).
   Results = one card per day, newest first, each with "Open day →" and the release's ministry; the date bar + stats hide
   (`body.searching`). Line under the box (`#sline`): "N releases match in all days · Only <day>" / "N on <day> · Search all
-  days" (`scope`). The Ministries picker works on the results too. var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
+  days" (`scope`). The Ministries picker works on the results too. **AI ON (owner, 19 Dec: "build 1 to 5", Worker code 72; var PIB_AI="0" = off):**
+  (1) Haiku judges title + ministry → Important (`ai.r`), area, one-line why; the owner's TOP categories are in
+  `PIB_SYSTEM`: govt spending schemes (container manufacturing, PLI), incentive/rule schemes (EPR, blending), restrictions
+  (curbs on Chinese imports), big project updates (Sagarmala 2.0). Page: ONE colour, the live page's Important red
+  (owner): red titles + edge, "All / Important" switch, red counts. (2) up to 4 feed tags (`ai.t`, same 108 names via
+  cleanTags); tap a tag chip = search "#tag_name" over all days (server: ai LIKE '%"TAG"%'). (3) The day's brief: table
+  `pib_brief` (day, b = 3-5 bullets, n), made at 10 PM IST for today, past days once all judged (2/run); card on top of
+  the day. (4) Summaries: one PIB release page (PressReleasePage.aspx?PRID=, <p> text, `releaseText`) per ODD minute,
+  newest Important first, Haiku 2-3 sentences → `ai.s` ("AI summary", grey); cap 300/day; a 403 stops it without
+  counting; `ai.st` = failed tries (3 = give up). (5) FEEDS entry {site "PIB", section Economy, pib: true}: the hub's
+  `download()` builds the RSS from D1 (`pibFeedXml`: Important releases first seen on their own day, last 36 h, time =
+  first seen, description = summary/why) → normal hold/AI flow; also public at /pib/rss. Sources panel group
+  "Government & regulators" (PIB, RBI, SEBI). /pib/status: important, summaries, briefs, pib_sum_error, pib_brief_error. var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =

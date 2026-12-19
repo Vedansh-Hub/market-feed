@@ -11,7 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
-import { pibTick, pibAnswer, pibStatus } from "./pib.js";
+import { pibTick, pibAnswer, pibStatus, pibFeedXml } from "./pib.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -96,6 +96,9 @@ export const FEEDS = [
   { site: "RBI",  section: "Regulators", url: "https://www.rbi.org.in/pressreleases_rss.xml" },
   { site: "RBI",  section: "Regulators", url: "https://www.rbi.org.in/notifications_rss.xml" },
   { site: "SEBI", section: "Regulators", url: "https://www.sebi.gov.in/sebirss.xml" },
+  // PIB (owner, 19 Dec: step 5): today's releases the AI marked Important (worker/pib.js). The hub builds this
+  // feed straight from the archive's D1 (no web request); the address also answers from outside (/pib/rss).
+  { site: "PIB",  section: "Economy", url: "https://api.mktflash.in/pib/rss", pib: true },
 ];
 
 const FRESH_FOR = 2 * 1000;    // reuse the whole answer for 2 seconds
@@ -299,7 +302,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19r (phone notifications: no big icon, whole summary, late summaries update quietly)";
+const CODE = "2026-12-19s (PIB AI: Important + tags, summaries, daily brief, Important releases in the live feed)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -307,7 +310,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 71; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 72; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -328,7 +331,12 @@ const QUIET_FAST = 10 * 1000, QUIET_SLOW = 60 * 1000;
 // Local tests only: MOCK_FEEDS points every feed at a test server.
 const feedsFor = env => env?.MOCK_FEEDS ? FEEDS.map(f => ({ ...f, url: `${env.MOCK_FEEDS}?u=${encodeURIComponent(f.url)}` })) : FEEDS;
 
-async function download(f, prev) {
+async function download(f, prev, env) {
+  if (f.pib) { // PIB's Important releases: read from our own database, same answer shape as a web feed
+    if (!env?.ARCHIVE) throw new Error("no archive database");
+    const bytes = new TextEncoder().encode(await pibFeedXml(d1(env.ARCHIVE))).buffer;
+    return { bytes, hash: new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).join(","), etag: null, modified: null };
+  }
   const headers = { "User-Agent": "Mozilla/5.0 (personal RSS reader)" };
   if (prev?.etag) headers["If-None-Match"] = prev.etag;
   if (prev?.modified) headers["If-Modified-Since"] = prev.modified;
@@ -545,7 +553,7 @@ export class Hub {
         if (outFresh.length || outChanged.length || outQuiet.length) flushTimer ??= setTimeout(flush, 50);
       };
       await Promise.all(due.map(async (f, idx) => {
-        try { const d = await download(f, this.feedState.get(f.url)); results[idx] = { status: "fulfilled", value: [f, d] }; took.set(f, Date.now() - t0); handle(f, d); }
+        try { const d = await download(f, this.feedState.get(f.url), this.env); results[idx] = { status: "fulfilled", value: [f, d] }; took.set(f, Date.now() - t0); handle(f, d); }
         catch (e) { results[idx] = { status: "rejected", reason: e }; took.set(f, Date.now() - t0); }
       }));
       flush(); // whatever is still bundled
@@ -1119,6 +1127,11 @@ export default {
     if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
     // PIB press releases (19 Dec, owner): their own page (docs/pib.html), read from the archive's D1
     // database (worker/pib.js). Never touches the hub. /pib/status = reader + AI health (no secrets).
+    if (url.pathname === "/pib/rss") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try { return stamp(new Response(await pibFeedXml(d1(env.ARCHIVE)), { headers: { ...CORS, "Content-Type": "application/rss+xml; charset=utf-8" } }), origin); }
+      catch (e) { return refuse(503, "Not available right now.", origin); }
+    }
     if (url.pathname === "/pib" || url.pathname === "/pib/status") {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try {
@@ -1233,10 +1246,10 @@ export default {
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
     // PIB (19 Dec): today's releases every 5 min by day / 30 min at night, else one past day of the
-    // backfill. Switch off with the var PIB_OFF = "1". The AI check (Haiku: market-relevant or not) is OFF until
-    // the owner says how to filter (owner, 19 Dec: "only fetch and store, don't run AI"); var PIB_AI = "1" turns it on.
+    // backfill. Switch off with the var PIB_OFF = "1". The AI (Haiku: Important + tags, summaries, daily brief) is ON
+    // since 19 Dec (owner: "build 1 to 5"); var PIB_AI = "0" switches it off.
     if (env.ARCHIVE && env.PIB_OFF !== "1")
-      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI === "1" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
         .then(l => console.log("pib:", JSON.stringify(l))).catch(e => console.log("pib failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.

@@ -3,7 +3,7 @@
 //   node test/check-pib.mjs
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
-import { parsePibList, savePib, pibDue, pibTick, pibAnswer, pibStatus, readPibAnswer, judgePending, pibSchemaReset } from "../worker/pib.js";
+import { parsePibList, savePib, pibDue, pibTick, pibAnswer, pibStatus, readPibAnswer, judgePending, pibSchemaReset, releaseText, summarizeOne, makeBrief, briefsDue, pibFeedXml, PIB_SYSTEM } from "../worker/pib.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -100,5 +100,43 @@ const s3 = await pibAnswer(db, new URLSearchParams("q=finance ministry"));
 ok(s3.items.length && s3.items.every(i => /finance/i.test(i.ministry + i.title)), "ministry name searchable");
 ok((await pibAnswer(db, new URLSearchParams("q=%_"))).total === 0 && (await pibAnswer(db, new URLSearchParams("q=a"))).q === "", "% and _ are plain letters; 1-letter words ignored");
 const days = s1.items.map(i => i.day); ok(days.join() === [...days].sort().reverse().join(), "newest day first");
+
+// 7. AI features (owner, 19 Dec: "build 1 to 5").
+ok(/container manufactur/i.test(PIB_SYSTEM) && /EPR/.test(PIB_SYSTEM) && /Sagarmala/.test(PIB_SYSTEM) && /Chinese imports/i.test(PIB_SYSTEM), "owner's top categories in the instructions");
+const tg = readPibAnswer('[{"id":1,"r":1,"a":"Ports","w":"x","t":["SHIPPING & PORTS","made up","COMMODITY - COAL","commodity - coal"]},{"id":2,"r":0,"t":["COAL"]}]', [1, 2]);
+ok(tg.get(1).t?.join() === "SHIPPING & PORTS,COMMODITY - COAL", `tags kept only from the list (${tg.get(1).t})`);
+ok(!tg.get(1).t.includes("MADE UP") && tg.get(1).t.length === 2 && !tg.get(2).t, "unknown and repeated tags dropped; none on unimportant");
+const page = `<html><p>Intro menu</p><p>The Union Cabinet approved a ₹10,000 crore scheme for container manufacturing &amp; ports.</p><p>The Union Cabinet approved a ₹10,000 crore scheme for container manufacturing &amp; ports.</p><p>It runs to 2031.</p><p>****</p><p>Footer text</p></html>`;
+const rt = releaseText(page);
+ok(rt.includes("& ports") && rt.split("container").length === 2 && rt.includes("2031") && !rt.includes("Footer"), "release text: paragraphs once, stops at ****");
+const r3 = new DatabaseSync(":memory:"), d3 = nodeDb(r3); pibSchemaReset();
+await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:00:00Z"), { fetchToday: async () => ({ day: "2026-12-19", items: [
+  { id: 11, title: "Cabinet approves container manufacturing scheme", ministry: "Cabinet" }, { id: 12, title: "PM greets nation on Goa Liberation Day", ministry: "Prime Minister's Office" }] }) });
+await savePib(d3, "2026-12-01", [{ id: 5, title: "Old: ban on Chinese CCTV imports", ministry: "Ministry of Commerce and Industry" }], "2026-12-19T05:00:00Z"); // backfilled today
+const judge = { messages: { create: async body => {
+  const sys = body.system[0].text;
+  if (sys.startsWith("You screen")) { const ids = body.messages[0].content.split("\n").map(l => +l.match(/^id (\d+)/)[1]);
+    return { content: [{ type: "text", text: JSON.stringify(ids.map(id => id === 12 ? { id, r: 0 } : { id, r: 1, a: "Ports", w: "Orders for container makers.", t: ["SHIPPING & PORTS"] })) }] }; }
+  if (sys.startsWith("You write short")) return { content: [{ type: "text", text: "The Cabinet approved a ₹10,000 crore container manufacturing scheme running to 2031. Shipping container makers and port companies stand to gain orders." }] };
+  return { content: [{ type: "text", text: '["Cabinet backs container making with ₹10,000 crore."]' }] };
+} } };
+const lj = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:01:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => releaseText(page) });
+ok(lj.judged === 3 && lj.summary === 11, `judged 3, summary for the newest Important on an odd minute (${JSON.stringify(lj)})`);
+const st = await pibStatus(d3);
+ok(st.important === 2 && st.summaries === 1, `status counts (${st.important} important, ${st.summaries} summaries)`);
+const l4 = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:02:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => { throw new Error("should not read"); } });
+ok(l4.summary === undefined, "even minute: no release page read");
+ok(lj.brief?.join() === "2026-12-01" && !l4.brief, `past day's brief made once, today's waits for 10 PM (${lj.brief}/${l4.brief})`);
+const lb = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T16:31:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => releaseText(page) });
+ok(lb.brief?.includes("2026-12-19"), "today's brief after 10 PM IST");
+const ans3 = await pibAnswer(d3, new URLSearchParams("d=2026-12-19"));
+ok(ans3.brief?.b[0].includes("container") && ans3.brief.n === 1, "brief in the day's answer");
+ok((await briefsDue(d3, new Date("2026-12-19T16:40:00Z"))).length === 0, "each brief made once");
+const xml = await pibFeedXml(d3, new Date("2026-12-19T06:00:00Z"));
+ok(xml.includes("<guid isPermaLink=\"false\">pib:11</guid>") && !xml.includes("pib:12<") && !xml.includes("pib:5<") && xml.includes("container manufacturing scheme running"), "live-feed RSS: today's Important only (not the backfill, not greetings), summary as description");
+const { parseFeed } = await import("../worker/worker.js").catch(() => ({}));
+if (parseFeed) { const its = parseFeed(xml, { site: "PIB", section: "Economy" }); ok(its.length === 1 && its[0].id === "pib:11" && its[0].published === "2026-12-19T05:00:00.000Z", "the hub reads it like any feed (time = first seen)"); }
+const tagHit = await pibAnswer(d3, new URLSearchParams("q=#shipping_%26_ports"));
+ok(tagHit.total === 2, `tag search finds both (${tagHit.total})`);
 console.log(fails ? `${fails} of ${n} checks FAILED` : `All ${n} PIB checks passed`);
 process.exit(fails ? 1 : 0);
