@@ -261,15 +261,15 @@ export async function summarizeOne(db, client, model = PIB_MODEL, { fetchText = 
 
 // --- The day's brief (10 PM IST; past days once everything is judged) --------------------------------------
 const BRIEF_SCHEMA = "CREATE TABLE IF NOT EXISTS pib_brief (day TEXT PRIMARY KEY, b TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL)";
-export const BRIEF_SYSTEM = `You write the end-of-day brief of Indian government press releases (PIB) for MKT FLASH, read by Indian stock market investors.
-You get the day's releases that matter for investors. Write 3-5 bullets, most important first: what the government decided or announced and which sectors or kinds of listed companies it touches. Each bullet one plain sentence, at most 25 words; merge releases about the same thing. No advice, no hype.
+export const BRIEF_SYSTEM = `You write the end-of-day brief of Indian government press releases (PIB) for MKT FLASH, read by Indian stock market investors who did not read the releases and want to catch up on the day from this brief alone.
+You get the day's releases that matter for investors. Write one bullet per separate story, most important first; merge only releases about the same thing. Each bullet: what the government decided or announced, the key numbers (amounts, targets, dates, who gets what), and which sectors or kinds of listed companies it touches. One or two plain sentences, at most 45 words. A busy day gets a longer brief: a day with 15 important releases should have around 10-12 bullets. No advice, no hype.
 Answer with only JSON: ["bullet", "bullet", …]`;
 export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Date().toISOString()) {
   await db.run(BRIEF_SCHEMA);
   const rows = await db.all(`SELECT id, title, ministry, ai FROM pib WHERE day = ? AND ai LIKE '{"r":1%' ORDER BY id`, day);
   if (!rows.length) { await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?)", [day, "[]", now]]]); return 0; }
   const list = rows.slice(0, 40).map(r => { const a = JSON.parse(r.ai); return `- ${r.ministry} | ${r.title}${a.s ? " | " + a.s : a.w ? " | " + a.w : ""}`; }).join("\n");
-  const res = await client.messages.create({ model, max_tokens: 3000, output_config: { effort: "low" }, system: [{ type: "text", text: BRIEF_SYSTEM, cache_control: { type: "ephemeral" } }],
+  const res = await client.messages.create({ model, max_tokens: 4000, output_config: { effort: "low" }, system: [{ type: "text", text: BRIEF_SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `Releases of ${day}:\n${list}` }] });
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
   let b; try { b = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)); } catch { b = null; }
@@ -282,8 +282,14 @@ export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Da
 }
 // Which days need a brief now: today after 10 PM IST (once), then past days without one (newest first),
 // only once no release of that day is still waiting for its AI answer.
+// Raise BRIEF_V to remake every brief (2 = owner, 19 Dec: "more than enough for a user to catch up").
+const BRIEF_V = "2";
 export async function briefsDue(db, t) {
   await db.run(BRIEF_SCHEMA);
+  if ((await getMeta(db, "pib_brief_v")) !== BRIEF_V) {
+    await db.batch([["DELETE FROM pib_brief", []], ["DELETE FROM meta WHERE k LIKE 'pib_brief_fail_%'", []]]);
+    await setMeta(db, "pib_brief_v", BRIEF_V);
+  }
   const today = istDay(t), ist = new Date(t.getTime() + 5.5 * 3600e3), late = ist.getUTCHours() >= 22;
   const have = new Set((await db.all("SELECT day FROM pib_brief")).map(r => r.day));
   const waiting = new Set((await db.all("SELECT DISTINCT day FROM pib WHERE ai IS NULL AND tries < 3")).map(r => r.day));
@@ -318,6 +324,9 @@ export async function pibTick(db, env, t = new Date(), opts = {}) {
     const stop = env.PIB_BACK_TO || istDay(new Date(t.getTime() - BACK_DAYS * 864e5));
     const next = (await getMeta(db, "pib_back_next")) || prevDay(istDay(t));
     const backfilling = next >= stop && (await getMeta(db, "pib_back_off")) !== "1";
+    // "Older days still loading" only while a real backlog is left (the window moves a day each day).
+    const busy = backfilling && Date.parse(next) - Date.parse(stop) > 2 * 864e5 ? "1" : "0";
+    if ((await getMeta(db, "pib_back_busy")) !== busy) await setMeta(db, "pib_back_busy", busy);
     if (pibDue(t, backfilling ? 5 : Math.max(1, +env.PIB_EVERY || 1))) {
       const p = await fetchToday();
       log.day = p.day; log.found = p.items.length;
@@ -389,7 +398,7 @@ export async function pibAnswer(db, params) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());
   const items = (await db.all("SELECT id, title, ministry, seen, ai FROM pib WHERE day = ? ORDER BY id DESC", day))
     .map(r => ({ id: r.id, title: r.title, ministry: r.ministry, seen: r.seen, ai: r.ai ? JSON.parse(r.ai) : null }));
-  const lastOk = await getMeta(db, "pib_last_ok"), backNext = await getMeta(db, "pib_back_next");
+  const lastOk = await getMeta(db, "pib_last_ok"), backNext = (await getMeta(db, "pib_back_busy")) === "0" ? null : await getMeta(db, "pib_back_next");
   await db.run(BRIEF_SCHEMA);
   const br = (await db.all("SELECT b, n, at FROM pib_brief WHERE day = ?", day))[0];
   const brief = br && br.n ? { b: JSON.parse(br.b), n: br.n, at: br.at } : null;

@@ -154,5 +154,12 @@ const { parseFeed } = await import("../worker/worker.js").catch(() => ({}));
 if (parseFeed) { const its = parseFeed(xml, { site: "PIB", section: "Economy" }); ok(its.length === 1 && its[0].id === "pib:11" && its[0].published === "2026-12-19T05:00:00.000Z", "the hub reads it like any feed (time = first seen)"); }
 const tagHit = await pibAnswer(d3, new URLSearchParams("q=#shipping_%26_ports"));
 ok(tagHit.total === 2, `tag search finds both (${tagHit.total})`);
+{ const b0 = (await briefsDue(d3, new Date("2026-12-19T16:40:00Z"))).length;
+  await d3.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('pib_brief_v', '1')", []]]);
+  const b1 = await briefsDue(d3, new Date("2026-12-19T16:40:00Z"));
+  ok(b0 === 0 && b1.length > 0, `a new brief version remakes the briefs (${b0} → ${b1})`);
+  ok(/one bullet per separate story/.test((await import("../worker/pib.js")).BRIEF_SYSTEM), "brief asks for one bullet per story (owner: enough to catch up)");
+  await d3.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('pib_back_busy', '0')", []]]);
+  ok((await pibAnswer(d3, new URLSearchParams("d=2026-12-19"))).backTo === null, "no 'older days still loading' once the backlog is done"); }
 console.log(fails ? `${fails} of ${n} checks FAILED` : `All ${n} PIB checks passed`);
 process.exit(fails ? 1 : 0);
