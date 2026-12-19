@@ -232,7 +232,7 @@ button{font:inherit;color:inherit}
 /* Install icon (owner, 19 Dec: first-time readers never saw the install banner): download arrow right of the cloud,
    hidden inside the installed app. Tap = Chrome's own install box, or the steps for this browser. */
 html.inapp .instbtn,html.inapp .instbtn.tpk{display:none}
-@media(max-width:400px){.vsep.instbtn{margin:0 -2px}.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
+@media(max-width:400px){.status .refresh{margin:-3px -4px}.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
 #installBtn svg{width:18px;height:18px}
 .instbtn.tpk{display:contents} /* no box of its own: the panel hangs from the status row, the safari row check sees only the button */
 .status:has(#installBtn){position:relative}
