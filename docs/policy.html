@@ -419,6 +419,41 @@ html.ixopen{overflow:hidden}
 .ctl .tog#foldAll:hover{background:color-mix(in srgb,var(--appr) 18%,var(--panel))}
 .ctl select.set{color:var(--appr);border-color:color-mix(in srgb,var(--appr) 45%,var(--line));background-color:var(--apprBg)}
 .sech .sdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:9px;vertical-align:.08em}
+
+/* Own dropdowns (replace native selects) */
+.ctl .dd{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:17px;min-height:34px;padding:5px 10px 5px 12px;cursor:pointer;white-space:nowrap}
+.ctl .dd > svg:first-child{width:14px;height:14px;color:var(--grey);flex:none}
+.ctl .dd .fchev{width:14px;height:14px;color:var(--grey);flex:none;transition:transform .15s}
+.ctl .dd[aria-expanded=true] .fchev{transform:rotate(180deg)}
+.ctl .dd:hover{background:var(--chip)}
+.ctl .dd[aria-expanded=true]{border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+.ctl .dd.set{color:var(--appr);border-color:color-mix(in srgb,var(--appr) 45%,var(--line));background:var(--apprBg)}
+.ctl .dd.set .fchev,.ctl .dd.set > svg:first-child{color:var(--appr)}
+.ctl .dd:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ddot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:transparent}
+#ddVeil{position:fixed;inset:0;z-index:60;background:transparent}
+#ddVeil.dim{background:rgba(0,0,0,.35)}
+#ddMenu{position:fixed;z-index:61;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.08);box-sizing:border-box;animation:ddIn .12s ease-out}
+.is-dark #ddMenu{box-shadow:0 12px 32px rgba(0,0,0,.55)}
+#ddMenu[hidden],#ddVeil[hidden]{display:none}
+@keyframes ddIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#ddMenu .ddh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grey);padding:6px 10px 6px}
+#ddMenu .ddo{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--ink)}
+#ddMenu .ddo span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#ddMenu .ddo b{font-size:13.5px;font-weight:600}
+#ddMenu .ddo small{font-size:11.5px;color:var(--grey)}
+#ddMenu .ddo .ddot:not([style]){border:1.5px solid var(--grey);box-sizing:border-box}
+#ddMenu .ddo:hover,#ddMenu .ddo:focus-visible{background:var(--chip);outline:none}
+#ddMenu .ddo.on{background:var(--apprBg)}
+#ddMenu .ddo.on b{color:var(--appr)}
+#ddMenu .ddck{width:16px;height:16px;flex:none;color:var(--appr);visibility:hidden}
+#ddMenu .ddo.on .ddck{visibility:visible}
+#ddMenu.sheet{left:0;right:0;bottom:0;top:auto;border-radius:18px 18px 0 0;padding:8px 10px calc(14px + env(safe-area-inset-bottom));border-bottom:0;animation:ddUp .18s ease-out}
+#ddMenu.sheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:2px auto 6px}
+#ddMenu.sheet .ddo{padding:13px 12px}
+#ddMenu.sheet .ddo b{font-size:15px}
+@keyframes ddUp{from{transform:translateY(100%)}to{transform:none}}
+@media(max-width:600px){.ctl .dd{font-size:12.5px;padding:5px 8px 5px 10px;min-height:32px;gap:5px;justify-content:center;min-width:0}.ctl .dd .ddl{overflow:hidden;text-overflow:ellipsis}}
 </style>
 </head>
 <body>
@@ -817,8 +852,7 @@ html.ixopen{overflow:hidden}
     const anyOpen = !fold.size;
     h += `<div class="ctl"><span class="cnt"><b>${list.length}</b><i class="of"> of ${inSec(sec).length}</i></span>` +
       (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${narrowQ.matches ? (anyOpen ? "Collapse" : "Expand") : (anyOpen ? "Collapse all" : "Expand all")}</button>`) +
-      `<select id="fSt" aria-label="Status"${fStatus ? ' class="set"' : ""}><option value="">${narrowQ.matches ? "Status" : "Any status"}</option>${[["live", "Live"], ["approved", "Approved"], ["draft", narrowQ.matches ? "Draft" : "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
-      `<select id="fSort" aria-label="Order"${sortBy ? ' class="set"' : ""}><option value="">${narrowQ.matches ? "Order" : "Tracker order"}</option><option value="money"${sortBy === "money" ? " selected" : ""}>${narrowQ.matches ? "Biggest" : "Biggest outlay"}</option></select></div>`;
+      ddBtn("st") + ddBtn("sort") + `</div>`;
     h += `</div>`;
     let rows = "";
     if (!list.length) rows = `<p class="empty">Nothing here with these filters. <button type="button" class="tbtn" data-reset="1">Clear filters</button></p>`;
@@ -1043,6 +1077,75 @@ html.ixopen{overflow:hidden}
   addEventListener("keydown", e => { if (e.key === "Escape" && !$("#index").hidden) closeIndex(); });
   $("#ixBody").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) goTo(b.dataset.go); });
   $("#howBtn").addEventListener("click", () => { tab = "guide"; query = ""; $("#q").value = ""; words = []; setHash(); render(); });
+  // ---------- our own dropdown menus (owner, 19 Dec: native <select> looked "old legacy UI") ----------
+  // Laptop: a small card under the button. Phones (≤600 px): a bottom sheet. Esc / tap outside closes; ↑↓ Enter work.
+  const DD = {
+    st: { title: "Status", get: () => fStatus, set: v => { fStatus = v; },
+      opts: () => [["", "Any status", "", "Everything in the tracker"], ["live", "Live", "--live", "Running now"], ["approved", "Approved", "--appr", "Cleared, not yet rolling"], ["draft", "Draft / pending", "--draft", "Proposed or awaiting notice"], ["ended", "Ended", "--end", "Closed or lapsed"]],
+      label: v => v ? DD.st.opts().find(o => o[0] === v)[1].replace(" / pending", narrowQ.matches ? "" : " / pending") : (narrowQ.matches ? "Status" : "Any status") },
+    sort: { title: "Order", get: () => sortBy, set: v => { sortBy = v; },
+      opts: () => [["", "Tracker order", "", "Grouped as the tracker lists them"], ["money", "Biggest outlay", "", "Largest ₹ commitment first"]],
+      label: v => v ? (narrowQ.matches ? "Biggest" : "Biggest outlay") : (narrowQ.matches ? "Order" : "Tracker order") }
+  };
+  const DDI = { st: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>',
+    sort: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/></svg>' };
+  function ddBtn(k) {
+    const v = DD[k].get(), o = DD[k].opts().find(x => x[0] === v);
+    const dot = o && o[2] ? `<i class="ddot" style="background:var(${o[2]})"></i>` : DDI[k];
+    return `<button type="button" class="dd${v ? " set" : ""}" data-dd="${k}" aria-haspopup="listbox" aria-expanded="false" aria-label="${DD[k].title}">${dot}<span class="ddl">${esc(DD[k].label(v))}</span>${CHV}</button>`;
+  }
+  let ddOpen = null;
+  function ddClose(focus) {
+    const m = $("#ddMenu"); if (!m || m.hidden) return;
+    m.hidden = true; $("#ddVeil").hidden = true;
+    const b = ddOpen && view.querySelector(`[data-dd="${ddOpen}"]`); if (b) { b.setAttribute("aria-expanded", "false"); if (focus) b.focus(); }
+    ddOpen = null;
+  }
+  function ddShow(btn) {
+    const k = btn.dataset.dd;
+    if (ddOpen === k) { ddClose(true); return; }
+    ddClose();
+    let m = $("#ddMenu");
+    if (!m) {
+      document.body.insertAdjacentHTML("beforeend", '<div id="ddVeil" hidden></div><div id="ddMenu" role="listbox" hidden></div>');
+      m = $("#ddMenu");
+      $("#ddVeil").addEventListener("click", () => ddClose());
+      m.addEventListener("click", e => {
+        const o = e.target.closest("[data-v]"); if (!o) return;
+        const key = ddOpen; ddClose(); DD[key].set(o.dataset.v); selKey = ""; render(true);
+        const nb = view.querySelector(`[data-dd="${key}"]`); if (nb) nb.focus();
+      });
+      m.addEventListener("keydown", e => {
+        const items = [...m.querySelectorAll("[data-v]")], i = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+        else if (e.key === "Escape") { e.preventDefault(); ddClose(true); }
+        else if (e.key === "Tab") ddClose();
+      });
+    }
+    const cur = DD[k].get();
+    m.innerHTML = `<div class="ddh">${DD[k].title}</div>` + DD[k].opts().map(([v, l, c, d]) =>
+      `<button type="button" role="option" class="ddo${v === cur ? " on" : ""}" data-v="${v}" aria-selected="${v === cur}">` +
+      `<i class="ddot"${c ? ` style="background:var(${c})"` : ""}></i><span><b>${esc(l)}</b><small>${esc(d)}</small></span>` +
+      `<svg class="ddck" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></button>`).join("");
+    m.classList.toggle("sheet", narrowQ.matches);
+    m.style.top = m.style.left = m.style.minWidth = "";
+    m.hidden = false; $("#ddVeil").hidden = false; $("#ddVeil").classList.toggle("dim", narrowQ.matches);
+    if (!narrowQ.matches) {
+      const r = btn.getBoundingClientRect(), w = Math.max(r.width, 240);
+      m.style.minWidth = w + "px";
+      m.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + "px";
+      const h = m.offsetHeight;
+      m.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6) + "px";
+    }
+    btn.setAttribute("aria-expanded", "true"); ddOpen = k;
+    (m.querySelector(".ddo.on") || m.querySelector(".ddo")).focus({ preventScroll: true });
+  }
+  view.addEventListener("click", e => { const b = e.target.closest("[data-dd]"); if (b) ddShow(b); });
+  addEventListener("resize", () => ddClose());
+  addEventListener("scroll", () => { if (ddOpen && !narrowQ.matches) ddClose(); }, { passive: true });
+  addEventListener("keydown", e => { if (e.key === "Escape" && ddOpen) ddClose(true); });
+
   view.addEventListener("change", e => {
     if (e.target.id === "fSt") { fStatus = e.target.value; selKey = ""; render(true); }
     if (e.target.id === "fSort") { sortBy = e.target.value; selKey = ""; render(true); }
