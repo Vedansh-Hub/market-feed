@@ -17,19 +17,21 @@
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
 </style>
 <style>
-/* PIB (19 Dec, owner): one day of Press Information Bureau releases at a time, under ministry headings
-   (like PIB's own page), with the ones Claude marked market-relevant highlighted. Calm colours: red stays
-   for important headlines on the live page; "market-relevant" is a quiet teal. */
+/* PIB (19 Dec, owner): a day dashboard of Press Information Bureau releases. Owner, same day: the first version
+   "looks like text dumped, not intuitive" → date bar with arrows + day strip, a summary of the day, ministry
+   filter chips, and one card per ministry (colour badge, count). Calm colours: red stays for important
+   headlines on the live page; ministries get soft label hues; "market-relevant" (AI, off for now) is teal. */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;
-  --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
+  --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--card:light-dark(#ffffff,#1c2025);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
   --red:light-dark(#b83a34,#e07a72);--mk:light-dark(#2f7a72,#6cc2b6);--mkbg:light-dark(#e8f3f1,#16302d)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1040px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
 header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
 /* The logo: exactly the live page's (index.html .brand), same as archive.html. */
 .brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
@@ -37,62 +39,108 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brand em svg{width:.62em;height:.86em;flex:none}
 .back{margin-left:auto;min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
 .back:hover{background:var(--chip)}
-.hero{padding:30px 20px 14px;text-align:center}
-.hero h1{margin:0 0 4px;font-size:26px;letter-spacing:-.3px}
-.when{margin:0 0 16px;color:var(--grey);font-size:14px}
-.when .mkd{color:var(--mk);font-weight:700}
-#q{width:100%;max-width:640px;min-height:46px;padding:8px 18px 8px 46px;border:1.5px solid var(--line);border-radius:23px;font:inherit;font-size:16px;color:var(--ink);
-  background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 16px center/19px}
+
+/* Title block */
+.top{padding:22px 20px 6px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--grey)}
+.top h1{margin:2px 0 0;font-size:26px;letter-spacing:-.4px;line-height:1.2}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--grey);background:var(--chip);border-radius:14px;padding:5px 11px;white-space:nowrap}
+.live i{width:7px;height:7px;border-radius:50%;background:#3a9b5b;box-shadow:0 0 0 3px light-dark(#3a9b5b22,#3a9b5b33)}
+.live.off i{background:var(--grey);box-shadow:none}
+.live i{flex:none}
+@media(max-width:600px){.live .hist{display:none}.live{white-space:normal;font-size:12px;border-radius:10px;padding:4px 10px;line-height:1.35}}
+
+/* Date bar: ‹ big date › + month picker, then the month's days as small cards */
+.datebar{margin:14px 20px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.dnav{display:flex;align-items:center;gap:10px}
+.arrow{all:unset;cursor:pointer;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--ink)}
+.arrow:hover{background:var(--chip)}
+.arrow:disabled{opacity:.3;cursor:default;background:none}
+.arrow svg{width:18px;height:18px}
+.dtitle{flex:1;text-align:center;line-height:1.25}
+.dtitle b{display:block;font-size:18px;letter-spacing:-.2px}
+.dtitle #dSmall{font-size:12.5px;color:var(--grey)}
+.dtitle .sm{display:none}
+@media(max-width:600px){.dtitle .lg{display:none}.dtitle .sm{display:inline}.dnav{gap:6px}.month{padding:6px 4px;font-size:12.5px}}
+.month{flex:none;font-size:13px;font-weight:600;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:38px}
+.strip{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding:2px 2px 4px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.strip button{all:unset;cursor:pointer;flex:none;scroll-snap-align:center;width:50px;padding:7px 0 6px;border-radius:10px;text-align:center;border:1px solid var(--line);line-height:1.15;font-variant-numeric:tabular-nums}
+.strip button small{display:block;font-size:10.5px;font-weight:600;color:var(--grey);text-transform:uppercase;letter-spacing:.04em}
+.strip button b{display:block;font-size:17px;margin:2px 0 1px}
+.strip button span{display:block;font-size:11px;color:var(--grey)}
+.strip button:hover{background:var(--chip)}
+.strip button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.strip button.on small,.strip button.on span{color:var(--panel);opacity:.75}
+.strip button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.strip button .m{color:var(--mk);font-weight:700}
+
+/* The day at a glance */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 20px 0}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.stat b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.4px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat small{font-size:12px;color:var(--grey)}
+.stat.busy b{font-size:15px;line-height:1.5}
+
+/* Search + filters */
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 20px 0}
+#q{flex:1 1 240px;min-height:42px;padding:8px 14px 8px 40px;border:1px solid var(--line);border-radius:21px;font:inherit;font-size:15px;color:var(--ink);
+  background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center/17px}
 #q:focus{border-color:var(--ink);outline:none}
-.bar{max-width:640px;margin:12px auto 0;text-align:left}
 .seg[hidden],#legend[hidden]{display:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:18px;padding:2px;gap:2px}
-.seg button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border-radius:15px;color:var(--grey);white-space:nowrap}
+.seg button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:6px 12px;border-radius:15px;color:var(--grey);white-space:nowrap}
 .seg button.on{background:var(--ink);color:var(--panel)}
 .seg button[data-f="m"].on{background:var(--mk);color:#fff}
-.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-/* Months and days: rows of small chips, newest first (same as the Archive). Number = releases; teal dot = how many are market-relevant. */
-.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-@media(min-width:700px){.chips{flex-wrap:wrap;overflow:visible}}
-.chips button{all:unset;flex:none;cursor:pointer;font-size:12px;line-height:1;padding:7px 10px 8px;border:1px solid var(--line);border-radius:8px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.chips.days button{font-size:11.5px;padding:6px 9px 7px}
-.chips button span{color:var(--grey)}
-.chips button b{color:var(--mk);font-weight:700}
-.chips button:hover{background:var(--chip)}
-.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
-.chips button.on span{color:var(--panel);opacity:.75}
-.chips button.on b{color:var(--panel)}
-.chips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.status{margin:12px 0 0;color:var(--grey);font-size:13px;min-height:20px}
-.dayh{margin:0;padding:12px 20px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line);background:var(--chip);position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:10px}
-.dayh span{color:var(--grey);font-weight:500;font-size:13px;white-space:nowrap}
-.min{margin:0;padding:14px 20px 6px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--grey)}
-.min span{font-weight:500;letter-spacing:0}
-.item{display:flex;gap:10px;padding:10px 20px 12px;border-bottom:1px solid var(--line)}
-.item .b{flex:1}
-.item h3{margin:0;font-size:15.5px;font-weight:600;line-height:1.45}
-.item h3 a{color:inherit;text-decoration:none}
-.item h3 a:hover{text-decoration:underline}
-.item.mk{box-shadow:inset 3px 0 var(--mk)}
-.tag{display:inline-block;margin-top:5px;font-size:11.5px;font-weight:700;color:var(--mk);background:var(--mkbg);border-radius:6px;padding:2px 7px;letter-spacing:.02em}
-.why{margin:4px 0 0;color:var(--grey);font-size:13.5px;line-height:1.5}
+.mins{display:flex;gap:6px;overflow-x:auto;margin:10px 20px 0;padding-bottom:4px;scrollbar-width:none}
+.mins::-webkit-scrollbar{display:none}
+@media(min-width:760px){.mins{flex-wrap:wrap;overflow:visible}}
+.mins button{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:16px;white-space:nowrap}
+.mins button i{width:8px;height:8px;border-radius:50%;background:var(--hue)}
+.mins button span{color:var(--grey);font-weight:500}
+.mins button:hover{background:var(--chip)}
+.mins button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.mins button.on span{color:var(--panel);opacity:.75}
+.mins button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Ministry cards: two columns on wide screens */
+#list{padding:16px 20px 4px;columns:2 400px;column-gap:14px}
+.card{break-inside:avoid;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.ch{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.badge{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--hue);background:color-mix(in srgb,var(--hue) 15%,transparent)}
+.ch h2{flex:1;margin:0;font-size:14.5px;font-weight:700;line-height:1.3}
+.ch h2 small{display:block;font-size:11.5px;font-weight:500;color:var(--grey)}
+.cnt{flex:none;font-size:12px;font-weight:700;color:var(--grey);background:var(--chip);border-radius:10px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.rel{display:flex;gap:6px;padding:10px 8px 10px 14px;border-top:1px solid var(--line)}
+.ch + .rel{border-top:0}
+.rel .b{flex:1}
+.rel h3{margin:0;font-size:14.5px;font-weight:600;line-height:1.45}
+.rel h3 a{color:inherit;text-decoration:none}
+.rel h3 a:hover{text-decoration:underline}
+.rel .meta{margin-top:3px;font-size:12px;color:var(--grey);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rel .meta a{color:inherit;text-decoration:none}
+.rel .meta a:hover{color:var(--ink);text-decoration:underline}
+.rel.mk{box-shadow:inset 3px 0 var(--mk)}
+.saved-dot{color:var(--ink);font-weight:600}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--mk);background:var(--mkbg);border-radius:6px;padding:1px 7px;letter-spacing:.02em}
+.why{margin:4px 0 0;color:var(--grey);font-size:13px;line-height:1.5}
 .nt{margin-top:8px;background:light-dark(#fff6d6,#3a3217);border-radius:8px;padding:8px 10px;font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
 .nt small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:light-dark(#8a6d1f,#d8b860);margin-bottom:2px}
 .ed textarea{width:100%;min-height:76px;margin-top:8px;font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
 .ed div{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .ed button{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:5px 12px;border:1px solid var(--line);border-radius:14px}
 .ed button.save{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.acts{display:flex;gap:2px;flex:none;align-items:flex-start}
-@media(max-width:600px){.acts{flex-direction:column}}
-.acts button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:17px;color:var(--grey)}
-.acts button:hover{background:var(--chip);color:var(--ink)}
-.acts button:focus-visible{outline:2px solid var(--ink)}
-.acts svg{width:18px;height:18px}
-.acts button[aria-pressed=true]{color:var(--ink)}
+.acts{display:flex;gap:0;flex:none;align-items:flex-start}
+.acts button{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:16px;color:var(--grey);opacity:.75}
+.acts button:hover{background:var(--chip);color:var(--ink);opacity:1}
+.acts button:focus-visible{outline:2px solid var(--ink);opacity:1}
+.acts svg{width:17px;height:17px}
+.acts button[aria-pressed=true]{color:var(--ink);opacity:1}
 .acts button[aria-pressed=true] svg{fill:currentColor}
 mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
-.empty,.end{padding:26px 20px 34px;text-align:center;color:var(--grey);font-size:13.5px}
+.empty{column-span:all;margin:10px 0 20px;padding:34px 20px;text-align:center;color:var(--grey);font-size:14px;border:1px dashed var(--line);border-radius:14px}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.loading .card,.loading .stats{opacity:.5}
+.end{padding:8px 20px 34px;text-align:center;color:var(--grey);font-size:12.5px}
 .end a{color:inherit}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:20px;font-size:14px;z-index:9;white-space:nowrap}
 #toast a{color:inherit;font-weight:700;margin-left:6px}
@@ -101,13 +149,20 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   header{padding:8px 12px}
   .brand{font-size:19px;gap:6px}
   .brand em{padding:3px 7px 3px 5px;border-radius:6px}
-  .hero{padding:22px 12px 10px}
-  .hero h1{font-size:22px}
-  .dayh{padding:10px 12px}
-  .min{padding:12px 12px 4px}
-  .item{padding:9px 6px 11px 12px;gap:4px}
+  .top{padding:16px 12px 2px}
+  .top h1{font-size:22px}
+  .datebar{margin:12px 12px 0;padding:10px}
+  .dtitle b{font-size:16px}
+  .stats{margin:10px 12px 0;gap:6px}
+  .stat{padding:8px 10px}
+  .stat b{font-size:19px}
+  .stat.busy b{font-size:13px;line-height:1.75}
+  .tools{margin:12px 12px 0}
+  .mins{margin:8px 12px 0}
+  #list{padding:12px 12px 4px}
+  .rel{padding:10px 4px 10px 12px}
 }
-@media(max-width:400px){.brand{font-size:16.5px;gap:5px}.back{padding:6px 11px}}
+@media(max-width:400px){.eyebrow .gov{display:none}.brand{font-size:16.5px;gap:5px}.back{padding:6px 11px}.month{max-width:92px}.arrow{width:34px;height:34px}}
 </style>
 </head>
 <body>
@@ -116,17 +171,25 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <a class="back" href="./">← Live feed</a>
   </header>
-  <section class="hero">
-    <h1>PIB press releases</h1>
-    <p class="when" id="when">Every Press Information Bureau release, day by day, by ministry.<span id="legend" hidden> <span class="mkd">Teal</span> = market-relevant (picked by AI).</span></p>
-    <input id="q" type="search" placeholder="Search this day" aria-label="Search this day's releases" autocomplete="off">
-    <div class="bar">
-      <div class="seg" id="seg" hidden role="group" aria-label="Show"><button type="button" data-f="a" class="on" aria-pressed="true">All</button><button type="button" data-f="m" aria-pressed="false">Market-relevant</button></div>
-      <div class="chips" id="months" aria-label="Months"></div>
-      <div class="chips days" id="days" aria-label="Days"></div>
-    </div>
-    <p class="status" id="status" aria-live="polite">Loading…</p>
+  <section class="top">
+    <div><p class="eyebrow">Press Information Bureau<span class="gov"> · Govt. of India</span></p><h1>PIB Releases</h1></div>
+    <span class="live off" id="live"><i></i><span id="liveTxt">Connecting…</span></span>
   </section>
+  <section class="datebar" aria-label="Choose a day">
+    <div class="dnav">
+      <button type="button" class="arrow" id="older" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="dtitle" aria-live="polite"><b id="dBig">—</b><span id="dSmall"></span></div>
+      <button type="button" class="arrow" id="newer" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      <select class="month" id="month" aria-label="Month"></select>
+    </div>
+    <div class="strip" id="strip" aria-label="Days of the month"></div>
+  </section>
+  <section class="stats" id="stats" aria-label="This day at a glance"></section>
+  <section class="tools">
+    <input id="q" type="search" placeholder="Search this day's releases" aria-label="Search this day's releases" autocomplete="off">
+    <div class="seg" id="seg" hidden role="group" aria-label="Show"><button type="button" data-f="a" class="on" aria-pressed="true">All</button><button type="button" data-f="m" aria-pressed="false">Market-relevant</button></div>
+  </section>
+  <nav class="mins" id="mins" aria-label="Ministries"></nav>
   <main id="list"></main>
   <p class="end" id="foot" hidden></p>
 </div>
@@ -139,20 +202,30 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const link = id => `https://www.pib.gov.in/PressReleasePage.aspx?PRID=${encodeURIComponent(id)}`;
   const noon = d => new Date(`${d}T12:00:00+05:30`);
-  const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const fWeek = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long" });
+  const fDate = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
   const fWd = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short" });
   const fTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
   const fShort = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const isMk = it => it.ai && it.ai.r === 1;
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+  const num = n => n.toLocaleString("en-IN");
+
+  // Ministries: a short name ("Ministry of Finance" → "Finance"), a 1-2 letter badge and a calm colour of its own.
+  const HUES = ["#d4a017", "#3a9b5b", "#3b7dd8", "#d0587e", "#8a63d2", "#e07b39", "#1f9aa5", "#8c6d4f"];
+  const hue = m => { let h = 2166136261; for (const c of m) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return HUES[h % HUES.length]; };
+  const short = m => m.replace(/^(Ministry|Department) of (the )?/i, "").replace(/^Prime Minister's Office$/, "PM's Office");
+  const badge = m => { const w = short(m).replace(/[’'.,]/g, "").split(/[\s&/-]+/).filter(x => x && !/^(and|of|the|for)$/i.test(x));
+    return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : (w[0] || "PIB").slice(0, 2).toUpperCase(); };
 
   // What's shown: a day (?d=YYYY-MM-DD in the link once, then the address is cleaned like the Archive's).
   const params = new URLSearchParams(location.search);
-  let want = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") || "") ? params.get("d") : "";
+  const want = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") || "") ? params.get("d") : "";
   let filter = store("pibFilter") === "m" ? "m" : "a";
   history.replaceState(null, "", location.pathname.replace(/pib\.html$/, "pib"));
-  let data = null, month = "", q = "", editing = null, aiOn = false;
+  let data = null, q = "", editing = null, aiOn = false, ministry = "", busy = false;
 
   // ---- Notebook (the same saved list as the live page and /notebook; follows the sync code) ----
   const NB = "notebook";
@@ -160,7 +233,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const nbSave = list => { try { localStorage.setItem(NB, JSON.stringify(list)); window.MKTSync?.now(); return true; } catch { toast("Couldn't save: this browser's storage is full"); return false; } };
   const nbId = it => "pib:" + it.id;
   const nbItem = it => ({ id: nbId(it), title: it.title, link: link(it.id), summary: isMk(it) && it.ai.w ? it.ai.w : "", site: "PIB",
-    published: noon(data.day).toISOString(), dateOnly: true, tags: [], savedAt: new Date().toISOString(), labels: [it.ministry.replace(/^Ministry of /, "").slice(0, 24)] });
+    published: noon(data.day).toISOString(), dateOnly: true, tags: [], savedAt: new Date().toISOString(), labels: [short(it.ministry).slice(0, 24)] });
   let toastT = 0;
   function toast(text, more) {
     $("#toast").innerHTML = esc(text) + (more ? ` <a href="notebook">Notebook →</a>` : "");
@@ -176,33 +249,57 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const bookmark = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
   const pen = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
 
-  function itemHtml(it, saved) {
+
+  function relHtml(it, saved) {
     const s = saved.get(nbId(it)), note = s?.note;
-    return `<article class="item${isMk(it) ? " mk" : ""}" data-id="${it.id}"><div class="b">` +
-      `<h3><a href="${esc(link(it.id))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>` +
-      (isMk(it) ? `<span class="tag">Market${it.ai.a ? " · " + esc(it.ai.a) : ""}</span>${it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : ""}` : "") +
+    return `<article class="rel${isMk(it) ? " mk" : ""}" data-id="${it.id}"><div class="b">` +
+      `<h3><a href="${esc(link(it.id))}" target="_blank" rel="noopener" title="${esc(it.title)}">${hl(it.title)}</a></h3>` +
+      `<div class="meta">${isMk(it) ? `<span class="tag">Market${it.ai.a ? " · " + esc(it.ai.a) : ""}</span>` : ""}<a href="${esc(link(it.id))}" target="_blank" rel="noopener">Read on PIB ↗</a>${s ? `<span class="saved-dot">· Saved</span>` : ""}</div>` +
+      (isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
       (editing === it.id ? `<div class="ed"><textarea maxlength="1000" aria-label="Your note">${esc(note || "")}</textarea><div><button type="button" data-act="cancel">Cancel</button><button type="button" class="save" data-act="savenote">Save note</button></div></div>`
         : note ? `<div class="nt" data-act="note" title="Edit note"><small>✎ MY NOTE</small>${esc(note)}</div>` : "") +
       `</div><div class="acts"><button type="button" data-act="save" aria-pressed="${!!s}" title="${s ? "Saved in Notebook: tap to remove" : "Save to Notebook"}" aria-label="Save to Notebook">${bookmark}</button>` +
       `<button type="button" data-act="note" title="Add a note" aria-label="Add a note">${pen}</button></div></article>`;
   }
 
+  // Ministries of the day, PMO first, then busiest first.
+  function ministries(items) {
+    const m = new Map();
+    for (const it of items) m.set(it.ministry, (m.get(it.ministry) || 0) + 1);
+    return [...m].sort((a, b) => (b[0] === "Prime Minister's Office") - (a[0] === "Prime Minister's Office") || b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+
   function render() {
     if (!data) return;
     const saved = new Map(nbLoad().map(x => [x.id, x]));
     const w = words();
-    const shown = data.items.filter(it => (filter === "a" || isMk(it)) && (!w.length || w.every(x => (it.title + " " + it.ministry + " " + (it.ai?.w || "") + " " + (it.ai?.a || "")).toLowerCase().includes(x))));
-    // Ministry groups, in the order PIB uses (the order of their first release of the day; PIB's own order).
-    const groups = new Map();
-    for (const it of [...shown].sort((a, b) => a.id - b.id)) { if (!groups.has(it.ministry)) groups.set(it.ministry, []); groups.get(it.ministry).push(it); }
-    const pmo = [...groups.keys()].sort((a, b) => (b === "Prime Minister's Office") - (a === "Prime Minister's Office"));
+    const base = data.items.filter(it => filter === "a" || isMk(it));
+    const shown = base.filter(it => (!ministry || it.ministry === ministry) &&
+      (!w.length || w.every(x => (it.title + " " + it.ministry + " " + (it.ai?.w || "") + " " + (it.ai?.a || "")).toLowerCase().includes(x))));
+    const all = ministries(data.items);
+    if (ministry && !all.some(([m]) => m === ministry)) ministry = "";
+    // Stats
     const total = data.items.length, mk = data.items.filter(isMk).length;
-    let html = `<h2 class="dayh">${esc(fDay.format(noon(data.day)))}<span>${total} release${total === 1 ? "" : "s"}${aiOn && mk ? ` · ${mk} market` : ""}</span></h2>`;
-    for (const m of pmo) {
-      const list = groups.get(m);
-      html += `<h3 class="min">${esc(m)} <span>· ${list.length}</span></h3>` + list.map(it => itemHtml(it, saved)).join("");
+    $("#stats").innerHTML = `<div class="stat"><b>${num(total)}</b><small>release${total === 1 ? "" : "s"}</small></div>` +
+      `<div class="stat"><b>${num(all.length)}</b><small>ministr${all.length === 1 ? "y" : "ies"}</small></div>` +
+      (aiOn ? `<div class="stat"><b style="color:var(--mk)">${num(mk)}</b><small>market-relevant</small></div>`
+        : `<div class="stat busy"><b title="${esc(all[0]?.[0] || "")}">${esc(all.length ? short([...all].sort((a, b) => b[1] - a[1])[0][0]) : "—")}</b><small>busiest</small></div>`);
+    // Ministry chips (only when there's a choice)
+    $("#mins").innerHTML = all.length < 2 ? "" : `<button type="button" data-min="" class="${ministry ? "" : "on"}" aria-pressed="${!ministry}">All <span>${num(base.length)}</span></button>` +
+      all.map(([m, n]) => `<button type="button" data-min="${esc(m)}" style="--hue:${hue(m)}" class="${m === ministry ? "on" : ""}" aria-pressed="${m === ministry}" title="${esc(m)}"><i></i>${esc(short(m))} <span>${n}</span></button>`).join("");
+    // Cards
+    const groups = new Map(ministries(shown).map(([m]) => [m, []]));
+    for (const it of [...shown].sort((a, b) => a.id - b.id)) groups.get(it.ministry).push(it);
+    let html = "";
+    for (const [m, list] of groups) {
+      const sh = short(m);
+      html += `<section class="card" style="--hue:${hue(m)}"><div class="ch"><span class="badge" aria-hidden="true">${esc(badge(m))}</span>` +
+        `<h2>${esc(sh)}${/^Department/i.test(m) ? "<small>Department</small>" : ""}</h2><span class="cnt">${list.length}</span></div>` +
+        list.map(it => relHtml(it, saved)).join("") + `</section>`;
     }
-    if (!shown.length) html += `<p class="empty">${total === 0 ? "No releases on this day yet." : w.length ? `Nothing matches “${esc(q.trim())}” on this day.` : "No market-relevant releases on this day."}</p>`;
+    if (!shown.length) html = `<p class="empty">${total === 0
+      ? `<b>No releases yet</b>${data.day === fKey.format(new Date()) ? "PIB usually starts publishing in the morning. New ones show up within 5 minutes." : "PIB published nothing on this day, or it isn't loaded yet."}`
+      : w.length ? `<b>No matches</b>Nothing on this day matches “${esc(q.trim())}”.` : `<b>Nothing here</b>No market-relevant releases on this day.`}</p>`;
     $("#list").innerHTML = html;
     const waiting = aiOn ? data.items.filter(it => !it.ai).length : 0;
     $("#foot").hidden = false;
@@ -210,72 +307,86 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>. ${aiOn ? "Market marks are by AI and can be wrong; " : ""}Not investment advice.`;
   }
 
-  function renderChips() {
+  // Date bar: the chosen day in words, arrows to the day before / after, the month's days as cards.
+  function renderDates() {
     const days = data.days; // [[day, releases, relevant]] newest first
+    const i = days.findIndex(d => d[0] === data.day);
+    $("#dBig").textContent = fWeek.format(noon(data.day));
+    const today = fKey.format(new Date()), yest = fKey.format(new Date(Date.now() - 864e5));
+    const rel = data.day === today ? " · Today" : data.day === yest ? " · Yesterday" : "";
+    $("#dSmall").innerHTML = `<span class="lg">${esc(fDate.format(noon(data.day)))}</span><span class="sm">${esc(fShort.format(noon(data.day)))}</span>${rel}`;
+    $("#older").disabled = i < 0 || i >= days.length - 1;
+    $("#newer").disabled = i <= 0;
     const months = [...new Set(days.map(d => d[0].slice(0, 7)))];
-    if (!month || !months.includes(month)) month = data.day.slice(0, 7);
-    $("#months").innerHTML = months.length < 2 ? "" : months.map(m => {
-      const n = days.filter(d => d[0].startsWith(m)).reduce((s, d) => s + d[1], 0);
-      return `<button type="button" data-m="${m}" class="${m === month ? "on" : ""}" aria-pressed="${m === month}">${MONTHS[+m.slice(5) - 1]} ’${m.slice(2, 4)} <span>· ${n}</span></button>`;
-    }).join("");
-    $("#days").innerHTML = days.filter(d => d[0].startsWith(month)).map(([d, n, r]) =>
-      `<button type="button" data-d="${d}" class="${d === data.day ? "on" : ""}" aria-pressed="${d === data.day}" aria-label="${esc(fDay.format(noon(d)))}: ${n} releases, ${r} market-relevant">${esc(fWd.format(noon(d)))} ${+d.slice(8)} <span>· ${n}</span>${r ? ` <b>● ${r}</b>` : ""}</button>`).join("");
-    const on = $("#days .on"); if (on) $("#days").scrollLeft = on.offsetLeft - 40;
+    const cur = data.day.slice(0, 7);
+    if (!months.includes(cur)) months.unshift(cur);
+    $("#month").innerHTML = months.map(m => `<option value="${m}" ${m === cur ? "selected" : ""}>${MONTHS[+m.slice(5) - 1].slice(0, 3)} ’${m.slice(2, 4)}</option>`).join("");
+    $("#strip").innerHTML = days.filter(d => d[0].startsWith(cur)).map(([d, n, r]) =>
+      `<button type="button" data-d="${d}" class="${d === data.day ? "on" : ""}" aria-pressed="${d === data.day}" aria-label="${esc(fWeek.format(noon(d)) + ", " + fDate.format(noon(d)))}: ${n} releases">` +
+      `<small>${esc(fWd.format(noon(d)))}</small><b>${+d.slice(8)}</b><span>${aiOn && r ? `<em class="m">${r}</em>/` : ""}${n}</span></button>`).join("");
+    const on = $("#strip .on");
+    if (on) $("#strip").scrollLeft = on.offsetLeft - $("#strip").clientWidth / 2 + on.offsetWidth / 2;
   }
-  function renderStatus() {
-    const bits = [];
-    if (data.lastOk) bits.push(`Checked ${fTime.format(new Date(data.lastOk))} IST, every 5 minutes`);
-    if (data.backTo) bits.push(`history back to ${fShort.format(noon(data.backTo))} (still filling in)`);
-    else if (data.days.length) bits.push(`history from ${fShort.format(noon(data.days[data.days.length - 1][0]))}`);
-    $("#status").textContent = bits.join(" · ");
+  function renderLive() {
+    const t = data.lastOk ? new Date(data.lastOk) : null, fresh = t && Date.now() - t < 45 * 60e3;
+    $("#live").classList.toggle("off", !fresh);
+    $("#liveTxt").innerHTML = esc(t ? `Checked ${fTime.format(t)} IST` : "Waiting for the first check") +
+      (data.backTo ? `<span class="hist"> · older days still loading (back to ${esc(fShort.format(noon(data.backTo)))})</span>` : "");
+    $("#live").title = "MKT Flash reads PIB every 5 minutes from 8 AM to 10 PM IST, every 30 minutes at night.";
   }
 
   async function load(day) {
-    $("#status").textContent = "Loading…";
+    if (busy) return;
+    busy = true; document.body.classList.add("loading");
     try {
       const res = await fetch(API + (day ? `?d=${day}` : ""), { cache: "no-store" });
       if (!res.ok) throw new Error(res.status);
-      data = await res.json();
+      const d = await res.json();
+      if (data && d.day !== data.day) { ministry = ""; editing = null; }
+      data = d;
       // The AI marks show only once the AI check is switched on (owner, 19 Dec: fetch and store only for now).
-      aiOn = data.items.some(it => it.ai) || data.days.some(d => d[2]);
-      $("#seg").hidden = $("#legend").hidden = !aiOn;
+      aiOn = data.items.some(it => it.ai) || data.days.some(x => x[2]);
+      $("#seg").hidden = !aiOn;
       if (!aiOn) filter = "a";
-      editing = null;
-      renderChips(); renderStatus(); render();
+      renderDates(); renderLive(); render();
     } catch {
-      $("#status").textContent = "Couldn't reach PIB releases right now. Check your connection and try again.";
-    }
+      $("#liveTxt").textContent = "Couldn't reach PIB releases. Check your connection.";
+      $("#live").classList.add("off");
+    } finally { busy = false; document.body.classList.remove("loading"); }
   }
+  const step = dir => { const i = data.days.findIndex(d => d[0] === data.day); const d = data.days[i + dir]; if (d) load(d[0]); };
 
   // ---- taps ----
-  $(".seg").addEventListener("click", e => {
+  $("#older").addEventListener("click", () => step(1));
+  $("#newer").addEventListener("click", () => step(-1));
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input,textarea,select") || !data) return;
+    if (e.key === "ArrowLeft") step(1); else if (e.key === "ArrowRight") step(-1);
+  });
+  $("#month").addEventListener("change", e => { const d = data.days.find(x => x[0].startsWith(e.target.value)); if (d) load(d[0]); });
+  $("#strip").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b && b.dataset.d !== data?.day) load(b.dataset.d); });
+  $("#mins").addEventListener("click", e => { const b = e.target.closest("[data-min]"); if (!b) return; ministry = ministry === b.dataset.min ? "" : b.dataset.min; render(); });
+  $("#seg").addEventListener("click", e => {
     const b = e.target.closest("[data-f]"); if (!b) return;
     filter = b.dataset.f; store("pibFilter", filter);
-    for (const x of document.querySelectorAll(".seg button")) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }
+    for (const x of document.querySelectorAll("#seg button")) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }
     render();
   });
-  for (const b of document.querySelectorAll(".seg button")) { const on = b.dataset.f === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
-  $("#months").addEventListener("click", e => {
-    const b = e.target.closest("[data-m]"); if (!b) return;
-    month = b.dataset.m;
-    const first = data.days.find(d => d[0].startsWith(month));
-    if (first) load(first[0]);
-  });
-  $("#days").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b && b.dataset.d !== data?.day) load(b.dataset.d); });
+  for (const b of document.querySelectorAll("#seg button")) { const on = b.dataset.f === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }
   let typing = 0;
   $("#q").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(() => { q = $("#q").value; render(); }, 200); });
   $("#list").addEventListener("click", e => {
     const b = e.target.closest("[data-act]"); if (!b) return;
-    const id = +b.closest(".item").dataset.id, it = data.items.find(x => x.id === id); if (!it) return;
+    const id = +b.closest(".rel").dataset.id, it = data.items.find(x => x.id === id); if (!it) return;
     const act = b.dataset.act, list = nbLoad(), i = list.findIndex(x => x.id === nbId(it));
     if (act === "save") {
       if (i >= 0) { list.splice(i, 1); if (nbSave(list)) toast("Removed from Notebook"); }
       else { list.unshift(nbItem(it)); if (nbSave(list)) toast("Saved to Notebook", true); }
       render();
-    } else if (act === "note") { editing = id; render(); $(`.item[data-id="${id}"] textarea`)?.focus(); }
+    } else if (act === "note") { editing = id; render(); $(`.rel[data-id="${id}"] textarea`)?.focus(); }
     else if (act === "cancel") { editing = null; render(); }
     else if (act === "savenote") {
-      const text = $(`.item[data-id="${id}"] textarea`).value.trim().slice(0, 1000);
+      const text = $(`.rel[data-id="${id}"] textarea`).value.trim().slice(0, 1000);
       // A note saves the release to the Notebook too (the note lives on the saved item, like on the live page).
       const item = i >= 0 ? list[i] : nbItem(it);
       if (text) { item.note = text; item.noteAt = new Date().toISOString(); } else { delete item.note; delete item.noteAt; }
@@ -286,8 +397,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   // Another tab (the Notebook, the live page) changed the saved list: show it.
   window.addEventListener("storage", e => { if (e.key === NB && editing === null) render(); });
-  // A day that's open stays fresh: today's releases keep coming (checked every 5 minutes on the Worker).
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && data && editing === null && data.day === data.days[0]?.[0]) load(data.day); });
+  // Today stays fresh: back on the tab, or every 5 minutes while it's open and in view.
+  const refresh = () => { if (!document.hidden && data && editing === null && data.day === data.days[0]?.[0]) load(data.day); };
+  document.addEventListener("visibilitychange", refresh);
+  setInterval(refresh, 5 * 60e3);
   load(want);
 
   // "← Live feed" / the logo: back to the live page if it's the previous page in this tab (same as the Archive).
