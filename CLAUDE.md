@@ -808,6 +808,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `instSeen()`), then stays still; hidden in the installed app (html.inapp). The Aa menu starts with an install row
   (`installTop`: "Install" = Chrome's box, else "How to install" → the inst picker); `#installBtn` is now a hidden anchor
   inside Aa's `.tpk` with `#instPanel` (still a floating card above the bottom bar on phones). Not red: red = Important.
+- **Install banner back (19 Dec night, owner picked look "B" from a 4-look sheet, project files install-banner/):** soft blue
+  card `#instBan` right under the FIRST date bar (`banHtml()` in renderFeed), from a reader's SECOND visit (`banReturning` =
+  localStorage "lastSeen" existed at load; owner: "makes sense"), every browser. "Install app" = Chrome's box when offered,
+  else the browser's steps open inside the card (`installSteps()`). ✕ = "instBanOff" (time) hides it 30 days; installed
+  ("instDone", appinstalled) or inside the app = never. The Aa arrow + Aa menu install row stay.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.
