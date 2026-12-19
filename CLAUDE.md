@@ -826,6 +826,24 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   first seen, description = summary/why) → normal hold/AI flow; also public at /pib/rss. Sources panel group
   "Government & regulators" (PIB, RBI, SEBI). /pib/status: important, summaries, briefs, pib_sum_error, pib_brief_error. var PIB_OFF="1" stops the reader. Test: check-pib.mjs.
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
+- **Must read page (19 Dec, owner; docs/mustread.html at plain /mustread, Worker code 84):** analysis worth reading, NOT news.
+  Part 1 = the owner's 22 shortlisted sources WITH A FEED (`READ_FEEDS` in worker/mustread.js; page-only sources + AI web
+  search (Swarajya, Ramp Economics Lab) = a later part). Minute cron (`readsTick`): minute-of-day mod 30 picks ONE feed (each
+  feed every 30 min; RSS + Atom, own small reader `parseReads`), new pieces → D1 table `reads` (day = IST publish day); clean-up
+  rules (`skipTitle`: letters, round-ups, shopping lists, podcasts) and pieces >3 days old = state skip; then ≤2 pieces a minute:
+  paywall check on the article page (`articleCheck`: JSON-LD isAccessibleForFree, 401/402, lock words + short text, ≥2,500 chars
+  = free; unclear = no mark) + Claude OPUS score 0-10 (`READS_SYSTEM` = owner's ten qualities: interesting, knowledge-rich,
+  eye-opening, forward-looking, trend-catching, original data, contrarian with evidence, connects the dots, expert voice,
+  clarity; sees today's shown titles to avoid repeats). Stars (owner): 8+ = 3, 7-7.9 = 2, 6-6.9 = 1, <6 hidden; score stored,
+  var READS_CUT "6,7,8" moves the cut-offs without re-rating. Shown as soon as rated (owner rejected a 7 PM batch). Cap 150
+  ratings/day (READS_DAY_MAX); vars READS_OFF="1" stop, READS_AI="0" collect only, READS_MODEL. GET /reads?d= (edge 30 s),
+  /reads?last=1 (main page dot), /reads/status (per-feed last read, AI error). Page: magazine look (owner: "stand out, it's for
+  knowledge not speed"; Newsreader serif self-hosted in docs/fonts, OFL; warm paper; top pick big "01"; numbered picks; filters
+  All / ★★+ / ★★★; day chips; bookmark → Notebook id "read:<id>" label "Must read"; light unless flipped, "theme:mustread").
+  Main page: coffee-cup tile `#readsBtn` after PIB (owner picked the cup) + blue `.rdot` when a pick is newer than localStorage
+  "readsSeen" (also for devices that never opened it); phones ≤460 px tiles have 2 px side padding so 7 icons fit at 320/360.
+  Design doc https://claude.ai/artifact/D9SaTYaAddGgFCXiQK4xYt, mockup https://claude.ai/artifact/34yuQE98b4VzPGXh74EB6E.
+  Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line
