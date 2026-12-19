@@ -234,7 +234,9 @@ button{font:inherit;color:inherit}
 html.inapp .instbtn,html.inapp .instbtn.tpk{display:none}
 @media(max-width:400px){.vsep.instbtn{display:none}.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
 #installBtn svg{width:18px;height:18px}
-.instbtn.tpk{position:relative;display:inline-flex;flex:none}
+.instbtn.tpk{display:contents} /* no box of its own: the panel hangs from the status row, the safari row check sees only the button */
+.status:has(#installBtn){position:relative}
+@media(min-width:721px){#instPanel{left:auto;right:0}}
 #instPanel{z-index:45;text-align:left;color:var(--ink);font-size:14px;line-height:1.5}
 #instPanel .ilead{margin:10px 0 12px;color:var(--grey)}
 #instPanel ol{margin:0 0 6px;padding-left:20px}
