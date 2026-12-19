@@ -186,6 +186,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   background:var(--liveBg);color:var(--live);font-size:14px;font-weight:600;line-height:1.35}
 .nstrip b{font-weight:800}
 .nstrip .go{margin-left:auto;white-space:nowrap}
+.nstrip>span:first-child{flex:1 1 auto;min-width:0}
 .nstrip:hover{filter:brightness(.97)}
 .nstrip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .chips.subs{padding-top:6px}
@@ -227,9 +228,70 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .chg .delta{margin-top:6px}
 .chg.new{background:var(--liveBg)}.chg.new .ch{color:var(--live)}
 .empty{padding:28px 20px;text-align:center;color:var(--grey);font-size:14px}
+/* Folding headings: tap = close / open; the chevron turns. */
+.sech,.gh.sub,.kidsbar{cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit;text-align:left;color:var(--ink);width:100%;box-sizing:border-box}
+.sech,.gh.sub{border:0;border-radius:0}
+.sech{background:var(--panel)}
+.sech .fchev,.gh.sub .fchev,.kidsbar .fchev{width:16px;height:16px;flex:none;color:var(--grey);transition:transform .15s;align-self:center}
+.sech[aria-expanded=false] .fchev,.gh.sub[aria-expanded=false] .fchev,.kidsbar[aria-expanded=false] .fchev{transform:rotate(-90deg)}
+.sech:hover,.gh.sub:hover{filter:brightness(.98)}
+.sech:focus-visible,.gh.sub:focus-visible,.kidsbar:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.sech .t,.gh.sub .t{flex:1;min-width:0}
+.gh.sub{align-items:center;gap:8px}
+.kidsbar{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;padding:0 20px 9px 20px;margin-top:-6px;font-size:12px;font-weight:600;color:var(--grey);border-bottom:1px solid var(--line)}
+.kidsbar:hover{color:var(--ink)}
+.kidsbar .fchev{width:13px;height:13px}
+.row.parent{border-bottom:0}
+.row.parent .kids{display:none}
+.sech,.gh.sub,.row{scroll-margin-top:calc(var(--tabsH,49px) + 6px)}
+.row{scroll-margin-top:calc(var(--tabsH,49px) + 46px)}
+/* How to read: a small button under the title (owner: at the top, not a tab). */
+.howbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:-6px 0 16px;font-size:13.5px;font-weight:600;color:var(--grey);padding:4px 8px;border-radius:14px}
+.howbtn svg{width:16px;height:16px}
+.howbtn:hover{color:var(--ink);background:var(--chip)}
+.howbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.howbtn[hidden]{display:none}
+/* Index: a panel from the right on laptops, a tall sheet from the bottom on phones. */
+.ixbtn{all:unset;cursor:pointer;margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:17px;font-size:14px;font-weight:600;color:var(--ink)}
+.ixbtn svg{width:15px;height:15px}
+.ixbtn:hover{background:var(--chip)}
+.ixbtn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.ixbtn[hidden]{display:none}
+.ixveil{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30}
+.ixveil[hidden],.index[hidden]{display:none}
+.index{position:fixed;z-index:31;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.ixhead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.ixhead h2{margin:0;font-size:18px}
+.ixclose{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-size:16px;color:var(--grey)}
+.ixclose:hover{background:var(--chip);color:var(--ink)}
+.ixclose:focus-visible{outline:2px solid var(--ink)}
+.ixbody{overflow:auto;padding:6px 0 30px;overscroll-behavior:contain}
+.ix-s{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.ix-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;gap:10px;width:100%;padding:8px 18px;font-size:14px;line-height:1.35}
+.ix-go:hover,.ix-u summary:hover{background:var(--chip)}
+.ix-go:focus-visible,.ix-u summary:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.ix-sec{font-size:16px;font-weight:750;padding-top:12px}
+.n{font-variant-numeric:tabular-nums}
+.ix-go .n,.ix-u summary .n{color:var(--grey);font-weight:600;font-size:12.5px;flex:none}
+.ix-u summary{cursor:pointer;list-style:none;display:flex;gap:8px;padding:8px 18px 8px 18px;font-size:14px;font-weight:600}
+.ix-u summary::-webkit-details-marker{display:none}
+.ix-u summary::before{content:"";width:7px;height:7px;flex:none;margin-top:6px;border-right:2px solid var(--grey);border-bottom:2px solid var(--grey);transform:rotate(-45deg);transition:transform .15s}
+.ix-u[open] summary::before{transform:rotate(45deg);margin-top:4px}
+.ix-u summary span:first-of-type{flex:1}
+.ix-e{padding:6px 18px 6px 40px;font-size:13.5px;color:var(--ink);justify-content:flex-start}
+.ix-e.ix-kid{padding-left:56px;color:var(--grey)}
+.ix-all{padding:6px 18px 6px 40px;font-size:13px;font-weight:600;color:var(--appr)}
+html.ixopen{overflow:hidden}
+@media(max-width:600px){
+  .index{top:auto;left:0;width:100%;height:86vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+  .kidsbar{padding:0 12px 9px}
+  .tabs .ixbtn{padding:7px 11px;font-size:13.5px}
+}
+@media(prefers-reduced-motion:reduce){.fchev,.ix-u summary::before{transition:none}}
 /* Three levels, three looks (owner, 19 Dec): section = big title band, sub-section = pinned grey bar,
    a scheme with parts (PLI 1.0) = bold row with its parts indented under a guide line. */
 .sech{margin:0;padding:22px 20px 10px;font-size:20px;font-weight:750;letter-spacing:-.2px;line-height:1.25;border-top:6px solid var(--bg);display:flex;align-items:baseline;gap:10px}
+.nstrip.on{background:var(--ink);color:var(--panel)}
 .sech:first-child,.ctl + .split .sech:first-child{border-top:0}
 .sech .n{font-size:13px;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}
 .sech .sn{font-size:12px;font-weight:700;color:var(--grey);letter-spacing:.04em}
@@ -301,19 +363,25 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <section class="hero">
     <h1>Policy Tracker</h1>
     <p class="when" id="when">Loading…</p>
+    <button type="button" class="howbtn" id="howBtn" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.3v4M8 4.9v.1"/></svg>How to read this tracker</button>
     <input id="q" type="search" placeholder="Search schemes, rules, sectors…" aria-label="Search the policy tracker" autocomplete="off">
   </section>
   <nav class="tabs" id="tabs" aria-label="Views" hidden>
     <button type="button" data-tab="all"><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
     <button type="button" data-tab="new">What's new<span id="nNew"></span></button>
     <button type="button" data-tab="watch">Coming up<span id="nWatch"></span></button>
-    <button type="button" data-tab="guide"><i class="lg">How to read</i><i class="sh">Guide</i></button>
+    <button type="button" class="ixbtn" id="ixBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Index</button>
   </nav>
   <main id="view"></main>
   <p class="status" id="status" aria-live="polite" hidden></p>
   <footer class="foot" id="foot" hidden></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div class="ixveil" id="ixVeil" hidden></div>
+<section class="index" id="index" role="dialog" aria-modal="true" aria-labelledby="ixTitle" hidden>
+  <div class="ixhead"><h2 id="ixTitle">Index</h2><button type="button" class="ixclose" id="ixClose" aria-label="Close the index">✕</button></div>
+  <div class="ixbody" id="ixBody"></div>
+</section>
 <script>
 {
   const $ = s => document.querySelector(s);
@@ -660,21 +728,26 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (sortBy === "money") list = list.filter(e => e.money >= 0).sort((a, b) => b.money - a.money || a.i - b.i);
     return list;
   }
+  // Folding (owner, 19 Dec): sections, sub-sections and schemes with parts (PLI 1.0) open and close.
+  // Ids: "s:<section>", "u:<subId>", "p:<section>|<parent name>". Everything starts open.
+  const fold = new Set();
+  const domId = x => x.replace(/[^a-z0-9]/gi, "-");
+  const CHV = '<svg class="fchev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
   function renderAll() {
     const secs = sections(ALL_SECTIONS);
     const inSec = n => ENTRIES.filter(e => !n || e.s === n);
     const c = D.changes;
-    let h = c ? `<button type="button" class="nstrip" data-goto="new"><span><b>${c.n}</b> policy changes in ${esc(monthName(c.month))}</span><span class="go">See them →</span></button>` : "";
+    const nCh = ENTRIES.filter(e => e.ch).length;
+    // The strip IS the "changed this month" filter: tap = only those, tap again = everything.
+    let h = c && nCh ? `<button type="button" class="nstrip${fChanged ? " on" : ""}" id="fChg" aria-pressed="${fChanged}">` +
+      (fChanged ? `<span>Showing the <b>${nCh}</b> entries that changed in ${esc(monthName(c.month))}</span><span class="go">Show all ✕</span>`
+        : `<span><b>${nCh}</b> entries changed in ${esc(monthName(c.month))}</span><span class="go">Show only these</span>`) + `</button>` : "";
     h += `<div class="chips" role="group" aria-label="Sections"><button type="button" data-sec="" class="${sec ? "" : "on"}" aria-pressed="${!sec}">All<span>${ENTRIES.length}</span></button>` +
       secs.map(s => `<button type="button" data-sec="${s.n}" class="${sec === s.n ? "on" : ""}" aria-pressed="${sec === s.n}">${esc(SHORT[s.n] || s.title)}<span>${inSec(s.n).length}</span></button>`).join("") + `</div>`;
-    if (sec) {
-      const subs = []; for (const e of inSec(sec)) { const x = subs.find(y => y.id === e.subId); x ? x.n++ : subs.push({ id: e.subId, name: e.sub, n: 1 }); }
-      if (subs.length > 1) h += `<div class="chips subs" role="group" aria-label="Sub-sections">` + subs.map(x => `<button type="button" data-sub="${x.id}" class="${subF === x.id ? "on" : ""}" aria-pressed="${subF === x.id}">${esc(x.name.replace(/\s*[—–].*$/, ""))}<span>${x.n}</span></button>`).join("") + `</div>`;
-    }
     const list = visibleEntries();
-    const nCh = ENTRIES.filter(e => (!sec || e.s === sec) && e.ch).length;
+    const anyOpen = !fold.size;
     h += `<div class="ctl"><span class="cnt"><b>${list.length}</b> of ${inSec(sec).length}</span>` +
-      (c ? `<button type="button" class="tog" id="fChg" aria-pressed="${fChanged}"><i></i>Changed in ${esc(monShort())}<span style="color:var(--grey);font-weight:500">${nCh}</span></button>` : "") +
+      (sortBy ? "" : `<button type="button" class="tog" id="foldAll">${anyOpen ? "Collapse all" : "Expand all"}</button>`) +
       `<select id="fSt" aria-label="Status"><option value="">Any status</option>${[["live", "Live"], ["approved", "Approved"], ["draft", "Draft / pending"], ["ended", "Ended"]].map(([v, l]) => `<option value="${v}"${fStatus === v ? " selected" : ""}>${l}</option>`).join("")}</select>` +
       `<select id="fSort" aria-label="Order"><option value="">Tracker order</option><option value="money"${sortBy === "money" ? " selected" : ""}>Biggest outlay</option></select></div>`;
     let rows = "";
@@ -687,17 +760,22 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       list.forEach((e, i) => {
         if (e.s !== lastSec) {
           lastSec = e.s; last = "";
-          const s = D.sections.find(x => x.n === e.s);
-          rows += `<h2 class="sech">${esc(secName(s))}<span class="n">${list.filter(x => x.s === e.s).length}</span></h2>`;
+          const s = D.sections.find(x => x.n === e.s), id = "s:" + e.s, shut = fold.has(id);
+          rows += `<button type="button" class="sech" id="${domId(id)}" data-fold="${id}" aria-expanded="${!shut}">${CHV}<span class="t">${esc(secName(s))}</span><span class="n">${list.filter(x => x.s === e.s).length}</span></button>`;
         }
+        if (fold.has("s:" + e.s)) return;
         const g = e.s + "|" + e.sub;
         if (g !== last) {
           last = g;
-          if (e.sub) rows += `<h3 class="gh sub"><span>${esc(e.sub)}</span><span class="n">${list.filter(x => x.s === e.s && x.sub === e.sub).length}</span></h3>`;
+          const id = "u:" + e.subId;
+          if (e.sub) rows += `<button type="button" class="gh sub" id="${domId(id)}" data-fold="${id}" aria-expanded="${!fold.has(id)}">${CHV}<span class="t">${esc(e.sub)}</span><span class="n">${list.filter(x => x.subId === e.subId).length}</span></button>`;
         }
+        if (fold.has("u:" + e.subId)) return;
+        if (e.p && fold.has("p:" + e.s + "|" + e.p)) return;
         const nm = plain(e.c[0]).replace(/^[—–]\s*/, "");
-        const next = list[i + 1];
-        rows += rowHtml(e, false, { kids: e.p ? 0 : (parentOf.get(e.s + "|" + nm) || 0), kid: !!e.p && list.some(x => x.s === e.s && !x.p && plain(x.c[0]) === e.p), last: !next || next.p !== e.p });
+        const next = list[i + 1], kids = e.p ? 0 : (parentOf.get(e.s + "|" + nm) || 0);
+        rows += rowHtml(e, false, { kids, kid: !!e.p && list.some(x => x.s === e.s && !x.p && plain(x.c[0]) === e.p), last: !next || next.p !== e.p });
+        if (kids) { const id = "p:" + e.s + "|" + nm, shut = fold.has(id); rows += `<button type="button" class="kidsbar" data-fold="${esc(id)}" aria-expanded="${!shut}">${CHV}${shut ? `Show its ${kids} parts` : `${kids} parts`}</button>`; }
       });
     }
     if (wideQ.matches && list.length && !list.some(e => e.key === selKey)) selKey = list[0].key;
@@ -705,6 +783,69 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (wideQ.matches && selE) rows = rows.replace(`class="row" data-key="${esc(selKey)}"`, `class="row sel" data-key="${esc(selKey)}"`);
     h += `<div class="split"><div class="list">${rows}</div><aside class="pane" id="pane" aria-live="polite">${wideQ.matches && selE ? detailHtml(selE, true) : ""}</aside></div>`;
     view.innerHTML = h;
+  }
+  function foldToggle(id) {
+    fold.has(id) ? fold.delete(id) : fold.add(id);
+    const el = document.getElementById(domId(id));
+    const y = el ? el.getBoundingClientRect().top : null;
+    render(true);
+    // Keep the heading that was tapped where it was on screen (the list above it didn't change).
+    const el2 = document.getElementById(domId(id));
+    if (el2 && y !== null) scrollBy(0, el2.getBoundingClientRect().top - y);
+  }
+  function foldAllToggle() {
+    if (fold.size) fold.clear();
+    else for (const e of ENTRIES) fold.add("u:" + e.subId), e.sub || fold.add("s:" + e.s);
+    render(true);
+  }
+
+  // ---------- Index (owner, 19 Dec): every section, sub-section and entry; tap = go straight there ----------
+  function indexHtml() {
+    let h = "";
+    for (const s of sections(ALL_SECTIONS)) {
+      const es = ENTRIES.filter(e => e.s === s.n);
+      h += `<div class="ix-s"><button type="button" class="ix-go ix-sec" data-go="s:${s.n}"><span>${esc(secName(s))}</span><span class="n">${es.length}</span></button>`;
+      const subs = [];
+      for (const e of es) { const x = subs.find(y => y.id === e.subId); x ? x.list.push(e) : subs.push({ id: e.subId, name: e.sub, list: [e] }); }
+      for (const u of subs) {
+        if (!u.name) { h += u.list.map(e => `<button type="button" class="ix-go ix-e" data-go="e:${esc(e.key)}">${esc(plain(e.c[0]).replace(/^[—–]\s*/, ""))}</button>`).join(""); continue; }
+        h += `<details class="ix-u"><summary><span>${esc(u.name)}</span><span class="n">${u.list.length}</span></summary>` +
+          `<button type="button" class="ix-go ix-all" data-go="u:${u.id}">Go to this part of the list →</button>` +
+          u.list.map(e => `<button type="button" class="ix-go ix-e${e.p ? " ix-kid" : ""}" data-go="e:${esc(e.key)}">${esc(plain(e.c[0]).replace(/^[—–]\s*/, ""))}${e.ch ? `<span class="mark ${e.ch.k}">${e.ch.k === "new" ? "New" : "Updated"}</span>` : ""}</button>`).join("") + `</details>`;
+      }
+      h += `</div>`;
+    }
+    return h;
+  }
+  function openIndex() {
+    const ix = $("#index");
+    $("#ixBody").innerHTML = indexHtml();
+    ix.hidden = false; $("#ixVeil").hidden = false;
+    document.documentElement.classList.add("ixopen");
+    $("#ixClose").focus();
+  }
+  function closeIndex() { $("#index").hidden = true; $("#ixVeil").hidden = true; document.documentElement.classList.remove("ixopen"); }
+  function goTo(target) {
+    closeIndex();
+    // Clear whatever would hide it, open its folds, then scroll it to just under the pinned bars.
+    query = ""; $("#q").value = ""; words = [];
+    tab = "all"; sec = ""; subF = ""; fStatus = ""; fChanged = false; sortBy = "";
+    let elId = "", key = "";
+    if (target.startsWith("e:")) {
+      key = target.slice(2);
+      const e = ENTRIES.find(x => x.key === key);
+      if (!e) return;
+      fold.delete("s:" + e.s); fold.delete("u:" + e.subId); if (e.p) fold.delete("p:" + e.s + "|" + e.p);
+      if (wideQ.matches) selKey = key; else openKey = key;
+    } else {
+      const [k, id] = [target.slice(0, 1), target.slice(2)];
+      fold.delete(target);
+      if (k === "u") { const e = ENTRIES.find(x => x.subId === id); if (e) fold.delete("s:" + e.s); }
+      elId = domId(target);
+    }
+    setHash(); render(true);
+    const el = key ? [...view.querySelectorAll(".row")].find(r => r.dataset.key === key) : document.getElementById(elId);
+    if (el) el.scrollIntoView({ block: "start" });
   }
   function pickRow(row) {
     const key = row.dataset.key, e = ENTRIES.find(x => x.key === key);
@@ -733,7 +874,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return h;
   }
   function renderGuide() {
-    let h = `<div class="prose"><p>${md(D.note)}</p>`;
+    let h = `<div class="prose"><button type="button" class="tbtn" data-goto="all">← Back to the policies</button><h2 style="margin-top:18px">How to read this tracker</h2><p>${md(D.note)}</p>`;
     for (const n of ["0", "9", "8"]) { const s = D.sections.find(x => x.n === n); if (s) h += proseHtml(s, true); }
     view.innerHTML = h + `</div>`;
   }
@@ -770,6 +911,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#tabs").hidden = !!query;
     for (const b of document.querySelectorAll("#tabs button")) { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
     $(".wrap").classList.toggle("wide", tab === "all" && !query);
+    $("#ixBtn").hidden = tab !== "all";
     if (query) renderSearch();
     else if (tab === "watch") renderWatch();
     else if (tab === "all") renderAll();
@@ -803,6 +945,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (t.dataset.goto) { tab = t.dataset.goto; setHash(); render(); return; }
     if (t.dataset.reset) { fStatus = ""; fChanged = false; subF = ""; selKey = ""; render(true); return; }
     if (t.id === "fChg") { fChanged = !fChanged; selKey = ""; render(true); return; }
+    if (t.id === "foldAll") { foldAllToggle(); return; }
+    if (t.dataset.fold) { foldToggle(t.dataset.fold); return; }
     if (t.dataset.sub !== undefined) { subF = subF === t.dataset.sub ? "" : t.dataset.sub; selKey = ""; render(true); return; }
     if (t.dataset.sec !== undefined) { sec = t.dataset.sec; subF = ""; selKey = ""; setHash(); render(); return; }
     if (t.dataset.kind !== undefined) { kind = t.dataset.kind; render(true); return; }
@@ -824,6 +968,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     t.querySelector("span").textContent = open ? "Show less" : "Show more";
     if (!open) { const r = card.getBoundingClientRect(); if (r.top < 0) card.scrollIntoView({ block: "start" }); } // closing a long card: keep its top in view
   });
+  $("#ixBtn").addEventListener("click", openIndex);
+  $("#ixClose").addEventListener("click", closeIndex);
+  $("#ixVeil").addEventListener("click", closeIndex);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !$("#index").hidden) closeIndex(); });
+  $("#ixBody").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) goTo(b.dataset.go); });
+  $("#howBtn").addEventListener("click", () => { tab = "guide"; query = ""; $("#q").value = ""; words = []; setHash(); render(); });
   view.addEventListener("change", e => {
     if (e.target.id === "fSt") { fStatus = e.target.value; selKey = ""; render(true); }
     if (e.target.id === "fSort") { sortBy = e.target.value; selKey = ""; render(true); }
@@ -877,7 +1027,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#nNew").textContent = nC || ""; $("#nWatch").textContent = nW || ""; $("#nAll").textContent = nAll;
     $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).<br>Company names are <b>exposure maps, not recommendations</b>. Not investment advice.`;
     $("#foot").hidden = false;
-    $("#tabs").hidden = false;
+    $("#tabs").hidden = false; $("#howBtn").hidden = false;
     const m = location.hash.match(/^#(new|watch|all|guide)(?:-(\d+))?$/);
     if (m) { tab = m[1]; sec = m[2] && ALL_SECTIONS.includes(m[2]) ? m[2] : ""; }
     if (!c && tab === "new") tab = "all";
