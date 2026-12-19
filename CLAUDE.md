@@ -771,8 +771,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Install icon (19 Dec, owner: first-time readers never saw the install banner):** `#installBtn` (download arrow) right of
   the cloud in a `.tpk.instbtn` + picker `inst` (`#instPanel`, `renderInstPanel`): Chrome's install box when `beforeinstallprompt`
   fired, else steps for iPhone / Android Chrome / Samsung / Firefox / Edge / Mac Safari / Chrome desktop. Hidden in the
-  installed app (`html.inapp`). The old one-time `#install` banner no longer shows. To fit phones (≤400 px): no line before
-  it, status gap 4px, market dot hidden. Measured 320/360/375/412 with Live + 99, all four statuses: one line.
+  installed app (`html.inapp`). The old one-time `#install` banner no longer shows. To fit phones (≤400 px): line before
+  it 2 px tighter each side (owner wanted the line), status gap 4px, market dot hidden. Measured 320/360/375/412 with Live + 99, all four statuses: one line.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.
