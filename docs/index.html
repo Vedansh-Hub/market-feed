@@ -239,7 +239,11 @@ button{font:inherit;color:inherit}
    The Aa menu starts with an install row; #installBtn is a hidden anchor for the inst picker. */
 #installBtn[hidden]{display:none}
 #viewBtn{position:relative}
-.abadge{position:absolute;top:-6px;right:-3px;width:10px;height:10px;display:grid;place-items:center;color:light-dark(#1f6feb,#60a5fa);animation:abob 1.6s ease-in-out infinite;pointer-events:none}
+.aa{position:relative;margin-right:7px}
+html.inapp .aa{margin-right:0}
+#viewBtn{margin-right:4px}html.inapp #viewBtn{margin-right:0}
+/* Tucked onto the top-right corner of the "Aa" letters themselves (owner, 19 Dec night), not the button's corner */
+.abadge{position:absolute;top:-7px;right:-7px;width:10px;height:10px;display:grid;place-items:center;color:light-dark(#1f6feb,#60a5fa);animation:abob 1.6s ease-in-out infinite;pointer-events:none}
 .abadge svg{width:10px;height:10px}
 @keyframes abob{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
 html.instseen .abadge{animation:none}
@@ -844,7 +848,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <button type="button" role="radio" data-lv="1" title="Notable (bronze) and important (red) headlines · number = notable ones today"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
       </div>
       <div class="tpk">
-        <button class="icon" id="viewBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="viewPanel" title="Text size and density" aria-label="Text size and density"><span class="aa">Aa</span><span class="abadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span></button>
+        <button class="icon" id="viewBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="viewPanel" title="Text size and density" aria-label="Text size and density"><span class="aa">Aa<span class="abadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span></span></button>
         <div id="viewPanel" class="tpanel narrow" role="dialog" aria-label="Text size and density" hidden></div>
         <button id="installBtn" class="refresh" hidden type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="instPanel" title="Install MKT Flash as an app" aria-label="Install MKT Flash as an app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button><div id="instPanel" class="tpanel narrow right" role="dialog" aria-label="Install MKT Flash" hidden></div>
       </div>
