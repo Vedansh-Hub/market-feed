@@ -60,13 +60,19 @@ export async function makeVapidKeys() {
   return { jwk: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) };
 }
 
-// What a notification says. Headlines: the headline itself as the title (that's what people skim in the
-// notification panel), level + source + the summary's first sentence underneath.
-const firstSentence = s => { const t = String(s || "").replace(/\s+/g, " ").trim(); const m = t.match(/^.{20,220}?[.!?](?=\s|$)/); return m ? m[0] : t.slice(0, 200); };
-export function headlineNote(it, l) {
+// What a notification says (owner, 19 Dec: "cleaner, no logo on the right, with the summary"): the headline as
+// the title, then "Important · Reuters" and the whole AI summary (cut only at a sentence end). Phones show the
+// first lines and the rest when the notification is pulled open.
+const wholeSummary = (s, max = 600) => {
+  const t = String(s || "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return end > 80 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "") + "…";
+};
+export function headlineNote(it, l, quiet) {
   const lab = l === "major" ? "Important" : "Notable";
-  const s = it.s ? firstSentence(it.s) : "";
-  return { title: String(it.title || "").slice(0, 200), body: `${lab} · ${it.site || "MKT Flash"}${s ? "\n" + s : ""}`, tag: "h-" + it.id, url: "./?h=" + encodeURIComponent(it.id), k: l === "major" ? "i" : "n", ts: Date.now() };
+  const s = wholeSummary(it.s);
+  return { title: String(it.title || "").slice(0, 200), body: `${lab} · ${it.site || "MKT Flash"}${s ? "\n" + s : ""}`, tag: "h-" + it.id, url: "./?h=" + encodeURIComponent(it.id), k: l === "major" ? "i" : "n", ts: Date.now(), ...(quiet ? { quiet: 1 } : {}) };
 }
 
 const MAX_SUBS = 100000;   // devices kept (a cap so a flood of fake sign-ups can't grow forever)
@@ -80,6 +86,7 @@ export class Pusher {
     this.q("CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, ep TEXT NOT NULL, p256 TEXT NOT NULL, auth TEXT NOT NULL, i INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, r INTEGER NOT NULL DEFAULT 0, hlc TEXT, created INTEGER NOT NULL, touched INTEGER NOT NULL)");
     this.q("CREATE INDEX IF NOT EXISTS subs_hlc ON subs (hlc)");
     this.q("CREATE TABLE IF NOT EXISTS sent (id TEXT PRIMARY KEY, l TEXT NOT NULL, at INTEGER NOT NULL)");
+    try { this.q("ALTER TABLE sent ADD COLUMN s INTEGER NOT NULL DEFAULT 0"); } catch {} // 1 = told with its summary
     this.q("CREATE TABLE IF NOT EXISTS jobs (job INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, ttl INTEGER NOT NULL, urgency TEXT NOT NULL, at INTEGER NOT NULL)");
     this.q("CREATE TABLE IF NOT EXISTS queue (q INTEGER PRIMARY KEY AUTOINCREMENT, sub TEXT NOT NULL, job INTEGER NOT NULL)");
     this.q("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
@@ -132,9 +139,16 @@ export class Pusher {
       let queued = 0;
       for (const it of (Array.isArray(b.items) ? b.items : []).slice(0, 50)) {
         if (!it?.id || !["major", "notable"].includes(it.l) || !(now - Date.parse(it.seen) < FRESH_MS)) continue;
-        const prev = this.q("SELECT l FROM sent WHERE id = ?", String(it.id))[0]?.l;
-        if (prev === "major" || prev === it.l) continue; // already told (a Notable that turns Important is told again: tag replaces it)
-        this.q("INSERT OR REPLACE INTO sent (id, l, at) VALUES (?, ?, ?)", String(it.id), it.l, now);
+        const row = this.q("SELECT l, s FROM sent WHERE id = ?", String(it.id))[0], prev = row?.l, hasS = it.s ? 1 : 0;
+        if (prev && (prev === "major" || prev === it.l)) {
+          // Already told. If its summary only arrived now, update that notification quietly (same tag, no sound).
+          if (hasS && !row.s && (prev === it.l)) {
+            this.q("UPDATE sent SET s = 1 WHERE id = ?", String(it.id));
+            queued += this.enqueue(headlineNote(it, prev, true), prev === "major" ? "i = 1" : "n = 1", [], 900, "normal");
+          }
+          continue; // (a Notable that turns Important is told again below: the tag replaces it)
+        }
+        this.q("INSERT OR REPLACE INTO sent (id, l, at, s) VALUES (?, ?, ?, ?)", String(it.id), it.l, now, hasS);
         queued += this.enqueue(headlineNote(it, it.l), it.l === "major" ? "i = 1" : "n = 1", [], 900, "high");
       }
       if (queued) await this.drain();

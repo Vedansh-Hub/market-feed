@@ -788,7 +788,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   replaces it), only seen <15 min, never repeats (`g`). ChatRoom `notifyPhones` (in `add()`): reply.u / ats u → hlc via
   `users` → /chat (r=1 AND hlc). RFC 8291 aes128gcm encryption + ES256 VAPID JWT on WebCrypto; TTL 15 min headlines / 1 h chat,
   Urgency high; 404/410 = device removed; 400 sends per round, the rest via alarm. Note = title headline, body "Important ·
-  Site\n<summary's first sentence>", tag h-<id>, url ./?h=<id> (page `openHeadline` → goTo, address cleaned); chat url "chat".
+  Site\n<whole AI summary, ≤600 chars cut at a sentence end>" (owner, 19 Dec, code 71: "cleaner": NO big icon, only the
+  badge; summary attached); a summary that arrives later (applySummary → notifySoon) re-sends once with `quiet` (sent.s,
+  Urgency normal, sw: silent + no renotify, same tag replaces it); tag h-<id>, url ./?h=<id> (page `openHeadline` → goTo, address cleaned); chat url "chat".
   sw.js `push` (skips if a FOCUSED visible tab is on that page; Chrome allows that), `notificationclick` (focus + postMessage
   {type:"open"} or openWindow); badge docs/badge-96.png (white bolt, transparent). GET /push/status = counts, today's
   sent/failed/gone, last error. Test: test/check-push.mjs (decrypts with node:crypto like a phone, VAPID verify, rules; in

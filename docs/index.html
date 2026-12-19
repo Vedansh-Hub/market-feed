@@ -577,6 +577,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .npv .nh b{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em}
 .npv .nb{margin-top:2px;font-size:14px;font-weight:650;line-height:1.3;color:var(--ink)}
 .npv .nl{margin-top:2px;font-size:12.5px;color:var(--grey)}
+.npv .ns{margin-top:3px;font-size:12.5px;line-height:1.4;color:var(--grey)}
 .npv .nl i{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#c0392f;vertical-align:1px}
 .nopt.k-i .ni{color:#c0392f}
 .nopt.k-n .ni{color:var(--amberText,#9a6a2f)}
@@ -2544,7 +2545,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       : pushAny() ? `<p class="nstate on">${IC.ok}<span>On for this device, even when MKT Flash is closed.</span><button type="button" data-n="ptest">Send a test</button></p>` : "";
     $("#bellPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Notifications</span><button data-tp="done">Done</button></div>
       <div class="tp-body"><p class="nsec">In your notification panel</p>
-        <div class="npv" aria-hidden="true"><img src="icon-192.png" alt=""><div class="nh"><b>MKT Flash</b><span>· now</span></div><div class="nb">RBI cuts repo rate by 25 bps to 5.25%</div><div class="nl"><i></i>Important · Reuters</div></div>
+        <div class="npv" aria-hidden="true"><img src="icon-192.png" alt=""><div class="nh"><b>MKT Flash</b><span>· now</span></div><div class="nb">RBI cuts repo rate by 25 bps to 5.25%</div><div class="nl"><i></i>Important · Reuters</div><div class="ns">The central bank cut its key rate for the third time this year as inflation eased.</div></div>
         <div class="nopts">
         ${sw(!!pushPrefs.i && can, "pi", " k-i", IC.bolt, "Important headlines", "Big news, red on the feed", !can)}
         ${sw(!!pushPrefs.n && can, "pn", " k-n", IC.flag, "Notable headlines", "Worth knowing, bronze on the feed", !can)}

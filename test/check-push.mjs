@@ -48,7 +48,9 @@ ok(nodeCrypto.verify("sha256", Buffer.from(hd + "." + bd), { key: pubKey, dsaEnc
 ok(pushHostOk("https://fcm.googleapis.com/fcm/send/x") && pushHostOk("https://web.push.apple.com/abc") && pushHostOk("https://updates.push.services.mozilla.com/wpush/v2/x") && pushHostOk("https://wns2-pn1p.notify.windows.com/w/?token=x"), "real push services are accepted");
 ok(!pushHostOk("https://evil.example/fcm.googleapis.com") && !pushHostOk("http://fcm.googleapis.com/x") && !pushHostOk("https://fcm.googleapis.com.evil.io/x"), "other addresses are refused");
 const note = headlineNote({ id: "x1", title: "Sebi bans firm", site: "Livemint", s: "The regulator barred the firm for two years. More follows here." }, "major");
-ok(note.title === "Sebi bans firm" && note.body === "Important · Livemint\nThe regulator barred the firm for two years." && note.url === "./?h=x1" && note.tag === "h-x1", "headline notification: title = headline, level · source + first sentence");
+ok(note.title === "Sebi bans firm" && note.body === "Important · Livemint\nThe regulator barred the firm for two years. More follows here." && note.url === "./?h=x1" && note.tag === "h-x1", "headline notification: title = headline, level · source + the whole summary");
+const long = headlineNote({ id: "x2", title: "T", site: "ET", s: "First sentence is here and fine. ".repeat(30) }, "notable");
+ok(long.body.length < 640 && long.body.endsWith("fine."), "a very long summary is cut at a sentence end");
 
 // ---- the Pusher ----
 const db = new DatabaseSync(":memory:");
@@ -88,6 +90,13 @@ ok(names() === "both,imp" && sent[0].note.body.startsWith("Important"), "Notable
 sent.length = 0;
 await call("/headlines", { items: [{ id: "h1", l: "notable", seen: now }, { id: "h2", l: "major", title: "Old", seen: new Date(Date.now() - 20 * 60e3).toISOString() }] });
 ok(sent.length === 0, "never steps back down, and headlines seen >15 min ago don't notify");
+await call("/headlines", { items: [{ id: "h5", l: "major", title: "Late summary", site: "ET", seen: now }] });
+sent.length = 0;
+await call("/headlines", { items: [{ id: "h5", l: "major", title: "Late summary", site: "ET", s: "Now it has one.", seen: now }] });
+ok(names() === "both,imp" && sent.every(x => x.note.quiet && x.note.body.endsWith("Now it has one.") && x.headers.Urgency === "normal"), "a summary arriving later updates the notification quietly (same tag, no sound)");
+sent.length = 0;
+await call("/headlines", { items: [{ id: "h5", l: "major", title: "Late summary", site: "ET", s: "Now it has one.", seen: now }] });
+ok(sent.length === 0, "…only once");
 await call("/chat", { hlcs: ["alice"], name: "Bob", text: "agree with you", id: 7 });
 ok(names() === "chatA" && sent[0].note.title === "Bob replied to you" && sent[0].note.url === "chat", "chat reply → only that member's device");
 sent.length = 0;

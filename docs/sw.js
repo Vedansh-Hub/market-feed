@@ -54,7 +54,9 @@ self.addEventListener("push", e => {
     // Already looking at that page: it shows the news itself, no need for a pop-up on top.
     if (d.k !== "t" && await visibleOn(target.pathname)) return;
     await self.registration.showNotification(d.title || "MKT Flash", {
-      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "icon-192.png", badge: "badge-96.png",
+      // No big icon (owner, 19 Dec: cleaner without the logo on the right); the small bolt still marks it as ours.
+      // A quiet one = the same notification getting its summary: it replaces the old one without a sound.
+      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag && !d.quiet, silent: !!d.quiet, badge: "badge-96.png",
       timestamp: d.ts || Date.now(), data: { url: target.href }, lang: "en",
     });
   })());
