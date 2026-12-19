@@ -1,0 +1,15 @@
+name: PIB probe
+# One-off (PIB thread): runs on pushes to this branch only.
+on:
+  push:
+    branches: [claude/project-thread-jrd49j]
+    paths: [test/pib-probe.mjs, .github/workflows/pib-probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/pib-probe.mjs
