@@ -3,7 +3,7 @@
 // Always the network first, so you never see old news while online; the
 // saved copy is used only when the network fails. Live updates from the
 // Cloudflare Worker (another site) are never touched.
-const CACHE = "market-flash-v5";
+const CACHE = "market-flash-v6";
 const SHELL = ["./", "index.html", "manifest.json", "favicon.svg", "favicon-32.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -54,9 +54,10 @@ self.addEventListener("push", e => {
     // Already looking at that page: it shows the news itself, no need for a pop-up on top.
     if (d.k !== "t" && await visibleOn(target.pathname)) return;
     await self.registration.showNotification(d.title || "MKT Flash", {
-      // No big icon (owner, 19 Dec: cleaner without the logo on the right); the small bolt still marks it as ours.
+      // No big icon (owner, 19 Dec: cleaner without the logo on the right). With no icon at all, Android draws a grey
+      // letter circle ("M") there, so we give it a fully transparent picture: the spot stays empty. The small bolt still marks it as ours.
       // A quiet one = the same notification getting its summary: it replaces the old one without a sound.
-      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag && !d.quiet, silent: !!d.quiet, badge: "badge-96.png",
+      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag && !d.quiet, silent: !!d.quiet, badge: "badge-96.png", icon: "notif-blank.png",
       timestamp: d.ts || Date.now(), data: { url: target.href }, lang: "en",
     });
   })());
