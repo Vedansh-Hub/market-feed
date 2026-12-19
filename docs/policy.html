@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" id="themeColor" content="#171a1e">
-<script>try { const t = localStorage.getItem("theme:policy") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<script>try { const t = localStorage.getItem("theme:policy"); document.documentElement.dataset.theme = t === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; }</script>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="policy.json" as="fetch" crossorigin>
 <style>
@@ -871,8 +871,20 @@ html.ixopen{overflow:hidden}
     return list;
   }
   // Folding (owner, 19 Dec): sections, sub-sections and schemes with parts (PLI 1.0) open and close.
-  // Ids: "s:<section>", "u:<subId>", "p:<section>|<parent name>". Everything starts open.
+  // Ids: "s:<section>", "u:<subId>", "p:<section>|<parent name>".
+  // Owner, 19 Dec: a first visit starts with everything collapsed; after that the reader's own folds are kept
+  // (localStorage "policyFold", this device only).
+  const FOLD_KEY = "policyFold";
   const fold = new Set();
+  let foldReady = false;
+  function loadFold() {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(FOLD_KEY)); } catch {}
+    if (Array.isArray(v)) v.forEach(x => typeof x === "string" && fold.add(x));
+    else for (const e of ENTRIES) e.sub ? fold.add("u:" + e.subId) : fold.add("s:" + e.s);
+    foldReady = true;
+  }
+  const saveFold = () => { if (foldReady) try { localStorage.setItem(FOLD_KEY, JSON.stringify([...fold])); } catch {} };
   const domId = x => x.replace(/[^a-z0-9]/gi, "-");
   const CHV = '<svg class="fchev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>';
   function renderAll() {
@@ -1047,6 +1059,7 @@ html.ixopen{overflow:hidden}
 
 
   function render(keepScroll) {
+    saveFold();
     $("#tabs").hidden = !!query;
     for (const b of document.querySelectorAll("#tabs button")) { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
     $(".wrap").classList.toggle("wide", tab === "all" && !query);
@@ -1200,13 +1213,13 @@ html.ixopen{overflow:hidden}
   });
 
   // ---------- light / dark: this page's own choice (owner, 19 Dec: "a flip on page should remain on that page only") ----------
-  // Saved in "theme:policy" (not synced). Until flipped here, the page follows the live page's "theme", then the device.
+  // Saved in "theme:policy" (not synced). Owner, 19 Dec: never flipped here = LIGHT (not the live page's theme or the device).
   const THEME_KEY = "theme:policy";
   const darkQuery = matchMedia("(prefers-color-scheme: dark)");
   const getT = k => { try { const v = localStorage.getItem(k); return v === "light" || v === "dark" ? v : null; } catch { return null; } };
   const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : darkQuery.matches; };
   const paintTheme = () => { document.documentElement.classList.toggle("is-dark", isDark()); $("#themeColor").content = isDark() ? "#171a1e" : "#fdfcfa"; };
-  function applyTheme() { const t = getT(THEME_KEY) || getT("theme"); if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; paintTheme(); }
+  function applyTheme() { document.documentElement.dataset.theme = getT(THEME_KEY) || "light"; paintTheme(); }
   paintTheme();
   darkQuery.addEventListener("change", paintTheme);
   $("#themeBtn").addEventListener("click", () => {
@@ -1215,7 +1228,7 @@ html.ixopen{overflow:hidden}
     try { localStorage.setItem(THEME_KEY, next); } catch {}
     paintTheme();
   });
-  addEventListener("storage", e => { if (e.key === THEME_KEY || e.key === "theme") applyTheme(); });
+  addEventListener("storage", e => { if (e.key === THEME_KEY) applyTheme(); });
   addEventListener("pageshow", e => { if (e.persisted) applyTheme(); });
 
   // ---------- start ----------
@@ -1228,7 +1241,7 @@ html.ixopen{overflow:hidden}
     } catch {
       st.hidden = false; st.textContent = "Couldn't load the tracker. Check your connection and refresh."; $("#when").textContent = ""; return;
     }
-    indexRows(); loadSaved(); buildEntries();
+    indexRows(); loadSaved(); buildEntries(); loadFold();
     const nAll = sections(ALL_SECTIONS).reduce((n, s) => n + tables(s).reduce((k, b) => k + b.rows.length, 0), 0);
     const w = D.sections.find(x => x.n === "10");
     const nW = w ? tables(w).reduce((k, b) => k + b.rows.length, 0) : 0;
