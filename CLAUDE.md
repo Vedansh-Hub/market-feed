@@ -866,7 +866,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /reads?last=1 (main page dot), /reads/status (per-feed last read, AI error). Page: magazine look (owner: "stand out, it's for
   knowledge not speed"; Newsreader serif self-hosted in docs/fonts, OFL; warm paper; top pick big "01"; numbered picks; filters
   All / ★★+ / ★★★; day chips; bookmark → Notebook id "read:<id>" label "Must read"; light unless flipped, "theme:mustread").
-  Readers see the name **Insights** (owner, 19 Dec; address stays /mustread, code names unchanged). Main page: coffee-cup tile `#readsBtn` "Insights" after PIB (owner picked the cup) + blue `.rdot` when a pick is newer than localStorage
+  Readers see the name **Insights** (owner, 19 Dec; address stays /mustread, code names unchanged). Main page: coffee-cup tile `#readsBtn` "Insights" after PIB (owner picked the cup) + blue `.rdot` (SWITCHED OFF 19 Dec by owner: `READS_DOT = false` in index.html) when a pick is newer than localStorage
   "readsSeen" (also for devices that never opened it); phones ≤460 px tiles have 2 px side padding so 7 icons fit at 320/360.
   Design doc https://claude.ai/artifact/D9SaTYaAddGgFCXiQK4xYt, mockup https://claude.ai/artifact/34yuQE98b4VzPGXh74EB6E.
   **Part 2 (19 Dec night, Worker code 87; owner: "look at all live feeds' websites", "don't bother about paywall"):** 41 sources

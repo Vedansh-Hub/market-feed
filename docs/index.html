@@ -3064,8 +3064,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Must read (19 Dec): a blue dot on its button when a new pick appeared since this device last opened /mustread
   // (mustread.html stores "readsSeen"). Tiny edge-cached answer (?last=1): 7 s after opening, every 15 min, on return.
   let readsChecked = 0;
+  const READS_DOT = false;   // owner, 19 Dec: dot switched off for now; set true to bring it back
   async function readsDot() {
-    if (document.hidden) return;
+    if (!READS_DOT || document.hidden) return;
     readsChecked = Date.now();
     try {
       const r = await fetch(LIVE_URL + "reads?last=1", { cache: "no-store" });
