@@ -185,7 +185,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .nstrip{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;margin:12px 20px 0;padding:10px 14px;border-radius:10px;width:calc(100% - 40px);
   background:var(--liveBg);color:var(--live);font-size:14px;font-weight:600;line-height:1.35}
 .nstrip b{font-weight:800}
-.nstrip .go{margin-left:auto;white-space:nowrap}
+.nstrip .go{margin-left:auto;white-space:nowrap;flex:none}
 .nstrip>span:first-child{flex:1 1 auto;min-width:0}
 .nstrip:hover{filter:brightness(.97)}
 .nstrip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -252,11 +252,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .howbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .howbtn[hidden]{display:none}
 /* Index: a panel from the right on laptops, a tall sheet from the bottom on phones. */
-.ixbtn{all:unset;cursor:pointer;margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:17px;font-size:14px;font-weight:600;color:var(--ink)}
+.ixbtn{all:unset;cursor:pointer;margin-right:6px;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:17px;font-size:14px;font-weight:600;color:var(--ink)}
 .ixbtn svg{width:15px;height:15px}
 .ixbtn:hover{background:var(--chip)}
 .ixbtn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .ixbtn[hidden]{display:none}
+.tabs .ixbtn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);color:var(--ink);padding:6px 12px;margin-right:6px}
+.tabs .ixbtn.on,.ixopen .tabs .ixbtn{background:var(--chip)}
 .ixveil{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30}
 .ixveil[hidden],.index[hidden]{display:none}
 .index{position:fixed;z-index:31;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--panel);box-shadow:-8px 0 30px rgba(0,0,0,.2);display:flex;flex-direction:column}
@@ -285,18 +287,18 @@ html.ixopen{overflow:hidden}
 @media(max-width:600px){
   .index{top:auto;left:0;width:100%;height:86vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
   .kidsbar{padding:0 12px 9px}
-  .tabs .ixbtn{padding:7px 11px;font-size:13.5px}
+  .tabs .ixbtn{padding:6px 10px;font-size:13.5px}
 }
 @media(prefers-reduced-motion:reduce){.fchev,.ix-u summary::before{transition:none}}
 /* Three levels, three looks (owner, 19 Dec): section = big title band, sub-section = pinned grey bar,
    a scheme with parts (PLI 1.0) = bold row with its parts indented under a guide line. */
-.sech{margin:0;padding:22px 20px 10px;font-size:20px;font-weight:750;letter-spacing:-.2px;line-height:1.25;border-top:6px solid var(--bg);display:flex;align-items:baseline;gap:10px}
+.sech{margin:0;padding:22px 20px 10px;font-size:22px;font-weight:750;letter-spacing:-.2px;line-height:1.25;border-top:6px solid var(--bg);display:flex;align-items:baseline;gap:10px}
 .nstrip.on{background:var(--ink);color:var(--panel)}
 .sech:first-child,.ctl + .split .sech:first-child{border-top:0}
 .sech .n{font-size:13px;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}
 .sech .sn{font-size:12px;font-weight:700;color:var(--grey);letter-spacing:.04em}
-.gh.sub{font-size:12.5px;letter-spacing:.02em;text-transform:none;font-weight:650;padding-top:8px;padding-bottom:8px}
-.row.parent .rh .nm{font-weight:750;font-size:15.5px}
+.gh.sub{font-size:16.5px;letter-spacing:-.1px;text-transform:none;font-weight:700;padding-top:11px;padding-bottom:11px}
+.row.parent .rh .nm{font-weight:700;font-size:15px}
 .row.parent .kids{display:block;font-size:11.5px;font-weight:500;color:var(--grey);margin-top:1px}
 .row.kid .rh{padding-left:42px;position:relative}
 .row.kid .rh::before{content:"";position:absolute;left:26px;top:0;bottom:0;border-left:2px solid var(--line)}
@@ -313,7 +315,8 @@ html.ixopen{overflow:hidden}
   .rh .end{display:contents}
   .rh svg.chev{grid-column:2;grid-row:1}
   .rd{padding:2px 12px 14px}
-  .sech{padding:18px 12px 8px;font-size:18px}
+  .sech{padding:18px 12px 8px;font-size:18.5px}
+  .gh.sub{font-size:15.5px}
   .row.kid .rh,.row.kid .rd{padding-left:32px}
   .row.kid .rh::before,.row.kid .rh::after{left:18px}
   .row.kid .rh::after{width:8px}
@@ -351,6 +354,7 @@ html.ixopen{overflow:hidden}
   .status,.foot{padding-left:12px;padding-right:12px}
 }
 @media(max-width:400px){.brand{font-size:16.5px;gap:5px}.tabs{gap:2px;padding:7px 8px}.tabs button{padding:7px 10px}}
+@media(max-width:350px){.tabs{gap:2px;padding:7px 6px}.tabs button{padding:7px 8px;font-size:13px}.tabs .ixbtn{padding:6px 8px;margin-right:2px;font-size:13px}.tabs .ixbtn svg{display:none}}
 </style>
 </head>
 <body>
@@ -367,10 +371,10 @@ html.ixopen{overflow:hidden}
     <input id="q" type="search" placeholder="Search schemes, rules, sectors…" aria-label="Search the policy tracker" autocomplete="off">
   </section>
   <nav class="tabs" id="tabs" aria-label="Views" hidden>
+    <button type="button" class="ixbtn" id="ixBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Index</button>
     <button type="button" data-tab="all"><i class="lg">All policies</i><i class="sh">Policies</i><span id="nAll"></span></button>
     <button type="button" data-tab="new">What's new<span id="nNew"></span></button>
     <button type="button" data-tab="watch">Coming up<span id="nWatch"></span></button>
-    <button type="button" class="ixbtn" id="ixBtn" aria-haspopup="dialog"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Index</button>
   </nav>
   <main id="view"></main>
   <p class="status" id="status" aria-live="polite" hidden></p>
@@ -911,7 +915,6 @@ html.ixopen{overflow:hidden}
     $("#tabs").hidden = !!query;
     for (const b of document.querySelectorAll("#tabs button")) { const on = b.dataset.tab === tab; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); }
     $(".wrap").classList.toggle("wide", tab === "all" && !query);
-    $("#ixBtn").hidden = tab !== "all";
     if (query) renderSearch();
     else if (tab === "watch") renderWatch();
     else if (tab === "all") renderAll();
