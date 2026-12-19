@@ -1109,6 +1109,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       it.soft = !it.hot && (it.ownSoft || it.dups.some(d => d.ownSoft));
       it.imp = it.hot || it.soft;
       it.tags = [...new Set([it.ownTags, ...it.dups.map(d => d.ownTags)].flat())];
+      // The AI summary of the story: this headline's, else any copy's (19 Dec, owner: a copy from a new feed's
+      // older headlines had no AI and was shown first, so the story showed no summary).
+      it.aiSum = [it, ...it.dups].map(d => d.ai).find(a => a?.s && a.sv >= 2) || null;
     }
   }
   const expanded = new Set();
@@ -1481,6 +1484,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (Math.abs(d) >= 1) window.scrollBy(0, d);
     }
   }
+  const aiSumOf = it => it.aiSum !== undefined ? it.aiSum : it.ai?.s && it.ai.sv >= 2 ? it.ai : null;
   function itemHtml(it, inB) {
       return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : it.soft ? " soft" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
@@ -1488,7 +1492,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}</time>`}
         <div>
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
-          ${(it.hot || it.soft) && it.ai?.s && it.ai.sv >= 2 ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">✦ AI summary</span> ${hl(it.ai.s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
+          ${(it.hot || it.soft) && aiSumOf(it) ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">✦ AI summary</span> ${hl(aiSumOf(it).s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
           ${dupsHtml(it)}
           <div class="meta"><span class="secs"><b class="site">${esc(it.site)}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span>`).join("")}</div>
         </div>
