@@ -2525,9 +2525,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#qClose").addEventListener("click", () => openSearch(false));
   $("#q").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); openSearch(false); } });
   $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
-  // Readers who've picked Important/Notable 3 times know the switch: their arrows stay still (owner, 19 Dec).
+  // Readers who've picked Important/Notable 2 times know the switch: their arrows stay still (owner, 19 Dec).
   // Device only (localStorage "impUses"), not synced.
-  const IMP_KNOWN = 3;
+  const IMP_KNOWN = 2;
   const calmArrows = () => document.documentElement.classList.toggle("impknown", (+localStorage.getItem("impUses") || 0) >= IMP_KNOWN);
   function noteImpUse() { try { localStorage.setItem("impUses", String((+localStorage.getItem("impUses") || 0) + 1)); } catch {} calmArrows(); }
   calmArrows();
