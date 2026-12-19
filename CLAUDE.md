@@ -768,6 +768,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
 - **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
   PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
+- **Install icon (19 Dec, owner: first-time readers never saw the install banner):** `#installBtn` (download arrow) right of
+  the cloud in a `.tpk.instbtn` + picker `inst` (`#instPanel`, `renderInstPanel`): Chrome's install box when `beforeinstallprompt`
+  fired, else steps for iPhone / Android Chrome / Samsung / Firefox / Edge / Mac Safari / Chrome desktop. Hidden in the
+  installed app (`html.inapp`). The old one-time `#install` banner no longer shows. To fit phones (≤400 px): no line before
+  it, status gap 4px, market dot hidden. Measured 320/360/375/412 with Live + 99, all four statuses: one line.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.

@@ -229,6 +229,19 @@ button{font:inherit;color:inherit}
 #topicBtn .n,#siteBtn .n{background:var(--red);color:#fff;border-radius:9px;font-size:12px;font-weight:700;padding:0 7px;line-height:18px}
 .tpanel{position:absolute;z-index:20;top:calc(100% + 8px);left:0;width:min(560px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+/* Install icon (owner, 19 Dec: first-time readers never saw the install banner): download arrow right of the cloud,
+   hidden inside the installed app. Tap = Chrome's own install box, or the steps for this browser. */
+html.inapp .instbtn,html.inapp .instbtn.tpk{display:none}
+@media(max-width:400px){.vsep.instbtn{display:none}.status{gap:4px}.mkt::before{display:none}.mkt{padding:2px 5px}}
+#installBtn svg{width:18px;height:18px}
+.instbtn.tpk{position:relative;display:inline-flex;flex:none}
+#instPanel{z-index:45;text-align:left;color:var(--ink);font-size:14px;line-height:1.5}
+#instPanel .ilead{margin:10px 0 12px;color:var(--grey)}
+#instPanel ol{margin:0 0 6px;padding-left:20px}
+#instPanel li{margin:6px 0}
+#instPanel li svg{width:15px;height:15px;vertical-align:-3px}
+#instPanel .ibig{display:block;width:100%;min-height:44px;margin:4px 0 8px;border:0;border-radius:12px;background:var(--on);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#instPanel .inote{margin:8px 0 2px;font-size:12.5px;color:var(--grey)}
 .tpanel[hidden]{display:none}
 .tpanel.narrow{width:min(380px,calc(100vw - 32px))}
 .tp-title{flex:1;font-weight:600}
@@ -719,6 +732,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg><i class="upd" hidden></i></button>
       <span class="vsep" aria-hidden="true"></span>
       <button id="syncBtn" class="refresh cloudbtn" type="button" data-sync-cloud data-state="off" aria-controls="syncPanel" aria-expanded="false" aria-label="Sync" title="Sync: use MKT Flash on all your devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></button>
+      <span class="vsep instbtn" aria-hidden="true"></span>
+      <span class="tpk instbtn"><button id="installBtn" class="refresh" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="instPanel" title="Install MKT Flash as an app" aria-label="Install MKT Flash as an app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button><div id="instPanel" class="tpanel narrow right" role="dialog" aria-label="Install MKT Flash" hidden></div></span>
     </div>
     <div class="search"><span class="sbox" hidden><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines" enterkeyhint="search"><button id="qClose" class="qclose" type="button" title="Close search (clears it)" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span><span class="tiles"><button id="searchBtn" class="tile" type="button" aria-expanded="false" aria-controls="q" title="Search the headlines on this page" aria-label="Search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="tl">Search</span></button><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="tile" href="archive" target="_blank" rel="noopener" title="Archive: search the last 365 days (opens in a new tab, frozen at this moment)" aria-label="Archive"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M10 12.5h4"/></svg></span><span class="tl">Archive</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="tile" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span><span class="tl">Notebook</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="tile chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></span><span class="tl">Chat</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="policyBtn" class="tile" href="policy" target="_blank" rel="noopener" title="Govt. Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Govt. Policy Tracker"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/></svg></span><span class="tl">Policy</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="pibBtn" class="tile" href="pib" target="_blank" rel="noopener" title="PIB: the government's daily press releases, by ministry" aria-label="PIB press releases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/></svg><span class="rdot" hidden></span></span><span class="tl">PIB</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="readsBtn" class="tile" href="mustread" target="_blank" rel="noopener" title="Insights: analysis worth your time, star-rated by AI" aria-label="Insights"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path d="M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg><span class="rdot" hidden></span></span><span class="tl">Insights</span></a></span></div>
     <div class="tools">
@@ -876,7 +891,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <div class="gcard">
         <h3>Good to know</h3>
         <dl>
-          <dt>App</dt><dd>Install it from the Aa menu (or on iPhone: Share, then Add to Home Screen).</dd>
+          <dt>App</dt><dd>Tap the download arrow next to the cloud at the top: it installs MKT Flash or shows the steps for your browser.</dd>
           <dt>Offline</dt><dd>With no connection you see the last saved headlines, clearly labelled with their time.</dd>
           <dt>Privacy</dt><dd>No login, no cookies, no tracking. Your settings stay on your device.</dd>
           <dt>AI</dt><dd>Importance, tags, summaries and repeats are judged by an AI, not an editor, so now and then one can be off. Not investment advice.</dd>
@@ -1755,7 +1770,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderViewPanel();
   }
 
-  const PICKERS = { sec: ["#secBtn", "#secPanel"], topic: ["#topicBtn", "#topicPanel"], site: ["#siteBtn", "#sitePanel"], view: ["#viewBtn", "#viewPanel"], bell: ["#bell", "#bellPanel"] };
+  const PICKERS = { sec: ["#secBtn", "#secPanel"], topic: ["#topicBtn", "#topicPanel"], site: ["#siteBtn", "#sitePanel"], view: ["#viewBtn", "#viewPanel"], bell: ["#bell", "#bellPanel"], inst: ["#installBtn", "#instPanel"] };
   function openPicker(name, open) {
     for (const [n, [b, p]] of Object.entries(PICKERS)) {
       const show = n === name && open;
@@ -1769,6 +1784,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (name === "view") renderViewPanel();
     else if (name === "sec") renderSecPanel();
     else if (name === "bell") renderBellPanel();
+    else if (name === "inst") renderInstPanel();
     else renderSitePanel();
     panel.classList.remove("right");
     if ($(b).getBoundingClientRect().left + panel.offsetWidth > innerWidth - 16) panel.classList.add("right");
@@ -3118,30 +3134,41 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (isIOS) return `<div class="vinstall">Get the app: ${iosSteps}</div>`;
     return "";
   }
-  function showInstallBanner() {
-    if (inApp || store("installDismissed") === "1") return;
-    const el = $("#install");
-    el.innerHTML = installPrompt
-      ? `<span>📲 <b>Install MKT Flash</b> as an app: an icon on your home screen, full screen</span><button data-i="install">Install</button><button data-i="close">Not now</button>`
-      : `<span>📲 <b>Get the app:</b> ${iosSteps}</span><button data-i="close">Not now</button>`;
-    el.hidden = false;
+  // The install icon (owner, 19 Dec): replaces the old one-time banner that many first-time readers never saw.
+  if (inApp) document.documentElement.classList.add("inapp");
+  const ua = navigator.userAgent;
+  const isAndroid = /android/i.test(ua), isSamsung = /SamsungBrowser/i.test(ua), isFirefox = /firefox|fxios/i.test(ua);
+  const isEdge = /edg\//i.test(ua), isMacSafari = !isIOS && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+  function installSteps() {
+    if (isIOS) return `<ol><li>Tap ${SHARE_ICON} <b>Share</b> (bottom of Safari, or at the right of the address bar).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. MKT Flash is now an icon on your Home Screen.</li></ol>`;
+    if (isAndroid && isSamsung) return `<ol><li>Tap the menu <b>☰</b> at the bottom.</li><li>Tap <b>Add page to</b>, then <b>Home screen</b>.</li></ol>`;
+    if (isAndroid && isFirefox) return `<ol><li>Tap the menu <b>⋮</b>.</li><li>Tap <b>Install</b> (or <b>Add to Home screen</b>).</li></ol>`;
+    if (isAndroid) return `<ol><li>Tap the menu <b>⋮</b> at the top right of Chrome.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.</li></ol>`;
+    if (isMacSafari) return `<ol><li>In the menu bar, click <b>File</b>.</li><li>Click <b>Add to Dock</b>, then <b>Add</b>.</li></ol>`;
+    if (isFirefox) return `<p class="inote">Firefox on computers can't install websites as apps. Open <b>mktflash.in</b> in Chrome or Edge and tap this icon there.</p>`;
+    if (isEdge) return `<ol><li>Click the menu <b>…</b> at the top right.</li><li>Click <b>Apps</b>, then <b>Install this site as an app</b>.</li></ol>`;
+    return `<ol><li>Click the install icon at the right end of the address bar.</li><li>No icon there? Open the menu <b>⋮</b> → <b>Cast, save and share</b> → <b>Install page as app</b>.</li></ol>`;
+  }
+  function renderInstPanel() {
+    $("#instPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Install MKT Flash</span><button data-tp="done">Done</button></div>
+      <div class="tp-body"><p class="ilead">Get an icon on your home screen. MKT Flash then opens full screen like an app. It's free, takes a few seconds, and doesn't need an app store.</p>
+      ${installPrompt ? `<button type="button" class="ibig" data-i="install">Install</button>` : installSteps()}</div>`;
   }
   async function installApp() {
     if (!installPrompt) return;
     installPrompt.prompt();
     await installPrompt.userChoice.catch(() => {});
     installPrompt = null;
-    $("#install").hidden = true;
+    openPicker("inst", false);
     if (!$("#viewPanel").hidden) renderViewPanel();
   }
-  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; showInstallBanner(); });
-  addEventListener("appinstalled", () => { installPrompt = null; $("#install").hidden = true; });
-  if (isIOS && !inApp) showInstallBanner();
-  $("#install").addEventListener("click", e => {
-    const b = e.target.closest("[data-i]");
-    if (!b) return;
-    if (b.dataset.i === "install") installApp();
-    else { store("installDismissed", "1"); $("#install").hidden = true; }
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; if (!$("#instPanel").hidden) renderInstPanel(); });
+  addEventListener("appinstalled", () => { installPrompt = null; openPicker("inst", false); document.documentElement.classList.add("inapp"); });
+  $("#installBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("inst", $("#instPanel").hidden); });
+  $("#instPanel").addEventListener("click", e => {
+    e.stopPropagation();
+    if (e.target.closest("[data-i=install]")) return installApp();
+    if (e.target.closest('[data-tp="done"]')) openPicker("inst", false);
   });
 
   // The service worker lets the installed app open offline (with the last saved headlines).
