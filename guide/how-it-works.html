@@ -283,7 +283,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <!-- news sites -->
   <rect x="10" y="30" width="150" height="200" rx="10" fill="#f6f7f9" stroke="#cfd4da"/>
   <text x="85" y="55" text-anchor="middle" font-weight="700" font-size="13">News sites</text>
-  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">13 sources · 32 RSS feeds</text>
+  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">23 sources · 42 RSS feeds</text>
   <g font-size="10.5"><text x="28" y="102">CNBC-TV18</text><text x="28" y="120">Economic Times</text><text x="28" y="138">Livemint</text><text x="28" y="156">Business Standard</text><text x="28" y="174">NDTV Profit …</text><text x="28" y="196" fill="#c0392f" font-weight="700">RBI · SEBI</text></g>
   <!-- worker -->
   <rect x="245" y="50" width="175" height="160" rx="10" fill="#fff4ec" stroke="#f0a868" stroke-width="1.5"/>
@@ -387,7 +387,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <h1><span class="num">7</span>The backend: the Cloudflare Worker</h1>
 <p class="lead">The Worker is one JavaScript file, <code>worker/worker.js</code> (about 350 lines). Cloudflare runs it on its servers. Each time your page sends a request, Cloudflare runs the Worker's <code>fetch</code> function, which must produce an answer.</p>
 <h2>7.1 The feed list: the single source of truth</h2>
-<p>At the top of the file is <code>FEEDS</code>, the list of all 32 feeds. Each entry looks like:</p>
+<p>At the top of the file is <code>FEEDS</code>, the list of all 42 feeds. Each entry looks like:</p>
 <pre>{ site: <span class="s">"Livemint"</span>, section: <span class="s">"Markets"</span>, url: <span class="s">"https://www.livemint.com/rss/markets"</span>, fast: <span class="k">true</span> },</pre>
 <p><code>fast: true</code> marks the 11 feeds where breaking stories appear first (each site's "latest" or "markets" feed). They're read every <b>5 seconds</b>; the rest every <b>20 seconds</b>. The history script reads this same list, so adding a source means editing one place.</p>
 <h2>7.2 What happens on every request</h2>
