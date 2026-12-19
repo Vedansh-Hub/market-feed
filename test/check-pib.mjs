@@ -37,9 +37,10 @@ const row = (await db.all("SELECT day, ai FROM pib WHERE id = 2351828"))[0];
 ok(row.day === "2026-12-18" && row.ai.includes("Exports"), "day corrected, AI answer kept");
 await savePib(db, "2026-12-19", [fin]);
 
-// 3. Schedule: every 5 min 8 AM-10 PM IST, every 30 min at night.
-const at = s => pibDue(new Date(s));
-ok(at("2026-12-19T03:30:00Z") && at("2026-12-19T03:35:00Z") && !at("2026-12-19T03:33:00Z"), "day: every 5 min");
+// 3. Schedule: every minute 8 AM-10 PM IST (every 5 while backfilling), every 30 min at night.
+const at = s => pibDue(new Date(s), 5);
+ok(at("2026-12-19T03:30:00Z") && at("2026-12-19T03:35:00Z") && !at("2026-12-19T03:33:00Z"), "day while backfilling: every 5 min");
+ok(pibDue(new Date("2026-12-19T03:33:00Z")) && !pibDue(new Date("2026-12-19T20:35:00Z")), "day after backfill: every minute; night still 30 min");
 ok(at("2026-12-19T20:30:00Z") && !at("2026-12-19T20:35:00Z") && at("2026-12-19T21:00:00Z"), "night (2 AM IST): every 30 min");
 ok(at("2026-12-19T16:25:00Z") && !at("2026-12-19T16:35:00Z"), "21:55 IST due, 22:05 not");
 
@@ -50,6 +51,9 @@ const env = { PIB_BACK_TO: "2026-12-16" };
 for (const t of ["2026-12-19T03:31:00Z", "2026-12-19T03:32:00Z", "2026-12-19T03:33:00Z", "2026-12-19T03:34:00Z", "2026-12-19T03:36:00Z"])
   await pibTick(db, env, new Date(t), { fetchToday: async () => p, fetchDay });
 ok(asked.join() === "2026-12-18,2026-12-17,2026-12-16", `backfill 18→16 then stops: ${asked.join()}`);
+let todayReads = 0;
+await pibTick(db, env, new Date("2026-12-19T03:37:00Z"), { fetchToday: async () => { todayReads++; return p; }, fetchDay });
+ok(todayReads === 1 && asked.length === 3, "history done: today is read every minute");
 // A failing day is retried next time, not skipped.
 const raw2 = new DatabaseSync(":memory:"), db2 = nodeDb(raw2); pibSchemaReset();
 const l1 = await pibTick(db2, env, new Date("2026-12-19T03:31:00Z"), { fetchDay: async () => { throw new Error("PIB answered 403"); } });

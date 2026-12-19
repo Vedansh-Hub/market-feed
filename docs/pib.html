@@ -342,7 +342,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         list.map(it => relHtml(it, saved)).join("") + `</section>`;
     }
     if (!shown.length) html = `<p class="empty">${total === 0
-      ? `<b>No releases yet</b>${data.day === fKey.format(new Date()) ? "PIB usually starts publishing in the morning. New ones show up within 5 minutes." : "PIB published nothing on this day, or it isn't loaded yet."}`
+      ? `<b>No releases yet</b>${data.day === fKey.format(new Date()) ? "PIB usually starts publishing in the morning. New ones show up within a minute or two." : "PIB published nothing on this day, or it isn't loaded yet."}`
       : w.length ? `<b>No matches</b>Nothing on this day matches “${esc(q.trim())}”.` : `<b>Nothing here</b>No market-relevant releases on this day.`}</p>`;
     $("#list").innerHTML = html;
     const waiting = aiOn ? data.items.filter(it => !it.ai).length : 0;
@@ -376,16 +376,21 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#live").classList.toggle("off", !fresh);
     $("#liveTxt").innerHTML = esc(t ? `Checked ${fTime.format(t)} IST` : "Waiting for the first check") +
       (data.backTo ? `<span class="hist"> · older days still loading (back to ${esc(fShort.format(noon(data.backTo)))})</span>` : "");
-    $("#live").title = "MKT Flash reads PIB every 5 minutes from 8 AM to 10 PM IST, every 30 minutes at night.";
+    $("#live").title = "MKT Flash reads PIB every minute from 8 AM to 10 PM IST, every 30 minutes at night.";
   }
 
-  async function load(day) {
+  let lastText = "";
+  async function load(day, quiet) {
     if (busy) return;
-    busy = true; document.body.classList.add("loading");
+    busy = true; if (!quiet) document.body.classList.add("loading");
     try {
       const res = await fetch(API + (day ? `?d=${day}` : ""), { cache: "no-store" });
       if (!res.ok) throw new Error(res.status);
-      const d = await res.json();
+      const text = await res.text();
+      // The minute refresh: nothing new = only the "Checked" time is repainted (no flicker, no redraw).
+      if (quiet && text === lastText) { renderLive(); return; }
+      lastText = text;
+      const d = JSON.parse(text);
       if (data && d.day !== data.day) { ministry = ""; editing = null; }
       data = d;
       // The AI marks show only once the AI check is switched on (owner, 19 Dec: fetch and store only for now).
@@ -444,10 +449,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   // Another tab (the Notebook, the live page) changed the saved list: show it.
   window.addEventListener("storage", e => { if (e.key === NB && editing === null) render(); });
-  // Today stays fresh: back on the tab, or every 5 minutes while it's open and in view.
-  const refresh = () => { if (!document.hidden && data && editing === null && data.day === data.days[0]?.[0]) load(data.day); };
+  // Today stays fresh: back on the tab, or every minute while it's open and in view (one small request).
+  const refresh = () => { if (!document.hidden && data && editing === null && data.day === data.days[0]?.[0] && $("#mpanel").hidden) load(data.day, true); };
   document.addEventListener("visibilitychange", refresh);
-  setInterval(refresh, 5 * 60e3);
+  setInterval(refresh, 60e3);
   load(want);
 
   // "← Live feed" / the logo: back to the live page if it's the previous page in this tab (same as the Archive).
