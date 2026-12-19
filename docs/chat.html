@@ -344,6 +344,8 @@ button:disabled{opacity:.55;cursor:default}
 .asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
 .compose.offmode textarea{border-color:#c0392f}
 .asmf input{width:16px;height:16px}
+.asmf .mfb{display:none;width:22px;height:22px;border-radius:6px;background:#c0392f;align-items:center;justify-content:center}
+.asmf .mfb svg{width:9px;height:16px}
 .asmf input{margin:0;accent-color:#c0392f}
 .cinfo{display:flex;gap:8px;margin-top:4px;font-size:12px;color:var(--grey)}
 .cinfo .why{flex:1;color:var(--red);font-weight:600}
@@ -362,10 +364,18 @@ button:disabled{opacity:.55;cursor:default}
   .bar,.pin,.poll,.conn,.welcome{margin-left:12px;margin-right:12px}
   .tools{padding-left:12px;padding-right:12px}
   /* Phones: the right-hand tools stay on ONE line (owner, 19 Dec: they split over two). Short labels. */
-  .tright{flex-wrap:nowrap;gap:6px}
-  .tright button{padding:3px 10px}
-  .slowsel .tw{display:none}
-  .asmf .tw{display:none}
+  /* Phones: Chat rules and the tools share ONE row (owner, 19 Dec): icons only, post-as = tick + red bolt tile. */
+  .tools{flex-wrap:nowrap;align-items:center}
+  .tools:has(.rules[open]){flex-wrap:wrap}
+  .rules{flex:0 1 auto;white-space:nowrap}
+  .rules[open]{flex-basis:100%;white-space:normal}
+  .tright{flex-wrap:nowrap;gap:5px}
+  .tright button{padding:3px 9px}
+  .tright .tw{display:none}
+  .slowsel{gap:2px}
+  .slowsel select{padding:0 2px}
+  .asmf{gap:4px}
+  .asmf .mfb{display:inline-flex}
   .m{padding:5px 8px 0 12px;gap:6px}
   .m.cont{padding-top:2px}
   .bub{max-width:80%}
@@ -374,11 +384,7 @@ button:disabled{opacity:.55;cursor:default}
   .m.mine .menu{right:12px}
   .compose .in{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 }
-@media(max-width:380px){
-  .tright{gap:5px}
-  #pollNew .tw{display:none}
-  #pollNew{padding:3px 9px}
-}
+@media(max-width:380px){.rules summary{gap:4px}.tright{gap:4px}.tright button{padding:3px 8px}}
 </style>
 </head>
 <body>
@@ -1013,7 +1019,7 @@ button:disabled{opacity:.55;cursor:default}
     const slow = room.slow || 0;
     const slowUi = view ? "" : boss ? `<label class="slowsel" title="Slow mode (admin): seconds between one member's messages">🐢<span class="tw"> Slow</span> <select id="slowSel" aria-label="Slow mode">${[[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]].map(([v, t]) => `<option value="${v}"${v === slow ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
       : slow ? `<span class="slowchip" title="Slow mode: one message per person every ${slow === 60 ? "minute" : slow + " seconds"}">🐢 Slow mode · ${slow === 60 ? "1 min" : slow + " s"}</span>` : "";
-    el.innerHTML = (view ? "" : `<button type="button" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`) + slowUi + (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}><span class="tw"> Post</span> as <b>MKT Flash</b></label>` : ""}` : "");
+    el.innerHTML = (view ? "" : `<button type="button" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`) + slowUi + (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf" title="Post as MKT Flash (admin)"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}><span class="tw"> Post as</span> <b class="tw">MKT Flash</b><span class="mfb" aria-hidden="true">${BOLT}</span></label>` : ""}` : "");
   }
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
