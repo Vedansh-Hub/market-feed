@@ -1212,7 +1212,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const fresh = awayNew();
     if (!fresh.length) { [awayMark, awayBack] = prev; return; } // nothing new after you left: keep the earlier marker
     for (const it of fresh) unread.add(it.id);
-    awayImp = false;
+    awayImp = false; awayY = window.scrollY; awayScrolled = false;
     renderAway();
     renderFeed();
   }
@@ -1250,9 +1250,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   // The away card hides itself once every headline it counted has been seen
   // (scrolled through), without moving the headline you're reading.
+  // Only once you've scrolled (owner, 19 Dec: back from being away at the top of the page, the card vanished
+  // after a second because its few headlines were all on screen). It stays until you scroll through or close it.
+  let awayY = 0, awayScrolled = false;
+  addEventListener("scroll", () => {
+    if (awayScrolled || !awayMark || Math.abs(window.scrollY - awayY) < 40) return;
+    awayScrolled = true; setTimeout(awayTidy, 0);
+  }, { passive: true });
   function awayTidy() {
     const el = $("#away");
-    if (el.hidden || !awayMark || awayImp) return;
+    if (el.hidden || !awayMark || awayImp || !awayScrolled) return;
     if (awayNew().some(it => unread.has(it.id))) return;
     const line = $(".top").getBoundingClientRect().bottom; // the headline you're reading stays put
     const top = window.scrollY > 0 && [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > line);

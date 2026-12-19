@@ -733,7 +733,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the saved `impOnly` from it. Closing the card keeps the "you left here"
   marker (`#leftHere`) and clears the blue tint of its headlines (owner, 18 Dec).
   The card **hides itself** once every headline it counted has been seen
-  (`awayTidy`, from the seen-timer), keeping the headline being read in place. Unread dots (`unread` set) fade after 1.2 s on screen.
+  (`awayTidy`, from the seen-timer), keeping the headline being read in place, but only after you've scrolled ≥40 px since it appeared (`awayScrolled`; owner, 19 Dec: back at the top, a card with a few headlines vanished after a second). Unread dots (`unread` set) fade after 1.2 s on screen.
   Long jumps scroll instantly (smooth scrolling 60 screens takes too long).
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
   new headlines go to `pending` behind the blue floating pill (`#more`,
