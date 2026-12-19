@@ -27,6 +27,15 @@ ok(c.added.some(a => a.c[0].includes("Construction & Infrastructure Equipment"))
 ok(c.removed.some(r => r.c[0].includes("REPM award")), "old watchlist item 'REPM award' counted as removed");
 const med = c.revised.find(r => r.name.includes("Medical devices"));
 ok(med && med.fields.map(f => f.f).join(",") === "Period,Status,Demand created", "Medical devices: Period, Status, Demand created revised");
+// Older months. Sep → Nov = the owner's 3 Nov report (there was no October build): 30 / 73 / 11.
+// Aug → Sep differs from the owner's 2 Sep report ON PURPOSE: in August the watchlist heading carried a date,
+// which made the owner's report count the whole watchlist as new; here rows are matched inside section 10
+// whatever its heading says, so only the items that really changed count.
+const aug = read("2026-08"), sep = read("2026-09");
+const n = c => [c.added.length, c.revised.length, c.removed.length].join("/");
+ok(n(diff(sep, nov)) === "30/73/11", `Sep → Nov: 30/73/11 like the owner's report (got ${n(diff(sep, nov))})`);
+ok(n(diff(aug, sep)) === "17/24/9", `Aug → Sep: 17/24/9 (got ${n(diff(aug, sep))})`);
+ok(diff(aug, sep).revised.some(r => r.name.includes("Storage VGF")), "Aug → Sep: a watchlist item whose wording changed counts as updated, not new");
 ok(diff(dec, dec).added.length + diff(dec, dec).revised.length + diff(dec, dec).removed.length === 0, "same file twice = no changes");
 
 // 3. A broken table is reported, not silently shown wrong.
