@@ -2819,7 +2819,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Chat (step 4): opens like the Archive. The blue dot = messages newer than the last one you saw
   // there (chat.html keeps "chatSeenId"). Shown only to readers who have opened the chat before.
   $("#policyBtn").addEventListener("click", e => { e.preventDefault(); openPage("policy"); });
-  $("#pibBtn").addEventListener("click", e => { e.preventDefault(); openPage("pib"); });
+  // PIB brief dot (owner, 19 Dec): blue dot while a day's brief (10 PM IST) is waiting; tap = that brief; it moves
+  // to the newest brief if skipped; /pib clears it ("pibBriefSeen") once that brief has been shown.
+  $("#pibBtn").addEventListener("click", e => { e.preventDefault(); const d = pibBriefDay; $("#pibBtn .rdot").hidden = true; openPage(d ? `pib?d=${d}#brief` : "pib"); });
   $("#readsBtn").addEventListener("click", e => { e.preventDefault(); $("#readsBtn .rdot").hidden = true; openPage("mustread"); });
   $("#chatBtn").addEventListener("click", e => { e.preventDefault(); $("#chatBtn .cdot").hidden = $("#chatBtn .cnum").hidden = true; openPage("chat"); });
   // The chat icon (owner, 18 Dec): number = messages since you last had the chat open; blue dot = one of them
@@ -2886,6 +2888,23 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       $("#readsBtn .rdot").hidden = !last || at(last) <= at(seen);
     } catch {}
   }
+  let pibBriefDay = "", pibChecked = 0;
+  async function pibDot() {
+    if (document.hidden) return;
+    pibChecked = Date.now();
+    try {
+      const r = await fetch(LIVE_URL + "pib?brief=1", { cache: "no-store" });
+      if (!r.ok) return;
+      const day = (await r.json()).brief || "";
+      const fresh = /^\d{4}-\d{2}-\d{2}$/.test(day) && day > (store("pibBriefSeen") || "");
+      pibBriefDay = fresh ? day : "";
+      $("#pibBtn .rdot").hidden = !fresh;
+    } catch {}
+  }
+  setTimeout(pibDot, 7500);
+  setInterval(pibDot, 15 * 60e3);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - pibChecked > 2 * 60e3) pibDot(); });
+  addEventListener("storage", e => { if (e.key === "pibBriefSeen" && (e.newValue || "") >= pibBriefDay) { pibBriefDay = ""; $("#pibBtn .rdot").hidden = true; } });
   setTimeout(readsDot, 7000);
   setInterval(readsDot, 15 * 60e3);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - readsChecked > 2 * 60e3) readsDot(); });
