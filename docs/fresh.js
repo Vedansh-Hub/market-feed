@@ -30,12 +30,51 @@
     }, ms);
   }
 
-  if (!page || !mine || mine === "dev") return; // local copy or not stamped: nothing to compare
+  if (!page) return;
+  const stamped = mine && mine !== "dev"; // a local copy isn't stamped: no dot (force updates still work)
+
+  // ---- Force update (owner, 19 Dec): the owner orders every open copy of a page (or all pages) to update ----
+  // Orders come from GET /force ({f: {page: time}, now}) at the same moments as the dot check, and on the main
+  // page also live over its connection (MKTForce.order). A copy opened after the order is already new: it only
+  // notes the order. Each order is obeyed once per device (localStorage "forceDone:<page>"), after a random
+  // 0-30 s wait (1,000 readers don't all reload in the same second) and never while someone is typing.
+  const API = window.MKT_API || "https://api.mktflash.in/";
+  const DONE = "forceDone:" + page, opened = performance.timeOrigin || Date.now();
+  const doneUpTo = () => { try { return +localStorage.getItem(DONE) || 0; } catch { return 0; } };
+  const markDone = t => { try { localStorage.setItem(DONE, String(t)); } catch {} };
+  let lastKey = 0, forcing = 0;
+  addEventListener("keydown", () => { lastKey = Date.now(); }, true);
+  addEventListener("input", () => { lastKey = Date.now(); }, true);
+  function order(p, t, openedServer) {
+    if ((p !== "all" && p !== page) || !(t > 0) || forcing || t <= doneUpTo()) return;
+    markDone(t);
+    if (openedServer && t <= openedServer) return; // opened after the order: already the newest version
+    forcing = Date.now();
+    setTimeout(go, Math.random() * 30e3);
+  }
+  function go() {
+    const el = document.activeElement;
+    const writing = el && (el.isContentEditable || /^(TEXTAREA|INPUT)$/.test(el.tagName)) && el.value;
+    // Typing now, or a half-written message/note: wait (a written text waits up to 3 minutes).
+    if (Date.now() - lastKey < 8000 || (writing && Date.now() - forcing < 180e3)) return setTimeout(go, 3000);
+    const f = window.MKTFresh?.force;
+    if (f) f(); else update(null);
+  }
+  window.MKTForce = { order: (p, t) => order(p, +t, 0) };
+  async function checkForce() {
+    try {
+      const r = await fetch(API + "force", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json(), skew = (+d.now || Date.now()) - Date.now(), f = d.f || {};
+      for (const p of ["all", page]) order(p, +f[p] || 0, opened + skew);
+    } catch {}
+  }
 
   let last = 0, shown = false;
   async function check() {
-    if (shown) return;
     last = Date.now();
+    checkForce();
+    if (shown || !stamped || page === "home") return; // the main page has its own dot
     try {
       const r = await fetch("versions.json", { cache: "no-store" });
       if (!r.ok) return;
@@ -81,8 +120,8 @@
   }
 
   async function update(e) {
-    const b = e.currentTarget;
-    b.classList.add("spin");
+    const b = e?.currentTarget;
+    b?.classList.add("spin");
     try { sessionStorage.setItem(PLACE, JSON.stringify({ y: Math.round(scrollY), t: Date.now() })); } catch {}
     // Fetch the newest page and its own scripts past the browser's 10-minute copy (at most 3 s, then reload anyway).
     const urls = [location.pathname, ...[...document.scripts].map(s => s.src).filter(s => s && new URL(s).origin === location.origin)];

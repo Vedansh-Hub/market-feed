@@ -890,6 +890,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 {
   // ---------- Settings you can edit ----------
   const LIVE_URL = "https://api.mktflash.in/"; // the Cloudflare Worker (worker/worker.js)
+  window.MKT_API = LIVE_URL; // fresh.js asks LIVE_URL + "force" for force-update orders
   const FEED_URL = LIVE_URL ? LIVE_URL + "saved" : "feed.json"; // fallback: the Worker's saved copy (refreshed every 10 minutes)
   const LIVE_EVERY = 3 * 1000;           // ask the Worker every 3 seconds (a "same" answer is 32 bytes)
   const HISTORY_EVERY = 10 * 60 * 1000;  // while the hub is unreachable, re-read the saved copy every 10 minutes
@@ -2215,6 +2216,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       lastGood = Date.now();
       let d; try { d = JSON.parse(e.data); } catch { return; }
       if (d.type === "viewers") return showViewers(d.n);
+      if (d.type === "force") return window.MKTForce?.order(d.p, d.t); // the owner's "force update" (fresh.js)
       if (d.type !== "items") return;
       if (d.viewers) showViewers(d.viewers);
       if (d.code) noteWorkerCode(d.code);
@@ -3219,6 +3221,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     $("#gHist").hidden = !open;
     e.currentTarget.setAttribute("aria-expanded", open);
   });
+  window.MKTFresh = { force: () => $("#refreshBtn").click() }; // a force update = a tap on Refresh
   $("#refreshBtn").addEventListener("click", async () => {
     const b = $("#refreshBtn");
     b.classList.add("spin");
@@ -3237,6 +3240,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 }
 </script>
 <script src="sync.js" data-delay="2500" defer></script>
+<script src="fresh.js" defer></script><!-- force update orders from /admin (owner, 19 Dec); the dot itself is this page's own -->
 <script src="syncpanel.js" defer></script><!-- the cloud next to ⓘ: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
 </body>
 </html>

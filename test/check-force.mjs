@@ -1,0 +1,36 @@
+// Force update (owner, 19 Dec): GET /force, POST /ai/force (master key), hub broadcast. Stand-ins for D1, the edge cache and the hub.
+//   node test/check-force.mjs
+import { DatabaseSync } from "node:sqlite";
+const sql = new DatabaseSync(":memory:");
+const stmt = (q, p = []) => ({ bind: (...a) => stmt(q, a), first: async () => sql.prepare(q).get(...p) ?? null, all: async () => ({ results: sql.prepare(q).all(...p) }), run: async () => sql.prepare(q).run(...p) });
+const db = { prepare: q => stmt(q) };
+const store = new Map();
+globalThis.caches = { default: { match: async k => store.has(k) ? new Response(store.get(k)) : undefined, put: async (k, r) => store.set(k, await r.text()), delete: async k => store.delete(k) } };
+const hubCalls = [];
+const env = { ARCHIVE: db, ADMIN_KEY: "k".repeat(32), HUB: { idFromName: n => n, get: () => ({ fetch: async (u, o) => { hubCalls.push([String(u), o?.body]); return new Response("7"); } }) } };
+const ctx = { waitUntil: p => p };
+const { default: w } = await import("../worker/worker.js");
+const call = (path, init = {}) => w.fetch(new Request("https://api.mktflash.in" + path, init), env, ctx);
+let bad = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); if (!c) bad++; };
+let r = await call("/force"); let j = await r.json();
+ok(r.status === 200 && JSON.stringify(j.f) === "{}" && j.now > 0, "GET /force with no orders → {f:{}, now}");
+r = await call("/ai/force", { method: "POST", body: JSON.stringify({ page: "pib" }) });
+ok(r.status === 401, "POST without the master key → 401");
+r = await call("/ai/force", { method: "POST", headers: { Authorization: "Bearer " + "x".repeat(32) }, body: JSON.stringify({ page: "pib" }) });
+ok(r.status === 401, "wrong key → 401");
+const A = { Authorization: "Bearer " + env.ADMIN_KEY };
+r = await call("/ai/force", { method: "POST", headers: A, body: JSON.stringify({ page: "nope" }) });
+ok(r.status === 400, "unknown page → 400");
+r = await call("/ai/force", { method: "POST", headers: A, body: JSON.stringify({ page: "pib" }) }); j = await r.json();
+ok(j.ok && j.force.pib > 0 && hubCalls.length === 0, "PIB order saved, the hub is not bothered");
+r = await call("/force"); j = await r.json();
+ok(j.f.pib > 0, "GET /force shows the PIB order (cache was cleared)");
+r = await call("/ai/force", { method: "POST", headers: A, body: JSON.stringify({ page: "all" }) }); j = await r.json();
+ok(j.ok && j.force.all > 0 && j.force.pib > 0 && j.live === 7, "ALL order kept with PIB's, live count from the hub");
+ok(hubCalls.length === 1 && hubCalls[0][0].endsWith("/force") && JSON.parse(hubCalls[0][1]).p === "all", "hub told to broadcast {p:all}");
+r = await call("/force", { method: "POST", body: "{}" });
+ok(r.status === 404, "POST /force from outside → 404 (never reaches the hub)");
+r = await call("/ai/force", { headers: A }); j = await r.json();
+ok(j.force.all > 0, "GET /ai/force (admin) shows the orders");
+console.log(bad ? `${bad} FAILED` : "all force checks passed");
+process.exit(bad ? 1 : 0);

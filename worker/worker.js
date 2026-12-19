@@ -304,7 +304,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19z (Mining.com tried again)";
+const CODE = "2026-12-19za (force update from /admin)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -312,7 +312,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 79; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 80; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -894,6 +894,13 @@ export class Hub {
     }
     const url = new URL(request.url);
     if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
+    if (url.pathname === "/force" && request.method === "POST") { // only from the entry's /ai/force (master key)
+      let b = {}; try { b = await request.json(); } catch {}
+      const msg = JSON.stringify({ type: "force", p: String(b.p || ""), t: +b.t || 0 });
+      let n = 0;
+      for (const ws of this.state.getWebSockets()) { try { ws.send(msg); n++; } catch {} }
+      return new Response(String(n));
+    }
     if (url.pathname === "/archive") return json(this.archive(url)); // fallback only since TODO 1.1 (answered from D1)
     if (url.pathname === "/changes") return json(this.changes(url));
     if (url.pathname === "/ai" && request.method === "POST") { // the owner's marks (checked by the entry); 404 from outside
@@ -1027,6 +1034,15 @@ async function toHub(env, request) {
 const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint: "apac" });
 const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: "apac" });
 
+// Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
+const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib"];
+const FORCE_CACHE = "https://edge-cache.mktflash.in/force";
+async function forceState(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
+  const row = await db.prepare("SELECT v FROM meta WHERE k = 'force'").first();
+  try { return JSON.parse(row?.v || "{}"); } catch { return {}; }
+}
+
 // The owner teaches Important (18 Dec): POST /ai/teach {id, title, site, level, ai} with the master key.
 // Saved in D1 (ai_teach, examples for Opus), applied to the headline at once (wins over Opus).
 // GET /ai/status: the Rater's day count, cap and last error (master key too).
@@ -1050,6 +1066,27 @@ async function aiAnswer(request, env, url) {
     const list = (await env.ARCHIVE.prepare("SELECT v, at, model, marks, note FROM ai_guide ORDER BY v DESC LIMIT 60").all()).results;
     let marks = 0; try { await teachTable(env.ARCHIVE); marks = (await env.ARCHIVE.prepare("SELECT COUNT(*) AS n FROM ai_teach").first()).n; } catch {}
     return out({ guide: cur || null, versions: list, marks });
+  }
+  // Force update (owner, 19 Dec): POST {page} = every open copy of that page (or "all") reloads to the newest
+  // version: open main pages at once over the live connection, the others at their next check (GET /force).
+  if (url.pathname === "/ai/force") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    let f = await forceState(env.ARCHIVE);
+    if (request.method === "POST") {
+      let b = {}; try { b = await request.json(); } catch {}
+      if (!FORCE_PAGES.includes(b.page)) return out({ error: "page must be one of " + FORCE_PAGES.join(", ") }, 400);
+      const t = Date.now();
+      f = { ...f, [b.page]: t };
+      await env.ARCHIVE.prepare("INSERT INTO meta (k, v) VALUES ('force', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(f)).run();
+      await caches.default.delete(FORCE_CACHE).catch(() => {});
+      let live = 0;
+      if (b.page === "all" || b.page === "home") {
+        const r = await hub(env).fetch("https://hub/force", { method: "POST", headers: { "X-Hub-Seq": String(CODE_SEQ) }, body: JSON.stringify({ p: b.page, t }) }).catch(() => null);
+        live = r && r.ok ? +(await r.text()) || 0 : 0;
+      }
+      return out({ ok: true, force: f, live });
+    }
+    return out({ force: f });
   }
   if (url.pathname !== "/ai/teach" || request.method !== "POST") return out({ error: "not here" }, 404);
   let b = {}; try { b = await request.json(); } catch {}
@@ -1125,6 +1162,18 @@ export default {
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
+    // Force update orders for the pages (tiny; edge-cached 20 s; "now" lets a page compare clocks).
+    if (url.pathname === "/force") {
+      if (request.method !== "GET" || !env.ARCHIVE) return refuse(404, "not here", origin);
+      let text = null;
+      const hit = await caches.default.match(FORCE_CACHE).catch(() => null);
+      if (hit) text = await hit.text();
+      else {
+        try { text = JSON.stringify(await forceState(env.ARCHIVE)); } catch { text = "{}"; }
+        ctx.waitUntil(caches.default.put(FORCE_CACHE, new Response(text, { headers: { "Cache-Control": "max-age=20" } })).catch(() => {}));
+      }
+      return stamp(new Response(`{"f":${text},"now":${Date.now()}}`, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }), origin);
+    }
     if (url.pathname === "/" ) return stamp(await viaEdgeCache(request, env, ctx, url), origin);
     if (url.pathname === "/archive") return stamp(await archiveAnswer(request, env, url), origin);
     // PIB press releases (19 Dec, owner): their own page (docs/pib.html), read from the archive's D1

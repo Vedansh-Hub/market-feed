@@ -131,7 +131,7 @@ nav b{font-variant-numeric:tabular-nums}
   const when = t => t ? fWhen.format(new Date(t)) : "";
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
-  const VIEWS = [["requests", "Requests"], ["room", "Room"], ["reports", "Reports"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"], ["guide", "AI guide"]];
+  const VIEWS = [["requests", "Requests"], ["room", "Room"], ["reports", "Reports"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"], ["guide", "AI guide"], ["force", "Force update"]];
   let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Log out" forgets it.
@@ -154,6 +154,18 @@ nav b{font-variant-numeric:tabular-nums}
     if (!res.ok) throw new Error(a.error || `Error ${res.status}`);
     return a;
   }
+  // Force update (owner, 19 Dec): every open copy of a page (or all pages) reloads to the newest version.
+  // Main pages get it within seconds (live connection), other pages when the reader comes back to the tab or
+  // within 15 minutes; each reader waits a random 0-30 s and never while typing. Two taps, like Ban.
+  const FORCE = [["all", "All pages"], ["home", "Live feed (home)"], ["pib", "PIB"], ["policy", "Policy Tracker"], ["archive", "Archive"], ["notebook", "Notebook"], ["chat", "Chat"]];
+  let forceArmed = null, forceMsg = "";
+  function forceHtml() {
+    const f = data.force || {};
+    return `<div class="bar"><span>Makes everyone who has a page open reload it to the newest version (for an urgent fix). Live feed: within seconds. Other pages: when the reader comes back to the tab, or within 15 minutes. Each reader waits a random 0-30 s and never while typing; their place is kept. Closed tabs need nothing: a fresh open is always the newest.</span></div>
+      ${forceMsg ? `<div class="it"><div class="txt">${esc(forceMsg)}</div></div>` : ""}
+      ${FORCE.map(([k, l]) => `<div class="it row"><div class="who"><span class="nm">${esc(l)}</span><span class="meta">${f[k] ? "last forced " + esc(when(f[k])) : "never forced"}</span></div>
+        <div class="acts"><button type="button" class="${forceArmed === k ? "main" : ""}" data-a="force" data-page="${k}">${forceArmed === k ? "Tap again to update everyone" : "Force update"}</button>${forceArmed === k ? ` <button type="button" data-a="forceCancel">Cancel</button>` : ""}</div></div>`).join("")}`;
+  }
   function guideHtml() {
     const g = data.guide, vs = data.versions || [];
     const head = g ? `<div class="meta">Version ${g.v} · ${esc(when(g.at))} · written by ${esc(g.model || "")} · ${esc(g.note || "")} · based on ${g.marks || 0} of your flags</div>` : "";
@@ -172,6 +184,7 @@ nav b{font-variant-numeric:tabular-nums}
   async function load() {
     try {
       if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
+      else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
       else { data = await call(`list?view=${view}`); counts = data.counts || counts; }
       loaded = Date.now(); render();
@@ -217,6 +230,10 @@ nav b{font-variant-numeric:tabular-nums}
         <div class="acts"><button class="main" type="button" data-a="post">Post</button><button type="button" data-a="postPin">Post and pin</button></div>
         ${roomInfo.mutes.length ? `<div class="meta">Muted: ${roomInfo.mutes.map(m => `@${esc(m.handle)} until ${esc(when(m.until))} <button type="button" data-a="unmute" data-h="${esc(m.handle)}">Unmute</button>`).join(" · ")}</div>` : ""}
       </div>` : "";
+    if (view === "force") {
+      $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>${forceHtml()}`;
+      return;
+    }
     if (view === "guide") {
       $("#app").innerHTML = `<nav>${VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>
         <div class="bar"><span>What the AI has learnt about Important and Notable. It is kept in our database, so a new model gets it too.</span></div>${guideHtml()}
@@ -271,6 +288,19 @@ nav b{font-variant-numeric:tabular-nums}
     const a = b.dataset.a;
     if (!a) return;
     if (a === "guideV") { guideV = +b.dataset.v; return load(); }
+    if (a === "forceCancel") { forceArmed = null; return render(); }
+    if (a === "force") {
+      const k = b.dataset.page;
+      if (forceArmed !== k) { forceArmed = k; forceMsg = ""; return render(); }
+      forceArmed = null; b.disabled = true; b.textContent = "Sending…";
+      try {
+        const r = await callAi("force", { page: k });
+        const name = FORCE.find(x => x[0] === k)[1];
+        forceMsg = `Sent: ${name}.` + (k === "all" || k === "home" ? ` ${r.live || 0} open live-feed connection${r.live === 1 ? "" : "s"} told right now.` : "") + " Other open copies update at their next check (≤15 min).";
+        data.force = r.force; render();
+      } catch (err) { if (err.message !== "locked") { forceMsg = "Not sent: " + err.message; render(); } }
+      return;
+    }
     if (a === "guideRewrite") {
       guideBusy = true; render();
       try { const r = await callAi("guide", { action: "rewrite" }); guideV = 0; guideBusy = false; await load(); if (!r.ok) alertRow($(".post"), "Not rewritten: " + (r.reason || "unknown")); }
@@ -314,7 +344,7 @@ nav b{font-variant-numeric:tabular-nums}
   function toastRow(el, msg) { if (!el) return; const d = document.createElement("div"); d.className = "meta"; d.textContent = msg; el.append(d); }
   function alertRow(el, msg) { const d = document.createElement("div"); d.className = "err"; d.textContent = msg; el.append(d); }
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "keyIn") $("#unlock").click(); });
-  setInterval(() => { if (key && !document.hidden && view !== "guide" && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
+  setInterval(() => { if (key && !document.hidden && view !== "guide" && view !== "force" && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
   key ? load() : lock();
