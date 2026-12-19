@@ -425,6 +425,34 @@ html.inapp .abadge{display:none}
   .day .dchip{padding:3px 8px;font-size:12px}
   .day .dn{margin-left:0}
 }
+.day .dlvl{display:none}
+@media(max-width:420px){
+  /* Narrow phones: the count stacks (number over a tiny "headlines") so chip + switch + count fit one line */
+  .day:has(.dlvl) .dn{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+  .day:has(.dlvl) .dn .dnw{font-size:9.5px;letter-spacing:.01em}
+  .dlvl button{padding:3px 6px!important;font-size:11.5px!important;gap:3px!important}
+}
+@media(max-width:350px){.dlvl button{padding:3px 5px!important;font-size:11px!important}.day:has(.dlvl){gap:4px!important}.day:has(.dlvl) .dchip{padding:3px 7px;font-size:11.5px}}
+@media(max-width:600px){
+  /* Phones (owner, 19 Dec): the switch sits in each date bar; the top-bar dots and their arrow go. */
+  .top .lvl{display:none}
+  .day:has(.dlvl){gap:6px}
+  .day:has(.dlvl) .dchip{flex:none}
+  .day:has(.dlvl) .dn{margin-left:0;flex:none}
+  .day:has(.dlvl) .dn{text-align:right}
+  .day .dn .dnn{font-weight:500}
+  .day.today:has(.dlvl) .dchip .ds,.day:has(.dlvl) .dchip .dw ~ .ds{display:none} /* "Today" / "Yesterday" alone */
+  .day .dlvl{display:flex;margin:0 auto;align-items:center;gap:1px;padding:2px;border:1px solid var(--line);border-radius:999px;white-space:nowrap;flex:none}
+  .dlvl button{display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--grey);font:inherit;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;cursor:pointer;min-height:26px}
+  .dlvl button[data-dlv="2"] .lw{color:var(--red)}.dlvl button[data-dlv="1"] .lw{color:var(--amberText)}
+  .dlvl button[aria-checked="true"] .lw{color:inherit}
+  .dlvl button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+  .dlvl .dot{display:none}
+  .dlvl .lvn{font-weight:700;font-variant-numeric:tabular-nums}
+  .dlvl button[data-dlv="2"] .lvn{color:var(--red)}.dlvl button[data-dlv="1"] .lvn{color:var(--amberText)}
+  .dlvl button[data-dlv="2"][aria-checked="true"] .lvn{color:light-dark(#ff9b93,#b83a34)}.dlvl button[data-dlv="2"][aria-checked="true"] .dot{background:light-dark(#ff9b93,#b83a34)}
+  .dlvl button[data-dlv="1"][aria-checked="true"] .lvn{color:light-dark(#e8b77a,#8a5a22)}.dlvl button[data-dlv="1"][aria-checked="true"] .dot{background:light-dark(#e8b77a,#8a5a22)}
+}
 .imphint .ih-hot,.dhint .ih-hot{color:var(--red);font-weight:600}
 .imphint .ih-soft,.dhint .ih-soft{color:var(--amberText);font-weight:600}
 .stale{margin:10px 20px 0;padding:8px 14px;border-radius:10px;background:light-dark(#fff6e0,#2a2312);color:light-dark(#7a5a12,#e2c27a);font-size:13px;font-weight:600;text-align:center}
@@ -1164,10 +1192,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // The day header's inside: calendar chip with "Today"/"Yesterday" + the date, and the day's headline count (right).
   const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
   const ARR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg>';
-  const dayHead = (d, n, hint) => {
+  // Phones (≤600 px, owner, 19 Dec): the All · Important · Notable switch lives in every date bar (the top-bar dots
+  // are hidden there), with that day's counts: All = headlines shown for the day, Important = red, Notable = bronze.
+  const phoneDay = matchMedia("(max-width: 600px)");
+  const dayLvl = c => `<span class="dlvl" role="radiogroup" aria-label="Which headlines to show">${[[0, "All", "", ""], [2, "Important", c.h, "r"], [1, "Notable", c.s, "y"]].map(([lv, w, n, dot]) => `<button type="button" role="radio" data-dlv="${lv}" aria-checked="${lv === impOnly}">${dot ? `<i class="dot ${dot}"></i>` : ""}<span class="lw">${w}</span><span class="lvn">${n}</span></button>`).join("")}</span>`;
+  const dayHead = (d, n, hint, c) => {
     const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
     const w = k === today ? "Today" : k === yest ? "Yesterday" : "";
-    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${hint && !impOnly ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n ? `<span class="dn">${n} headline${n === 1 ? "" : "s"}</span>` : ""}</h2>`;
+    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${c ? dayLvl(c) : ""}${hint && !impOnly && !c ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n ? `<span class="dn"><b class="dnn">${n}</b> <span class="dnw">headline${n === 1 ? "" : "s"}</span></span>` : ""}</h2>`;
   };
 
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
@@ -1652,10 +1684,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const note = awayImp ? `<p class="awayfilter">Important while you were away · ${list.length} headline${list.length === 1 ? "" : "s"} <button data-away="imp">Show all</button></p>` : "";
     bundleHead.clear(); bundleOf.clear();
     const perDay = new Map(); for (const it of list) { const k = fDayKey.format(it.date); perDay.set(k, (perDay.get(k) || 0) + 1); }
+    // Phones: each date bar carries the switch with the day's counts over the view WITHOUT the level filter.
+    let dayC = null;
+    if (phoneDay.matches) {
+      const lv = impOnly; impOnly = 0; const all = shown(); impOnly = lv; dayC = new Map();
+      for (const it of all) { const k = fDayKey.format(it.date), c = dayC.get(k) || { a: 0, h: 0, s: 0 }; c.a++; if (it.hot) c.h++; else if (it.soft) c.s++; dayC.set(k, c); }
+    }
     $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
-      let head = k !== last ? dayHead(it.date, perDay.get(k), last === "") : "";
+      let head = k !== last ? dayHead(it.date, perDay.get(k), last === "", dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) : "";
       last = k;
       let liveHere = false;
       if (!liveMarked && it.date.getTime() < liveMark) {
@@ -1671,7 +1709,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       }
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
-    }).join("") : `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`) + olderHtml();
+    }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + `<p class="none">${items.length ? "No headlines match these filters." : "Loading headlines…"}</p>`) + olderHtml();
     items.forEach(it => it.fresh = false);
     watchUnread();
     if (awayMark && !$("#away").hidden) renderAway();
@@ -1969,7 +2007,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (Math.abs(y - bnTurn) > 12) bnavShow(!down);
   }
   addEventListener("scroll", bnavScroll, { passive: true });
-  placeBottom(); phoneRow.addEventListener("change", () => { openPicker(null, false); placeBottom(); placeMore(); });
+  placeBottom(); phoneRow.addEventListener("change", () => { openPicker(null, false); placeBottom(); placeMore(); renderFeed(); });
   function openSearch(on, focus) {
     $(".search .sbox").hidden = !on; $(".search .tiles").hidden = on;
     document.documentElement.classList.toggle("sopen", on);
@@ -2894,6 +2932,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
   }
   $("#away").addEventListener("click", awayClick);
+  $("#feed").addEventListener("click", e => { // the switch inside a phone date bar = the top-bar switch
+    const b = e.target.closest("[data-dlv]"); if (!b) return;
+    e.stopPropagation(); $(`#imp [data-lv="${b.dataset.dlv}"]`).click();
+  }, true);
   $("#feed").addEventListener("click", e => {
     if (e.target.closest(".awayfilter")) return awayClick(e);
     const arch = e.target.closest("[data-archive]");
