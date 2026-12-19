@@ -515,6 +515,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const text = await res.text();
       // The minute refresh: nothing new = only the "Checked" time is repainted (no flicker, no redraw).
       if (quiet && text === lastText) { renderLive(); return; }
+      show(text);
+      // Instant open (owner, 19 Dec): the newest day's answer is kept on the device, ONE copy that each new answer
+      // overwrites (key "pibCopy"); the next open shows it at once and this fetch then updates it in place.
+      if (data.day === data.days[0]?.[0]) store("pibCopy", JSON.stringify({ at: fKey.format(new Date()), text }));
+    } catch {
+      $("#liveTxt").textContent = "Couldn't reach PIB releases. Check your connection.";
+      $("#live").classList.add("off");
+    } finally { busy = false; document.body.classList.remove("loading"); }
+  }
+  function show(text) {
       lastText = text;
       const d = JSON.parse(text);
       if (data && d.day !== data.day) { ministry = ""; editing = null; }
@@ -527,10 +537,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       // A brief on screen = seen (clears the home page's PIB dot when it is this day's or newer).
       if (data.brief?.b?.length && data.day > (store("pibBriefSeen") || "")) store("pibBriefSeen", data.day);
       if (toBrief) { toBrief = false; const b = document.querySelector(".brief"); if (b) b.scrollIntoView({ block: "start" }); }
-    } catch {
-      $("#liveTxt").textContent = "Couldn't reach PIB releases. Check your connection.";
-      $("#live").classList.add("off");
-    } finally { busy = false; document.body.classList.remove("loading"); }
   }
   const step = dir => { const i = data.days.findIndex(d => d[0] === data.day); const d = data.days[i + dir]; if (d) load(d[0]); };
 
@@ -611,7 +617,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   };
   document.addEventListener("visibilitychange", refresh);
   setInterval(refresh, 60e3);
-  load(want);
+  // Saved copy: only when opening the newest day, and only if it was saved today (IST): never yesterday's list as today's.
+  let copied = false;
+  try {
+    const c = JSON.parse(store("pibCopy") || "null");
+    if (c && c.at === fKey.format(new Date()) && (!want || want === JSON.parse(c.text).day)) { show(c.text); copied = true; }
+  } catch { lastText = ""; }
+  load(want, copied);
 
   // "← Live feed" / the logo: back to the live page if it's the previous page in this tab (same as the Archive).
   document.addEventListener("click", e => {
