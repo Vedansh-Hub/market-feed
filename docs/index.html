@@ -1270,6 +1270,23 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (Math.abs(d) >= 1) window.scrollBy(0, d);
     }
   }
+  // Your other device's reading place arrived only after the card was up (owner, 19 Dec: read on the phone
+  // in the morning, the PC still said "88 new since 05:00"; a slow answer or a late message from the phone).
+  // Move "you left here" to that place: what you read there stops being new here, and the card hides
+  // if nothing is left. Only for a card shown in the last 5 minutes.
+  const PLACE_LATE = 5 * 60e3;
+  function placeArrived() {
+    const T = +store("lastSeen") || 0;
+    if (!awayMark || $("#away").hidden || T <= awayMark || Date.now() - awayBack > PLACE_LATE || T >= awayBack) return;
+    loadPrev();
+    const elsewhere = it => it.date.getTime() <= T || (prevSeen && wasSeen(it.id));
+    for (const id of [...unread]) { const it = byId.get(id); if (!it || elsewhere(it)) unread.delete(id); }
+    justIn = justIn.filter(it => !(prevSeen && wasSeen(it.id)));
+    awayMark = T;
+    if (!awayNew().length) awayMark = 0;
+    renderAway();
+    renderFeed();
+  }
   // Unread dots fade once a headline has been on screen for a moment.
   // A headline counts as seen only if it stays on screen for 1.2 s (not when the page just scrolls past it).
   const seenTimers = new Map();
@@ -2468,6 +2485,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const what = b.dataset.away;
     if (what === "close") { // closing = done with them: their blue tint goes too (the "you left here" marker stays)
       for (const it of awayNew()) for (const x of [it, ...it.dups]) unread.delete(x.id);
+      // And the ones that arrived late while you were away (stamped before you left; owner, 19 Dec: they stayed
+      // blue after closing): everything stamped before you came back. Only what arrives after that stays blue.
+      for (const id of [...unread]) { const it = byId.get(id); if (!it || it.date.getTime() <= awayBack) unread.delete(id); }
       $("#away").hidden = true; awayImp = false; renderFeed(); return;
     }
     if (what === "imp") { awayImp = !awayImp; renderAway(); renderFeed(); return; }
@@ -2775,6 +2795,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (e.ask) { if (!document.hidden && items.length) { store("lastSeen", String(Date.now())); saveSeen(); window.MKTSync.now(); } return; }
     syncMark();
     if (!e.changed) return;
+    if (e.changed.read) placeArrived();
     if (e.changed.notebook) { nbIds = new Set(nbLoad().map(x => x.id)); nbMark(); }
     if (e.changed.settings.includes("theme")) {
       const t = store("theme");
