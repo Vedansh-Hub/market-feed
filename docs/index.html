@@ -1117,7 +1117,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // catch-up card (what was important, what was covered most, market
   // open/close), unread dots on what's new, and a marker where you left off.
   const AWAY_MIN = 60 * 1000;
-  let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false;
+  let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false, awaySorting = false;
   const unread = new Set();
   function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; trimOld(); saveSeen(); saveDeviceCopy(); }
   // Which headlines were on the feed (IDs), so that after closing and reopening
@@ -1680,7 +1680,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 
   function renderMore() {
     const n = pending.filter(it => it.group === it).length || pending.length;
-    $("#more").hidden = !pending.length;
+    // Back on the tab, the held headlines are sorted into the away card in a moment: no pill meanwhile.
+    $("#more").hidden = !pending.length || awaySorting;
     renderToTop();
     const hot = pending.filter(it => it.group === it && it.hot).length;
     $("#more").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>` +
@@ -2162,9 +2163,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (hiddenHot) { hiddenHot = 0; document.title = BASE_TITLE; }
     poll(); // back on the tab: check right away
     connectLive(); // and reconnect if the phone closed the live connection
-    if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) setTimeout(async () => { // after that check lands
+    if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) { awaySorting = true; renderMore(); setTimeout(async () => { // after that check lands
       const left = hiddenAt;
       await syncReadFirst();
+      awaySorting = false;
       // Read on another device meanwhile? Those headlines join quietly, and "away" starts from there.
       const T = Math.max(left, +store("lastSeen") || 0);
       if (T > left && prevSeen) {
@@ -2172,7 +2174,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         if (seenElsewhere.length) { pending = pending.filter(it => !seenElsewhere.includes(it)); items.push(...seenElsewhere); renderMore(); renderFeed(); }
       }
       showAway(T);
-    }, 1500);
+    }, 1500); }
     else if (window.scrollY < 200) reveal(); // a short break at the top: just show what came in
   });
   window.addEventListener("pagehide", leaving);
@@ -2636,7 +2638,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   window.addEventListener("scroll", () => {
-    if (window.scrollY < 50) { reveal(); scrollT = 0; } // back at the top: show them, and reading starts afresh
+    // Back near the top (owner, 19 Dec: "at the top, headlines should just keep coming", but the pill stayed):
+    // the same "top" as for live arrivals (under 200 px) shows the held ones; reading starts afresh at the very top.
+    if (window.scrollY < 200 && pending.length && !awaySorting) reveal();
+    if (window.scrollY < 50) scrollT = 0;
   }, { passive: true });
 
   $("#feed").addEventListener("click", async e => {

@@ -728,7 +728,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
   new headlines go to `pending` behind the blue floating pill (`#more`,
   position:fixed under the top bar via `--toph`); they show on tap or when
-  scrolled back to the top, marked unread (blue dot + soft blue tint, fading
+  scrolled back near the top (<200 px, same "top" as live arrivals; was <50 until 19 Dec, owner saw the pill stay while at the top; and no pill while the away card is being prepared, `awaySorting`), marked unread (blue dot + soft blue tint, fading
   once on screen for 1.2 s; blue because red means important). `renderFeed()` keeps the headline at the top of
   the screen in place (`readingPos()`), e.g. when a copy adds "+1 more" above.
 - **Timeline = strict publish-time order (owner's rule: keep the cadence of
