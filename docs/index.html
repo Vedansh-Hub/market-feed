@@ -244,6 +244,10 @@ html.inapp .instbtn,html.inapp .instbtn.tpk{display:none}
 #instPanel li svg{width:15px;height:15px;vertical-align:-3px}
 #instPanel .ibig{display:block;width:100%;min-height:44px;margin:4px 0 8px;border:0;border-radius:12px;background:var(--on);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #instPanel .inote{margin:8px 0 2px;font-size:12.5px;color:var(--grey)}
+/* a sheet opened from the top bar must sit above the phone bottom bar (#bnav z 13) */
+.top:has(.tpanel:not([hidden])){z-index:20}
+/* install panel floats as a card on phones (owner, 19 Dec) */
+@media(max-width:720px){#instPanel{left:12px;right:12px;bottom:calc(12px + var(--bnh,0px) + env(safe-area-inset-bottom));max-height:calc(100vh - 140px - var(--bnh,0px));border-radius:18px;border:1px solid var(--line);box-shadow:0 12px 44px rgba(0,0,0,.4)}#instPanel .tp-grip{display:none}}
 .tpanel[hidden]{display:none}
 .tpanel.narrow{width:min(380px,calc(100vw - 32px))}
 .tp-title{flex:1;font-weight:600}
