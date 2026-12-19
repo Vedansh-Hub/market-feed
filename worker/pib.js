@@ -275,7 +275,7 @@ export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Da
   let b; try { b = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)); } catch { b = null; }
   // Not clean JSON (seen live, 19 Dec): take the bullet lines instead.
   if (!Array.isArray(b)) b = text.split("\n").map(l => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "").replace(/^"|",?$/g, "").trim()).filter(l => l.length > 15 && !/:$/.test(l) && !/^[\[\]{}]/.test(l) && !/^```/.test(l));
-  if (!Array.isArray(b) || !b.length) throw new Error("unreadable brief");
+  if (!Array.isArray(b) || !b.length) throw new Error(`unreadable brief (${res.stop_reason || "?"}): ${text.replace(/\s+/g, " ").slice(0, 90)}`);
   b = b.map(x => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 5);
   await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, ?, ?)", [day, JSON.stringify(b), rows.length, now]]]);
   return b.length;
@@ -344,8 +344,20 @@ export async function pibTick(db, env, t = new Date(), opts = {}) {
       const key = `pib_sum_${istDay(t)}`, used = +(await getMeta(db, key)) || 0;
       if (used < SUM_DAY_MAX) { const r = await summarizeOne(db, client, model, opts.fetchText ? { fetchText: opts.fetchText } : {}); if (r !== null) { log.summary = r; await setMeta(db, key, used + 1); } }
     } catch (e) { log.sumError = e.message.slice(0, 160); }
-    try { for (const d of await briefsDue(db, t)) { log.brief = (log.brief || []).concat(d); await makeBrief(db, client, d, model, t.toISOString()); } }
-    catch (e) { log.briefError = e.message.slice(0, 160); await setMeta(db, "pib_brief_error", `${t.toISOString()} ${log.briefError}`).catch(() => {}); }
+    // One bad day never blocks the others (19 Dec: one day failed every minute); after 3 failed tries it gets an
+    // empty brief (the page shows none) and is left alone.
+    let due = []; try { due = await briefsDue(db, t); } catch (e) { log.briefError = e.message.slice(0, 160); }
+    for (const d of due) {
+      log.brief = (log.brief || []).concat(d);
+      try { await makeBrief(db, client, d, model, t.toISOString()); }
+      catch (e) {
+        log.briefError = `${d} ${e.message}`.slice(0, 200);
+        await setMeta(db, "pib_brief_error", `${t.toISOString()} ${log.briefError}`).catch(() => {});
+        const k = `pib_brief_fail_${d}`, n = (+(await getMeta(db, k).catch(() => 0)) || 0) + 1;
+        await setMeta(db, k, String(n)).catch(() => {});
+        if (n >= 3) await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?)", [d, "[]", t.toISOString()]]]).catch(() => {});
+      }
+    }
   }
   return log;
 }

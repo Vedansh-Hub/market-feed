@@ -131,6 +131,15 @@ ok(!lj.brief && !l4.brief, `no brief for an unjudged old day, today's waits for 
   await d4.batch([["UPDATE pib SET ai = ? WHERE id = 1", ['{"r":1,"a":"x","w":"y"}']]]);
   const messy = { messages: { create: async () => ({ content: [{ type: "text", text: 'Here is the brief:\n- Cabinet clears a "big" container scheme for makers.\n- Ports get twelve new projects worth crores.' }] }) } };
   ok(await makeBrief(d4, messy, "2026-12-18") === 2, "a brief that isn't clean JSON is read from its bullet lines"); pibSchemaReset(); }
+{ const r5 = new DatabaseSync(":memory:"), d5 = nodeDb(r5); pibSchemaReset();
+  for (const [day, id] of [["2026-12-17", 1], ["2026-12-16", 2]]) await pibTick(d5, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:00:00Z"), { fetchToday: async () => ({ day, items: [{ id, title: "Cabinet approves a scheme " + id, ministry: "m" }] }) });
+  await d5.batch([["UPDATE pib SET ai = ? WHERE id IN (1, 2)", ['{"r":1,"a":"x","w":"y"}']]]);
+  const bad = { messages: { create: async ({ messages }) => ({ stop_reason: "end_turn", content: [{ type: "text", text: messages[0].content.includes("2026-12-17") ? "" : '["Cabinet approves a scheme for makers of things."]' }] }) } };
+  let lt; for (const m of ["02", "04", "06"]) lt = await pibTick(d5, { PIB_BACK_TO: "2099-01-01" }, new Date(`2026-12-19T05:${m}:00Z`), { client: bad, fetchToday: async () => ({ day: "2026-12-19", items: [] }) });
+  const b16 = await pibAnswer(d5, new URLSearchParams("d=2026-12-16")), b17 = await pibAnswer(d5, new URLSearchParams("d=2026-12-17"));
+  ok(b16.brief?.b.length === 1, "a failing day doesn't block the next day's brief");
+  ok(!b17.brief && /2026-12-17 unreadable brief/.test(lt.briefError), `after 3 failed tries the day gets an empty brief and is left alone (${lt.briefError})`);
+  ok((await briefsDue(d5, new Date("2026-12-19T05:08:00Z"))).length === 0, "nothing left to retry"); pibSchemaReset(); }
 const jd = await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:03:00Z"));
 ok(jd.judged === 1 && jd.brief === 1, `older day judged on request + its brief (${JSON.stringify(jd)})`);
 ok((await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:04:00Z"))).judged === 0, "asking again does nothing");
