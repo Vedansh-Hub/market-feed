@@ -1077,7 +1077,7 @@ html.ixopen{overflow:hidden}
     const nW = w ? tables(w).reduce((k, b) => k + b.rows.length, 0) : 0;
     const c = D.changes, nC = c ? c.n : 0;
     if (c) { CH[c.month] = c; month = c.month; }
-    $("#when").innerHTML = `<span class="hlg">Indian government policy · </span>Updated <b>${esc(D.asOf || monthName(D.month))}</b>`;
+    $("#when").innerHTML = `Updated <b>${esc(D.asOf || monthName(D.month))}</b>`;
     $("#nNew").textContent = nC || ""; $("#nWatch").textContent = nW || ""; $("#nAll").textContent = nAll;
     $("#foot").innerHTML = `Updated monthly. Figures are total outlay in ₹ crore unless marked BE (one year's budget estimate).<br>Company names are <b>exposure maps, not recommendations</b>. Not investment advice.`;
     $("#foot").hidden = false;
