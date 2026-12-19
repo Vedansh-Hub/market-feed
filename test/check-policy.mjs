@@ -10,7 +10,8 @@ const ok = (cond, what) => { console.log(`${cond ? "ok  " : "FAIL"} ${what}`); i
 const read = m => parse(readFileSync(new URL(`../policy/${m}.md`, import.meta.url), "utf8"));
 
 // 1. December 2026: the owner's dashboard says 38 tables, 411 rows, 10 sections (+ the "how to use" intro).
-const dec = read("2026-12"), nov = read("2026-11");
+// Files are named by the month they cover: the 5 Dec 2026 build is 2026-11.md, the 3 Nov build 2026-10.md.
+const dec = read("2026-11"), nov = read("2026-10");
 ok(dec.tables === 38 && dec.rows === 411, `Dec 2026: 38 tables / 411 rows (got ${dec.tables} / ${dec.rows})`);
 ok(dec.sections.map(s => s.n).join(",") === "0,1,2,3,4,5,6,7,8,9,10", "Dec 2026: sections 0-10 in order");
 ok(dec.asOf === "5 December 2026", `Dec 2026: date read from the file (${dec.asOf})`);
@@ -31,7 +32,7 @@ ok(med && med.fields.map(f => f.f).join(",") === "Period,Status,Demand created",
 // Aug → Sep differs from the owner's 2 Sep report ON PURPOSE: in August the watchlist heading carried a date,
 // which made the owner's report count the whole watchlist as new; here rows are matched inside section 10
 // whatever its heading says, so only the items that really changed count.
-const aug = read("2026-08"), sep = read("2026-09");
+const aug = read("2026-07"), sep = read("2026-08");
 const n = c => [c.added.length, c.revised.length, c.removed.length].join("/");
 ok(n(diff(sep, nov)) === "30/73/11", `Sep → Nov: 30/73/11 like the owner's report (got ${n(diff(sep, nov))})`);
 ok(n(diff(aug, sep)) === "17/24/9", `Aug → Sep: 17/24/9 (got ${n(diff(aug, sep))})`);

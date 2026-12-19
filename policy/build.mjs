@@ -1,5 +1,6 @@
 // Policy tracker: turns the owner's monthly master file (policy/YYYY-MM.md, made in the owner's own
-// "Govt. policy tracker" Claude project) into the data the /policy page reads (docs/policy.json).
+// "Govt. policy tracker" Claude project; YYYY-MM = the month it COVERS, 1st to last day, e.g. the file
+// built on 5 Dec 2026 is 2026-11.md) into the data the /policy page reads (docs/policy.json).
 // It also compares the newest month with the one before it ("What changed"): rows are matched on the
 // first column of each table, the same rule the owner's own change report uses.
 //
@@ -12,6 +13,9 @@ import { dirname, join } from "node:path";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, "..", "docs", "policy.json");
 const OUT_DIR = join(HERE, "..", "docs", "policy-changes"); // older months' changes, one file each
+// "What's new" starts with November 2026 (owner, 19 Dec: from then on one file per calendar month).
+// Earlier files stay in policy/ only as the starting point for that first comparison.
+const FIRST_SHOWN = "2026-11";
 
 // One line of a markdown table → its cells (outer pipes dropped, spaces trimmed).
 const cells = line => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
@@ -124,7 +128,7 @@ export function build(dir = HERE) {
   // Every month's changes against the month before it (newest first). The newest goes inside policy.json;
   // older ones are separate small files the page loads only when a reader picks that month.
   const history = [];
-  for (let i = parsed.length - 1; i > 0; i--) {
+  for (let i = parsed.length - 1; i > 0 && parsed[i].month >= FIRST_SHOWN; i--) {
     const c = diff(parsed[i - 1].d, parsed[i].d);
     history.push({ month: parsed[i].month, from: parsed[i - 1].month, asOf: parsed[i].d.asOf, ...c, n: c.added.length + c.revised.length + c.removed.length });
   }
