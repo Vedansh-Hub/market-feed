@@ -127,6 +127,10 @@ ok(st.important === 1 && st.summaries === 1 && st.waitingForAi === 1, `status co
 const l4 = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:02:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => { throw new Error("should not read"); } });
 ok(l4.summary === undefined, "even minute: no release page read");
 ok(!lj.brief && !l4.brief, `no brief for an unjudged old day, today's waits for 10 PM (${lj.brief}/${l4.brief})`);
+{ const r4 = new DatabaseSync(":memory:"), d4 = nodeDb(r4); pibSchemaReset(); await pibTick(d4, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:00:00Z"), { fetchToday: async () => ({ day: "2026-12-18", items: [{ id: 1, title: "t", ministry: "m" }] }) });
+  await d4.batch([["UPDATE pib SET ai = ? WHERE id = 1", ['{"r":1,"a":"x","w":"y"}']]]);
+  const messy = { messages: { create: async () => ({ content: [{ type: "text", text: 'Here is the brief:\n- Cabinet clears a "big" container scheme for makers.\n- Ports get twelve new projects worth crores.' }] }) } };
+  ok(await makeBrief(d4, messy, "2026-12-18") === 2, "a brief that isn't clean JSON is read from its bullet lines"); pibSchemaReset(); }
 const jd = await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:03:00Z"));
 ok(jd.judged === 1 && jd.brief === 1, `older day judged on request + its brief (${JSON.stringify(jd)})`);
 ok((await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:04:00Z"))).judged === 0, "asking again does nothing");

@@ -273,6 +273,8 @@ export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Da
     messages: [{ role: "user", content: `Releases of ${day}:\n${list}` }] });
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
   let b; try { b = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)); } catch { b = null; }
+  // Not clean JSON (seen live, 19 Dec): take the bullet lines instead.
+  if (!Array.isArray(b)) b = text.split("\n").map(l => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "").replace(/^"|",?$/g, "").trim()).filter(l => l.length > 15 && !/:$/.test(l) && !/^[\[\]{}]/.test(l) && !/^```/.test(l));
   if (!Array.isArray(b) || !b.length) throw new Error("unreadable brief");
   b = b.map(x => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 5);
   await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, ?, ?)", [day, JSON.stringify(b), rows.length, now]]]);
