@@ -8,7 +8,9 @@ let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log((ok ? "ok    | " : "WRONG | ") + what); };
 
 // 1. Word filter
-const t = h => new Date(Date.UTC(2026, 11, 18, h)).toISOString();
+// Times are relative to now (was a fixed 18 Dec date: the 24-hour repeat window made this test fail from 19 Dec 05:00 UTC).
+const BASE = Date.now() - 10 * 3600e3;
+const t = h => new Date(BASE + h * 3600e3).toISOString();
 const filler = Array.from({ length: 60 }, (_, i) => ({ id: "f" + i, title: `Nifty stocks market update number ${i} filler`, site: "S" + (i % 5), published: t(1) }));
 const a = { id: "a", title: "Canada to invest $250 billion in India over 15 years: Goyal", site: "CNBC-TV18", published: t(5) };
 const b = { id: "b", title: "India gets $250 billion FDI commitment from Canada", site: "Times of India", published: t(7) };
