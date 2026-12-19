@@ -608,6 +608,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .status{order:3;width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Search row with five buttons (Policy Tracker added 19 Dec): tighter on phones so the box keeps room */
+@media(max-width:600px){.search{gap:4px}.search #q{padding-left:33px;padding-right:6px;background-position:11px 50%}.search .archbtn{padding:5px 9px}.search .nbbtn{width:34px;min-height:34px}.search .archbtn:not(.nbbtn){min-height:34px}.search #q{min-height:34px}}
+@media(max-width:340px){.search .ssep{display:none}.search #q{padding-left:31px;padding-right:4px;background-position:10px 50%}.search .nbbtn{width:32px;min-height:32px}.search .archbtn{padding:5px 8px}}
 </style>
 </head>
 <body>
@@ -626,7 +629,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span class="vsep" aria-hidden="true"></span>
       <button id="syncBtn" class="refresh cloudbtn" type="button" data-sync-cloud data-state="off" aria-controls="syncPanel" aria-expanded="false" aria-label="Sync" title="Sync: use MKT Flash on all your devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></button>
     </div>
-    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="archbtn nbbtn chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></a></div>
+    <div class="search"><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines"><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="archbtn" href="archive" target="_blank" rel="noopener" title="Search the last 365 days (opens in a new tab, frozen at this moment)">Archive</a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="archbtn nbbtn" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="archbtn nbbtn chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></a><span class="vsep ssep" aria-hidden="true"></span><a id="policyBtn" class="archbtn nbbtn" href="policy" target="_blank" rel="noopener" title="Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Policy Tracker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/></svg></a></div>
     <div class="tools">
       <button class="icon" id="searchBtn" aria-expanded="false" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
@@ -1162,6 +1165,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Late while away = stamped before you left but first seen after. The hub's
     // first-seen time says so exactly; without it, the saved list of IDs decides.
     const late = list.filter(it => it.group === it && !it.dateOnly && !justIn.includes(it) && it.date.getTime() < openT
+      && it.seen !== null // the hub didn't see it arrive (a newly added feed's older headlines; owner, 19 Dec: 56 "while away"): quiet
       && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !wasSeen(it.id) && it.date.getTime() >= prevFrom));
     if (!late.length) return;
     for (const it of late) { unread.add(it.id); it.whileAway = true; }
@@ -2565,8 +2569,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
   // Chat (step 4): opens like the Archive. The blue dot = messages newer than the last one you saw
   // there (chat.html keeps "chatSeenId"). Shown only to readers who have opened the chat before.
-  // With the chat button the phone search box is ~150 px: "Search headlines" would be cut, so phones say "Search".
-  { const mq = matchMedia("(max-width: 400px)"), ph = () => { $("#q").placeholder = mq.matches ? "Search" : "Search headlines"; }; ph(); mq.addEventListener("change", ph); }
+  // With the chat and Policy Tracker buttons the phone search box is ~120-150 px: "Search headlines" would be cut, so phones say "Search".
+  { const mq = matchMedia("(max-width: 460px)"), ph = () => { $("#q").placeholder = mq.matches ? "Search" : "Search headlines"; }; ph(); mq.addEventListener("change", ph); }
+  $("#policyBtn").addEventListener("click", e => { e.preventDefault(); openPage("policy"); });
   $("#chatBtn").addEventListener("click", e => { e.preventDefault(); $("#chatBtn .cdot").hidden = $("#chatBtn .cnum").hidden = true; openPage("chat"); });
   // The chat icon (owner, 18 Dec): number = messages since you last had the chat open; blue dot = one of them
   // replies to you (or you were just approved); amber dot = join requests waiting (devices with the admin key).

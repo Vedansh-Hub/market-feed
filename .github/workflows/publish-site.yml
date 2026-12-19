@@ -8,7 +8,7 @@ name: Publish site
 on:
   push:
     branches: [main]
-    paths: ["docs/**"]
+    paths: ["docs/**", "policy/**"]
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,8 @@ jobs:
         run: node test/check-dateonly.mjs && node test/check-dateonly-hub.mjs
       - name: Reader tests
         run: node test/test-parser.mjs
+      - name: Policy tracker data (policy/*.md read fully, docs/policy.json rebuilt)
+        run: node test/check-policy.mjs
 
   publish:
     needs: test

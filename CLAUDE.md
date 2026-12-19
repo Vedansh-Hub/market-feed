@@ -713,6 +713,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
   admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
+- **Policy Tracker page (19 Dec, owner; docs/policy.html at plain /policy):** shows the owner's monthly "Govt. policy
+  tracker" (made in a separate claude.ai project with the policy-tracker skill; keep that routine as it is, no API
+  automation). Round button with a government-building icon after Chat in the search row (`#policyBtn`, own `.ssep`,
+  `openPage()`); phones (≤460 px) say "Search" in the box, the row is tighter at ≤600 px, lines hide at ≤340 px.
+  Data: policy/YYYY-MM.md named by the month the file COVERS (calendar months from Nov 2026; the 5 Dec build =
+  2026-11.md; older files are diff baselines only). `node policy/build.mjs` → docs/policy.json (+ docs/policy-changes/
+  YYYY-MM.json for older months); rows match by first column within section + sub-heading, the same rule as the
+  owner's change report (`node test/check-policy.mjs` checks the counts; the publish workflow runs it). What's new
+  starts at Nov 2026 (`FIRST_SHOWN`). **Monthly:** owner uploads the new md → commit as policy/<covered month>.md →
+  build → check → push. Page: tabs Index (first) / All policies (default; every heading folds, Collapse all, wide
+  screens = list + detail pane) / What's new (month chips, word-level changes) / Coming up; "How to read" link under
+  the title; green strip = "N entries changed in <month>" filter; Save to Notebook = a note labelled Policy;
+  company names stay (footer: exposure maps, not recommendations).
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
@@ -774,6 +787,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
   that trickle in from a waking Worker are added quietly (not new, not late).
   First visit (no list) flags nothing.
+  Headlines with `seen: null` (a newly added feed's older ones) are never flagged (19 Dec: 5 new feeds put 56 "while away" lines in the tray).
   **Opening load / warm-up guard**: until the Worker first answers "same"
   (`workerSettled`, max 60 s), arrivals stamped before the page opened are
   part of the opening load (slow sites like SEBI/RBI finish after the 0.7 s
