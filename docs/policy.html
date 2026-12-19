@@ -1262,6 +1262,18 @@ html.ixopen{overflow:hidden}
     if (!c && tab === "new") tab = "all";
     render(true);
   })();
+  // A new monthly update (owner, 19 Dec): a tab left open picks it up when you come back to it (never mid-reading).
+  // One small no-cache request (a 304 when nothing changed), at most every 10 minutes; folds, theme and tab are kept.
+  let lastCheck = Date.now();
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || !D || Date.now() - lastCheck < 10 * 60e3) return;
+    lastCheck = Date.now();
+    try {
+      const r = await fetch("policy.json", { cache: "no-cache" }); if (!r.ok) return;
+      const N = await r.json();
+      if (N.month !== D.month || N.asOf !== D.asOf) location.reload();
+    } catch {}
+  });
 }
 </script>
 <script src="sync.js" defer></script>
