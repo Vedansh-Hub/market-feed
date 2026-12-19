@@ -787,6 +787,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
   that trickle in from a waking Worker are added quietly (not new, not late).
   First visit (no list) flags nothing.
+  Headlines with `seen: null` (a newly added feed's older ones) are never flagged (19 Dec: 5 new feeds put 56 "while away" lines in the tray).
   **Opening load / warm-up guard**: until the Worker first answers "same"
   (`workerSettled`, max 60 s), arrivals stamped before the page opened are
   part of the opening load (slow sites like SEBI/RBI finish after the 0.7 s

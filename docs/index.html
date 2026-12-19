@@ -1165,6 +1165,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Late while away = stamped before you left but first seen after. The hub's
     // first-seen time says so exactly; without it, the saved list of IDs decides.
     const late = list.filter(it => it.group === it && !it.dateOnly && !justIn.includes(it) && it.date.getTime() < openT
+      && it.seen !== null // the hub didn't see it arrive (a newly added feed's older headlines; owner, 19 Dec: 56 "while away"): quiet
       && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !wasSeen(it.id) && it.date.getTime() >= prevFrom));
     if (!late.length) return;
     for (const it of late) { unread.add(it.id); it.whileAway = true; }
