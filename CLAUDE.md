@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-42 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+43 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -294,8 +294,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (startups); then ThePrint Economy + Firstpost Business (code 61, owner yes) = 44 feeds; ETAuto + Firstpost then removed (code 62: they block Cloudflare, every Worker read failed though GitHub probes pass) = 42 feeds, 23 sources. LESSON: after adding a feed, check /stats (Peek workflow) for failed reads; source group "Industry news". ~60 headlines/day more. Probe lists
   test/candidate-feeds-6.json (46 global/commodity/sector candidates) and -7.json (Indian sites: Swarajya feed empty,
   ThePrint Economy + Firstpost Business work). Owner: global markets + central banks "irrelevant"; commodity/mining
-  feeds (Northern Miner, Mining Technology, OilPrice, Rigzone, Investing.com) waiting for the owner's review;
-  mining.com blocks GitHub (403). NSE Online_announcements RSS works (title = company name only; needs AI headline).
+  feeds: owner picked only Mining Technology (code 63, section Commodities, added to worker SECTIONS; source group
+  "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
+  the Worker (every read 403). NSE Online_announcements RSS works (title = company name only; needs AI headline).
   og-image.png still says "32 feeds · 13 sources": redo once the feed list settles.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
@@ -816,7 +817,7 @@ node test/check-chat-room.mjs # chat room: posting rules, reports, owner control
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 42 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 43 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the
