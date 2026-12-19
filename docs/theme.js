@@ -11,7 +11,8 @@
     const m = document.getElementById("themeColor"); if (m) m.content = d ? "#171a1e" : "#fdfcfa";
     if (btn) btn.title = btn.ariaLabel = d ? "Switch this page to light mode" : "Switch this page to dark mode";
   };
-  const apply = () => { const t = get(KEY) || get("theme"); if (t) root.dataset.theme = t; else delete root.dataset.theme; paint(); };
+  // data-default="light" on the button (owner, 19 Dec, /pib): never flipped here = that, not the live page's choice.
+  const apply = () => { const t = get(KEY) || btn?.dataset.default || get("theme"); if (t) root.dataset.theme = t; else delete root.dataset.theme; paint(); };
   paint(); q.addEventListener("change", paint);
   btn?.addEventListener("click", () => {
     const next = isDark() ? "light" : "dark";
