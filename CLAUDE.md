@@ -370,8 +370,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   to the rating instructions after SYSTEM_OWNER and before the owner's marks (`withExamples(rows, guide)`); rewritten by
   the model (`rewriteGuide`, GUIDE_WRITER) when due: none yet / 7+ days (owner: weekly only, no early rewrite after flags; rating instructions cached 1 h, code 48, owner: lower cost); red summaries written by SONNET 5.5 since code 49 (owner: cost; same prompt, test /mnt/project-files/important-ai/red-summaries-sonnet-vs-opus.md); checked hourly at :30 by the
   cron; /admin → "AI guide" tab shows versions + "Rewrite now" (GET/POST /ai/guide, master key). Switching models = change
-  AI_MODEL; definition (repo) + guide + marks (D1) carry over. One-off: worker/opus-1000.js applied the 1,000-headline test
-  ratings to stored headlines on hub load (delete after ~20 Dec). Real check: workflow "Important AI check", models =
+  AI_MODEL; definition (repo) + guide + marks (D1) carry over. One-off backfills of 18-19 Dec (opus-1000.js test ratings,
+  morning summary re-ask, 36-h repeat check) did their job and were removed in code 68. Real check: workflow "Important AI check", models =
   summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
