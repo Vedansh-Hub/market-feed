@@ -276,14 +276,14 @@ export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Da
   // Not clean JSON (seen live, 19 Dec): take the bullet lines instead.
   if (!Array.isArray(b)) b = text.split("\n").map(l => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "").replace(/^"|",?$/g, "").trim()).filter(l => l.length > 15 && !/:$/.test(l) && !/^[\[\]{}]/.test(l) && !/^```/.test(l));
   if (!Array.isArray(b) || !b.length) throw new Error(`unreadable brief (${res.stop_reason || "?"}): ${text.replace(/\s+/g, " ").slice(0, 90)}`);
-  b = b.map(x => String(x).trim().slice(0, 240)).filter(Boolean).slice(0, 5);
+  b = b.map(x => String(x).trim().slice(0, 400)).filter(Boolean).slice(0, 14);
   await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, ?, ?)", [day, JSON.stringify(b), rows.length, now]]]);
   return b.length;
 }
 // Which days need a brief now: today after 10 PM IST (once), then past days without one (newest first),
 // only once no release of that day is still waiting for its AI answer.
 // Raise BRIEF_V to remake every brief (2 = owner, 19 Dec: "more than enough for a user to catch up").
-const BRIEF_V = "2";
+const BRIEF_V = "3";
 export async function briefsDue(db, t) {
   await db.run(BRIEF_SCHEMA);
   if ((await getMeta(db, "pib_brief_v")) !== BRIEF_V) {
