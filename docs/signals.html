@@ -167,7 +167,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     </div>
     <div id="board" aria-live="polite"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <section class="note" aria-label="About Signals">
-      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, liquidity), NSE (investor flows), IBJA (gold, silver) and government press releases on PIB (inflation, industry, trade, rail, coal). Each is read from the official site as it publishes.</p></div>
+      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, liquidity), NSE (investor flows), IBJA (gold, silver) and MoSPI's open data (inflation, industry, services, GDP, renewable capacity) and government press releases on PIB (trade, rail, coal). Each is read from the official site as it publishes.</p></div>
       <div><h4>How to read the rows</h4><p>Most rows show the change from the same month a year before. Inflation and growth rows show the rate itself. Money-flow rows (investors, liquidity) show the month's figure: blue = money in, orange = money out. Daily series started in December 2026, so their year-ago figures arrive with time.</p></div>
       <div><h4>The AI notes</h4><p>Once a day, AI reads the latest figures and writes the pulse and a line for each signal. It sees only these numbers, never news, and can be wrong.</p></div>
     </section>
@@ -212,9 +212,13 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     exports: "India's merchandise (goods) exports in the month, US$ billion, from the Commerce Ministry's monthly release (read by AI).",
     imports: "India's merchandise (goods) imports in the month, US$ billion, from the Commerce Ministry's monthly release (read by AI).",
     rail_freight: "Freight loaded by Indian Railways in the month, million tonnes (coal, cement, steel, grain, containers…).",
-    cpi: "Retail inflation: how much consumer prices rose over the year, in percent. The colour shows the change from a year before, in points.",
-    wpi: "Wholesale inflation: how much factory-gate and wholesale prices rose over the year, in percent.",
-    iip: "Industrial output growth: the factory, mining and power output index versus the same month a year before, in percent.",
+    cpi: "Retail inflation (CPI, base 2024): how much consumer prices rose over the year, in percent, from MoSPI. The colour shows the change from a year before, in points.",
+    cpi_food: "Food inflation: how much food and drink prices in the CPI rose over the year, in percent (MoSPI).",
+    wpi: "Wholesale inflation: how much the wholesale price index rose over the year, in percent, worked out from MoSPI's WPI (base 2022-23).",
+    iip: "Industrial output growth: the factory, mining and power output index (IIP) versus the same month a year before, in percent (MoSPI).",
+    isp: "Services output growth: MoSPI's new Index of Services Production versus the same month a year before, in percent.",
+    gdp: "Real GDP growth for the quarter versus the same quarter a year before, in percent, worked out from MoSPI's quarterly accounts (constant prices). Shown in the quarter's last month.",
+    renewables: "India's installed renewable power capacity (solar, wind, hydro, bio), gigawatts, from MNRE via MoSPI. Rises as new plants are added.",
     fii: "Net shares bought (+) or sold (−) by foreign portfolio investors in the cash market, ₹ crore. Monthly figure = the month's total. Blue = buying, orange = selling.",
     dii: "Net shares bought (+) or sold (−) by Indian institutions (mutual funds, insurers, banks) in the cash market, ₹ crore. Monthly figure = the month's total.",
     liquidity: "Spare cash in the banking system: + means banks have surplus money parked with the RBI, − means the RBI is lending to cover a shortage. ₹ lakh crore; monthly figure = average day.",
@@ -349,7 +353,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     if (vals.length < 1) return "";
     let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo || hi || 1) * 0.12; lo -= pad; hi += pad;
     const n = pts.length, X = i => PL + (n === 1 ? (W - PL - PR) / 2 : i / (n - 1) * (W - PL - PR)), Y = v => PT + (1 - (v - lo) / (hi - lo)) * (H - PT - PB);
-    const path = a => { let d = "", pen = false; a.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; }); return d; };
+    const path = a => { let d = "", pen = false; a.forEach((v, i) => { if (v == null) { if (!s.q) pen = false; return; } d += `${pen ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; }); return d; };
     const ticks = Array.from({ length: 4 }, (_, i) => lo + (hi - lo) * (i + 0.5) / 4);
     const every = Math.max(1, Math.ceil(n / (W < 520 ? 4 : 6)));
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(s.name)} chart">` +
@@ -426,6 +430,6 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 <script src="theme.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
-<script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures (CEA, IEX, PPAC, Vahan, GSTN, RBI, NSE, IBJA, PIB) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
+<script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures (CEA, IEX, PPAC, Vahan, GSTN, RBI, NSE, IBJA, MoSPI, MNRE, PIB) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
 </body>
 </html>

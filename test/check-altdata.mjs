@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
-  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS } from "../worker/altdata.js";
+  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -145,7 +145,7 @@ ok(await savePoints(db, [["ewb", "2026-10", 1.2]]) === 0, "unchanged value not r
 await altTick(db, {}, T("2026-12-20", 3, 43), { fetchIt: fake });
 ok(!asked.includes("products-wise"), "fuel needs the AI: skipped without it");
 const ans = await altAnswer(db);
-ok(ans.series.length === SERIES.length && SERIES.length === 33 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 33 series, snapshots hidden");
+ok(ans.series.length === SERIES.length && SERIES.length === 37 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 37 series, snapshots hidden");
 ok(new Set(SERIES.map(s => s.id)).size === SERIES.length && SERIES.every((s, i) => i === 0 || s.group === SERIES[i - 1].group || !SERIES.slice(0, i).some(x => x.group === s.group)), "series ids unique, groups together");
 
 // 8. Fuel + pulse with a stand-in AI.
@@ -190,7 +190,7 @@ ok(rp["fx_reserves 2026-12-11"] === 702.042 && Math.abs(ra["fx_reserves 2025-12-
 ok(Math.abs(rp["bank_credit 2026-11-30"] - 234.88536) < 1e-9 && Math.abs(ra["deposits 2025-11-30"] - 242.59499) < 1e-9, "RBI: bank credit + deposits ₹ lakh crore + the year before");
 ok(Math.abs(rp["liquidity 2026-12-07"] - 0.62448) < 1e-9 && Math.abs(rp["liquidity 2026-12-08"] - 0.30157) < 1e-9 && rb.points.length === 5, "RBI: daily liquidity (surplus = +)");
 ok(rbiPoints("<rss></rss>").points.length === 0, "RBI: no extract this week = nothing");
-ok(pibKind("PRESS RELEASE OF CONSUMER PRICE INDEX ON BASE 2024=100 FOR NOVEMBER, 2026")?.k === "cpi" && !pibKind("Data Users Conference on the New Series of GDP, Consumer Price Index")
+ok(!pibKind("PRESS RELEASE OF CONSUMER PRICE INDEX ON BASE 2024=100 FOR NOVEMBER, 2026") && !pibKind("Data Users Conference on the New Series of GDP, Consumer Price Index")
   && pibKind("Indian Railways Records 140.63 MT Freight Loading in November 2026")?.k === "rail" && !pibKind("Monthly Production and Dispatch from Captive and Commercial Mines in October 2026")
   && pibKind("India’s Coal Sector Records Strong Growth in November 2026: Production Up 4.2%")?.k === "coal", "PIB: release titles → kinds");
 const trade = PIB_KINDS.find(k => k.k === "trade");
@@ -250,6 +250,26 @@ ok(sv("exports").length === 2 && sv("fii").length === 1 && sv("gold").length ===
 const lt3 = latest(await db3.all("SELECT series, period, value FROM alt"));
 ok(Math.abs(lt3.exports.yoy - (38.1 / 33.9 - 1) * 100) < 1e-9 && lt3.fii.yoy === null, "latest: % for exports, none for flows");
 ok(Math.abs(latest([{ series: "cpi", period: "2026-11", value: 4.2 }, { series: "cpi", period: "2025-11", value: 5.5 }]).cpi.yoy - (-1.3)) < 1e-9, "latest: rates change in points");
+
+// MoSPI open data (minute 18)
+const C = { state: "All India", sector: "Combined", group: "" };
+const cpiJ = { data: [
+  { ...C, year: 2026, month: "November", division: "CPI (General)", inflation: "6.17", index: "110" },
+  { ...C, year: 2026, month: "November", division: "Food and beverages", inflation: "8.64", index: "112" },
+  { ...C, sector: "Rural", year: 2026, month: "November", division: "CPI (General)", inflation: "9", index: "1" },
+  { ...C, year: 2026, month: "October", division: "CPI (General)", inflation: "5.9", index: "109" }] };
+const cp = Object.fromEntries(mospiPoints("cpi", cpiJ).map(p => [p[0] + " " + p[1], p[2]]));
+ok(cp["cpi 2026-11"] === 6.17 && cp["cpi_food 2026-11"] === 8.64 && cp["cpi 2026-10"] === 5.9, "MoSPI CPI: headline + food inflation per month");
+const iipJ = { data: [{ year: 2026, month: "October", type: "General", category: "General", sub_category: "", growth_rate: "13.2", index: "126.3" },
+  { year: 2026, month: "October", type: "General", category: "Mining", sub_category: "", growth_rate: "2", index: "1" }] };
+ok(JSON.stringify(mospiPoints("iip", iipJ)) === JSON.stringify([["iip", "2026-10", 13.2]]), "MoSPI IIP: growth rate of the month");
+ok(mospiPoints("cpi", { data: [] }).length === 0 && mospiPoints("wpi", null).length === 0, "MoSPI: empty answers = nothing");
+const ispJ = { data: [{ broad_sub_sector: "Trade", growth_rate: "3" }, { broad_sub_sector: "All India ISP", growth_rate: "7.4" }] };
+ok(JSON.stringify(ispPoint(ispJ, "2026-27", 7)) === JSON.stringify(["isp", "2026-10", 7.4]) && ispPoint(ispJ, "2025-26", 11)[1] === "2026-02", "MoSPI ISP: month code → month (April = 1)");
+ok(typeof mospiUrls.cpi(2026) === "string" && /api\.mospi\.gov\.in/.test(mospiUrls.iip(2026)), "MoSPI: addresses");
+altSchemaReset(); const db4 = nodeDb(new DatabaseSync(":memory:"));
+const r18 = await altTick(db4, {}, T("2026-12-20", 0, 18), { fetchIt: async () => cpiJ });
+ok(/cpi: 3 figures, 3 changed/.test(r18.mospi), "minute 18: one MoSPI job a run (CPI at 00 UTC)");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall ok");
 process.exit(fails ? 1 : 0);

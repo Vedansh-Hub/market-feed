@@ -941,6 +941,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   = −net injection), :48 one PIB release a run from our `pib` table (`PIB_KINDS` title rules → Haiku `pibFigures`: cpi, wpi, iip,
   exports, imports, rail_freight, coal + year-ago; ≤10/day). SERIES `mode`: "rate" = the figure is a yearly rate (shown as is,
   coloured by points change), "flow" = month figure coloured by sign (no y/y). All `*_snap` series are hidden from /alt.
+  **MoSPI open data (20 Dec, owner shared a friend's site that uses it; Worker code 93):** api.mospi.gov.in (public GET, JSON
+  {data:[…]}, no key; works from Cloudflare). Slot :18, ONE job a run by UTC hour % 6: cpi (base 2024, All India Combined:
+  cpi + cpi_food), wpi (base 2022-23 index → y/y worked out), iip (General growth_rate), isp (Index of Services Production,
+  month_code 1 = April, rows have no month: `ispPoint`; ≤6 missing months a run), gdp (quarterly constant-price GDP → y/y,
+  stored at the quarter's last month, `q: true` = the chart line bridges the empty months), renew (MNRE "Total Power", MW → GW).
+  CPI/WPI/IIP no longer come from PIB releases (PIB_KINDS = trade, rail, coal). Endpoints from github.com/nso-india/esankhyiki-mcp.
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.

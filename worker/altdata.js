@@ -37,6 +37,7 @@ export const SERIES = Object.freeze([
   { id: "solar", name: "Solar share of power", unit: "%", group: "Energy", kind: "d", agg: "avg", src: "CEA", dp: 1, share: true },
   { id: "iex_price", name: "Power exchange price", unit: "₹/kWh", group: "Energy", kind: "d", agg: "avg", src: "IEX", dp: 2 },
   { id: "iex_volume", name: "Power traded day-ahead", unit: "MU/day", group: "Energy", kind: "d", agg: "avg", src: "IEX", dp: 0 },
+  { id: "renewables", name: "Renewable power capacity", unit: "GW", group: "Energy", kind: "m", src: "MNRE (MoSPI)", dp: 1 },
   { id: "coal", name: "Coal production", unit: "million t", group: "Energy", kind: "m", src: "Coal Ministry (PIB)", dp: 1 },
   { id: "diesel", name: "Diesel sales", unit: "thousand t", group: "Fuel", kind: "m", src: "PPAC", dp: 0 },
   { id: "petrol", name: "Petrol sales", unit: "thousand t", group: "Fuel", kind: "m", src: "PPAC", dp: 0 },
@@ -55,9 +56,12 @@ export const SERIES = Object.freeze([
   { id: "imports", name: "Merchandise imports", unit: "US$ bn", group: "Trade & transport", kind: "m", src: "Commerce Ministry (PIB)", dp: 1 },
   { id: "rail_freight", name: "Rail freight loading", unit: "million t", group: "Trade & transport", kind: "m", src: "Railways (PIB)", dp: 1 },
   // mode "rate": the figure is itself a yearly rate (inflation, growth); the board shows it, coloured by its change in points.
-  { id: "cpi", name: "Retail inflation (CPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI (PIB)", dp: 2, mode: "rate" },
-  { id: "wpi", name: "Wholesale inflation (WPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "Commerce Ministry (PIB)", dp: 2, mode: "rate" },
-  { id: "iip", name: "Industrial output growth (IIP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI (PIB)", dp: 1, mode: "rate" },
+  { id: "gdp", name: "Real GDP growth", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate", q: true },
+  { id: "cpi", name: "Retail inflation (CPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 2, mode: "rate" },
+  { id: "cpi_food", name: "Food inflation (CPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 2, mode: "rate" },
+  { id: "wpi", name: "Wholesale inflation (WPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 2, mode: "rate" },
+  { id: "iip", name: "Industrial output growth (IIP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate" },
+  { id: "isp", name: "Services output growth (ISP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate" },
   // mode "flow": money in (+) or out (−); the board shows the month's figure, coloured by its sign.
   { id: "fii", name: "Foreign investors (FPI) net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
   { id: "dii", name: "Domestic institutions net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
@@ -351,17 +355,70 @@ export function rbiPoints(xml) {
   return { points, ago };
 }
 
+// ---- MoSPI's open data service (api.mospi.gov.in; no key; found via the owner's friend's site indiaemerges.com) ----
+// Official numbers with their history: CPI (base 2024: All India, Combined; general + food), WPI (2022-23: the index,
+// inflation worked out from it), IIP (2022-23: general growth), ISP (services, FY months), GDP (quarterly, constant
+// prices, growth worked out), MNRE renewable capacity (MW, All India).
+const MOSPI = "https://api.mospi.gov.in/api/";
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const ym = (y, month) => { const i = MONTHS.indexOf(String(month).trim().toLowerCase()); return i < 0 || !(+y > 1990) ? null : `${y}-${String(i + 1).padStart(2, "0")}`; };
+const rows = j => Array.isArray(j?.data) ? j.data : [];
+const yAgoM = m => `${+m.slice(0, 4) - 1}${m.slice(4)}`;
+export const mospiUrls = Object.freeze({
+  cpi: y => `${MOSPI}cpi/getCPIData?base_year=2024&year=${y - 1},${y}&state_code=1&sector_code=3&division_code=0,1&Format=JSON&limit=500`,
+  wpi: () => `${MOSPI}wpi/getWpiRecords?base_year=2022-23&major_group_code=1000000000&Format=JSON&limit=500`,
+  iip: () => `${MOSPI}iip/getIipData?base_year=2022-23&frequency=Monthly&type=General&Format=JSON&limit=500`,
+  gdp: () => `${MOSPI}nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&Format=JSON&limit=200`,
+  renew: () => `${MOSPI}mnre/getDataByEnergy?type_of_renewable_energy_code=5&state_code=36&Format=JSON&limit=500`,
+  isp: (fy, mc) => `${MOSPI}isp/getISPRecords?frequency_code=2&year=${fy}&month_code=${mc}&Format=JSON&limit=50`,
+});
+export function mospiPoints(kind, j) {
+  const out = [], num = v => { const n = +String(v ?? "").replace(/,/g, ""); return String(v ?? "").trim() !== "" && Number.isFinite(n) ? n : null; };
+  if (kind === "cpi") for (const r of rows(j)) {
+    if (r.state !== "All India" || r.sector !== "Combined" || r.group) continue;
+    const id = r.division === "CPI (General)" ? "cpi" : r.division === "Food and beverages" ? "cpi_food" : null, m = ym(r.year, r.month), v = num(r.inflation);
+    if (id && m && v != null && v > -30 && v < 50) out.push([id, m, v]);
+  }
+  if (kind === "wpi") {
+    const idx = new Map();
+    for (const r of rows(j)) if (r.major_group === "Wholesale Price Index" && !r.group) { const m = ym(r.year, r.month), v = num(r.index_value); if (m && v > 0) idx.set(m, v); }
+    for (const [m, v] of idx) if (idx.has(yAgoM(m))) out.push(["wpi", m, (v / idx.get(yAgoM(m)) - 1) * 100]);
+  }
+  if (kind === "iip") for (const r of rows(j)) {
+    if (r.type !== "General" || r.category !== "General" || r.sub_category) continue;
+    const m = ym(r.year, r.month), v = num(r.growth_rate); if (m && v != null && Math.abs(v) < 80) out.push(["iip", m, v]);
+  }
+  if (kind === "gdp") {
+    const q = new Map(); // quarter-end month → GDP at constant prices
+    for (const r of rows(j)) {
+      const fy = +String(r.year).slice(0, 4), qi = ["Q1", "Q2", "Q3", "Q4"].indexOf(r.quarter), v = num(r.constant_price);
+      if (r.indicator !== "Gross Domestic Product" || !(fy > 2000) || qi < 0 || !(v > 0)) continue;
+      const end = [[fy, 6], [fy, 9], [fy, 12], [fy + 1, 3]][qi]; q.set(`${end[0]}-${String(end[1]).padStart(2, "0")}`, v);
+    }
+    for (const [m, v] of q) if (q.has(yAgoM(m))) out.push(["gdp", m, (v / q.get(yAgoM(m)) - 1) * 100]);
+  }
+  if (kind === "renew") for (const r of rows(j)) {
+    if (r.state !== "All India" || !/^Total Power$/i.test(String(r.type_of_renewable_energy).trim())) continue;
+    const m = ym(r.year, r.month), v = num(r.value); if (m && v > 1000) out.push(["renewables", m, v / 1000]);
+  }
+  return out;
+}
+// ISP rows carry no month: the month is the one asked for (FY "2026-27", month_code 1 = April … 12 = March).
+export function ispPoint(j, fy, mc) {
+  const r = rows(j).find(x => /All India ISP/i.test(String(x.broad_sub_sector))), v = r ? +r.growth_rate : NaN;
+  if (!Number.isFinite(v) || String(r.growth_rate).trim() === "") return null;
+  const y = +fy.slice(0, 4) + (mc >= 10 ? 1 : 0), mo = (mc + 2) % 12 + 1;
+  return ["isp", `${y}-${String(mo).padStart(2, "0")}`, v];
+}
+
 // ---- Monthly figures from PIB press releases (our own PIB store, worker/pib.js), read by Haiku -----------------
 // Each kind: which release titles carry it, and what to read. The AI also gives the same month a year before.
 export const PIB_KINDS = Object.freeze([
-  { k: "cpi", re: /CONSUMER PRICE INDEX/i, not: /conference|workshop|users/i, want: { cpi: "All-India year-on-year retail inflation rate based on the Consumer Price Index (combined rural + urban), in percent" } },
-  { k: "wpi", re: /WHOLESALE PRICE INDEX/i, not: /conference|workshop/i, want: { wpi: "Annual rate of inflation based on the all-India Wholesale Price Index (WPI), in percent" } },
-  { k: "iip", re: /Index of Industrial Production/i, not: /conference|workshop|state level|users/i, want: { iip: "Year-on-year growth rate of the general Index of Industrial Production (IIP), in percent" } },
   { k: "trade", re: /cumulative exports|merchandise (exports|trade)|India['’]s (foreign|overall|merchandise) trade/i, not: /conference/i, want: { exports: "India's merchandise exports in the month, US$ billion (not services, not cumulative)", imports: "India's merchandise imports in the month, US$ billion (not services, not cumulative)" } },
   { k: "rail", re: /freight loading/i, want: { rail_freight: "Indian Railways' total freight loading in the month, million tonnes" } },
   { k: "coal", re: /coal (sector|production)|production up/i, not: /captive|commercial mines|consultation|WCL|SECL|MCL|subsidiar/i, want: { coal: "India's total coal production in the month (all producers), million tonnes" } },
 ].map(Object.freeze));
-const PIB_RANGE = { cpi: [-15, 30], wpi: [-20, 40], iip: [-40, 60], exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250] };
+const PIB_RANGE = { exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250] };
 export const pibKind = title => PIB_KINDS.find(x => x.re.test(title) && !(x.not && x.not.test(title))) || null;
 const PIB_FIG_SYSTEM = `You read Indian government press releases (PIB) and pull out official monthly figures.
 Answer with only JSON: {"month": "YYYY-MM" (the month the figures are for), "values": {"<id>": [figure for that month, figure for the same month a year before or null]}}.
@@ -549,6 +606,24 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       }
     }
   } catch (e) { await fail("pib", e); }
+  if (min === 18 || opts.force === "mospi") try {
+    // One MoSPI job a run, in turn by the hour: cpi, wpi, iip, isp, gdp, renewables (each every 6 hours).
+    const job = opts.job || ["cpi", "wpi", "iip", "isp", "gdp", "renew"][t.getUTCHours() % 6];
+    let pts = [];
+    if (job === "isp") {
+      // Services: one request per FY month (this FY and the last): months we don't have yet, newest first, then the
+      // newest month we have (revised later); at most 6 requests a run.
+      const fy0 = fyOf(t), have = new Set((await db.all("SELECT period FROM alt WHERE series = 'isp'")).map(r => r.period));
+      const all = [], nowM = istDay(t).slice(0, 7);
+      for (const fy of [fy0, fy0 - 1]) for (let mc = 12; mc >= 1; mc--) {
+        const m = `${fy + (mc >= 10 ? 1 : 0)}-${String((mc + 2) % 12 + 1).padStart(2, "0")}`;
+        if (m < nowM) all.push([`${fy}-${String(fy + 1).slice(2)}`, mc, m]);
+      }
+      const want = [...all.filter(x => !have.has(x[2])), ...all.filter(x => have.has(x[2])).slice(0, 1)];
+      for (const [fy, mc] of want.slice(0, 6)) { const p = ispPoint(await fetchIt(mospiUrls.isp(fy, mc), "json"), fy, mc); if (p) pts.push(p); }
+    } else pts = mospiPoints(job, await fetchIt(mospiUrls[job](+istDay(t).slice(0, 4)), "json"));
+    log.mospi = `${job}: ${pts.length} figures, ${await savePoints(db, pts, t)} changed`; await ok("mospi", log.mospi);
+  } catch (e) { await fail("mospi", e); }
   if ((min === 43 || opts.force === "fuel") && client) try {
     const used = JSON.parse((await getMeta(db, "alt_pdf_used")) || "{}"), today = istDay(t);
     if ((used[today] || 0) < PDF_DAY_MAX) {
