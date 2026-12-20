@@ -1,0 +1,214 @@
+// Site analytics for the owner's Console (20 Dec, owner: "how many people are on the site, every page,
+// and lots more analytics like that"). Totals only: nothing here can tell who a reader is.
+//
+// One small Durable Object "Stats" (binding STATS, migration v7, near India). It never touches the hub.
+//  - Live now: every side page (Archive, Notebook, Chat, Policy, PIB, Insights, Signals, Paper) keeps one
+//    sleeping WebSocket here (/ws?p=<page>), tagged with its page. A page pings every 60 s (answered without
+//    waking this object); a socket with no ping for ALIVE_MS (phone asleep, tab frozen) no longer counts.
+//    The live feed (home) is NOT connected here: the hub already counts its readers, and the Worker adds
+//    that number (no second connection for the busiest page).
+//  - Every minute the timer stores one sample {home, pages…} (samples table, 30 days): the 24-hour chart
+//    and each day's peak.
+//  - Each page open sends one "hit" (the side pages' first connection carries it; home sends GET /live/hit
+//    a few seconds after headlines load): page, a random anonymous device id the browser made itself
+//    (localStorage "mktDev"; stored here only as a short SHA-256 fingerprint), phone or computer, installed
+//    app or browser, and where the visit came from (only the referring site's name, e.g. "X", "Google").
+//    Devices with the Console key (the owner) send no hits, so the daily numbers are readers only.
+//  Daily counters (IST day): opens, open:<page>, devices, new (first time ever), phone, computer, app,
+//  ref:<name>, pdev:<page> (devices that opened that page), peak, peak:<page>, peakAt.
+
+export const STATS_PAGES = ["home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper"];
+const ALIVE_MS = 150e3;          // no ping for 2.5 minutes = not on the page any more
+const SAMPLE_DAYS = 30;          // minute samples kept
+const SEEN_DAYS = 35;            // device fingerprints per day kept (for 7- and 30-day unique devices)
+const DEV_DAYS = 400;            // "seen before?" memory for new vs returning devices
+const MAX_PER_IP = 250;          // like the hub's live connections (mobile networks share addresses)
+
+const IST = 5.5 * 3600e3;
+export const istDay = t => new Date(t + IST).toISOString().slice(0, 10);
+const dayBefore = (day, n) => istDay(Date.parse(day + "T12:00:00Z") - IST - n * 864e5);
+
+// Where a visit came from: only a short name, never the full address.
+const REFS = [
+  [/(^|\.)t\.co$|(^|\.)x\.com$|twitter\.com$/, "X"], [/(^|\.)google\.|googlequicksearchbox/, "Google"], [/whatsapp/, "WhatsApp"],
+  [/(^|\.)facebook\.com$|(^|\.)fb\.(com|me)$|com\.facebook/, "Facebook"], [/instagram/, "Instagram"], [/linkedin|lnkd\.in/, "LinkedIn"],
+  [/(^|\.)t\.me$|telegram/, "Telegram"], [/reddit/, "Reddit"], [/(^|\.)bing\.com$/, "Bing"], [/duckduckgo/, "DuckDuckGo"],
+  [/youtube|youtu\.be/, "YouTube"], [/(^|\.)github\.com$/, "GitHub"], [/chatgpt|openai|perplexity|claude\.ai/, "AI assistants"],
+];
+export function refName(r) {
+  r = String(r || "").toLowerCase().slice(0, 200);
+  if (!r) return "Direct";
+  if (r === "notif") return "Notification";
+  let host = r;
+  try { host = new URL(r).host || r; } catch {}
+  if (/(^|\.)mktflash\.in$|vedansh-hub\.github\.io/.test(host)) return null; // our own pages: not a source
+  for (const [re, name] of REFS) if (re.test(host)) return name;
+  return "Other sites";
+}
+
+// Things readers do (GET /ev?e=…): only these names are counted.
+export const EVENTS = ["read", "share", "save", "unsave", "search", "imp1", "imp2", "out", "install"];
+// Time from opening the live feed to the first headlines on screen, in buckets (ms upper bounds).
+export const SPEED = [500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 20000, 60000];
+const istHour = t => new Date(t + IST).getUTCHours();
+
+async function fingerprint(d) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-stats:" + d));
+  return [...new Uint8Array(b).slice(0, 8)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+export class Stats {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    this.sql = state.storage.sql;
+    try { state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch {}
+    this.sql.exec("CREATE TABLE IF NOT EXISTS samples (t INTEGER PRIMARY KEY, total INTEGER, j TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS daily (day TEXT, k TEXT, n INTEGER, PRIMARY KEY (day, k))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS seen (day TEXT, d TEXT, PRIMARY KEY (day, d))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS devs (d TEXT PRIMARY KEY, first TEXT, last TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS hl (day TEXT, id TEXT, title TEXT, site TEXT, n INTEGER, PRIMARY KEY (day, id))");
+  }
+  rows(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
+  add(day, k, n = 1) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n", day, k, n); }
+  max(day, k, n) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = MAX(n, excluded.n)", day, k, n); }
+
+  // Open side pages right now, per page (sockets that pinged recently).
+  live(now = Date.now()) {
+    const out = {};
+    for (const p of STATS_PAGES) {
+      if (p === "home") continue;
+      let n = 0;
+      for (const ws of this.state.getWebSockets(p)) {
+        if (ws.readyState !== 1) continue;
+        let last = 0;
+        try { last = this.state.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0; } catch {}
+        if (!last) last = ws.deserializeAttachment()?.t || 0;
+        if (now - last < ALIVE_MS) n++;
+      }
+      out[p] = n;
+    }
+    return out;
+  }
+
+  // One page open (see the top of this file). q = URLSearchParams-like.
+  async hit(q, now = Date.now()) {
+    const p = q.get("p");
+    if (!STATS_PAGES.includes(p) || q.get("o") === "1") return false;
+    const day = istDay(now);
+    this.add(day, "opens");
+    this.add(day, "open:" + p);
+    this.add(day, "hr:" + istHour(now));
+    const t = +q.get("t");
+    if (p === "home" && t > 0 && t < 600e3) this.add(day, "spd:" + (SPEED.find(b => t <= b) || "more"));
+    if (q.get("r") === "notif") this.add(day, "ev:notif");
+    const d = q.get("d") || "";
+    if (!/^[0-9a-f]{16,64}$/.test(d)) return true;
+    const fp = await fingerprint(d);
+    if (this.rows("INSERT INTO seen (day, d) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING d", day, fp + ":" + p).length) this.add(day, "pdev:" + p);
+    if (!this.rows("INSERT INTO seen (day, d) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING d", day, fp).length) return true; // already counted today
+    this.add(day, "devices");
+    this.add(day, q.get("m") === "p" ? "phone" : "computer");
+    if (q.get("a") === "1") this.add(day, "app");
+    const cc = (q.get("cc") || "").toUpperCase();
+    this.add(day, "cty:" + (/^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1" ? cc : "??"));
+    const ref = refName(q.get("r"));
+    this.add(day, "ref:" + (ref || "Direct"));
+    const first = this.rows("INSERT INTO devs (d, first, last) VALUES (?, ?, ?) ON CONFLICT(d) DO UPDATE SET last = excluded.last RETURNING first", fp, day, day)[0]?.first;
+    if (first === day) this.add(day, "new");
+    return true;
+  }
+
+  // Something a reader did (EVENTS). "read" also counts the headline and its source.
+  ev(q, now = Date.now()) {
+    const e = q.get("e"), p = q.get("p");
+    if (!EVENTS.includes(e) || !STATS_PAGES.includes(p) || q.get("o") === "1") return false;
+    const day = istDay(now);
+    this.add(day, "ev:" + e);
+    if (e === "out") this.add(day, "out:" + p);
+    if (e === "read") {
+      const id = String(q.get("id") || "").slice(0, 120), title = String(q.get("t") || "").slice(0, 220), site = String(q.get("s") || "").slice(0, 40);
+      if (site) this.add(day, "site:" + site);
+      if (id && title) this.sql.exec("INSERT INTO hl (day, id, title, site, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, id) DO UPDATE SET n = n + 1", day, id, title, site);
+    }
+    return true;
+  }
+
+  // The timer's minute sample: home = the hub's count of live-feed readers (null if the hub didn't answer).
+  sample(home, now = Date.now()) {
+    const t = Math.floor(now / 60e3) * 60e3, day = istDay(now);
+    const pages = this.live(now);
+    if (home != null && home >= 0) pages.home = home | 0;
+    const total = Object.values(pages).reduce((a, b) => a + b, 0);
+    this.sql.exec("INSERT OR REPLACE INTO samples (t, total, j) VALUES (?, ?, ?)", t, total, JSON.stringify(pages));
+    const before = this.rows("SELECT n FROM daily WHERE day = ? AND k = 'peak'", day)[0]?.n ?? -1;
+    if (total > before) { this.max(day, "peak", total); this.sql.exec("INSERT OR REPLACE INTO daily (day, k, n) VALUES (?, 'peakAt', ?)", day, t); }
+    for (const [p, n] of Object.entries(pages)) if (n) this.max(day, "peak:" + p, n);
+    if (new Date(now).getUTCMinutes() === 17) this.prune(now); // once an hour
+    return { total, pages };
+  }
+  prune(now = Date.now()) {
+    const day = istDay(now);
+    this.sql.exec("DELETE FROM samples WHERE t < ?", now - SAMPLE_DAYS * 864e5);
+    this.sql.exec("DELETE FROM seen WHERE day < ?", dayBefore(day, SEEN_DAYS));
+    this.sql.exec("DELETE FROM devs WHERE last < ?", dayBefore(day, DEV_DAYS));
+    this.sql.exec("DELETE FROM daily WHERE day < ?", dayBefore(day, 800));
+    this.sql.exec("DELETE FROM hl WHERE day < ?", dayBefore(day, 35));
+  }
+
+  // Everything the Console's "Visitors" section shows, in one answer.
+  report(now = Date.now()) {
+    const day = istDay(now);
+    const dayObj = d => Object.fromEntries(this.rows("SELECT k, n FROM daily WHERE day = ?", d).map(r => [r.k, r.n]));
+    const today = dayObj(day), yesterday = dayObj(dayBefore(day, 1));
+    const uniq = n => this.rows("SELECT COUNT(DISTINCT d) AS n FROM seen WHERE day >= ? AND d NOT LIKE '%:%'", dayBefore(day, n - 1))[0]?.n || 0;
+    // Last 24 hours in 10-minute steps (the busiest minute of each step), for the chart.
+    const since = now - 24 * 3600e3, buckets = new Map();
+    for (const r of this.rows("SELECT t, total, j FROM samples WHERE t >= ? ORDER BY t", since)) {
+      const b = Math.floor(r.t / 600e3) * 600e3, cur = buckets.get(b);
+      if (!cur || r.total > cur[1]) buckets.set(b, [b, r.total, JSON.parse(r.j || "{}").home ?? null]);
+    }
+    const daysRows = this.rows("SELECT day, k, n FROM daily WHERE day >= ? AND k IN ('devices','new','opens','peak','app','phone') ORDER BY day DESC", dayBefore(day, 89));
+    const days = new Map();
+    for (const r of daysRows) { if (!days.has(r.day)) days.set(r.day, { day: r.day }); days.get(r.day)[r.k] = r.n; }
+    // Return rate: of the devices first seen on a day, how many came back the next day / within 7 days.
+    for (const d of days.values()) {
+      if (d.day >= day || d.day < dayBefore(day, SEEN_DAYS - 8)) continue;
+      const r = this.rows(`SELECT COUNT(*) AS n, SUM(EXISTS (SELECT 1 FROM seen s WHERE s.d = v.d AND s.day = ?)) AS b1,
+        SUM(EXISTS (SELECT 1 FROM seen s WHERE s.d = v.d AND s.day > ? AND s.day <= ?)) AS b7 FROM devs v WHERE v.first = ?`,
+        dayBefore(d.day, -1), d.day, dayBefore(d.day, -7), d.day)[0] || {};
+      if (r.n) { d.back1 = r.b1 || 0; d.back7 = r.b7 || 0; d.cohort = r.n; d.b7done = d.day <= dayBefore(day, 7); }
+    }
+    const top = this.rows("SELECT id, title, site, n FROM hl WHERE day = ? ORDER BY n DESC, rowid LIMIT 20", day);
+    const first = this.rows("SELECT MIN(day) AS d FROM daily")[0]?.d || null;
+    return { at: now, day, live: this.live(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first };
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/ws") {
+      if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
+      const p = url.searchParams.get("p");
+      if (!STATS_PAGES.includes(p) || p === "home") return new Response("unknown page", { status: 400 });
+      const ip = "ip:" + (request.headers.get("CF-Connecting-IP") || "unknown");
+      if (this.state.getWebSockets(ip).length >= MAX_PER_IP) return new Response("too many connections from this address", { status: 429 });
+      const pair = new WebSocketPair();
+      this.state.acceptWebSocket(pair[1], [p, ip]);
+      pair[1].serializeAttachment({ t: Date.now() });
+      if (url.searchParams.get("h") === "1") await this.hit(url.searchParams);
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    if (url.pathname === "/hit") { await this.hit(url.searchParams); return new Response(null, { status: 204 }); }
+    if (url.pathname === "/ev") { this.ev(url.searchParams); return new Response(null, { status: 204 }); }
+    if (url.pathname === "/sample" && request.method === "POST") {
+      let b = {}; try { b = await request.json(); } catch {}
+      return Response.json(this.sample(b.home ?? null));
+    }
+    if (url.pathname === "/report") return Response.json(this.report());
+    return new Response("not here", { status: 404 });
+  }
+  // Pages only ever send "ping" (answered automatically). Anything else = close.
+  webSocketMessage(ws) { try { ws.close(1008, "nothing to say"); } catch {} }
+  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
+  webSocketError() {}
+}

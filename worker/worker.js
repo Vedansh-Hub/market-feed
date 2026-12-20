@@ -18,6 +18,7 @@ import { paperTick, paperAnswer, paperStatus } from "./paper.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
+export { Stats } from "./stats.js"; // site analytics for the Console (20 Dec), a class, so exporting it is fine
 export { Pusher } from "./push.js"; // phone notifications (Web Push), a class, so exporting it is fine // instant sync: one sleeping room per sync code (a class, so exporting it is fine)
 
 // Sections shown as filter buttons, in this order.
@@ -316,7 +317,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-20z (Insights: source count = feeds + sites read)";
+const CODE = "2026-12-21b (Console: most-read, return rate, speed, feature use, countries)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -324,7 +325,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 119; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 122; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -908,7 +909,7 @@ export class Hub {
       return new Response("restarting for new code, try again", { status: 503, headers: { ...CORS, "Retry-After": "1" } });
     }
     const url = new URL(request.url);
-    if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return new Response("ok"); }
+    if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return json(JSON.stringify({ viewers: this.viewers() })); } // viewers: the minute sample of site analytics (worker/stats.js)
     if (url.pathname === "/force" && request.method === "POST") { // only from the entry's /ai/force (master key)
       let b = {}; try { b = await request.json(); } catch {}
       const msg = JSON.stringify({ type: "force", p: String(b.p || ""), t: +b.t || 0 });
@@ -1061,6 +1062,7 @@ async function toHub(env, request) {
 // Important ratings (Claude Opus): one Rater for everyone, near India (worker/rate.js).
 const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint: "apac" });
 const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: "apac" });
+const statsDO = env => env.STATS.get(env.STATS.idFromName("main"), { locationHint: "apac" });
 
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
 const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper"];
@@ -1084,7 +1086,7 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/console") {
     const part = async f => { try { return await f(); } catch (e) { return { error: e.message }; } };
     const db = env.ARCHIVE ? d1(env.ARCHIVE) : null;
-    const [feed, ai, push, pib, reads, teach] = await Promise.all([
+    const [feed, ai, push, pib, reads, teach, visitors] = await Promise.all([
       part(async () => (await hub(env).fetch("https://hub/console", { headers: { "X-Hub-Seq": String(CODE_SEQ) } })).json()),
       part(async () => env.RATER ? (await rater(env).fetch("https://rater/status")).json() : null),
       part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
@@ -1094,8 +1096,11 @@ async function aiAnswer(request, env, url) {
         const m = await env.ARCHIVE.prepare("SELECT COUNT(*) AS n, MAX(at) AS last, SUM(level = 'major') AS major, SUM(level = 'notable') AS notable FROM ai_teach").first();
         const g = await currentGuide(env.ARCHIVE);
         return { marks: m?.n || 0, lastMark: m?.last || null, major: m?.major || 0, notable: m?.notable || 0, guideV: g?.v || 0, guideAt: g?.at || null }; }),
+      part(async () => env.STATS ? (await statsDO(env).fetch("https://stats/report")).json() : null),
     ]);
-    return out({ at: Date.now(), feed, ai, push, pib, reads, teach });
+    // Live feed readers come from the hub (it holds their connections); the other pages from Stats.
+    if (visitors && !visitors.error && visitors.live) visitors.live.home = feed && !feed.error ? feed.viewers ?? null : null;
+    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors });
   }
   // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
   // POST {"action":"rewrite"} = the model rewrites it now (takes up to a minute or two).
@@ -1204,10 +1209,20 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai" || url.pathname === "/console") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") || url.pathname.startsWith("/paper") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/live/ws" ? env.LIMIT_LIVE : url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") || url.pathname.startsWith("/paper") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
+    // Site analytics (20 Dec, worker/stats.js): side pages keep a sleeping connection (/live/ws?p=), the live feed
+    // sends one GET /live/hit per open. Totals only; never the hub.
+    if (url.pathname === "/live/ws" || url.pathname === "/live/hit" || url.pathname === "/live/ev") {
+      if (!env.STATS) return refuse(404, "not here", origin);
+      // Country (two letters, from Cloudflare) is added here; the page can't set it.
+      const sp = new URLSearchParams(url.search); sp.delete("cc"); sp.set("cc", request.cf?.country || "");
+      const r = new Request("https://stats" + url.pathname.slice(5) + "?" + sp, request);
+      r.headers.set("CF-Connecting-IP", ip);
+      try { return stamp(await statsDO(env).fetch(r), origin); } catch { return refuse(503, "Not available right now.", origin); }
+    }
     // Force update orders for the pages (tiny; edge-cached 20 s; "now" lets a page compare clocks).
     if (url.pathname === "/force") {
       if (request.method !== "GET" || !env.ARCHIVE) return refuse(404, "not here", origin);
@@ -1393,7 +1408,10 @@ export default {
   // Cloudflare's timer, every minute: keeps the list fresh even when nobody is
   // connected, and every SAVE_EVERY minutes refreshes the saved copy.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(toHub(env, new Request("https://hub/tick")));
+    // The hub's answer carries how many have the live feed open: one sample a minute for the Console's analytics.
+    ctx.waitUntil(toHub(env, new Request("https://hub/tick")).then(r => r.json()).catch(() => ({}))
+      .then(h => env.STATS ? statsDO(env).fetch("https://stats/sample", { method: "POST", body: JSON.stringify({ home: h?.viewers ?? null }) }) : null)
+      .catch(e => console.log("stats sample failed:", e.message)));
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));

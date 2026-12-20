@@ -246,6 +246,30 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   reader identities. Main page: shield with a red (#c0392f) Flash bolt (owner picked "C" from a 10-option sheet; 20.2 px, 19 px ≤340) after the sync cloud,
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
+- **Visitors = site analytics in the Console (20 Dec, owner: "count people on every page", "lot more analytics like that";
+  Worker code 120):** Durable Object `Stats` (binding STATS, migration v7, apac, worker/stats.js; never the hub). Side pages
+  (fresh.js, all but home) keep one hibernating socket `/live/ws?p=<page>` (tags page + ip, ≤250/IP, LIMIT_LIVE), "ping" every
+  60 s auto-answered; counted only if pinged/opened <2.5 min ago (`ALIVE_MS`). Home is NOT connected: hub /tick now answers
+  {viewers} and the minute cron posts it to Stats /sample (samples table, 30 days; daily peak + peakAt + peak:<page>).
+  Each open = one hit (side pages: first socket with &h=1; home: GET /live/hit 4 s after opening): p, d = random device id
+  (localStorage "mktDev", only SHA-256 short fingerprint stored), m phone/computer (pointer:coarse), a app (standalone),
+  r = referrer origin → name only (`refName`: X, Google, WhatsApp…, "Other sites", Direct), o=1 = device with adminKey →
+  not counted. Tables daily(day,k,n) (opens, open:/pdev:/peak: per page, devices, new, phone, computer, app, ref:<name>),
+  seen (35 days; 7/30-day different devices), devs (new vs returning, 400 days). /ai/console → `visitors` (+ live.home
+  from the hub). Console: section "Visitors" (Now & today | Day by day: cards, 24-h chart of 10-min peaks, now by page,
+  where from, pages today, devices, 90-day table); Overview card "On the site now" = whole site. Test: test/check-stats.mjs.
+  Tested locally with wrangler dev + Playwright (counts end to end, 360/412/1280 + dark, no overflow).
+  **More analytics (owner, 20 Dec: "as much analytics as possible"; Worker code 122):** pages call `window.MKTStat(e, extra)`
+  (fresh.js) → GET /live/ev → Stats `ev()`; names allowed in `EVENTS` (read, share, save, unsave, search, imp1, imp2, out,
+  install). index.html hooks: headline link tap (capture listener on #feed → read {id, s site, t title} → table hl(day,id,
+  title,site,n), 35 days, + site:<name>), share/save buttons, #q typing (once per search, `searchCounted`), #imp level
+  buttons; fresh.js: links out on side pages ("out", out:<page>), appinstalled. Home hit now waits for the first headlines
+  (`window.MKTFirstAt` set in renderFeed, ≤30 s) and sends t = ms → spd:<bucket> (`SPEED`); ?h= opens set
+  `window.MKTFromNotif` → r=notif → ev:notif (Console shows "of N sent" from Pusher). Entry adds cc = request.cf.country
+  (page can't set it) → cty:<CC> per device-day; hr:<IST hour> per open. Return rate: report() per day = devs first seen
+  that day (cohort) seen again next day (back1) / within 7 days (back7, shown once 7 days passed). Console Visitors adds:
+  cards Came back + Speed, most-read headlines (top 20) + sources, What readers did, countries, speed buckets, opens by
+  hour, day table Back next day / Back in 7 days. Local e2e with MOCK_FEEDS stand-in RSS server: all counted.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"
@@ -890,7 +914,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   counting; `ai.st` = failed tries (3 = give up). (5) FEEDS entry {site "PIB", section Economy, pib: true}: the hub's
   `download()` builds the RSS from D1 (`pibFeedXml`: Important releases first seen on their own day, last 36 h, time =
   first seen, description = summary/why) → normal hold/AI flow; also public at /pib/rss. Sources panel group
-  "Government & regulators" (PIB, RBI, SEBI). /pib/status: important, summaries, briefs, pib_sum_error, pib_brief_error. var PIB_OFF="1" stops the reader. Test: check-pib.mjs. **Brief dot (owner, 19 Dec, code 85):** home page `pibDot()` asks GET /pib?brief=1 (newest day with a real brief, edge-cached 30 s) 7.5 s after opening, every 15 min, on return; blue `.rdot` on `#pibBtn` while that day > localStorage "pibBriefSeen"; tap = `pib?d=<day>#brief` (pib.html scrolls to `.brief`); pib.html sets pibBriefSeen when it shows a day's brief (storage event clears an open home page's dot). Briefs: one bullet per story with numbers, up to 14 (BRIEF_V remakes all; owner: "enough to catch up").
+  "Government & regulators" (PIB, RBI, SEBI). /pib/status: important, summaries, briefs, pib_sum_error, pib_brief_error. var PIB_OFF="1" stops the reader. Test: check-pib.mjs. **Brief dot (owner, 19 Dec, code 85):** home page `pibDot()` (only on devices that opened /pib before: localStorage "pibOpened" set by pib.html, or an old "pibBriefSeen"; owner, 20 Dec: no dot for first-time visitors) asks GET /pib?brief=1 (newest day with a real brief, edge-cached 30 s) 7.5 s after opening, every 15 min, on return; blue `.rdot` on `#pibBtn` while that day > localStorage "pibBriefSeen"; tap = `pib?d=<day>#brief` (pib.html scrolls to `.brief`); pib.html sets pibBriefSeen when it shows a day's brief (storage event clears an open home page's dot). Briefs: one bullet per story with numbers, up to 14 (BRIEF_V remakes all; owner: "enough to catch up").
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Instant open for /pib and /mustread (19 Dec, owner):** each keeps ONE saved copy of its newest day's answer in localStorage
   ("pibCopy" / "readsCopy", {at: IST day saved, text}; every new answer overwrites it). Opening the newest day shows it at once

@@ -1,0 +1,84 @@
+{
+ "feeds": [
+  {
+   "site": "Mining.com",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:mining.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Moneycontrol Opinion",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:moneycontrol.com/news/opinion+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Moneycontrol",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:moneycontrol.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "NDTV Profit",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:ndtvprofit.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Inc42",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:inc42.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "MediaNama",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:medianama.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "ETAuto",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:auto.economictimes.indiatimes.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Firstpost Business",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:firstpost.com/business+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Swarajya",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:swarajyamag.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Financial Express",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:financialexpress.com+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Indian Express Business",
+   "name": "Google News",
+   "url": "https://news.google.com/rss/search?q=site:indianexpress.com/article/business+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
+  },
+  {
+   "site": "Swarajya",
+   "name": "own feed",
+   "url": "https://swarajyamag.com/feed"
+  },
+  {
+   "site": "Swarajya",
+   "name": "own feed",
+   "url": "https://swarajyamag.com/stories.rss"
+  },
+  {
+   "site": "Swarajya",
+   "name": "own feed",
+   "url": "https://swarajyamag.com/api/v1/stories?limit=10"
+  },
+  {
+   "site": "Swarajya",
+   "name": "own feed",
+   "url": "https://swarajyamag.com/news_sitemap.xml"
+  },
+  {
+   "site": "Swarajya",
+   "name": "own feed",
+   "url": "https://swarajyamag.com/sitemap/today"
+  }
+ ]
+}
