@@ -142,8 +142,9 @@ const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking
 // The plain http:// addresses are allowed too (18 Dec): when an internet provider blocks
 // the secure connection to GitHub Pages, Chrome falls back to http://mktflash.in after a
 // warning, and the page then got 403 for everything (empty feed until the link worked).
+// mktflash.pages.dev = the Cloudflare Pages copy of the site (20 Dec, TODO 4.10: moving off GitHub Pages).
 const SITES_ALLOWED = ["https://mktflash.in", "https://www.mktflash.in", "https://vedansh-hub.github.io",
-  "http://mktflash.in", "http://www.mktflash.in"];
+  "http://mktflash.in", "http://www.mktflash.in", "https://mktflash.pages.dev"];
 // Per internet address (IP). Generous on purpose: mobile networks put many
 // people behind one address. A normal reader uses ~1 request a minute.
 // Limits live in wrangler.toml ([[ratelimits]]: LIMIT_FEED 1000/min, LIMIT_ARCHIVE 60/min, LIMIT_LIVE 300 new connections/min, LIMIT_SYNC 120/min).
@@ -345,7 +346,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21x (Signals: owner's second history batch)";
+const CODE = "2026-12-21y (site copy on Cloudflare Pages allowed)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -353,7 +354,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 136; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 137; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
