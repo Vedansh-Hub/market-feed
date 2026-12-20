@@ -335,7 +335,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
-  (64×64, white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
+  (128×128 since 20 Dec, owner: "sharper"; refetched by the "Fetch Insights logos" workflow with ICON_SITES=tools/icon-sites.json, report in tools/logos-live/; TOI = old icon enlarged; white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
   workflow (tools/fetch-icons.py + tools/icon-sites.json; runs on claude/* branches when those change, set env ONLY to refetch
   a few; Google's favicon service as last resort for BS/NDTV Profit/FT, which block downloads). New source = add it there too.
 - A BREAKING label was tried and **removed at the owner's request** — don't
@@ -913,6 +913,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   N sources link); ONE toolbar `.bar` (2 px ink line on top): day segment `#days` (newest 4 days, PC only) + `#dayBtn` ("Earlier" on PC,
   "Today · 5" on phones) opening `#dayMenu` (popover; bottom sheet ≤600 px), star segment `#filt [data-f]`, `#srcBtn` (icon only on
   phones). Stars show only the earned ones (no dim empty stars).
+  **Logos (owner, 20 Dec: "logos quality should be high"):** `LOGO` site → docs/logos/hd/<slug>.png (192 px, white tile `.ini.lg`)
+  in the Sources panel, the top pick's box and each pick's meta line; missing/broken file = initials. Fetched by the "Fetch Insights
+  logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
+  ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's
@@ -954,16 +958,27 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
   unlocked) see the real page + an amber "only you see this" pill. On /signals since 20 Dec. Publish = remove the tag.
-- **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** Share menu line
-  after "Copy headline and link" (`data-sh="pic"`, `sharePicture`, `cardCanvas`, `cardFile`). Drawn on the device (canvas,
-  1080 px wide, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze) outline pill,
-  SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box (red/bronze label) or the site's
-  description (≤320 chars), footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the
-  share sheet stays inside the tap; phones = share sheet with the picture + two buttons (owner, 20 Dec): "Picture" = the picture alone, "Picture + link" = picture + caption "Read more: <link>" (`sharePicture(it, withLink)`); no file
-  share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
-  **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` three buttons Picture |
-  Picture + Link | Link (copies headline + link) on top (icon over label), "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
-  tile's bubble + red bolt) / More (only where navigator.share exists). 300 px wide, ~180 px tall (was 6 rows).
+- **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** a headline card
+  drawn on the device (canvas, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze)
+  outline pill, SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box or the site's description,
+  footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the share sheet stays inside the
+  tap; phones = share sheet; no file share (laptops) = copied to clipboard where allowed + downloaded.
+  **Share menu = layout 2 (owner, 20 Dec):** Picture | Picture + Link (caption "Read more: <link>") | Link (copies title +
+  link), "SEND TO" row: WhatsApp / X / Chat (members, headlines only) / More (only where navigator.share exists).
+  **One share engine for the whole site (owner, 20 Dec; plan https://claude.ai/artifact/N2QQtF1kiheMNH4KUhWo4L,
+  samples project files share-picture/site-cards/):** docs/share.js = the menu (+ its CSS, injected at load) and the picture
+  engine. `MKTShare.open(button, {title, link, copy?, copied?, chat?, card: () => spec})`; spec = {label {t,c,edge?,fill?},
+  blocks [meta|title|tags|box|text|bullets|rows|list|verdict|stats|big|chart|gap], footL, footR, bg, name}; rich text = string
+  or segments {t,w,c,i,del,ins,serif}. `headlineSpec` (live feed: index.html `headlineCard`), `storedHeadline` (Archive,
+  Notebook raw items). Owner's rules: **HD, no compromise** = 1440 px wide PNG (scale 4; only a card over ~16 M pixels, the
+  iPhone canvas limit, drops to 1080/720 wide) and **nothing is ever cut** (long summaries / briefs = a longer picture).
+  Where: live feed headlines; Archive results; PIB releases (`shareRelease`, "PIB · IMPORTANT" pill) + the day's brief
+  (`shareBrief`, link pib?d=<day>#brief); Insights picks (`sharePick`, serif, warm paper, "INSIGHT ★★★"); Signals pulse
+  (`sharePulse`) + one signal with its 12-month chart (`shareSignal`, link signals#<id> opens that row); Policy entries
+  (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Notebook
+  saved headlines (never the reader's note; saved items now keep `ai` {l,s,sv} for the card). **Owner: NO share for chat
+  messages or private notes.** The menu closes on Esc, outside tap, or the page scrolling >40 px (not on inner chip rows).
+  Not built yet (round 4, placements to show the owner first): "Important today" digest card, this month's policy changes card.
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line

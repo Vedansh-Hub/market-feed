@@ -111,6 +111,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .box{align-self:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .src{display:flex;align-items:center;gap:12px}
 .ini{flex:none;width:40px;height:40px;border-radius:9px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:700;display:grid;place-items:center;letter-spacing:.02em}
+.ini.lg{background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);overflow:hidden;padding:0}
+.ini.lg img{width:100%;height:100%;object-fit:contain;display:block}
 .src .nm{font-weight:600}
 .src .mn{font-size:13px;color:var(--grey)}
 .pill{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap}
@@ -135,7 +137,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .pick h3{margin:8px 0 0;font-weight:600;font-size:clamp(21px,2.1vw,27px);line-height:1.2}
 .pick .why{margin:9px 0 0;font-size:15px;line-height:1.55;color:var(--grey)}
 .meta{display:flex;align-items:center;gap:9px;margin-top:13px;font-size:13px;color:var(--grey);flex-wrap:wrap}
-.meta .ini{width:24px;height:24px;border-radius:6px;font-size:9px}
+.meta .ini{width:26px;height:26px;border-radius:6px;font-size:9px}
 .meta .nm{font-weight:600;color:var(--ink)}
 .meta .sp{flex:1}
 .meta .save{width:40px;min-height:40px;border-radius:9px}
@@ -143,7 +145,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 @media(max-width:900px){.grid{display:block}}
 /* Phones: the bookmark moves to the card's top-right corner (in the source row it wrapped onto a line of its own). */
 @media(max-width:600px){.pick{position:relative;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:22px 0}.pick .no{font-size:32px}.pick .why{font-size:14px}.pick .tp{padding-right:52px;min-height:30px}
-  .meta{font-size:12px}.meta .sp{display:none}.meta .save{position:absolute;top:16px;right:0;width:44px;min-height:44px}
+  .meta{font-size:12px}.meta .sp{display:none}.meta .save{position:absolute;top:16px;right:0;width:44px;min-height:44px}.meta .save.shr{right:50px}.pick .tp{padding-right:102px}
 }
 
 /* Sources (owner, 20 Dec: "mention these sources on the page, like on the live feed"): a chip at the end of the
@@ -255,6 +257,25 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   const starsLabel = n => `${n} of 3 stars`;
   // Source initials: "Project Syndicate" → PS, "Finshots" → F, "JMK Research" → JMK.
   const ini = s => /^[A-Z]{2,4}\b/.test(s) ? s.match(/^[A-Z]{2,4}/)[0] : s.split(/\s+/).filter(w => !/^(the|of|and)$/i.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  // Logos (owner, 20 Dec: "logos quality should be high"): 192 px PNGs in logos/hd/ (fetched by the "Fetch Insights
+  // logos" workflow), shown small so they stay sharp on phone screens. No logo / broken file = initials as before.
+  const LOGO = {"Project Syndicate":"projectsyndicate","Mint Opinion":"livemint","Mint Lounge":"livemint","ET Opinion":"et","ET Prime":"et",
+    "Business Standard Opinion":"bs","Business Standard Columns":"bs","BusinessLine Opinion":"hbl","BusinessLine Columns":"hbl",
+    "BusinessLine Explainer":"hbl","BusinessLine Data":"hbl","BusinessLine Portfolio":"hbl","The Core":"thecore","Finshots":"finshots",
+    "Zerodha Daily Brief":"zerodha","Mining Technology":"miningtech","Alpha Defense":"alphadefense","Carbon Brief":"carbonbrief",
+    "JMK Research":"jmk","MIT Technology Review":"mittr","Rest of World":"restofworld","SemiAnalysis":"semianalysis",
+    "TechCrunch":"techcrunch","ScienceAlert":"sciencealert","Interesting Engineering":"interestingeng","Popular Science":"popsci",
+    "Vox":"vox","McKinsey Insights":"mckinsey","Noahpinion":"noahpinion","CNBC-TV18 Opinion":"cnbctv18","ThePrint Opinion":"theprint",
+    "The Hindu Lead":"thehindu","The Hindu Data":"thehindu","FT Opinion":"ft","FT Big Read":"ft","Inc42 Features":"inc42",
+    "Defense News Commentary":"defensenews","RBI Speeches":"rbi","HBR":"hbr","MiningVisuals":"miningvisuals",
+    "Ramp Economics Lab":"ramp","Swarajya":"swarajya"};
+  const logo = s => LOGO[s]
+    ? `<span class="ini lg" aria-hidden="true" data-i="${esc(ini(s))}"><img src="logos/hd/${LOGO[s]}.png" alt="" decoding="async"></span>`
+    : `<span class="ini${ini(s).length > 3 ? " l4" : ""}" aria-hidden="true">${esc(ini(s))}</span>`;
+  document.addEventListener("error", e => {
+    const im = e.target, box = im && im.parentNode;
+    if (im.tagName === "IMG" && box && box.classList && box.classList.contains("lg")) { box.classList.remove("lg"); box.textContent = box.dataset.i; }
+  }, true);
   const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
   const pill = p => p === "free" ? '<span class="pill free">Free</span>' : p === "paid" ? `<span class="pill paid">${LOCK}Paywalled</span>` : "";
@@ -325,9 +346,9 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
       return;
     }
     const meta = (it, big) => big
-      ? `<div class="box"><div class="src"><span class="ini" aria-hidden="true">${esc(ini(it.site))}</span><div style="flex:1"><div class="nm">${esc(it.site)}</div>${it.m ? `<div class="mn">${it.m} min read</div>` : ""}</div>${pill(it.pay)}</div>` +
-        `<div class="acts"><a class="go" href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">Read the piece ↗</a>${saveBtn(it, mine)}</div></div>`
-      : `<div class="meta"><span class="ini" aria-hidden="true">${esc(ini(it.site))}</span><span class="nm">${esc(it.site)}</span>${it.m ? `<span aria-hidden="true">·</span><span>${it.m} min</span>` : ""}${pill(it.pay)}<span class="sp"></span>${saveBtn(it, mine)}</div>`;
+      ? `<div class="box"><div class="src">${logo(it.site)}<div style="flex:1"><div class="nm">${esc(it.site)}</div>${it.m ? `<div class="mn">${it.m} min read</div>` : ""}</div>${pill(it.pay)}</div>` +
+        `<div class="acts"><a class="go" href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">Read the piece ↗</a>${shareBtn(it)}${saveBtn(it, mine)}</div></div>`
+      : `<div class="meta">${logo(it.site)}<span class="nm">${esc(it.site)}</span>${it.m ? `<span aria-hidden="true">·</span><span>${it.m} min</span>` : ""}${pill(it.pay)}<span class="sp"></span>${shareBtn(it)}${saveBtn(it, mine)}</div>`;
     const [lead, ...rest] = list;
     $("#list").innerHTML =
       `<article class="lead" data-id="${esc(lead.id)}"><div class="big serif" aria-hidden="true">01</div><div><div class="head"><div class="topic">${lead.t ? esc(lead.t) + " · " : ""}Top pick</div></div>` +
@@ -336,6 +357,21 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
       (rest.length ? `<div class="grid">${rest.map((it, i) => `<article class="pick" data-id="${esc(it.id)}"><div class="no serif" aria-hidden="true">${two(i + 2)}</div><div>` +
         `<div class="tp"><span class="st" role="img" aria-label="${starsLabel(it.stars)}">${stars(it.stars)}</span>${it.t ? `<span class="topic">${esc(it.t)}</span>` : ""}</div>` +
         `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>${it.w ? `<p class="why">${esc(it.w)}</p>` : ""}${meta(it, false)}</div></article>`).join("")}</div>` : "");
+  }
+  // Share (owner, 20 Dec): the same menu as the live feed; the picture keeps this page's magazine look (docs/share.js).
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  const shareBtn = it => `<button type="button" class="save shr" data-share="${esc(it.id)}" aria-label="Share" title="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button>`;
+  const fCardDay = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  function sharePick(btn, it) {
+    MKTShare.toast = toast;
+    const st = "★".repeat(Math.max(0, it.stars || 0));
+    MKTShare.open(btn, { title: it.title, link: it.link, copied: "Title and link copied", card: () => ({ name: it.title, bg: "#fdfaf5",
+      footL: "Worth reading today", footR: "mktflash.in/mustread", label: { t: st ? "INSIGHT " + st : "INSIGHT", c: "#8a5a1c", fill: "#fdfaf5" },
+      blocks: [
+        { k: "meta", t: [it.site, it.t, data?.day ? fCardDay.format(noon(it.day || data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },
+        { k: "title", t: it.title, serif: true },
+        it.w ? { k: "text", t: it.w, serif: true, i: true, s: 15, lh: 24, c: "#4a4540" } : null
+      ] }) });
   }
   const saveBtn = (it, mine) => { const on = mine.has(nbId(it)); return `<button type="button" class="save" data-save="${esc(it.id)}" aria-pressed="${on}" aria-label="${on ? "Remove from Notebook" : "Save to Notebook"}" title="${on ? "Saved to Notebook" : "Save to Notebook"}">${MARK}</button>`; };
 
@@ -347,7 +383,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     const dn = data ? dayName(data.day).toLowerCase() : "";
     $("#spSub").textContent = `${ALL_SRC.length}${off.size ? ` · ${ALL_SRC.length - off.size} on` : ""}`;
     $("#spB").innerHTML = GROUPS.map(([g, , names]) => `<section class="sp-g"><h3>${esc(g)}</h3><div class="sp-l">` + names.map(nm =>
-      `<button type="button" class="sp-r" role="checkbox" data-s="${esc(nm)}" aria-checked="${!off.has(nm)}"><span class="bx">${CHECK}</span><span class="ini${ini(nm).length > 3 ? " l4" : ""}" aria-hidden="true">${esc(ini(nm))}</span>` +
+      `<button type="button" class="sp-r" role="checkbox" data-s="${esc(nm)}" aria-checked="${!off.has(nm)}"><span class="bx">${CHECK}</span>${logo(nm)}` +
       `<span class="nm">${esc(nm)}</span>${LOCKED.has(nm) ? `<span class="lk" title="Paywalled site">${LOCK}</span>` : ""}${per[nm] ? `<span class="c" title="Picks ${esc(dn)}">${per[nm]}</span>` : ""}</button>`).join("") + `</div></section>`).join("");
     $("#spAll").hidden = !off.size;
   }
@@ -397,6 +433,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     if (dd) { load(dd.dataset.d).then(() => scrollTo({ top: 0 })); return; }
     const f = e.target.closest("[data-f]");
     if (f) { filter = +f.dataset.f; store("readsFilter", String(filter)); render(); return; }
+    const sh = e.target.closest("[data-share]");
+    if (sh) { const it = data.items.find(x => x.id === sh.dataset.share); if (it && window.MKTShare) sharePick(sh, it); return; }
     const s = e.target.closest("[data-save]");
     if (s) {
       const it = data.items.find(x => x.id === s.dataset.save); if (!it) return;
@@ -433,6 +471,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 }
 </script>
 <script src="theme.js" defer></script>
+<script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
 <script src="sitefoot.js" data-note="<b>Not investment advice.</b> Insights links to articles on their publishers’ own sites; MKT Flash shows only titles and a one-line note. Stars, notes and paywall marks are made by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>

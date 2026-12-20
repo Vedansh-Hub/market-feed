@@ -215,24 +215,7 @@ button{font:inherit;color:inherit}
 .icon:hover{background:var(--chip);color:var(--ink)}
 .icon[aria-pressed=true]{color:var(--red)}
 .icon svg{width:21px;height:21px}
-/* Share menu (owner, 18 Dec): one button for Copy / Share in chat / WhatsApp / X / More apps */
-/* Share menu = layout 2 (owner, 20 Dec): Picture + Copy link side by side, then a "Send to" row of round app icons */
-.shmenu{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.16)}
-.shmenu[hidden]{display:none}
-.shmenu button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
-.shmenu svg{width:19px;height:19px;flex:none}
-.sh2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px} /* Picture | Picture + link | Copy link (owner, 20 Dec) */
-.sh2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:6px 2px;border-radius:10px;background:var(--chip);font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap}
-.sh2 button:hover{background:light-dark(#e8e5df,#2a2f36)}
-.sh2 svg{width:18px;height:18px;color:var(--grey)}
-.shcap{margin:10px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--grey)}
-.shapps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:2px 0 4px}
-.shapps button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border-radius:10px;font-size:12px;font-weight:500;color:var(--grey)}
-.shapps button:hover{background:var(--chip)}
-.shapps .ci{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--chip);color:var(--ink)}
-.shapps .ci svg{width:21px;height:21px}
-.shapps .ci.wa{background:light-dark(#e3f5ea,#1f3a2c);color:light-dark(#1a8a4a,#5ad48a)}
-.shapps .ci .cbolt{fill:#c0392f;stroke:#c0392f;stroke-width:1} /* same as the Chat tile: bubble + the logo's red bolt */
+/* Share menu: its CSS lives in docs/share.js (one menu for every page, owner 20 Dec) */
 
 /* Filters */
 .filters{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 20px;border-bottom:1px solid var(--line)} /* centred (owner, 19 Dec) */
@@ -1687,7 +1670,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const list = nbLoad(), i = list.findIndex(x => x.id === it.id);
     if (i >= 0) list.splice(i, 1);
     else list.unshift({ id: it.id, title: it.title, link: it.link, summary: it.summary || "", site: it.site,
-      published: it.date.toISOString(), dateOnly: !!it.dateOnly, tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString() });
+      published: it.date.toISOString(), dateOnly: !!it.dateOnly, tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString(),
+      ai: it.hot || it.soft ? { l: it.hot ? "major" : "notable", s: aiSumOf(it)?.s || "", sv: 3 } : undefined }); // ai: so a share from the Notebook keeps its Important/Notable card
     try { localStorage.setItem(NB_KEY, JSON.stringify(list)); }
     catch { toast("Couldn't save: this browser's storage is full"); return; }
     nbIds = new Set(list.map(x => x.id));
@@ -3263,31 +3247,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (b.dataset.act !== "share") return;
     shareMenu(it, b);
   });
-  // ---------- Share menu (owner, 18 Dec: one Share button instead of Share + Discuss) ----------
-  // Copy · Share in chat (approved members) · WhatsApp · X · the phone's share sheet (where there is one).
-  let shareFor = null;
+  // ---------- Share menu: docs/share.js (owner, 20 Dec: one share engine for every page) ----------
+  // Picture | Picture + Link | Link, then Send to: WhatsApp / X / Chat (members) / More. The picture is the
+  // headline card the owner picked (design "B v2"), 1440 px HD, never cut (long summaries = a longer picture).
   function shareMenu(it, btn) {
-    const m = $("#shareMenu");
-    if (!m.hidden && shareFor?.it === it) return shareClose();
-    shareFor = { it, btn };
-    try { document.fonts?.load("800 22px Inter", it.title + "₹"); } catch {} // ready before "Share as picture" is tapped
-    const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-    const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
-    m.innerHTML = `<div class="sh2">` +
-      `<button type="button" role="menuitem" data-sh="pic">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}Picture</button>` +
-      `<button type="button" role="menuitem" data-sh="piclink">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/><path d="M14.5 3.5h6v6M20.5 3.5 14 10" stroke-width="1.8"/>')}Picture + Link</button>` +
-      `<button type="button" role="menuitem" data-sh="copy">${ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>')}Link</button></div>` +
-      `<div class="shcap">SEND TO</div><div class="shapps">` + [
-      app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
-      app("x", "", ic('<path d="M4 4l16 16M20 4L4 20" stroke-width="1.8"/>'), "X"),
-      chatMember() ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
-      navigator.share ? app("more", "", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', "More") : ""
-    ].join("") + `</div>`;
-    m.hidden = false;
-    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
-    m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
-    btn.setAttribute("aria-expanded", "true");
+    if (!window.MKTShare) return toast("Share is still loading, try again");
+    MKTShare.toast = toast; MKTShare.openPage = openPage;
+    MKTShare.open(btn, { title: it.title, link: it.link, copied: "Headline and link copied", chat: chatMember(), card: () => headlineCard(it) });
   }
   // ---------- Teaching Important (owner's devices only: the ones with the admin master key) ----------
   // Two flags per headline (owner, 18 Dec): red = Important, bronze = Notable. Tap one = mark it so;
@@ -3321,104 +3287,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     finally { teaching = false; }
   }
 
-  // ---------- Share as picture (owner, 20 Dec; design "B v2" picked from drafts in project files share-picture/) ----------
-  // Draws the headline as a clean card on the reader's own device (canvas, no server, nothing on the
-  // headline path): white top banner with the logo + IMPORTANT/NOTABLE label, headline, tags, the AI
-  // summary (or the site's description), footer "mktflash.in". No bookmark / share / flag icons.
-  // Everything runs synchronously inside the tap so phones still allow the share sheet.
-  function cardCanvas(it) {
-    const W = 360, S = 3, P = 20, F = "Inter,system-ui,sans-serif";
-    const lvl = it.hot ? ["IMPORTANT", "#b83a34", "#b83a34", "#ffffff", "#f6f5f2"] : it.soft ? ["NOTABLE", "#7a4a12", "#a8681f", "#f6e6cf", "#f8ecda"] : null; // [label, text, edge, pill fill, summary box] (Notable stronger bronze: owner, 20 Dec)
+  // ---------- Share as picture: what goes on a headline's card (drawn by docs/share.js) ----------
+  function headlineCard(it) {
     const ai = (it.hot || it.soft) && aiSumOf(it) ? String(aiSumOf(it).s).replace(/\s+/g, " ").trim() : "";
-    let desc = !ai && it.summary && !repeatsHeadline(it.title, it.summary) ? String(it.summary).replace(/\s+/g, " ").trim() : "";
-    if (desc.length > 320) desc = desc.slice(0, 320).replace(/\s+\S*$/, "") + "…";
-    const tags = showTags(it).slice(0, 4);
-    const when = it.dateOnly ? new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(it.date)
-      : new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(it.date) + ", " +
-        new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(it.date);
-    const meta = (it.site + " · " + when).toUpperCase();
-    const c = document.createElement("canvas"), x = c.getContext("2d");
-    const font = (w, s) => (x.font = `${w} ${s}px ${F}`);
-    const wrap = (text, w, s, max) => { // words → lines that fit in max px
-      font(w, s); const out = []; let line = "";
-      for (const word of String(text).split(/\s+/).filter(Boolean)) {
-        const t = line ? line + " " + word : word;
-        if (x.measureText(t).width <= max || !line) line = t; else { out.push(line); line = word; }
-      }
-      if (line) out.push(line); return out;
-    };
-    const IN = W - 2 * P;
-    const hLines = wrap(it.title, 800, 22, IN), sumLines = ai ? wrap(ai, 400, 13, IN - 26) : [], dLines = desc ? wrap(desc, 400, 13, IN) : [];
-    // tag rows
-    font(700, 10); const tagRows = [[]]; let tx = 0;
-    for (const t of tags) { const tw = x.measureText(t.toUpperCase()).width + 16; if (tx && tx + tw > IN) { tagRows.push([]); tx = 0; } tagRows[tagRows.length - 1].push([t.toUpperCase(), tw]); tx += tw + 5; }
-    const tagH = tags.length ? tagRows.length * 25 + 8 : 0;
-    const head = 4 + 56, bodyTop = head + 18;
-    let H = bodyTop + 18 + 8 + hLines.length * 27.5 + 10 + tagH + (ai ? 34 + sumLines.length * 21 + 6 + 4 : dLines.length ? dLines.length * 21 + 8 : 0) + 50;
-    H = Math.ceil(H);
-    c.width = W * S; c.height = H * S; x.scale(S, S); x.textBaseline = "alphabetic";
-    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
-    x.fillStyle = "#c0392f"; x.fillRect(0, 0, W, 4);
-    const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
-    // logo: MKT + red pill with bolt + FLASH
-    font(800, 18); x.fillStyle = "#2b2d31"; x.fillText("MKT", P, 38); let lx = P + x.measureText("MKT").width + 5;
-    font(800, 14.4); const fw = x.measureText("FLASH").width + 1.5;
-    x.fillStyle = "#c0392f"; rr(lx, 22, fw + 25, 22, 5); x.fill();
-    x.save(); x.translate(lx + 6, 26.5); x.scale(.76 * 9 / 26, 13 / 54); x.fillStyle = "#fff";
-    x.beginPath(); x.moveTo(24, 0); x.lineTo(0, 32); x.lineTo(12, 32); x.lineTo(8, 54); x.lineTo(34, 20); x.lineTo(20, 20); x.lineTo(26, 0); x.closePath(); x.fill(); x.restore();
-    font(800, 14.4); x.fillStyle = "#fff"; x.letterSpacing !== undefined && (x.letterSpacing = ".4px"); x.fillText("FLASH", lx + 18, 38.5); x.letterSpacing !== undefined && (x.letterSpacing = "0px");
-    if (lvl) { font(800, 10.5); if (x.letterSpacing !== undefined) x.letterSpacing = "1px"; const lw = x.measureText(lvl[0]).width + 18;
-      x.fillStyle = lvl[3]; rr(W - P - lw, 20, lw, 24, 12); x.fill(); x.strokeStyle = lvl[2]; x.lineWidth = 1.5; x.stroke(); x.fillStyle = lvl[1]; x.fillText(lvl[0], W - P - lw + 9.5, 36); if (x.letterSpacing !== undefined) x.letterSpacing = "0px"; }
-    x.fillStyle = "#ebe9e5"; x.fillRect(0, head, W, 1);
-    let y = bodyTop + 10;
-    font(700, 11.5); if (x.letterSpacing !== undefined) x.letterSpacing = ".4px"; x.fillStyle = "#8f949b"; x.fillText(meta, P, y); if (x.letterSpacing !== undefined) x.letterSpacing = "0px";
-    y += 16;
-    font(800, 22); x.fillStyle = "#1d1f22"; for (const l of hLines) { y += 27.5; x.fillText(l, P, y - 6); }
-    y += 10;
-    if (tags.length) { for (const row of tagRows) { let rx = P; for (const [t, tw] of row) { x.fillStyle = "#f1efeb"; rr(rx, y, tw, 20, 5); x.fill(); font(700, 10); x.fillStyle = "#2b2d31"; x.fillText(t, rx + 8, y + 13.5); rx += tw + 5; } y += 25; } y += 8; }
-    if (ai) { const bh = 34 + sumLines.length * 21 + 6; x.fillStyle = lvl ? lvl[4] : "#f6f5f2"; rr(P, y, IN, bh, 10); x.fill();
-      font(700, 10.5); if (x.letterSpacing !== undefined) x.letterSpacing = ".5px"; x.fillStyle = lvl ? lvl[1] : "#686c72"; x.fillText("✦ AI SUMMARY", P + 13, y + 22); if (x.letterSpacing !== undefined) x.letterSpacing = "0px";
-      font(400, 13); x.fillStyle = "#3d4046"; let sy = y + 22; for (const l of sumLines) { sy += 21; x.fillText(l, P + 13, sy); } y += bh + 12; }
-    else if (dLines.length) { font(400, 13); x.fillStyle = "#686c72"; for (const l of dLines) { y += 21; x.fillText(l, P, y - 4); } y += 8; }
-    font(400, 11.5); x.fillStyle = "#8f949b"; x.fillText("Get headlines first", P, H - 20);
-    font(800, 12); x.fillStyle = "#c0392f"; const mw = x.measureText("mktflash.in").width; x.fillText("mktflash.in", W - P - mw, H - 20);
-    return c;
+    const desc = !ai && it.summary && !repeatsHeadline(it.title, it.summary) ? String(it.summary).replace(/\s+/g, " ").trim() : ""; // whole (owner, 20 Dec: never cut)
+    const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(it.date);
+    const when = it.dateOnly ? day : day + ", " + new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(it.date);
+    return MKTShare.headlineSpec({ title: it.title, site: it.site, when, level: it.hot ? "hot" : it.soft ? "soft" : "", tags: showTags(it), ai, desc });
   }
-  function cardFile(it) { // synchronous (toDataURL), so the share stays inside the tap
-    const url = cardCanvas(it).toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const name = "mktflash-" + (String(it.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "headline") + ".png";
-    return new File([u8], name, { type: "image/png" });
-  }
-  async function sharePicture(it, withLink) { // withLink = the "Picture + link" button: adds "Read more: <link>"
-    let file; try { file = cardFile(it); } catch { toast("Couldn't make the picture"); return; }
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share(withLink ? { files: [file], text: `Read more: ${it.link}` } : { files: [file] }); return; }
-      catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
-    }
-    let copied = false;
-    try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); copied = true; } } catch {}
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast(copied ? "Picture copied and downloaded" : "Picture downloaded");
-  }
-
-  function shareClose() { const m = $("#shareMenu"); if (m.hidden) return; m.hidden = true; shareFor?.btn?.setAttribute("aria-expanded", "false"); shareFor = null; }
-  $("#shareMenu").addEventListener("click", async e => {
-    const b = e.target.closest("[data-sh]"); if (!b || !shareFor) return;
-    const it = shareFor.it, k = b.dataset.sh; shareClose();
-    const text = `${it.title}\n${it.link}`;
-    if (k === "copy") { try { await navigator.clipboard.writeText(text); toast("Headline and link copied"); } catch { toast("Couldn't copy"); } }
-    else if (k === "pic" || k === "piclink") sharePicture(it, k === "piclink");
-    else if (k === "chat") openPage("chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title));
-    else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n\nvia MKT Flash"), "_blank", "noopener");
-    else if (k === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + "&url=" + encodeURIComponent(it.link), "_blank", "noopener");
-    else if (k === "more") { try { await navigator.share({ title: it.title, url: it.link }); } catch {} }
-  });
-  document.addEventListener("click", e => { if (!e.target.closest("#shareMenu,[data-act=share]")) shareClose(); }, true);
-  addEventListener("scroll", shareClose, { passive: true });
-  addEventListener("resize", shareClose);
-  document.addEventListener("keydown", e => { if (e.key === "Escape") shareClose(); });
 
   // Live IST clock.
   // ---------- Market status (NSE hours, IST) ----------
@@ -3698,6 +3574,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 </script>
 <script src="sync.js" data-delay="2500" defer></script>
 <script src="fresh.js" defer></script><!-- force update orders from the Console (owner, 19 Dec); the dot itself is this page's own -->
+<script src="share.js" defer></script><!-- share menu + picture cards (owner, 20 Dec) -->
 <script src="syncpanel.js" defer></script><!-- the cloud next to ⓘ: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
 </body>
 </html>

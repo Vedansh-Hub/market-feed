@@ -1,0 +1,34 @@
+cnbctv18	512x512	apple-touch-icon	https://www.cnbctv18.com/images/icons/cnbctv18_512x512.png
+et	120x120	apple-touch-icon	https://economictimes.indiatimes.com/thumb/width-120,height-120,msid-75267040/et.jpg
+livemint	193x193	icon	https://www.livemint.com/lm-img/icons/img/apple/icon-hires.png
+bs	192x192	icon	https://www.business-standard.com/android-chrome-192x192-min.png
+hbl	54x54	google	https://www.google.com/s2/favicons?domain=www.thehindubusinessline.com&sz=256
+thehindu	57x57	google	https://www.google.com/s2/favicons?domain=www.thehindu.com&sz=256
+businesstoday	256x256	icon	https://www.businesstoday.in/favicon.svg
+toi	48x48	guess	https://timesofindia.indiatimes.com/apple-touch-icon.png
+ndtvprofit	48x48	guess	https://www.ndtvprofit.com/favicon.ico
+etnow	252x205	apple-touch-icon	https://www.etnownews.com/nassets/assets/icons/ET-MobileLogo.svg
+theprint	192x192	google	https://www.google.com/s2/favicons?domain=theprint.in&sz=256
+etenergy	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643289-energy.ico
+etbfsi	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643975-bfsi.ico
+etinfra	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643724-infra-1.ico
+etrealty	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643859-realty.ico
+etretail	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643591-retail.ico
+ettelecom	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643921-telecom.ico
+etpharma	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1716968079-etpharma-fav-icon.png
+mercom	268x268	icon	https://www.mercomindia.com/favicons/favicon-270x270.png
+pvmag	192x192	icon	https://www.pv-magazine-india.com/wp-content/themes/pvmagazine-india/resources/favicons/android-icon-192x192.png
+inc42	182x136	icon	https://inc42.com/cdn-cgi/image/quality=90/https://asset.inc42.com/2021/09/cropped-inc42-favicon-1-192x192.png
+medianama	192x192	icon	https://www.medianama.com/wp-content/uploads/2024/04/cropped-favicon-192x192.png
+miningtech	192x192	icon	https://www.mining-technology.com/wp-content/uploads/sites/19/2022/01/cropped-Mining-Technology-Favicon-1-192x192.png
+cnbc	250x250	guess	https://www.cnbc.com/apple-touch-icon.png
+ft	256x256	google	https://www.google.com/s2/favicons?domain=www.ft.com&sz=256
+rbi	48x48	guess	https://www.rbi.org.in/favicon.ico
+sebi	104x52	shortcut icon	https://www.sebi.gov.in/images/icons/sebi-icon.png
+renewablewatch	512x512	manifest	https://img-cdn.publive.online/fit-in/512x512/filters:format(webp)/renewable-watch/media/agency_attachments/2026/09/02/2026-09-02t103403763z-rw-favicon-2026-09-02-16-04-03.jpg
+powerline	393x512	manifest	https://img-cdn.publive.online/fit-in/512x512/filters:format(webp)/powerline/media/agency_attachments/2026/08/20/2026-08-20t051402524z-favicon-1-2026-08-20-10-44-02.png
+defensenews	192x192	icon	https://one.sightlinemg.com/wp-content/uploads/2026/06/favicon-def.png?w=192
+etgov	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643402-government.ico
+indiaminingreview	192x192	icon	https://www.indiaminingreview.com/wp-content/uploads/2026/09/cropped-favicon-192x192.jpg
+tndindia	192x164	icon	https://www.tndindia.com/wp-content/uploads/2016/07/cropped-cropped-logo-192x192.png
+indianinfra	433x145	manifest	https://img-cdn.publive.online/fit-in/512x512/filters:format(webp)/indian-infrastructure/media/agency_attachments/2026/09/08/2026-09-08t074144639z-100x100_ii-rashmi-m-2026-09-08-13-11-44.png

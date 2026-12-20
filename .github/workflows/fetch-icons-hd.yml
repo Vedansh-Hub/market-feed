@@ -1,0 +1,28 @@
+name: Fetch Insights logos
+# 20 Dec: high-quality logos for the Insights page (docs/logos/hd/). Runs when the list or script changes on a
+# claude/* branch, or by hand; pushes the PNGs + report.txt + sheet.png back to that branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/icon-sites-hd.json", "tools/fetch-icons-hd.py", ".github/workflows/fetch-icons-hd.yml"]
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libcairo2 >/dev/null; pip install pillow cairosvg
+      - run: python3 tools/fetch-icons-hd.py ${{ env.ONLY }}
+        env:
+          # 20 Dec run 3: the LIVE feed's Sources panel logos (docs/logos/, 128 px). Leave these out to redo Insights' set.
+          ICON_SITES: tools/icon-sites.json
+          ICON_OUT: docs/logos
+          ICON_SIZE: "128"
+          ICON_REPORT: tools/logos-live
+          GOOGLE_FIRST: "www.thehindubusinessline.com www.thehindu.com www.rbi.org.in www.sebi.gov.in"
+      - run: |
+          git config user.name "icon-bot"; git config user.email "icon-bot@users.noreply.github.com"
+          git add docs/logos tools/logos-hd tools/logos-live && git commit -m "Insights logos (fetched by workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"

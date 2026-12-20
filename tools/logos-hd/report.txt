@@ -1,0 +1,33 @@
+projectsyndicate	375x283	mask-icon	https://www.project-syndicate.org/favicon/safari-pinned-tab.svg
+livemint	193x193	icon	https://www.livemint.com/lm-img/icons/img/apple/icon-hires.png
+et	120x120	apple-touch-icon	https://economictimes.indiatimes.com/thumb/width-120,height-120,msid-75267040/et.jpg
+bs	192x192	icon	https://www.business-standard.com/android-chrome-192x192-min.png
+hbl	54x54	google	https://www.google.com/s2/favicons?domain=www.thehindubusinessline.com&sz=256
+thecore	1024x1024	manifest	https://www.thecore.in/images/icons/icon-1024x1024.png
+finshots	375x374	shortcut icon	https://d3jlwjv6gmyigl.cloudfront.net/assets/two/images/favicon-c5975d7584b2205cf5df5fe1414b6d09.png
+zerodha	1024x1024	apple-touch-icon	https://substackcdn.com/image/fetch/$s_!mh_Q!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F8819614b-ccac-4759-a0fa-4148bd463673%2Fapple-touch-icon-1024x1024.png
+miningtech	192x192	icon	https://www.mining-technology.com/wp-content/uploads/sites/19/2022/01/cropped-Mining-Technology-Favicon-1-192x192.png
+alphadefense	192x192	icon	https://alphadefense.in/wp-content/uploads/2026/02/cropped-AD-Logo-1-192x192.jpg
+carbonbrief	192x192	icon	https://www.carbonbrief.org/wp-content/uploads/2026/03/cropped-Carbon-Brief-Favicon-512px-192x192.png
+jmk	192x192	icon	https://jmkresearch.com/wp-content/uploads/2020/08/cropped-JMK_Logo_new-192x192.png
+mittr	256x256	shortcut icon	https://www.technologyreview.com/static/media/favicon.1cfcdb44759a0f93ddf5feb5405dd4cc.ico
+restofworld	196x196	shortcut icon	https://restofworld.org/wp-content/themes/orbis/assets/icons/icon-196.png?1
+semianalysis	1024x1024	apple-touch-icon	https://substackcdn.com/image/fetch/$s_!R-YI!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F1e62e869-1820-4cb2-b1fe-436471ec1344%2Fapple-touch-icon-1024x1024.png
+techcrunch	192x192	icon	https://techcrunch.com/wp-content/uploads/2015/02/cropped-cropped-favicon-gradient.png?w=192
+sciencealert	186x187	icon	https://www.sciencealert.com/images/2022/08/cropped-sa-rounded-favicon-192x192.png
+interestingeng	192x192	icon	https://interestingengineering.com/icons/android-icon-192x192.png?v=14
+popsci	509x510	icon	https://www.popsci.com/wp-content/uploads/2024/06/cropped-favicon-ps-FE5102-1.png?quality=85&#038;w=192
+vox	384x384	mask-icon	https://www.vox.com/static-assets/icons/safari-pinned-tab.svg
+mckinsey	128x128	guess	https://www.mckinsey.com/favicon.ico
+noahpinion	1024x1024	apple-touch-icon	https://substackcdn.com/image/fetch/$s_!RLLl!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fbucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com%2Fpublic%2Fimages%2Fa242bd04-28e0-4418-8968-e96e069a8358%2Fapple-touch-icon-1024x1024.png
+cnbctv18	512x512	apple-touch-icon	https://www.cnbctv18.com/images/icons/cnbctv18_512x512.png
+theprint	192x192	google	https://www.google.com/s2/favicons?domain=theprint.in&sz=256
+thehindu	57x57	google	https://www.google.com/s2/favicons?domain=www.thehindu.com&sz=256
+ft	256x256	google	https://www.google.com/s2/favicons?domain=www.ft.com&sz=256
+inc42	182x136	icon	https://inc42.com/cdn-cgi/image/quality=90/https://asset.inc42.com/2021/09/cropped-inc42-favicon-1-192x192.png
+defensenews	192x192	icon	https://one.sightlinemg.com/wp-content/uploads/2026/06/favicon-def.png?w=192
+rbi	NONE
+hbr	448x512	icon	https://hbr.org/resources/images/android-chrome-512x512.png
+miningvisuals	256x256	apple-touch-icon	https://cdn.prod.website-files.com/69771c199a486c82d39fb986/69b91eff26095874b12efeda_Group%20781.png
+ramp	180x180	apple-touch-icon	https://ramp.com/apple-touch-icon.png
+swarajya	173x207	manifest	https://swarajyamag.com/icons/icon-256x256.png

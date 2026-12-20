@@ -100,6 +100,10 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 @media(max-width:600px){.tabs button span,.tabs .lg{display:none}.tabs .sh{display:inline}}
 .intro{margin:14px 20px 4px;color:var(--grey);font-size:13.5px;line-height:1.5}
 .intro b{color:var(--ink);font-weight:600}
+.introrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-right:20px}
+.introrow .intro{margin-right:0}
+.introrow .psh{margin-top:10px}
+@media(max-width:600px){.introrow{margin-right:12px}.introrow .psh{min-height:30px;padding:4px 12px;font-size:12.5px}}
 /* Chips: sections (All policies) and kinds (What's new). One row, scrolls sideways on phones, wraps on wide screens. */
 .chips{display:flex;gap:6px;overflow-x:auto;padding:12px 20px 4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -484,6 +488,7 @@ html.ixopen{overflow:hidden}
 .pcb .chg{margin:12px 0 8px}
 .pcf{padding:12px 20px 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--chip) 50%,transparent)}
 .pcf .nbtn,.pcf button{margin:0}
+.pcf{display:flex;gap:8px;flex-wrap:wrap}
 .pcard.mini{border-top:3px solid var(--c);border-radius:14px;margin-top:4px}
 @media(min-width:1100px){.pane{padding:18px 20px 24px}}
 @media(max-width:600px){
@@ -597,6 +602,55 @@ html.ixopen{overflow:hidden}
 
   const VICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5v13M3 4.5h10M1.5 10 3 4.5 4.5 10a1.6 1.6 0 0 1-3 0zM11.5 10 13 4.5l1.5 5.5a1.6 1.6 0 0 1-3 0zM5.5 14.5h5"/></svg>';
   const BOOK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h8v12.4l-4-3-4 3z"/></svg>';
+  // Share (owner, 20 Dec): the same menu + picture card as the live feed (docs/share.js); link = policy#p=<entry>.
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  const shBtn = key => `<button type="button" class="tbtn psh" data-pshare="${esc(key)}" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}<span>Share</span></button>`;
+  const KCOL = ["", "#1d7a72", "#4b57a8", "#9a6510", "#7d4ea3", "#3b7a2c", "#2a6aa3", "#ad4239"];
+  // **bold** → bold segment, the rest plain (picture text).
+  const rich = v => String(v ?? "").split(/\*\*([^*]+?)\*\*/).map((t, i) => i % 2 ? { t, w: 700, c: "#1d1f22" } : { t: plain(t) }).filter(x => x.t);
+  function sharePolicy(btn, key) {
+    const e = ENTRIES.find(x => x.key === key); if (!e) return;
+    MKTShare.toast = toast;
+    const name = plain(e.c[0]).replace(/^[—–]\s*/, ""), url = `https://mktflash.in/policy#p=${encodeURIComponent(key)}`, col = KCOL[+e.s] || "#2b2d31";
+    const rows = e.c.slice(1).map((v, j) => [plain(e.head[j + 1]), v]).filter(([, v]) => plain(v) && plain(v) !== "—").map(([k, v]) => [k, /^outlay$/i.test(k) && money(v) && /^[~₹\s0-9,.]+$/.test(plain(v)) ? money(v) : rich(v)]);
+    const chg = e.ch?.k === "new" ? `New in ${monthName(D.changes.month)}` : e.ch?.k === "upd" ? `Updated in ${monthName(D.changes.month)}: ${e.ch.fields.map(f => f.f).join(", ")}` : "";
+    MKTShare.open(btn, { title: name, link: url, copy: `${name}\n${url}`, copied: "Policy and link copied", card: () => ({ name,
+      footL: "India's policies, tracked monthly", footR: "mktflash.in/policy", label: { t: "POLICY", c: col },
+      blocks: [
+        { k: "meta", t: loc(e.s, e.sub) + (e.p ? " · " + e.p : ""), dot: col },
+        { k: "title", t: name },
+        chg ? { k: "text", t: chg, w: 700, c: col, after: 12 } : null,
+        { k: "rows", rows, kw: 104 },
+        { k: "text", t: `Covers ${monthName(D.month)} · as of ${D.asOf}. Company names are exposure maps, not recommendations.`, s: 11, c: "#8f949b" }
+      ] }) });
+  }
+  // This month's changes as one picture (owner, 20 Dec): every change, New / Updated / Removed. Short values show
+  // last month → now; long ones list the fields that changed (the full wording is on the page).
+  function shareMonth(btn, m) {
+    const c = CH[m]; if (!c) return;
+    MKTShare.toast = toast;
+    const url = "https://mktflash.in/policy#new", n = c.added.length + c.revised.length + c.removed.length, mon = monthName(c.month);
+    const nm = x => plain(x).replace(/^[—–]\s*/, "");
+    const tag = (t, col) => ({ t: t + "  ", w: 800, s: 10.5, c: col });
+    const items = [
+      ...c.added.map(a => [tag("NEW", "#3b7a2c"), { t: nm(a.c[0]), w: 700, c: "#1d1f22" }, { t: " · " + loc(a.s, a.sub), c: "#8f949b" }]),
+      ...c.revised.map(r => [tag("UPDATED", "#4b57a8"), { t: nm(r.name), w: 700, c: "#1d1f22" }, { t: ": " },
+        ...r.fields.flatMap((f, i) => { const was = plain(f.was), now = plain(f.now), sep = i ? [{ t: "; " }] : [];
+          return was.length <= 40 && now.length <= 40 ? [...sep, { t: f.f + " " }, { t: was || "–", del: true, c: "#a0a4aa" }, { t: " → " }, { t: now || "–", ins: true, c: "#2a5a20" }] : [...sep, { t: f.f }]; })]),
+      ...c.removed.map(r => [tag("REMOVED", "#8a4a44"), { t: nm(r.c[0]), w: 700, c: "#1d1f22" }, { t: " · " + loc(r.s, r.sub), c: "#8f949b" }])
+    ];
+    MKTShare.open(btn, { title: `Policy changes · ${mon}`, link: url, copy: `India's policy changes in ${mon}: ${n} changes\n${url}`, copied: "Link copied",
+      card: () => ({ name: "policy-changes-" + c.month, footL: "India's policies, tracked monthly", footR: "mktflash.in/policy", label: { t: "POLICY CHANGES", c: "#2b2d31" },
+        blocks: [
+          { k: "meta", t: `${mon} · ${c.added.length} new · ${c.revised.length} updated · ${c.removed.length} removed` },
+          { k: "title", t: "What changed in India's policies this month" },
+          { k: "bullets", items, dot: "#c9c6c0" }
+        ] }) });
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-pshare]"); if (b && window.MKTShare) { sharePolicy(b, b.dataset.pshare); return; }
+    const mb = ev.target.closest("[data-mshare]"); if (mb && window.MKTShare) shareMonth(mb, mb.dataset.mshare);
+  });
   const nbBtn = key => `<button type="button" class="tbtn nb" data-nb="${esc(key)}" aria-pressed="${saved.has(key)}">${BOOK}<span>${saved.has(key) ? "In your Notebook" : "Save to Notebook"}</span></button>`;
 
   // ---------- one card for one row ----------
@@ -748,7 +802,7 @@ html.ixopen{overflow:hidden}
     if (!c) { view.innerHTML = `<p class="status">This is the first month in the tracker: changes show from next month.</p>`; return; }
     const kinds = [["", "All", c.added.length + c.revised.length + c.removed.length], ["added", "New", c.added.length], ["revised", "Updated", c.revised.length], ["removed", "Removed", c.removed.length]];
     let h = D.history.length > 1 ? `<div class="chips months" role="group" aria-label="Month">${D.history.map(x => `<button type="button" data-month="${x.month}" class="${x.month === month ? "on" : ""}" aria-pressed="${x.month === month}">${esc(shortMonth(x.month))}<span>${x.n}</span></button>`).join("")}</div>` : "";
-    h += `<p class="intro">Policy changes in <b>${esc(monthName(c.month))}</b></p>`;
+    h += `<div class="introrow"><p class="intro">Policy changes in <b>${esc(monthName(c.month))}</b></p><button type="button" class="tbtn psh" data-mshare="${esc(c.month)}" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}<span>Share this month</span></button></div>`;
     h += `<div class="chips" role="group" aria-label="Kind of change">${kinds.map(([k, l, n]) => `<button type="button" data-kind="${k}" class="${kind === k ? "on" : ""}" aria-pressed="${kind === k}">${l}<span>${n}</span></button>`).join("")}</div>`;
     if (!kind || kind === "added") {
       h += `<h2 class="gh">New in the tracker<span class="n">${c.added.length}</span></h2>`;
@@ -874,9 +928,9 @@ html.ixopen{overflow:hidden}
       e.ch.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="was"><b>Last month:</b> ${d.was}</p></div>`; }).join("") + `</div>`;
     const name = plain(c[0]).replace(/^[—–]\s*/, "");
     if (big) return `<div class="pcard" style="--c:var(--k${e.s})"><div class="pch"><p class="loc"><i class="sdot"></i>${esc(loc(e.s, e.sub))}</p>${e.p ? `<p class="par">${esc(e.p)} ›</p>` : ""}<h3>${esc(name)}</h3><div class="badges">${badgesFor(e)}</div></div>` +
-      `<div class="pcb">${kv}${chg}</div><div class="pcf">${nbBtn(e.key)}</div></div>`;
+      `<div class="pcb">${kv}${chg}</div><div class="pcf">${shBtn(e.key)}${nbBtn(e.key)}</div></div>`;
     // In-list (phones, narrow screens): the same card, without the header (the row above already shows name + badges).
-    return `<div class="pcard mini" style="--c:var(--k${e.s})"><div class="pcb">${kv}${chg}</div><div class="pcf">${nbBtn(e.key)}</div></div>`;
+    return `<div class="pcard mini" style="--c:var(--k${e.s})"><div class="pcb">${kv}${chg}</div><div class="pcf">${shBtn(e.key)}${nbBtn(e.key)}</div></div>`;
   }
   function visibleEntries() {
     let list = ENTRIES.filter(e => (!sec || e.s === sec) && (!subF || e.subId === subF) && (!fStatus || e.st === fStatus) && (!fChanged || e.ch));
@@ -1274,6 +1328,8 @@ html.ixopen{overflow:hidden}
     if (m) { tab = m[1]; sec = m[2] && ALL_SECTIONS.includes(m[2]) ? m[2] : ""; }
     if (!c && tab === "new") tab = "all";
     render(true);
+    // A shared link to one entry (policy#p=<entry>, owner 20 Dec): open it.
+    if (location.hash.startsWith("#p=")) { let k = ""; try { k = decodeURIComponent(location.hash.slice(3)); } catch {} if (ENTRIES.some(x => x.key === k)) goTo("e:" + k); else history.replaceState(null, "", location.pathname); }
   })();
   // A new monthly update (owner, 19 Dec): a tab left open picks it up when you come back to it (never mid-reading).
   // One small no-cache request (a 304 when nothing changed), at most every 10 minutes; folds, theme and tab are kept.
@@ -1289,6 +1345,7 @@ html.ixopen{overflow:hidden}
   });
 }
 </script>
+<script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
 <script src="sitefoot.js" data-note="<b>Not investment advice.</b> The Govt. Policy Tracker sums up public government schemes, missions and rules, updated once a month. Company names are exposure maps, not recommendations. No logins, no cookies, no tracking: your settings stay on your own device."></script>
