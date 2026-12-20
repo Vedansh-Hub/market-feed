@@ -487,6 +487,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the hub used to follow that and old stories jumped back to the top. Now a
   later time is ignored (an earlier one = correction, still applied), and on
   load any stored time later than `seen` is pulled back to `seen`.
+  **A NEW headline dated in the future (>1 min ahead; NDTV Profit, 20 Dec, ~3 h) gets the time we read it**
+  (`futureFixed: true`, Worker code 115, owner said yes); a later earlier-time correction still applies.
 - **Date-only headlines (SEBI) stuck at the bottom (18 Dec, owner's screenshot):** SEBI gives a
   day but no time, so its items sit at midnight IST with "—", and every catch-up (`since`, WS
   connect) re-sends the last 2 days of them (`DATE_ONLY_DAYS`). Yesterday's ones, older than

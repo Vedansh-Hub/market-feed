@@ -62,5 +62,15 @@ check(m.seenTime && m.published > first, "the next order gets its own, later tim
 const since = JSON.parse(hub.answer(new URL(`https://hub/?since=${encodeURIComponent(new Date(Date.now() + 60e3).toISOString())}`))).items.map(x => x.id);
 check(!since.includes("https://www.sebi.gov.in/7190") && !since.includes("sebi-old"), "timed SEBI items aren't re-sent with every catch-up any more");
 
+// A site stamps a headline ~3 hours in the FUTURE (NDTV Profit, 20 Dec): it gets the time we read it instead.
+await new Promise(r => setTimeout(r, 20));
+for (const f of hub.feeds) hub.feedState.get(f.url).next = 0;
+const fut = new Date(Date.now() + 3 * 3600e3).toUTCString();
+sebiXml = `<rss><channel><item><title>Future-stamped story</title><link>https://www.sebi.gov.in/future</link><pubDate>${fut}</pubDate></item>${item(7191, today)}${item(7190, today)}</channel></rss>`;
+const b2 = Date.now();
+await hub.refresh();
+const fu = hub.items.get("https://www.sebi.gov.in/future");
+check(fu && Date.parse(fu.published) >= b2 && Date.parse(fu.published) <= Date.now() && fu.futureFixed, "a headline dated 3 h ahead gets the time we read it");
+
 console.log(bad ? `\n${bad} wrong` : "\nAll hub date-only checks pass");
 process.exit(bad ? 1 : 0);
