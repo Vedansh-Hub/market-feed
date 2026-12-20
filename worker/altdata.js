@@ -520,7 +520,8 @@ export function readPulse(text, ids) {
   const m = String(text).match(/\{[\s\S]*\}/); if (!m) return null;
   let x; try { x = JSON.parse(m[0]); } catch { return null; }
   const verdicts = ["Strong", "Firm", "Steady", "Mixed", "Soft", "Weak"];
-  if (!verdicts.includes(x?.verdict) || typeof x.line !== "string") return null;
+  if (!x || typeof x.line !== "string" || !x.line.trim()) return null;
+  if (!verdicts.includes(x.verdict)) { if (typeof x.head !== "string" || !x.head.trim()) return null; x.verdict = "Mixed"; } // the page shows head + line; verdict is only a fallback word
   const notes = {};
   for (const id of ids) if (typeof x.notes?.[id] === "string") notes[id] = x.notes[id].trim().slice(0, 200);
   const head = typeof x.head === "string" ? x.head.trim().replace(/\.$/, "").slice(0, 120) : "";
@@ -553,8 +554,12 @@ export async function writePulse(client, rows, model = PULSE_MODEL, edition = nu
       : x.yoy != null ? ` | ${x.month} vs a year before: ${x.yoy >= 0 ? "+" : ""}${x.yoy.toFixed(1)}${s.share || s.mode === "rate" ? " points" : "%"}` : " | no year-ago figure yet"); });
   if (!lines.length) return null;
   if (edition) lines.unshift(`This is the ${new Date(edition + "-15T00:00:00Z").toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })} edition: build the headline on that month's figures (other rows give context).`);
-  const res = await client.messages.create({ model, max_tokens: 2000, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 60e3 });
-  return readPulse((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), Object.keys(l));
+  const res = await client.messages.create({ model, max_tokens: 6000, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 90e3 });
+  const text = (res.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+  const p = readPulse(text, Object.keys(l));
+  // an unreadable answer used to vanish without a trace (20 Dec, 19:53 UTC): say why in alt_err_pulse
+  if (!p && edition) throw new Error(`unreadable answer (stop ${res.stop_reason || "?"}, ${text.length} chars): ${text.slice(0, 80)}`);
+  return p;
 }
 
 // ---- the timer -------------------------------------------------------------------------------------------------
