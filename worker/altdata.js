@@ -54,6 +54,7 @@ export const SERIES = Object.freeze([
   { id: "gst", name: "GST collections (gross)", unit: "₹ lakh crore", group: "Trade & transport", kind: "m", src: "GSTN", dp: 2 },
   { id: "exports", name: "Merchandise exports", unit: "US$ bn", group: "Trade & transport", kind: "m", src: "Commerce Ministry (PIB)", dp: 1 },
   { id: "imports", name: "Merchandise imports", unit: "US$ bn", group: "Trade & transport", kind: "m", src: "Commerce Ministry (PIB)", dp: 1 },
+  { id: "current_account", name: "Current account balance", unit: "US$ bn a quarter", group: "Trade & transport", kind: "m", src: "RBI", dp: 1, mode: "flow", q: true },
   { id: "rail_freight", name: "Rail freight loading", unit: "million t", group: "Trade & transport", kind: "m", src: "Railways (PIB)", dp: 1 },
   // mode "rate": the figure is itself a yearly rate (inflation, growth); the board shows it, coloured by its change in points.
   { id: "gdp", name: "Real GDP growth", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate", q: true },
@@ -62,6 +63,7 @@ export const SERIES = Object.freeze([
   { id: "wpi", name: "Wholesale inflation (WPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 2, mode: "rate" },
   { id: "iip", name: "Industrial output growth (IIP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate" },
   { id: "isp", name: "Services output growth (ISP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate" },
+  { id: "unemployment", name: "Unemployment rate", unit: "%", group: "Prices & output", kind: "m", src: "MoSPI PLFS (PIB)", dp: 1, mode: "rate" },
   // mode "flow": money in (+) or out (−); the board shows the month's figure, coloured by its sign.
   { id: "fii", name: "Foreign investors (FPI) net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
   { id: "dii", name: "Domestic institutions net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
@@ -69,6 +71,7 @@ export const SERIES = Object.freeze([
   { id: "fx_reserves", name: "Forex reserves", unit: "US$ bn", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
   { id: "bank_credit", name: "Bank credit", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
   { id: "deposits", name: "Bank deposits", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
+  { id: "m3", name: "Money supply (M3)", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
   { id: "gold", name: "Gold (999)", unit: "₹ per 10 g", group: "Gold & silver", kind: "d", agg: "avg", src: "IBJA", dp: 0 },
   { id: "silver", name: "Silver (999)", unit: "₹ per kg", group: "Gold & silver", kind: "d", agg: "avg", src: "IBJA", dp: 0 },
 ].map(Object.freeze));
@@ -347,6 +350,11 @@ export function rbiPoints(xml) {
       const m = rest.match(re), n = m && nums(m[1], 6);
       if (d && n && n[0] > 1e6) { points.push([id, d, n[0] / 1e5]); ago.push([id, `${+d.slice(0, 4) - 1}${d.slice(4)}`, (n[0] - n[5]) / 1e5]); }
     } }
+  // Money supply (M3), outstanding on the 15th / last day of a month: "… 2025 2026 Mar. 31 Nov. 30 Amount … M3 <Mar 31> <now>
+  // <fortnight amt %> <FY so far ×2> <year-on-year ×2: last pair = this year>".
+  const ms = t.match(/Money Stock[^]*?(\d{4}) Mar\. 31 (\w{3})\.? (\d{1,2}) Amount[^]*?\bM3((?: -?[\d.]+)+)/);
+  if (ms) { const d = mdate(ms[2], ms[3], ms[1]), n = nums(ms[4], 12);
+    if (d && n && n[1] > 1e6) { points.push(["m3", d, n[1] / 1e5]); ago.push(["m3", `${+d.slice(0, 4) - 1}${d.slice(4)}`, (n[1] - n[10]) / 1e5]); } }
   const li = t.indexOf("Liquidity Operations by RBI");
   if (li >= 0) for (const m of t.slice(li).matchAll(/(\d{2})-([A-Za-z]{3})-(\d{2})((?: (?:-?[\d.]+|-)(?=\s|$))+)/g)) {
     const d = mdate(m[2], m[1], "20" + m[3]), last = m[4].trim().split(" ").pop();
@@ -416,11 +424,26 @@ export function ispPoint(j, fy, mc) {
 export const PIB_KINDS = Object.freeze([
   { k: "trade", re: /cumulative exports|merchandise (exports|trade)|India['’]s (foreign|overall|merchandise) trade/i, not: /conference/i, want: { exports: "India's merchandise exports in the month, US$ billion (not services, not cumulative)", imports: "India's merchandise imports in the month, US$ billion (not services, not cumulative)" } },
   { k: "rail", re: /freight loading/i, want: { rail_freight: "Indian Railways' total freight loading in the month, million tonnes" } },
+  { k: "plfs", re: /Periodic Labour Force Survey|\bPLFS\b/i, not: /annual|quarterly bulletin|conference|workshop/i, want: { unemployment: "Unemployment rate in current weekly status (CWS), persons aged 15 years and above, rural + urban combined, all India, in percent" } },
   { k: "coal", re: /coal (sector|production)|production up/i, not: /captive|commercial mines|consultation|WCL|SECL|MCL|subsidiar/i, want: { coal: "India's total coal production in the month (all producers), million tonnes" } },
 ].map(Object.freeze));
-const PIB_RANGE = { exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250] };
+const PIB_RANGE = { exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250], unemployment: [1, 25],
+  current_account: [-80, 60] };
+// RBI press releases (from its RSS, full text inside) read the same way: the quarterly current account ("month" = the
+// quarter's last month).
+export const RBI_KINDS = Object.freeze([
+  { k: "bop", re: /Developments in India['’]s Balance of Payments/i, want: { current_account: "India's current account balance for the quarter, US$ billion (a deficit is negative); month = the quarter's last month (Q1 April-June = June)" } },
+].map(Object.freeze));
+export const rbiKind = title => RBI_KINDS.find(x => x.re.test(title)) || null;
+// RBI RSS items: [{title, link, text}] (text = the release without tags, ≤14,000 characters).
+export function rbiItems(xml) {
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => {
+    const g = tag => ((m[1].match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`)) || [])[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "");
+    return { title: g("title").trim(), link: g("link").trim(), text: pibPageText(g("description")) };
+  });
+}
 export const pibKind = title => PIB_KINDS.find(x => x.re.test(title) && !(x.not && x.not.test(title))) || null;
-const PIB_FIG_SYSTEM = `You read Indian government press releases (PIB) and pull out official monthly figures.
+const PIB_FIG_SYSTEM = `You read Indian government and RBI press releases and pull out official monthly or quarterly figures.
 Answer with only JSON: {"month": "YYYY-MM" (the month the figures are for), "values": {"<id>": [figure for that month, figure for the same month a year before or null]}}.
 Use only numbers printed in the release; never calculate or guess. If the release does not give a wanted figure, leave that id out. If it gives none, answer {"month": null}.`;
 export function readPibFigures(text, kind) {
@@ -582,9 +605,21 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { await fail("nse", e); }
   if ((min === 38 && hourIst % 2 === 0) || opts.force === "rbi") try {
     // RBI's RSS keeps only its 10 newest releases, so it is read every 2 hours (the extract comes on Fridays).
-    const r = rbiPoints(await fetchIt("https://rbi.org.in/pressreleases_rss.xml"));
+    const xml = await fetchIt("https://rbi.org.in/pressreleases_rss.xml"), r = { ...rbiPoints(xml), xml };
     if (r.points.length) {
       log.rbi = `${await savePoints(db, r.points, t)} changed, ${await savePoints(db, r.ago, t, true)} year-ago`; await ok("rbi", log.rbi);
+    }
+    // One new current-account release a run, read by Haiku (shares the PIB daily cap).
+    const used = JSON.parse((await getMeta(db, "alt_pibfig_used")) || "{}"), today = istDay(t);
+    const read = JSON.parse((await getMeta(db, "alt_rbi_read")) || "{}");
+    const next = client && (used[today] || 0) < PIB_DAY_MAX ? rbiItems(r.xml).find(x => rbiKind(x.title) && !read[x.link || x.title]) : null;
+    if (next) {
+      used[today] = (used[today] || 0) + 1; await setMeta(db, "alt_pibfig_used", JSON.stringify({ [today]: used[today] }));
+      const kind = rbiKind(next.title), f = next.text.length > 200 ? await pibFigures(client, kind, next.title, next.text, env.ALT_PDF_MODEL || PDF_MODEL) : null;
+      read[next.link || next.title] = f ? f.month : "none";
+      const keep = Object.fromEntries(Object.entries(read).slice(-60)); await setMeta(db, "alt_rbi_read", JSON.stringify(keep));
+      log.rbiAi = f ? `${kind.k} ${f.month}: ${await savePoints(db, f.points, t)} changed` : `nothing read from "${next.title.slice(0, 60)}"`;
+      await ok("rbi", log.rbiAi);
     }
   } catch (e) { await fail("rbi", e); }
   if ((min === 48 || opts.force === "pib") && client) try {

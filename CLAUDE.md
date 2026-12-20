@@ -950,7 +950,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   cpi + cpi_food), wpi (base 2022-23 index → y/y worked out), iip (General growth_rate), isp (Index of Services Production,
   month_code 1 = April, rows have no month: `ispPoint`; ≤6 missing months a run), gdp (quarterly constant-price GDP → y/y,
   stored at the quarter's last month, `q: true` = the chart line bridges the empty months), renew (MNRE "Total Power", MW → GW).
-  CPI/WPI/IIP no longer come from PIB releases (PIB_KINDS = trade, rail, coal). Endpoints from github.com/nso-india/esankhyiki-mcp.
+  CPI/WPI/IIP no longer come from PIB releases (PIB_KINDS = trade, rail, coal).
+  **Trading Economics checklist (20 Dec, owner shared tradingeconomics.com/india/indicators; its data is paid + no scraping,
+  so it is only a list; Worker code 94):** M3 money supply from the RBI weekly extract ("Money Stock", `rbiPoints`), unemployment
+  from MoSPI's monthly PLFS bulletin on PIB (PIB kind "plfs"), quarterly current account from RBI's "Developments in India's
+  Balance of Payments" release in its RSS (`RBI_KINDS`, `rbiItems`, Haiku, :38 slot, shares the PIB daily cap). MoSPI's own
+  RBI dataset (/api/rbi/*) and PLFS monthly API are a year stale (checked 20 Dec): don't use them. Fiscal deficit (CGA) =
+  postback pages, not built; PMI = paid; bond yields (FBIL) = captcha. Endpoints from github.com/nso-india/esankhyiki-mcp.
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.

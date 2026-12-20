@@ -172,7 +172,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     </div>
     <div id="board" aria-live="polite"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <section class="note" aria-label="About Signals">
-      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, liquidity), NSE (investor flows), IBJA (gold, silver) and MoSPI's open data (inflation, industry, services, GDP, renewable capacity) and government press releases on PIB (trade, rail, coal). Each is read from the official site as it publishes.</p></div>
+      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, money supply, liquidity, current account), NSE (investor flows), IBJA (gold, silver) and MoSPI's open data (inflation, industry, services, GDP, renewable capacity) and government press releases on PIB (trade, rail, coal, unemployment). Each is read from the official site as it publishes.</p></div>
       <div><h4>How to read the rows</h4><p>Most rows show the change from the same month a year before. Inflation and growth rows show the rate itself. Money-flow rows (investors, liquidity) show the month's figure: blue = money in, orange = money out. Daily series started in December 2026, so their year-ago figures arrive with time.</p></div>
       <div><h4>The AI notes</h4><p>Once a day, AI reads the latest figures and writes the pulse and a line for each signal. It sees only these numbers, never news, and can be wrong.</p></div>
     </section>
@@ -231,6 +231,9 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     fx_reserves: "RBI's foreign exchange reserves, US$ billion, every Friday. The year-before figure comes from RBI's own 'change over the year'.",
     bank_credit: "Loans given by scheduled commercial banks, outstanding, ₹ lakh crore (every two weeks). Faster growth = more borrowing by firms and people.",
     deposits: "Deposits with scheduled commercial banks, outstanding, ₹ lakh crore (every two weeks).",
+    m3: "Broad money (M3): cash with the public plus all bank deposits, ₹ lakh crore, from RBI twice a month. Faster growth = more money in the economy.",
+    unemployment: "Share of people aged 15 and above who want work but have none (current weekly status, rural + urban), in percent, from MoSPI's monthly labour survey (read by AI from its release). The colour shows the change from a year before, in points.",
+    current_account: "India's current account balance for the quarter (trade in goods and services, remittances, income), US$ billion, from RBI. Negative = deficit. Shown in the quarter's last month; blue = surplus, orange = deficit.",
     gold: "Gold 999 (24 carat) rate per 10 grams set by the India Bullion and Jewellers Association, excluding GST. Monthly figure = average day.",
     silver: "Silver 999 rate per kilogram (IBJA), excluding GST.",
   };

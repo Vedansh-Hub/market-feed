@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
-  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
+  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -145,7 +145,7 @@ ok(await savePoints(db, [["ewb", "2026-10", 1.2]]) === 0, "unchanged value not r
 await altTick(db, {}, T("2026-12-20", 3, 43), { fetchIt: fake });
 ok(!asked.includes("products-wise"), "fuel needs the AI: skipped without it");
 const ans = await altAnswer(db);
-ok(ans.series.length === SERIES.length && SERIES.length === 37 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 37 series, snapshots hidden");
+ok(ans.series.length === SERIES.length && SERIES.length === 40 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 40 series, snapshots hidden");
 ok(new Set(SERIES.map(s => s.id)).size === SERIES.length && SERIES.every((s, i) => i === 0 || s.group === SERIES[i - 1].group || !SERIES.slice(0, i).some(x => x.group === s.group)), "series ids unique, groups together");
 
 // 8. Fuel + pulse with a stand-in AI.
@@ -270,6 +270,21 @@ ok(typeof mospiUrls.cpi(2026) === "string" && /api\.mospi\.gov\.in/.test(mospiUr
 altSchemaReset(); const db4 = nodeDb(new DatabaseSync(":memory:"));
 const r18 = await altTick(db4, {}, T("2026-12-20", 0, 18), { fetchIt: async () => cpiJ });
 ok(/cpi: 3 figures, 3 changed/.test(r18.mospi), "minute 18: one MoSPI job a run (CPI at 00 UTC)");
+
+// Money supply, unemployment, current account
+const realRss = (await import("node:fs")).readFileSync(new URL("../tools/altdata/out/raw/rbi-rss.xml", import.meta.url), "utf8");
+const rr = rbiPoints(realRss), m3 = rr.points.find(p => p[0] === "m3"), m3a = rr.ago.find(p => p[0] === "m3");
+ok(m3 && m3[1] === "2026-11-30" && Math.abs(m3[2] - 339.24024) < 1e-9 && m3a[1] === "2025-11-30" && Math.abs(m3a[2] - 291.36157) < 1e-9, "RBI: M3 money supply + the year before (real release)");
+ok(pibKind("Periodic Labour Force Survey (PLFS) Monthly Bulletin [November 2026]")?.k === "plfs" && !pibKind("PLFS Quarterly Bulletin July-September 2026"), "PIB: monthly PLFS bulletin = unemployment");
+ok(rbiKind("Developments in India’s Balance of Payments during the Second Quarter (July-September) of 2026-27")?.k === "bop" && !rbiKind("Auction of State Government Securities"), "RBI: balance of payments release");
+const bopRss = `<rss><channel><item><title>Auction</title><link>a</link><description>x</description></item><item><title><![CDATA[Developments in India’s Balance of Payments during the Second Quarter (July-September) of 2026-27]]></title><link>https://rbi/bop</link><description><![CDATA[<p>${"India’s current account recorded a deficit of US$ 12.3 billion in Q2 2026-27 compared with US$ 20.8 billion a year ago. ".repeat(4)}</p>]]></description></item></channel></rss>`;
+ok(rbiItems(bopRss).length === 2 && rbiItems(bopRss)[1].link === "https://rbi/bop" && /deficit of US\$ 12.3/.test(rbiItems(bopRss)[1].text), "RBI RSS items: title, link, text");
+let askedB = 0;
+const aiB = { messages: { create: async () => { askedB++; return { content: [{ type: "text", text: '{"month":"2026-09","values":{"current_account":[-12.3,-20.8]}}' }] }; } } };
+const b1 = await altTick(db4, {}, T("2026-12-20", 4, 38), { fetchIt: async () => bopRss, client: aiB });
+const b2 = await altTick(db4, {}, T("2026-12-20", 6, 38), { fetchIt: async () => bopRss, client: aiB });
+const ca = await db4.all("SELECT period, value FROM alt WHERE series = 'current_account' ORDER BY period");
+ok(/bop 2026-09: 2 changed/.test(b1.rbiAi) && !b2.rbiAi && askedB === 1 && ca.length === 2 && ca[1].value === -12.3, "minute 38: current account read once by the AI");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall ok");
 process.exit(fails ? 1 : 0);
