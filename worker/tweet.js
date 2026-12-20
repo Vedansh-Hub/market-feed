@@ -1,0 +1,77 @@
+// Suggested X post for a share picture (owner, 20 Dec; ADMIN-ONLY: the master key is checked by aiAnswer).
+// The owner taps Share → X on any card; the menu asks POST /ai/tweet {k, card, fresh?, rejected?} and shows
+// 2 lines to Copy or Reject. Owner's brief: no hashtags; succinct, precise, punchy and insightful; the picture
+// goes out WITH the post, so the post must add to the card, never repeat it word for word.
+// On demand only (nothing runs in the background), one Sonnet call (~$0.003), cached per card for 3 days
+// (opening the menu again costs nothing), Reject = a fresh one that differs from the rejected ones.
+// Daily cap TWEET_MAX (var AI_TWEET_MAX, default 200). Model: var TWEET_MODEL. Cost line "X posts" in the Console.
+
+export const TWEET_MODEL = "claude-sonnet-5-5";
+export const TWEET_MAX = 200;
+const KEEP_MS = 3 * 864e5;
+
+export const TWEET_SYSTEM = `You write the text of ONE post on X (Twitter) for MKT Flash, a fast news feed for Indian markets.
+The post goes out together with a picture of a card (given below as CARD): a news headline with its summary, a government release, an economic data chart, a policy entry or a long read. Readers see the picture right under your text, so NEVER repeat the card's headline or sentences word for word: your text must add to the picture, not echo it.
+
+Write exactly 2 short lines, separated by one line break, at most 220 characters in all.
+- Line 1: the sharpest takeaway in fresh words: the number, the shift or the surprise that matters most.
+- Line 2: the insight: why it matters for investors or the economy, what it changes, who gains or loses, or what to watch next.
+
+Style: succinct, precise, punchy. Plain English, active voice. Specific beats vague: use the card's own numbers, names and dates. Every word must earn its place.
+Facts: use ONLY what is on the card. Never invent numbers, quotes, reasons or outcomes. If the card is thin, keep the insight general rather than guess.
+Never: hashtags, cashtags ($TICKER), emoji, links, @mentions, quotation marks around the post, "Breaking", questions to the reader, exclamation marks, clickbait.
+Never give buy, sell or hold advice, price targets or calls on where a share price will go (Indian SEBI rules). Saying what to watch is fine.
+Answer with the 2 lines only.`;
+
+const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+
+// Clean the model's answer: no wrapping quotes, no hashtags/cashtags/links, at most 2 lines, ≤ 280 characters.
+export function cleanTweet(s) {
+  let t = String(s || "").replace(/\r/g, "").trim().replace(/^["“'‘]+|["”'’]+$/g, "").trim();
+  t = t.replace(/https?:\/\/\S+/g, "").replace(/(^|\s)[#$][A-Za-z][\w&-]*/g, "$1");
+  const lines = t.split("\n").map(l => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean).slice(0, 2);
+  t = lines.join("\n");
+  if (t.length > 280) t = t.slice(0, 280).replace(/\s+\S*$/, "") + "…";
+  return t;
+}
+
+let ready = null;
+function tables(db) {
+  return (ready ||= db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS x_tweet (k TEXT PRIMARY KEY, text TEXT NOT NULL, at INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)"),
+  ]).catch(e => { ready = null; throw e; }));
+}
+
+// body = {k: card key (link or title), card: the card's text, fresh: true = don't use the saved one, rejected: [texts]}
+export async function tweetAnswer(body, env, client) {
+  const k = String(body?.k || "").trim().slice(0, 500);
+  const card = String(body?.card || "").trim().slice(0, 4000);
+  if (!k || card.length < 10) return [{ error: "k and card needed" }, 400];
+  if (!client) return [{ error: "AI not set up" }, 503];
+  const db = env.ARCHIVE || null;
+  if (db) await tables(db);
+  if (db && !body.fresh) {
+    const row = await db.prepare("SELECT text, at FROM x_tweet WHERE k = ?").bind(k).first();
+    if (row && Date.now() - row.at < KEEP_MS) return [{ text: row.text, saved: true }, 200];
+  }
+  const max = +env.AI_TWEET_MAX || TWEET_MAX, day = "tweet_n_" + istDay();
+  if (db) {
+    const used = +(await db.prepare("SELECT v FROM meta WHERE k = ?").bind(day).first())?.v || 0;
+    if (used >= max) return [{ error: `Today's limit of ${max} suggestions is used up` }, 429];
+  }
+  const rejected = (Array.isArray(body.rejected) ? body.rejected : []).map(r => String(r).slice(0, 300)).filter(Boolean).slice(-5);
+  const ask = "CARD:\n" + card + (rejected.length ? "\n\nAlready rejected (write a clearly different take, not a rewording of these):\n" + rejected.map(r => "- " + r.replace(/\n/g, " / ")).join("\n") : "");
+  const res = await client.messages.create({
+    model: env.TWEET_MODEL || TWEET_MODEL, max_tokens: 400, output_config: { effort: "low" },
+    system: [{ type: "text", text: TWEET_SYSTEM }], messages: [{ role: "user", content: ask }],
+  });
+  const text = cleanTweet((res.content || []).filter(b => b.type === "text").map(b => b.text).join("\n"));
+  if (!text) return [{ error: "The AI gave no text, try Reject for a new one" }, 502];
+  if (db) await db.batch([
+    db.prepare("INSERT INTO x_tweet (k, text, at) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET text = excluded.text, at = excluded.at").bind(k, text, Date.now()),
+    db.prepare("INSERT INTO meta (k, v) VALUES (?, '1') ON CONFLICT(k) DO UPDATE SET v = CAST(v AS INTEGER) + 1").bind(day),
+    db.prepare("DELETE FROM x_tweet WHERE at < ?").bind(Date.now() - KEEP_MS),
+  ]);
+  return [{ text }, 200];
+}

@@ -258,7 +258,8 @@
     if (forX && desktop) { // computers: picture on the clipboard, then X's post box opens (with the link when asked)
       let ok = false; try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); ok = true; } } catch {}
       if (!ok) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-      window.open("https://x.com/intent/post" + (withLink && item.link ? "?text=" + encodeURIComponent(`Read more: ${item.link}`) : ""), "_blank", "noopener");
+      const post = [tweetOf(item), withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n"); // admin's suggested post (if any) typed in
+      window.open("https://x.com/intent/post" + (post ? "?text=" + encodeURIComponent(post) : ""), "_blank", "noopener");
       say(ok ? `Picture copied. Paste it in the X post with ${paste}` : "Picture saved to Downloads. Add it to the X post");
       return;
     }
@@ -284,6 +285,49 @@
     const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     say("Picture saved to your Downloads");
+  }
+
+  // ---------- suggested X post (ADMIN-ONLY, owner 20 Dec; docs/admin.js + worker/tweet.js) ----------
+  // The card as plain text for the AI: every words field of every block (colours, sizes and chart numbers left out).
+  const SKIP = new Set(["k", "c", "bg", "edge", "fill", "dot", "fmt", "w", "s", "i", "serif", "lh", "ls", "kw", "a", "b", "del"]);
+  function cardText(item) {
+    let spec; try { spec = item.card(); } catch { return String(item.title || ""); }
+    const words = v => {
+      if (v == null || typeof v === "function" || typeof v === "boolean") return "";
+      if (typeof v === "string") return /^#[0-9a-f]{3,8}$/i.test(v) ? "" : v;
+      if (typeof v === "number") return "";
+      if (Array.isArray(v)) {
+        if (v.length && v.every(x => x && typeof x === "object" && !Array.isArray(x) && "t" in x && !("k" in x) && !("sub" in x) && !("a" in x))) return v.map(x => x.t).join(""); // rich text
+        return v.map(words).filter(Boolean).join(v.some(x => Array.isArray(x) || (x && typeof x === "object")) ? "\n" : " · ");
+      }
+      if (typeof v === "object") return Object.entries(v).filter(([k]) => !SKIP.has(k)).map(([, x]) => words(x)).filter(Boolean).join(" · ");
+      return "";
+    };
+    const lines = [];
+    if (spec.label?.t) lines.push("Label: " + spec.label.t);
+    for (const b of spec.blocks || []) if (b && b.k !== "gap") { const t = (b.k === "chart" ? b.la || "" : words(b)).replace(/[ \t]+/g, " ").trim(); if (t) lines.push(t); }
+    return lines.join("\n").slice(0, 4000);
+  }
+  const tweets = new Map(); // card key → {text, rejected: [], busy, error, copied}
+  const twKey = it => String(it.link || it.title || "").slice(0, 500);
+  async function askTweet(it, fresh) {
+    const k = twKey(it); if (!k) return;
+    const s = tweets.get(k) || { rejected: [] }; tweets.set(k, s);
+    if (s.busy || (s.text && !fresh)) return paintTweet();
+    s.busy = true; s.error = ""; s.copied = false; paintTweet();
+    try { const j = await window.MKTAdmin.call("ai/tweet", { k, card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
+    catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
+    s.busy = false; paintTweet();
+  }
+  const tweetOf = it => { const s = it && tweets.get(twKey(it)); return s && !s.busy && s.text ? s.text : ""; };
+  function paintTweet() {
+    const box = menu?.querySelector(".shtw"); if (!box || !cur) return;
+    const s = tweets.get(twKey(cur.item)) || {};
+    const body = s.busy ? `<p class="twbusy">Writing a post…</p>` : s.error ? `<p class="twerr">${esc(s.error)}</p>` : s.text ? `<p class="twtext">${esc(s.text)}</p>` : `<p class="twbusy">Writing a post…</p>`;
+    box.innerHTML = `<div class="twhead">Suggested post ${window.MKTAdmin.tag()}<span class="twn">${s.text && !s.busy ? s.text.length + "/280" : ""}</span></div>${body}` +
+      `<div class="twbtns"><button type="button" data-tw="copy"${s.text && !s.busy ? "" : " disabled"}>${s.copied ? "Copied ✓" : "Copy"}</button>` +
+      `<button type="button" data-tw="reject"${s.busy ? " disabled" : ""}>${s.error && !s.text ? "Try again" : "Reject"}</button></div>`;
+    place();
   }
 
   // ---------- the menu ----------
@@ -316,6 +360,16 @@
 .shx .ci svg{width:14px;height:14px}
 .shmenu .shback{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--grey)}
 .shmenu .shback:hover{background:var(--chip,light-dark(#f1efeb,#262a30))}
+.shtw{margin:10px 2px 2px;padding:9px 10px 8px;border:1px solid light-dark(#ecd9bd,#4a3a26);border-radius:11px;background:light-dark(#fffaf2,#211b14)}
+.twhead{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--grey)}
+.twn{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none}
+.twtext{margin:6px 0 8px;white-space:pre-line;font-size:14px;line-height:1.45;color:var(--ink);user-select:text}
+.twbusy,.twerr{margin:8px 0 10px;font-size:13px;color:var(--grey)}
+.twerr{color:light-dark(#9a3d2c,#e08a78)}
+.twbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shmenu .twbtns button{padding:7px 0;border-radius:8px;background:var(--chip,light-dark(#f1efeb,#262a30));font-size:13px;font-weight:600}
+.shmenu .twbtns button[data-tw=copy]{background:var(--ink);color:var(--panel)}
+.shmenu .twbtns button:disabled{opacity:.45;cursor:default}
 .shbtn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
 .shbtn:hover{background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
 .shbtn svg{width:19px;height:19px}`;
@@ -325,6 +379,13 @@
     menu = document.getElementById("shareMenu");
     if (!menu) { menu = document.createElement("div"); menu.id = "shareMenu"; menu.className = "shmenu"; menu.setAttribute("role", "menu"); menu.hidden = true; document.body.append(menu); }
     menu.addEventListener("click", async e => {
+      const tw = e.target.closest("[data-tw]");
+      if (tw && cur) {
+        const s = tweets.get(twKey(cur.item)) || {};
+        if (tw.dataset.tw === "copy" && s.text) { try { await navigator.clipboard.writeText(s.text); s.copied = true; paintTweet(); } catch { say("Couldn't copy"); } }
+        else if (tw.dataset.tw === "reject") { if (s.text) s.rejected = [...(s.rejected || []), s.text].slice(-5); s.text = ""; askTweet(cur.item, true); }
+        return;
+      }
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
       const it = cur.item, k = b.dataset.sh;
       if (k === "x") { paintX(); return; }
@@ -369,8 +430,10 @@
     const m = menu, b = (k, svg, t) => `<button type="button" role="menuitem" data-sh="${k}">${ic(svg)}${t}</button>`;
     m.innerHTML = `<div class="shx"><button type="button" class="shback" data-sh="back" aria-label="Back">${ic('<path d="M15 18l-6-6 6-6"/>')}</button><span class="ci">${XLOGO}</span>Share on X</div>` +
       `<div class="sh2">${b("xpic", PIC, "Picture")}${b("xpiclink", PICLINK, "Picture + Link")}${b("xlink", LINK, "Link")}</div>` +
-      `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>`;
+      `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>` +
+      (window.MKTAdmin?.is() ? `<div class="shtw"></div>` : ""); // admin-only: suggested post (readers: nothing, no request)
     place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
+    if (window.MKTAdmin?.is()) askTweet(cur.item);
   }
   function paintMain() {
     const m = menu, item = cur.item;

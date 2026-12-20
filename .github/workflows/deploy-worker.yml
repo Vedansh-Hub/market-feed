@@ -47,6 +47,7 @@ jobs:
           node test/check-force.mjs
           node test/check-stats.mjs
           node test/check-aicost.mjs
+          node test/check-tweet.mjs
       - name: Archive database (Cloudflare D1, TODO 1.1)
         # Finds the archive's database, or creates it once in Asia-Pacific, and adds it to
         # wrangler.toml for this deploy. If that fails (e.g. the Cloudflare key lacks

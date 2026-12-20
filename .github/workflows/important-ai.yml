@@ -41,6 +41,7 @@ jobs:
           if [ "${{ inputs.models }}" = "sift-feeds-test" ]; then node test/ai-sift-feeds-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "screen-test" ]; then node test/ai-screen-test.mjs 4000; exit 0; fi
           if [ "${{ inputs.models }}" = "red-summaries" ]; then node test/ai-notable-summaries.mjs major; exit 0; fi
+          if [ "${{ inputs.models }}" = "tweet-test" ]; then node test/ai-tweet-test.mjs; exit 0; fi
           npm install --no-save @anthropic-ai/sdk
           if [ "${{ inputs.compare || '0' }}" != "0" ]; then node test/ai-compare.mjs "${{ inputs.models }}" ${{ inputs.compare }}; exit 0; fi
           for m in ${{ inputs.models || 'claude-haiku-5-5 claude-sonnet-5-5' }}; do

@@ -646,7 +646,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // ---------- AI costs (owner, 20 Dec: "all AI costs tracked daily for each page and total") ----------
   // Worker meters every Anthropic answer's real token use (worker/aicost.js, D1 ai_use) → /ai/console `cost`:
   // rows {day, page, model, batch, n, i, o, cr, cw, ws, usd}. Dollars = list prices, batch half price, web search $10/1,000.
-  const CPAGES = ["Live feed", "Insights", "PIB", "Signals", "Paper"];
+  const CPAGES = ["Live feed", "Insights", "PIB", "Signals", "Paper", "X posts"];
   const usd = v => !v ? "$0" : v < 0.01 ? "<$0.01" : "$" + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString("en-IN"));
   const tok = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v || 0);
   const mname = m => /opus/.test(m) ? "Opus" : /sonnet/.test(m) ? "Sonnet" : /haiku/.test(m) ? "Haiku" : m;
