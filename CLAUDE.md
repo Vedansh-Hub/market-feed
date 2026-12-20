@@ -929,6 +929,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   y/y by month (6 months; blue faster / orange slower, never red; share series in points), tap a row = chart last 12
   months vs year before + AI note; phones: latest value under the name, table opens scrolled to the newest month.
   Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
+  **22 more series (20 Dec, owner: "too little data", picked "Add all that work"; Worker code 92):** slots :03 IEX day-ahead
+  (price ₹/kWh + volume MU, `iexPoints`; today's day, tomorrow's after 2 PM IST), :08 IBJA gold/silver 999 (13/18/22 IST, PM
+  rate wins), :23 also Vahan category + fuel donuts once a day (`vahanMix`, `*_snap` per kind → veh_2w/car/3w/goods, EV share),
+  :28 NSE fiidiiTradeReact (fii/dii ₹ cr, evenings), :38 RBI pressreleases_rss.xml every 2 h (`rbiPoints`: WSS extract = forex
+  reserves, bank credit, deposits + year-ago from the printed year change saved with `savePoints(..., keep=true)`, daily liquidity
+  = −net injection), :48 one PIB release a run from our `pib` table (`PIB_KINDS` title rules → Haiku `pibFigures`: cpi, wpi, iip,
+  exports, imports, rail_freight, coal + year-ago; ≤10/day). SERIES `mode`: "rate" = the figure is a yearly rate (shown as is,
+  coloured by points change), "flow" = month figure coloured by sign (no y/y). All `*_snap` series are hidden from /alt.
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
