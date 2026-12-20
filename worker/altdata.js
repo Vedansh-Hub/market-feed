@@ -11,8 +11,11 @@
 //                                  Haiku reads the PDF (each gives the month AND the same month a year before)
 //   power demand + solar share     CEA's own chart data (2-minute values; only the last day or two exist, so
 //                                  history builds up from the day this went live)
-//   vehicle registrations          Parivahan analytics: registrations so far this year; a daily snapshot,
-//                                  so daily/monthly counts also build up from go-live
+//   vehicle registrations          Parivahan analytics: registrations so far this year (+ by kind and fuel); a daily
+//                                  snapshot, so daily/monthly counts also build up from go-live
+// Added 20 Dec (owner: "too little data"): IEX day-ahead power prices + volume, IBJA gold/silver, NSE FPI/DII net
+// buying, RBI's weekly extract (forex reserves, bank credit + deposits, daily liquidity), and monthly figures from
+// PIB releases in our own PIB store (CPI, WPI, IIP, exports/imports, rail freight, coal) read by Haiku.
 // We read with an honest automated name and slowly (one file per run). Never disguise the reader.
 // Everything takes the small `db` helper from archive.js (D1 in the Worker, node:sqlite in tests).
 // Only functions and frozen objects are exported (a plain exported string/number would break the Worker).
@@ -23,6 +26,8 @@ const PDF_MODEL = "claude-haiku-5-5";     // reads the fuel PDFs (~20 one-off fo
 const PULSE_MODEL = "claude-sonnet-5-5";  // the daily pulse (one call a day, only when a number changed)
 const PDF_DAY_MAX = 12;                   // cost guard: PDFs read by AI a day
 const FUEL_BACK_MONTHS = 20;              // history of fuel reports to read once
+const PIB_DAY_MAX = 10;                   // cost guard: PIB releases read by AI a day (figures)
+const PIB_BACK_DAYS = 200;                // how far back in our PIB store to look for figure releases
 
 // One entry per line of the pulse board. kind: m = monthly value, d = daily value. agg: how a month is made
 // from daily values (sum / avg / max). Order = the board's order (owner can reorder here).
@@ -30,14 +35,38 @@ export const SERIES = Object.freeze([
   { id: "power", name: "Power demand", unit: "MU/day", group: "Energy", kind: "d", agg: "avg", src: "CEA", dp: 0 },
   { id: "power_peak", name: "Peak power demand", unit: "GW", group: "Energy", kind: "d", agg: "max", src: "CEA", dp: 1 },
   { id: "solar", name: "Solar share of power", unit: "%", group: "Energy", kind: "d", agg: "avg", src: "CEA", dp: 1, share: true },
+  { id: "iex_price", name: "Power exchange price", unit: "₹/kWh", group: "Energy", kind: "d", agg: "avg", src: "IEX", dp: 2 },
+  { id: "iex_volume", name: "Power traded day-ahead", unit: "MU/day", group: "Energy", kind: "d", agg: "avg", src: "IEX", dp: 0 },
+  { id: "coal", name: "Coal production", unit: "million t", group: "Energy", kind: "m", src: "Coal Ministry (PIB)", dp: 1 },
   { id: "diesel", name: "Diesel sales", unit: "thousand t", group: "Fuel", kind: "m", src: "PPAC", dp: 0 },
   { id: "petrol", name: "Petrol sales", unit: "thousand t", group: "Fuel", kind: "m", src: "PPAC", dp: 0 },
   { id: "atf", name: "Jet fuel (ATF) sales", unit: "thousand t", group: "Fuel", kind: "m", src: "PPAC", dp: 0 },
   { id: "lpg", name: "LPG sales", unit: "thousand t", group: "Fuel", kind: "m", src: "PPAC", dp: 0 },
-  { id: "vehicles", name: "Vehicle registrations", unit: "per day", group: "Consumption", kind: "d", agg: "avg", src: "Vahan", dp: 0 },
-  { id: "ewb", name: "E-way bills", unit: "crore", group: "Trade & tax", kind: "m", src: "GSTN", dp: 2 },
-  { id: "ewb_value", name: "E-way bill value", unit: "₹ lakh crore", group: "Trade & tax", kind: "m", src: "GSTN", dp: 2 },
-  { id: "gst", name: "GST collections (gross)", unit: "₹ lakh crore", group: "Trade & tax", kind: "m", src: "GSTN", dp: 2 },
+  { id: "vehicles", name: "Vehicle registrations", unit: "per day", group: "Vehicles", kind: "d", agg: "avg", src: "Vahan", dp: 0 },
+  { id: "veh_2w", name: "Two-wheelers", unit: "per day", group: "Vehicles", kind: "d", agg: "avg", src: "Vahan", dp: 0 },
+  { id: "veh_car", name: "Cars (light motor vehicles)", unit: "per day", group: "Vehicles", kind: "d", agg: "avg", src: "Vahan", dp: 0 },
+  { id: "veh_3w", name: "Three-wheelers", unit: "per day", group: "Vehicles", kind: "d", agg: "avg", src: "Vahan", dp: 0 },
+  { id: "veh_goods", name: "Goods vehicles", unit: "per day", group: "Vehicles", kind: "d", agg: "avg", src: "Vahan", dp: 0 },
+  { id: "ev_share", name: "Electric share of new vehicles", unit: "%", group: "Vehicles", kind: "d", agg: "avg", src: "Vahan", dp: 1, share: true },
+  { id: "ewb", name: "E-way bills", unit: "crore", group: "Trade & transport", kind: "m", src: "GSTN", dp: 2 },
+  { id: "ewb_value", name: "E-way bill value", unit: "₹ lakh crore", group: "Trade & transport", kind: "m", src: "GSTN", dp: 2 },
+  { id: "gst", name: "GST collections (gross)", unit: "₹ lakh crore", group: "Trade & transport", kind: "m", src: "GSTN", dp: 2 },
+  { id: "exports", name: "Merchandise exports", unit: "US$ bn", group: "Trade & transport", kind: "m", src: "Commerce Ministry (PIB)", dp: 1 },
+  { id: "imports", name: "Merchandise imports", unit: "US$ bn", group: "Trade & transport", kind: "m", src: "Commerce Ministry (PIB)", dp: 1 },
+  { id: "rail_freight", name: "Rail freight loading", unit: "million t", group: "Trade & transport", kind: "m", src: "Railways (PIB)", dp: 1 },
+  // mode "rate": the figure is itself a yearly rate (inflation, growth); the board shows it, coloured by its change in points.
+  { id: "cpi", name: "Retail inflation (CPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI (PIB)", dp: 2, mode: "rate" },
+  { id: "wpi", name: "Wholesale inflation (WPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "Commerce Ministry (PIB)", dp: 2, mode: "rate" },
+  { id: "iip", name: "Industrial output growth (IIP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI (PIB)", dp: 1, mode: "rate" },
+  // mode "flow": money in (+) or out (−); the board shows the month's figure, coloured by its sign.
+  { id: "fii", name: "Foreign investors (FPI) net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
+  { id: "dii", name: "Domestic institutions net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
+  { id: "liquidity", name: "Banking system liquidity", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 2, mode: "flow" },
+  { id: "fx_reserves", name: "Forex reserves", unit: "US$ bn", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
+  { id: "bank_credit", name: "Bank credit", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
+  { id: "deposits", name: "Bank deposits", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
+  { id: "gold", name: "Gold (999)", unit: "₹ per 10 g", group: "Gold & silver", kind: "d", agg: "avg", src: "IBJA", dp: 0 },
+  { id: "silver", name: "Silver (999)", unit: "₹ per kg", group: "Gold & silver", kind: "d", agg: "avg", src: "IBJA", dp: 0 },
 ].map(Object.freeze));
 
 const SCHEMA = [
@@ -56,12 +85,13 @@ const addDays = (day, n) => new Date(Date.parse(day + "T12:00:00Z") + n * 864e5)
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 // Save points [[series, period, value]]; unchanged values are not rewritten. Returns how many changed.
-export async function savePoints(db, points, t = new Date()) {
+// keep = true: only fill gaps (a figure worked out from a "change over the year" never replaces a real one).
+export async function savePoints(db, points, t = new Date(), keep = false) {
   let changed = 0; const stmts = [];
   for (const [s, p, v] of points) {
     if (!Number.isFinite(v)) continue;
     const old = (await db.all("SELECT value FROM alt WHERE series = ? AND period = ?", s, p))[0];
-    if (old && Math.abs(old.value - v) < 1e-9) continue;
+    if (old && (keep || Math.abs(old.value - v) < 1e-9)) continue;
     stmts.push(["INSERT OR REPLACE INTO alt (series, period, value, at) VALUES (?, ?, ?, ?)", [s, p, v, t.toISOString()]]); changed++;
   }
   if (stmts.length) await db.batch(stmts);
@@ -226,19 +256,147 @@ export function vahanYtd(j, year) {
   return i >= 0 && Number.isFinite(+j.data[i]) ? +j.data[i] : null;
 }
 // Daily counts from the first snapshot of each day: count(day before) = snapshot(day) − snapshot(day before).
-export function vehicleDays(snaps) {
+export function vehicleDays(snaps, id = "vehicles") {
   const m = new Map(snaps), out = [];
   for (const [day, v] of snaps) {
     const prev = m.get(addDays(day, -1));
-    if (prev != null && day.slice(0, 4) === addDays(day, -1).slice(0, 4) && v >= prev) out.push(["vehicles", addDays(day, -1), v - prev]);
+    if (prev != null && day.slice(0, 4) === addDays(day, -1).slice(0, 4) && v >= prev) out.push([id, addDays(day, -1), v - prev]);
+  }
+  return out;
+}
+// Vahan's two "so far this year" donut charts → year-so-far counts per kind (each kept as "<id>_snap" per day).
+const VAHAN_KINDS = { veh_2w: /^TWO WHEELER/, veh_car: /^LIGHT MOTOR VEHICLE$/, veh_3w: /^THREE WHEELER/, veh_goods: /GOODS VEHICLE$/ };
+export function vahanMix(cat, fuel) {
+  const sum = (j, re) => (j?.labels || []).reduce((s, l, i) => s + (re.test(String(l).trim()) && Number.isFinite(+j.data[i]) ? +j.data[i] : 0), 0);
+  const out = {};
+  for (const [id, re] of Object.entries(VAHAN_KINDS)) { const v = sum(cat, re); if (v > 0) out[id] = v; }
+  const ev = sum(fuel, /^(ELECTRIC\(BOV\)|PURE EV)$/), all = sum(fuel, /./);
+  if (ev > 0 && all > 0) { out.ev = ev; out.evall = all; }
+  return out;
+}
+// EV share of a day = EVs registered that day ÷ all registered that day (both from the fuel chart's snapshots).
+export function evShare(evDays, allDays) {
+  const all = new Map(allDays.map(([, d, v]) => [d, v]));
+  return evDays.filter(([, d]) => all.get(d) > 0).map(([, d, v]) => ["ev_share", d, v / all.get(d) * 100]);
+}
+
+// ---- IEX day-ahead market: 96 quarter-hour blocks of one delivery day --------------------------------------------
+const cellText = h => h.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+export function iexPoints(html) {
+  let day = null; const mcp = [], mcv = [];
+  for (const tr of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const r = [...tr[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(c => cellText(c[1]));
+    const d = r.find(c => /^\d\d-\d\d-\d{4}$/.test(c));
+    if (d) { const iso = `${d.slice(6)}-${d.slice(3, 5)}-${d.slice(0, 2)}`; if (day && iso !== day) break; day = iso; }
+    const ti = r.findIndex(c => /^\d\d:\d\d\s*-\s*\d\d:\d\d$/.test(c)); if (ti < 0 || !day) continue;
+    const n = r.slice(ti + 1).map(x => +x.replace(/,/g, ""));
+    if (n.length < 5 || n.slice(0, 5).some(x => !Number.isFinite(x))) continue;
+    mcv.push(n[2]); mcp.push(n[4]); // purchase bid, sell bid, cleared volume (MW), scheduled volume, price (₹/MWh)
+  }
+  if (!day || mcp.length < 96) return []; // a full day only
+  const p = mcp.slice(0, 96), v = mcv.slice(0, 96);
+  return [["iex_price", day, p.reduce((a, b) => a + b, 0) / 96 / 1000], ["iex_volume", day, v.reduce((a, b) => a + b, 0) * 0.25 / 1000]];
+}
+
+// ---- IBJA: the last few days' gold 999 (₹/10 g) and silver 999 (₹/kg); the PM (closing) rate wins over AM --------
+export function ibjaPoints(html) {
+  const out = new Map();
+  for (const sess of ["AM", "PM"]) for (const m of html.matchAll(new RegExp(`data-label="${sess}"[^>]*>\\s*<strong>(\\d\\d)/(\\d\\d)/(\\d{4})</strong>([\\s\\S]*?)</tr>`, "g"))) {
+    const day = `${m[3]}-${m[2]}-${m[1]}`;
+    const val = k => +(m[4].match(new RegExp(`data-label="${k}"[^>]*>\\s*([\\d.,]+)`))?.[1] || "").replace(/,/g, "");
+    const g = val("Gold 999"), s = val("Silver 999");
+    if (g > 10000 && g < 1e6) out.set("g" + day, ["gold", day, g]);
+    if (s > 10000 && s < 2e6) out.set("s" + day, ["silver", day, s]);
+  }
+  return [...out.values()];
+}
+
+// ---- NSE: yesterday's FPI and DII net buying (₹ crore) ---------------------------------------------------------
+export function nsePoints(j) {
+  const out = [];
+  for (const x of Array.isArray(j) ? j : []) {
+    const m = String(x.date || "").match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/), mi = m ? MON.indexOf(m[2].toLowerCase()) : -1;
+    const id = /FII|FPI/i.test(x.category) ? "fii" : /DII/i.test(x.category) ? "dii" : null, v = +String(x.netValue).replace(/,/g, "");
+    if (m && mi >= 0 && id && Number.isFinite(v)) out.push([id, `${m[3]}-${String(mi + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`, v]);
   }
   return out;
 }
 
+// ---- RBI: the weekly statistical supplement extract in RBI's press-release RSS (every Friday) -------------------
+// Forex reserves (weekly), bank credit + deposits (fortnightly) and the RBI's daily liquidity operations. The year's
+// change is printed too, so each figure also gives the one a year before ("ago": saved only where we have none).
+const mdate = (mon, d, y) => { const i = MON.indexOf(String(mon).slice(0, 3).toLowerCase()); return i < 0 ? null : `${y}-${String(i + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
+const nums = (t, n) => { const m = t.match(new RegExp(`^((?:\\s+-?[\\d.]+(?=\\s|$)){${n}})`)); return m ? m[1].trim().split(/\s+/).map(Number) : null; };
+export function rbiPoints(xml) {
+  const items = [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1]);
+  const it = items.find(x => /Weekly Statistical Supplement/i.test((x.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""));
+  if (!it) return { points: [], ago: [] };
+  const desc = (it.match(/<description>([\s\S]*?)<\/description>/) || [])[1] || "";
+  const t = desc.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ").replace(/&#8377;/g, "₹").replace(/&nbsp;|&amp;/g, " ").replace(/\s+/g, " ");
+  const points = [], ago = [];
+  const fx = t.match(/Foreign Exchange Reserves[^]*?As on (\w+) (\d{1,2}), (\d{4})[^]*?Total Reserves((?: -?[\d.]+)+)/);
+  if (fx) { const d = mdate(fx[1], fx[2], fx[3]), n = nums(fx[4], 8);
+    if (d && n && n[1] > 1e5) { points.push(["fx_reserves", d, n[1] / 1000]); ago.push(["fx_reserves", addDays(d, -364), (n[1] - n[7]) / 1000]); } }
+  const sc = t.match(/Scheduled Commercial Banks[^]*?Outstanding as on (\w+)\.? (\d{1,2}), (\d{4})/);
+  if (sc) { const d = mdate(sc[1], sc[2], sc[3]), rest = t.slice(sc.index);
+    for (const [id, re] of [["deposits", /Aggregate Deposits((?: -?[\d.]+)+)/], ["bank_credit", /\d Bank Credit((?: -?[\d.]+)+)/]]) {
+      const m = rest.match(re), n = m && nums(m[1], 6);
+      if (d && n && n[0] > 1e6) { points.push([id, d, n[0] / 1e5]); ago.push([id, `${+d.slice(0, 4) - 1}${d.slice(4)}`, (n[0] - n[5]) / 1e5]); }
+    } }
+  const li = t.indexOf("Liquidity Operations by RBI");
+  if (li >= 0) for (const m of t.slice(li).matchAll(/(\d{2})-([A-Za-z]{3})-(\d{2})((?: (?:-?[\d.]+|-)(?=\s|$))+)/g)) {
+    const d = mdate(m[2], m[1], "20" + m[3]), last = m[4].trim().split(" ").pop();
+    if (d && last !== "-" && Number.isFinite(+last)) points.push(["liquidity", d, -+last / 1e5]); // surplus (+) = RBI absorbing
+  }
+  return { points, ago };
+}
+
+// ---- Monthly figures from PIB press releases (our own PIB store, worker/pib.js), read by Haiku -----------------
+// Each kind: which release titles carry it, and what to read. The AI also gives the same month a year before.
+export const PIB_KINDS = Object.freeze([
+  { k: "cpi", re: /CONSUMER PRICE INDEX/i, not: /conference|workshop|users/i, want: { cpi: "All-India year-on-year retail inflation rate based on the Consumer Price Index (combined rural + urban), in percent" } },
+  { k: "wpi", re: /WHOLESALE PRICE INDEX/i, not: /conference|workshop/i, want: { wpi: "Annual rate of inflation based on the all-India Wholesale Price Index (WPI), in percent" } },
+  { k: "iip", re: /Index of Industrial Production/i, not: /conference|workshop|state level|users/i, want: { iip: "Year-on-year growth rate of the general Index of Industrial Production (IIP), in percent" } },
+  { k: "trade", re: /cumulative exports|merchandise (exports|trade)|India['’]s (foreign|overall|merchandise) trade/i, not: /conference/i, want: { exports: "India's merchandise exports in the month, US$ billion (not services, not cumulative)", imports: "India's merchandise imports in the month, US$ billion (not services, not cumulative)" } },
+  { k: "rail", re: /freight loading/i, want: { rail_freight: "Indian Railways' total freight loading in the month, million tonnes" } },
+  { k: "coal", re: /coal (sector|production)|production up/i, not: /captive|commercial mines|consultation|WCL|SECL|MCL|subsidiar/i, want: { coal: "India's total coal production in the month (all producers), million tonnes" } },
+].map(Object.freeze));
+const PIB_RANGE = { cpi: [-15, 30], wpi: [-20, 40], iip: [-40, 60], exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250] };
+export const pibKind = title => PIB_KINDS.find(x => x.re.test(title) && !(x.not && x.not.test(title))) || null;
+const PIB_FIG_SYSTEM = `You read Indian government press releases (PIB) and pull out official monthly figures.
+Answer with only JSON: {"month": "YYYY-MM" (the month the figures are for), "values": {"<id>": [figure for that month, figure for the same month a year before or null]}}.
+Use only numbers printed in the release; never calculate or guess. If the release does not give a wanted figure, leave that id out. If it gives none, answer {"month": null}.`;
+export function readPibFigures(text, kind) {
+  const m = String(text).match(/\{[\s\S]*\}/); if (!m) return null;
+  let x; try { x = JSON.parse(m[0]); } catch { return null; }
+  if (!/^\d{4}-\d{2}$/.test(x?.month || "")) return null;
+  const ago = `${+x.month.slice(0, 4) - 1}${x.month.slice(4)}`, points = [];
+  for (const id of Object.keys(kind.want)) {
+    const v = x.values?.[id]; if (!Array.isArray(v)) continue;
+    const [lo, hi] = PIB_RANGE[id], good = n => typeof n === "number" && Number.isFinite(n) && n >= lo && n <= hi;
+    if (good(v[0])) points.push([id, x.month, v[0]]);
+    if (good(v[1])) points.push([id, ago, v[1]]);
+  }
+  return points.length ? { month: x.month, points } : null;
+}
+// The release page as plain text, from its title on (tables included: the figures are often in them).
+export function pibPageText(html, title = "") {
+  const t = String(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, " ");
+  const i = title ? t.indexOf(title.slice(0, 40)) : -1;
+  return t.slice(i >= 0 ? i : 0, (i >= 0 ? i : 0) + 14000);
+}
+export async function pibFigures(client, kind, title, text, model = PDF_MODEL) {
+  const ask = Object.entries(kind.want).map(([id, d]) => `- ${id}: ${d}`).join("\n");
+  const res = await client.messages.create({ model, max_tokens: 300, system: PIB_FIG_SYSTEM,
+    messages: [{ role: "user", content: `Wanted figures:\n${ask}\n\nRelease title: ${title}\n\nRelease text:\n${text}` }] }, { timeout: 60e3 });
+  return readPibFigures((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), kind);
+}
+
 // ---- the daily pulse (Sonnet) ---------------------------------------------------------------------------------
 const PULSE_SYSTEM = `You write the "economy pulse" for MKT FLASH, a site for Indian stock market investors. You get the latest readings of free government data (alt data) with their change versus the same period a year earlier.
-Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "line": one plain sentence (max 22 words) on what the signals together say about India's economy right now, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
-Rules: use only the numbers given, never invent figures; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
+Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "line": one plain sentence (max 26 words) on what the signals together say about India's economy right now, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
+Rules: use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII, liquidity) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
 export function readPulse(text, ids) {
   const m = String(text).match(/\{[\s\S]*\}/); if (!m) return null;
   let x; try { x = JSON.parse(m[0]); } catch { return null; }
@@ -260,7 +418,7 @@ export function latest(rows) {
     const yAgo = lastM && `${+lastM.slice(0, 4) - 1}${lastM.slice(4)}`;
     const last = pts[pts.length - 1];
     out[s.id] = { name: s.name, unit: s.unit, last: last[0], value: last[1], month: lastM, monthValue: months.get(lastM),
-      yoy: months.has(yAgo) ? (s.share ? months.get(lastM) - months.get(yAgo) : (months.get(lastM) / months.get(yAgo) - 1) * 100) : null };
+      yoy: s.mode === "flow" || !months.has(yAgo) ? null : s.share || s.mode === "rate" ? months.get(lastM) - months.get(yAgo) : (months.get(lastM) / months.get(yAgo) - 1) * 100 };
   }
   return out;
 }
@@ -270,9 +428,11 @@ export function monthly(pts, agg = "avg") {
 }
 export async function writePulse(client, rows, model = PULSE_MODEL) {
   const l = latest(rows);
-  const lines = Object.entries(l).map(([id, x]) => `${id} | ${x.name} | latest ${x.last}: ${x.value.toFixed(2)} ${x.unit}` + (x.yoy != null ? ` | ${x.month} vs a year before: ${x.yoy >= 0 ? "+" : ""}${x.yoy.toFixed(1)}${SERIES.find(s => s.id === id).share ? " points" : "%"}` : " | no year-ago figure yet"));
+  const lines = Object.entries(l).map(([id, x]) => { const s = SERIES.find(s => s.id === id);
+    return `${id} | ${x.name} | latest ${x.last}: ${x.value.toFixed(2)} ${x.unit}` + (s.mode === "flow" ? ` | ${x.month} ${s.agg === "sum" ? "total so far" : "average"}: ${x.monthValue.toFixed(2)} ${x.unit}`
+      : x.yoy != null ? ` | ${x.month} vs a year before: ${x.yoy >= 0 ? "+" : ""}${x.yoy.toFixed(1)}${s.share || s.mode === "rate" ? " points" : "%"}` : " | no year-ago figure yet"); });
   if (!lines.length) return null;
-  const res = await client.messages.create({ model, max_tokens: 900, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 60e3 });
+  const res = await client.messages.create({ model, max_tokens: 2000, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 60e3 });
   return readPulse((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), Object.keys(l));
 }
 
@@ -307,6 +467,21 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     log.vehicles = `${ytd} so far this year; ${await savePoints(db, vehicleDays(snaps), t)} days`;
     await ok("vehicles", log.vehicles);
   } catch (e) { await fail("vehicles", e); }
+  if (min === 23 || opts.force === "vehicles") try {
+    // The mix (two-wheelers, cars, three-wheelers, goods vehicles, EVs): two more charts, once a day (first run).
+    const day = istDay(t);
+    if (!(await db.all("SELECT 1 FROM alt WHERE series = 'veh_2w_snap' AND period = ?", day)).length) {
+      const base = "https://analytics.parivahan.gov.in/analytics/publicdashboard/vahandashboard/";
+      const mix = vahanMix(await fetchIt(base + "categoriesdonutchart", "json"), await fetchIt(base + "fueltypedonutchart", "json"));
+      if (!mix.veh_2w) throw new Error("no vehicle mix");
+      await db.batch(Object.entries(mix).map(([k, v]) => ["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES (?, ?, ?, ?)", [k + "_snap", day, v, t.toISOString()]]));
+      const snaps = async k => (await db.all("SELECT period, value FROM alt WHERE series = ? ORDER BY period", k + "_snap")).map(r => [r.period, r.value]);
+      const pts = [];
+      for (const k of Object.keys(VAHAN_KINDS)) pts.push(...vehicleDays(await snaps(k), k));
+      pts.push(...evShare(vehicleDays(await snaps("ev"), "ev"), vehicleDays(await snaps("evall"), "evall")));
+      log.mix = `${await savePoints(db, pts, t)} changed`; await ok("mix", log.mix);
+    }
+  } catch (e) { await fail("mix", e); }
   if (min === 33 || opts.force === "gst") try {
     // Current financial year once every 6 hours; older years once each (back to 2018-19), one file per run.
     const fy = fyOf(t), done = JSON.parse((await getMeta(db, "alt_gst_done")) || "{}");
@@ -328,6 +503,52 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       done[k] = t.toISOString(); await setMeta(db, "alt_gst_done", JSON.stringify(done)); await ok("gst", log.gst);
     }
   } catch (e) { await fail("gst", e); }
+  const hourIst = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(t);
+  if (min === 3 || opts.force === "iex") try {
+    // IEX day-ahead prices: the page shows today's delivery day, and tomorrow's from ~1 PM India time.
+    const last = (await db.all("SELECT MAX(period) AS p FROM alt WHERE series = 'iex_price'"))[0]?.p || "";
+    if (opts.force || last < istDay(t) || last === istDay(t) && hourIst >= 14) {
+      const pts = iexPoints(await fetchIt("https://www.iexindia.com/market-data/day-ahead-market/market-snapshot"));
+      if (!pts.length) throw new Error("no full day in the table");
+      log.iex = `${pts[0][1]}: ${await savePoints(db, pts, t)} changed`; await ok("iex", log.iex);
+    }
+  } catch (e) { await fail("iex", e); }
+  if ((min === 8 && [13, 18, 22].includes(hourIst)) || opts.force === "ibja") try {
+    const pts = ibjaPoints(await fetchIt("https://ibjarates.com/"));
+    if (!pts.length) throw new Error("no rates found");
+    log.ibja = `${pts.length} figures, ${await savePoints(db, pts, t)} changed`; await ok("ibja", log.ibja);
+  } catch (e) { await fail("ibja", e); }
+  if ((min === 28 && [9, 19, 21, 23].includes(hourIst)) || opts.force === "nse") try {
+    const pts = nsePoints(await fetchIt("https://www.nseindia.com/api/fiidiiTradeReact", "json"));
+    if (!pts.length) throw new Error("no flows found");
+    log.nse = `${pts[0][1]}: ${await savePoints(db, pts, t)} changed`; await ok("nse", log.nse);
+  } catch (e) { await fail("nse", e); }
+  if ((min === 38 && hourIst % 2 === 0) || opts.force === "rbi") try {
+    // RBI's RSS keeps only its 10 newest releases, so it is read every 2 hours (the extract comes on Fridays).
+    const r = rbiPoints(await fetchIt("https://rbi.org.in/pressreleases_rss.xml"));
+    if (r.points.length) {
+      log.rbi = `${await savePoints(db, r.points, t)} changed, ${await savePoints(db, r.ago, t, true)} year-ago`; await ok("rbi", log.rbi);
+    }
+  } catch (e) { await fail("rbi", e); }
+  if ((min === 48 || opts.force === "pib") && client) try {
+    // One PIB release a run (newest first) that carries a monthly figure; Haiku reads the numbers.
+    const used = JSON.parse((await getMeta(db, "alt_pibfig_used")) || "{}"), today = istDay(t);
+    if ((used[today] || 0) < PIB_DAY_MAX) {
+      const read = JSON.parse((await getMeta(db, "alt_pib_read")) || "{}");
+      const rows = await db.all("SELECT id, title, day FROM pib WHERE day >= ? ORDER BY id DESC LIMIT 2000", addDays(today, -PIB_BACK_DAYS));
+      const next = rows.find(r => !read[r.id] && pibKind(r.title));
+      if (next) {
+        used[today] = (used[today] || 0) + 1; await setMeta(db, "alt_pibfig_used", JSON.stringify({ [today]: used[today] }));
+        const kind = pibKind(next.title);
+        const text = pibPageText(await fetchIt(`https://www.pib.gov.in/PressReleasePage.aspx?PRID=${next.id}`), next.title);
+        const r = text.length > 200 ? await pibFigures(client, kind, next.title, text, env.ALT_PDF_MODEL || PDF_MODEL) : null;
+        read[next.id] = r ? r.month : "none";
+        await setMeta(db, "alt_pib_read", JSON.stringify(read));
+        log.pib = r ? `${kind.k} ${r.month}: ${await savePoints(db, r.points, t)} changed (PRID ${next.id})` : `nothing read from PRID ${next.id}`;
+        await ok("pib", log.pib);
+      }
+    }
+  } catch (e) { await fail("pib", e); }
   if ((min === 43 || opts.force === "fuel") && client) try {
     const used = JSON.parse((await getMeta(db, "alt_pdf_used")) || "{}"), today = istDay(t);
     if ((used[today] || 0) < PDF_DAY_MAX) {
@@ -349,10 +570,9 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     }
   } catch (e) { await fail("fuel", e); }
   if ((min === 53 || opts.force === "pulse") && client) try {
-    const hourIst = +new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(t);
     const last = JSON.parse((await getMeta(db, "alt_pulse")) || "null"), changed = await getMeta(db, "alt_changed");
     if (opts.force === "pulse" || hourIst >= 8 && (!last || last.day !== istDay(t)) && (!last || changed > last.at)) {
-      const rows = await db.all("SELECT series, period, value FROM alt WHERE series != 'vehicles_snap'");
+      const rows = await db.all("SELECT series, period, value FROM alt WHERE substr(series, -5) != '_snap'");
       const p = await writePulse(client, rows, env.ALT_PULSE_MODEL || PULSE_MODEL);
       if (p) { await setMeta(db, "alt_pulse", JSON.stringify({ ...p, at: t.toISOString(), day: istDay(t) })); log.pulse = p.verdict; await ok("pulse", p.verdict); }
     }
@@ -365,7 +585,7 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
 // Monthly series: all months. Daily series: the last 800 days.
 export async function altAnswer(db) {
   await altSchema(db);
-  const rows = await db.all("SELECT series, period, value FROM alt WHERE series != 'vehicles_snap' ORDER BY series, period");
+  const rows = await db.all("SELECT series, period, value FROM alt WHERE substr(series, -5) != '_snap' ORDER BY series, period");
   const by = {}; for (const r of rows) (by[r.series] ||= []).push([r.period, Math.round(r.value * 1e4) / 1e4]);
   const series = SERIES.map(s => ({ ...s, points: s.kind === "d" ? (by[s.id] || []).slice(-800) : by[s.id] || [] }));
   return { series, pulse: JSON.parse((await getMeta(db, "alt_pulse")) || "null"), updated: await getMeta(db, "alt_changed") };
@@ -373,6 +593,6 @@ export async function altAnswer(db) {
 export async function altStatus(db) {
   await altSchema(db);
   const n = Object.fromEntries((await db.all("SELECT series, COUNT(*) AS n, MIN(period) AS a, MAX(period) AS b FROM alt GROUP BY series")).map(r => [r.series, `${r.n} (${r.a} … ${r.b})`]));
-  const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'alt_ok_%' OR k LIKE 'alt_err_%' OR k = 'alt_changed' OR k = 'alt_pdf_used'")).map(r => [r.k, r.v]));
+  const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'alt_ok_%' OR k LIKE 'alt_err_%' OR k = 'alt_changed' OR k = 'alt_pdf_used' OR k = 'alt_pibfig_used'")).map(r => [r.k, r.v]));
   return { series: n, ...m };
 }

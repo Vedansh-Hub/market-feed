@@ -898,7 +898,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   in READ_FEEDS + Swarajya = 42. +15 analysis/premium feeds of live-feed sites (ET Prime, BL Explainer/Data/Portfolio/Columns, BS
   Columns, CNBC-TV18 Opinion, ThePrint Opinion, The Hindu Lead/Data, FT Opinion/Big Read, Inc42 Features, Defense News Commentary,
   RBI Speeches; probe test/candidate-reads-3.json); `pay: "paid"` = locked site (ET Prime, FT) marked 🔒 when the article can't tell.
-  4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
+  4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Ramp Economics Lab (ramp.com/data, owner 20 Dec), Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
   their title/date come from the article page (og:title, published_time) when opened; ANY piece whose article date is >3 days old
   is dropped there without the AI (doesn't use a turn). Slot rule: sources i, i+30 read in minute i (each every 30 min).
   Swarajya (feed empty, pages script-drawn): Haiku + web search (allowed_domains, max 2) once a day at 13:07 UTC (`SEARCH_SOURCES`,
@@ -909,6 +909,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (card on PC, bottom sheet ≤600 px; also the "41 sources" link in "How picks are made", and /mustread#sources): `GROUPS` in
   mustread.html (4 groups) with today's pick count per source and a lock for paywalled sites; unticking hides that source's
   picks (localStorage "readsOff", device only). check-reads #11: page list = READ_FEEDS + SEARCH_SOURCES (add new sources there).
+  **Slim header (owner, 20 Dec, picked draft A of 4):** one line "Insights" eyebrow + serif title + `#when` (date · picks · from
+  N sources link); ONE toolbar `.bar` (2 px ink line on top): day segment `#days` (newest 4 days, PC only) + `#dayBtn` ("Earlier" on PC,
+  "Today · 5" on phones) opening `#dayMenu` (popover; bottom sheet ≤600 px), star segment `#filt [data-f]`, `#srcBtn` (icon only on
+  phones). Stars show only the earned ones (no dim empty stars).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's
@@ -929,6 +933,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   y/y by month (6 months; blue faster / orange slower, never red; share series in points), tap a row = chart last 12
   months vs year before + AI note; phones: latest value under the name, table opens scrolled to the newest month.
   Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
+  **22 more series (20 Dec, owner: "too little data", picked "Add all that work"; Worker code 92):** slots :03 IEX day-ahead
+  (price ₹/kWh + volume MU, `iexPoints`; today's day, tomorrow's after 2 PM IST), :08 IBJA gold/silver 999 (13/18/22 IST, PM
+  rate wins), :23 also Vahan category + fuel donuts once a day (`vahanMix`, `*_snap` per kind → veh_2w/car/3w/goods, EV share),
+  :28 NSE fiidiiTradeReact (fii/dii ₹ cr, evenings), :38 RBI pressreleases_rss.xml every 2 h (`rbiPoints`: WSS extract = forex
+  reserves, bank credit, deposits + year-ago from the printed year change saved with `savePoints(..., keep=true)`, daily liquidity
+  = −net injection), :48 one PIB release a run from our `pib` table (`PIB_KINDS` title rules → Haiku `pibFigures`: cpi, wpi, iip,
+  exports, imports, rail_freight, coal + year-ago; ≤10/day). SERIES `mode`: "rate" = the figure is a yearly rate (shown as is,
+  coloured by points change), "flow" = month figure coloured by sign (no y/y). All `*_snap` series are hidden from /alt.
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.

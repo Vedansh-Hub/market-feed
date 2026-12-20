@@ -66,7 +66,7 @@ ok(asked.length === 6 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEE
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 40 && new Set(READ_FEEDS.map(f => f.site)).size === 40, "40 distinct sources");
+ok(READ_FEEDS.length === 41 && new Set(READ_FEEDS.map(f => f.site)).size === 41, "41 distinct sources");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
