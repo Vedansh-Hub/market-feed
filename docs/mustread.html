@@ -149,6 +149,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .meta .ini{width:26px;height:26px;border-radius:6px;font-size:9px}
 .meta .nm{font-weight:600;color:var(--ink)}
 .meta .sp{flex:1}
+.meta .late{font-size:11.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line,#ddd5c8);color:var(--grey);white-space:nowrap}
 .meta .save{width:40px;min-height:40px;border-radius:9px}
 .meta .save svg{width:16px;height:16px}
 @media(max-width:900px){.grid{display:block}}
@@ -366,10 +367,14 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
         (n && filter > 1 ? `<button type="button" class="chip" data-f="1">Show all picks</button>` : older ? `<button type="button" class="chip" data-d="${older[0]}">See ${esc(dayName(older[0]))}’s picks</button>` : "") + `</div>`;
       return;
     }
+    const pubDay = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+    const fLate = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" });
+    const late = it => { const p = it.published ? pubDay.format(new Date(it.published)) : ""; return p && p < data.day ? "Published " + fLate.format(noon(p)) : ""; };
+    const lateTag = it => late(it) ? `<span class="late">${esc(late(it))}</span>` : "";
     const meta = (it, big) => big
-      ? `<div class="box"><div class="src">${logo(it.site)}<div style="flex:1"><div class="nm">${esc(it.site)}</div>${it.m ? `<div class="mn">${it.m} min read</div>` : ""}</div>${pill(it.pay)}</div>` +
+      ? `<div class="box"><div class="src">${logo(it.site)}<div style="flex:1"><div class="nm">${esc(it.site)}</div>${it.m || late(it) ? `<div class="mn">${[it.m ? it.m + " min read" : "", late(it)].filter(Boolean).join(" · ")}</div>` : ""}</div>${pill(it.pay)}</div>` +
         `<div class="acts"><a class="go" href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">Read the piece ↗</a>${shareBtn(it)}${saveBtn(it, mine)}</div></div>`
-      : `<div class="meta">${logo(it.site)}<span class="nm">${esc(it.site)}</span>${it.m ? `<span aria-hidden="true">·</span><span>${it.m} min</span>` : ""}${pill(it.pay)}<span class="sp"></span>${shareBtn(it)}${saveBtn(it, mine)}</div>`;
+      : `<div class="meta">${logo(it.site)}<span class="nm">${esc(it.site)}</span>${it.m ? `<span aria-hidden="true">·</span><span>${it.m} min</span>` : ""}${lateTag(it)}${pill(it.pay)}<span class="sp"></span>${shareBtn(it)}${saveBtn(it, mine)}</div>`;
     const [lead, ...rest] = list;
     $("#list").innerHTML =
       `<article class="lead" data-id="${esc(lead.id)}"><div class="big serif" aria-hidden="true">01</div><div><div class="head"><div class="topic">${lead.t ? esc(lead.t) + " · " : ""}Top pick</div></div>` +
@@ -389,7 +394,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     MKTShare.open(btn, { title: it.title, link: it.link, copied: "Title and link copied", card: () => ({ name: it.title, bg: "#fdfaf5",
       footL: "Worth reading today", footR: "mktflash.in/mustread", label: { t: st ? "INSIGHT " + st : "INSIGHT", c: "#8a5a1c", fill: "#fdfaf5" },
       blocks: [
-        { k: "meta", t: [it.site, it.t, data?.day ? fCardDay.format(noon(it.day || data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },
+        { k: "meta", t: [it.site, it.t, it.published ? fCardDay.format(new Date(it.published)) : data?.day ? fCardDay.format(noon(data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },
         { k: "title", t: it.title, serif: true },
         it.w ? { k: "text", t: it.w, serif: true, i: true, s: 15, lh: 24, c: "#4a4540" } : null,
         KP_ON && it.b?.length && it.bp ? { k: "meta", t: "Key points · from the free preview" } : null,

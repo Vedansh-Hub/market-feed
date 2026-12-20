@@ -296,7 +296,7 @@ export async function saveReads(db, site, items, now = new Date(), baseline = fa
     const why = baseline ? "first" : old ? "old" : it.why || (state === "skip" ? "rule" : null);
     const ai = it.words >= 300 ? JSON.stringify({ fw: it.words }) : null; // words of the full text in the feed (Substack etc.)
     return ["INSERT INTO reads (id, site, title, link, descr, published, seen, day, state, why, ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [it.id, site, it.title, it.link, it.descr || "", new Date(when).toISOString(), iso, istDay(new Date(when)), state, why, ai]];
+      [it.id, site, it.title, it.link, it.descr || "", new Date(when).toISOString(), iso, istDay(now), state, why, ai]];
   }));
   return added;
 }
@@ -423,7 +423,9 @@ async function prepRow(db, r, t, check) {
     if (PAGE_SITES.has(r.site) || SEARCH_SOURCES.some(s => s.site === r.site)) { // found on a page: the article's own title and date
       if (art.title) r.title = art.title.replace(/\s+[|–—-]\s+(Mint|Livemint|HBR|Harvard Business Review|Moneycontrol|MiningVisuals|Swarajya|Business Today|Business Standard|BusinessToday|ET Now|NDTV Profit|CNBC|CNBC-TV18|The Economic Times|Economic Times|ETEnergyWorld|ETBFSI|ETInfra|ETGovernment|The Hindu|BusinessLine|Times of India|ThePrint|Inc42( Media)?|MEDIANAMA|Mercom India|pv magazine India|Renewable Watch|Powerline|Indian Infrastructure|T&D India|India Mining Review|Mining Technology|Defense News|Financial Times)\s*$/i, "");
       const sets = [["UPDATE reads SET title = ? WHERE id = ?", [r.title, r.id]]];
-      if (Number.isFinite(pt) && pt <= t.getTime()) sets.push(["UPDATE reads SET published = ?, day = ? WHERE id = ?", [new Date(pt).toISOString(), istDay(new Date(pt)), r.id]]);
+      // The page shows a piece on the day WE FOUND it (owner, 20 Dec: a late find filed under its old date is never
+      // seen), with its real publish date ("Published 17 Dec") when that is an earlier day.
+      if (Number.isFinite(pt) && pt <= t.getTime()) sets.push(["UPDATE reads SET published = ? WHERE id = ?", [new Date(pt).toISOString(), r.id]]);
       await db.batch(sets);
       if (skipTitle(r.title)) { await db.batch([["UPDATE reads SET state = 'skip', why = 'rule' WHERE id = ?", [r.id]]]); return null; }
     }

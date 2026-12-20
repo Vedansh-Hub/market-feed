@@ -194,9 +194,9 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
     : link.endsWith("/fresh") ? { pay: null, text: "", words: null, title: "The real title", published: "2026-12-18T05:00:00Z" }
     : { pay: null, text: "", words: null };
   await ratePending(db, client, { t, check, n: 2 });
-  const r = Object.fromEntries(raw.prepare("SELECT id, state, title, day, pay FROM reads").all().map(x => [x.id, x]));
+  const r = Object.fromEntries(raw.prepare("SELECT id, state, title, day, pay, published FROM reads").all().map(x => [x.id, x]));
   ok(r.o.state === "skip" && calls === 2, "too-old page piece dropped without the AI, and doesn't use a turn");
-  ok(r.f.title === "The real title" && r.f.day === "2026-12-18" && r.f.state === "done", "page piece takes the article's title and day");
+  ok(r.f.title === "The real title" && r.f.day === "2026-12-20" && r.f.published.startsWith("2026-12-18") && r.f.state === "done", "page piece takes the article's title + publish date, stays on the day found");
   ok(r.e.pay === "paid", "locked site marked paid when the page can't tell");
 
   const list = readSearchList('{"items":[{"title":"Why India needs rare earths","url":"https://swarajyamag.com/economy/rare","date":"2026-12-19"},{"title":"x","url":"https://evil.com/a"}]}', "swarajyamag.com");
