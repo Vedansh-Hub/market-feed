@@ -37,7 +37,10 @@ const ET_VIEWER = "https://embed-epaper.indiatimes.com/publication-et,city-mumba
 const SECTION = Object.freeze({ FRONT: "Front page", ECONOMYPOLICY: "Economy & Policy", DEALS: "Deals", MARKTOMARKET: "Mark to Market",
   CORPORATE: "Companies", COMPANIES: "Companies", GLOBAL: "World", NEWSWRAP: "News wrap", LONGSTORY: "Long story", MINTMONEY: "Money",
   VIEWS: "Views", OPINION: "Views", LEISURE: "Leisure", LOUNGE: "Lounge", MARKETS: "Markets", TECHNOLOGY: "Technology", POLITICS: "Politics",
-  PLAINFACTS: "Plain facts", BUSINESSOFLIFE: "Business of life", PERSONALFINANCE: "Money", SPORTS: "Sport", INDUSTRY: "Industry" });
+  PLAINFACTS: "Plain facts", BUSINESSOFLIFE: "Business of life", PERSONALFINANCE: "Money", SPORTS: "Sport", INDUSTRY: "Industry",
+  // Saturday's Lounge sections
+  FIRST: "Lounge", HOWTOLOUNGE: "How to Lounge", THINK: "Think", TASTE: "Taste", STYLE: "Style", COVERSTORY: "Cover story", PAUSE: "Pause",
+  CULTURE: "Culture", BUSINESSLOUNGE: "Business Lounge", BUSINESSLOUN: "Business Lounge", NEWS: "News" });
 export function sectionName(raw) {
   const k = String(raw || "").toUpperCase().replace(/\d+$/, "").replace(/[^A-Z]/g, "");
   if (SECTION[k]) return SECTION[k];
@@ -111,6 +114,7 @@ export function cleanStory(s, rect) {
   const em = o.slice(0, 160).match(/\S+@\S+\.\w+\s+/);
   if (em) { o = o.slice(em.index + em[0].length); o = o.replace(/^(?:(?:New|Navi)\s)?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s(?=[A-Z]\s?[a-z])/, ""); }
   o = o.replace(/^([A-Z])\s([a-z])/, "$1$2");
+  if (o.toLowerCase().startsWith(h.toLowerCase())) o = o.slice(h.length).trim(); // "Urban India's changes Urban India's changes …"
   // Mint often puts the story's first paragraph in the "kicker": then it isn't a standfirst, the opening shows it.
   if (k && o.slice(0, 400).includes(k.replace(/…$/, "").slice(0, 50))) k = "";
   if (o.length > OPEN_CHARS) { o = o.slice(0, OPEN_CHARS); const end = Math.max(o.lastIndexOf(". "), o.lastIndexOf("? ")); o = end > 200 ? o.slice(0, end + 1) : o.replace(/\s+\S*$/, "") + "…"; }
@@ -307,10 +311,12 @@ export async function paperAnswer(db, params = {}) {
     const P = PAPERS[ed.paper]; if (!P) continue;
     const pages = JSON.parse(ed.pages || "[]");
     const stories = (await db.all("SELECT id, p, sec, h, k, by, o, w, a, top, web, f, dup FROM paper_story WHERE paper = ? AND day = ?", ed.paper, day)).map(s => ({
-      id: s.id, p: s.p, sec: s.sec, h: s.h, k: s.k || undefined, by: s.by || undefined, o: s.o || undefined, w: s.w, a: s.a, top: s.top,
+      id: s.id, p: s.p, sec: sectionName(s.sec), h: s.h, k: s.k || undefined, by: s.by || undefined, o: s.o || undefined, w: s.w, a: s.a, top: s.top,
       l: P.page(day, s.p), web: s.web || undefined, f: s.f ? JSON.parse(s.f) : undefined, dup: s.dup || undefined }));
-    // Deck order: the paper's own page order (sections as printed), biggest story first within a page.
-    const order = new Map(pages.map((p, i) => [p.n, i]));
+    // Deck order: the paper's own page order (sections as printed), biggest story first within a page; on
+    // Saturdays Mint prints its Lounge magazine first: the news pages go ahead of it (readers here are investors).
+    const LOUNGE = new Set(["Lounge", "How to Lounge", "Think", "Taste", "Style", "Cover story", "Pause", "Culture", "Business Lounge", "Leisure"]);
+    const order = new Map(pages.map((p, i) => [p.n, i + (LOUNGE.has(sectionName(p.sec)) ? 1000 : 0)]));
     stories.sort((a, b) => (order.get(a.p) ?? 999) - (order.get(b.p) ?? 999) || b.a - a.a || a.top - b.top);
     papers.push({ paper: ed.paper, name: P.name, link: P.page(day, 1), pages: pages.length, brief: ed.brief ? JSON.parse(ed.brief) : null, stories });
   }
