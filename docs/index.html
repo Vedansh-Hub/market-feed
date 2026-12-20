@@ -290,6 +290,7 @@ html.inapp .abadge{display:none}
 .srow[aria-pressed=true] b{background:var(--on);border-color:var(--on);position:relative}
 .srow[aria-pressed=true] b::after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #sitePanel .tp-group h4{margin:14px 0 6px}
+@media(max-width:340px){#sitePanel .tp-head{gap:6px}#sitePanel .tp-head button{padding:4px 9px}} /* Select all + Deselect all + Done fit next to "Sources" at 320 */
 @media(max-width:520px){.srows{grid-template-columns:1fr}}
 .tp-head{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
 .tp-head input{flex:1;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
@@ -1292,6 +1293,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   };
 
   let searchCounted = false; // Console analytics: one count per search typed (fresh.js MKTStat)
+  // NO_SITES in `sites` = "Deselect all" (owner, 20 Dec): every source unticked, the feed shows nothing until one is ticked.
+  const NO_SITES = "\u0001none";
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
   let sel = "All", topics = new Set(), topicSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
   let audio = null;
@@ -1805,7 +1808,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       }
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
-    }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">No headlines match these filters.</p>` : SKEL)) + olderHtml();
+    }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL)) + olderHtml();
     if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
@@ -1952,7 +1955,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${!sites.size || sites.has(n)}">
         ${badge(n)}<span>${esc(n)}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
     $("#sitePanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sources</span>` +
-      `<button data-tp="all">Select all</button><button data-tp="done">Done</button></div>` +
+      (sites.size ? `<button data-tp="all">Select all</button>` : "") +
+      (sites.has(NO_SITES) ? "" : `<button data-tp="none">Deselect all</button>`) + `<button data-tp="done">Done</button></div>` +
       `<div class="tp-body">${grouped.filter(([, n]) => n.length).map(([g, names]) =>
         `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("")}</div>`;
     for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before
@@ -2036,6 +2040,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const sbtn = $("#siteBtn");
     sbtn.classList.toggle("on", sites.size > 0);
     sbtn.innerHTML = sites.size === 0 ? `<span class="pl">Sources</span>`
+      : sites.has(NO_SITES) ? `<span class="pl">No sources</span>`
       : sites.size === 1 ? `<span class="pl">${esc([...sites][0])}</span>`
       : `<span class="pl">Sources</span> <span class="n">${sites.size}</span>`;
     if (!$("#sitePanel").hidden) renderSitePanel();
@@ -2804,15 +2809,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (chip) {
       const x = chip.dataset.site;
       const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
-      if (!sites.size) all.forEach(n => n !== x && sites.add(n)); // untick one of "all"
+      if (sites.has(NO_SITES)) sites.clear(), sites.add(x); // after "Deselect all": the first tick = only that source
+      else if (!sites.size) all.forEach(n => n !== x && sites.add(n)); // untick one of "all"
       else if (sites.has(x)) sites.delete(x);
       else sites.add(x);
-      if (!sites.size || all.every(n => sites.has(n))) sites.clear(); // everything ticked = no filter
+      if (!sites.size) sites.add(NO_SITES); // last one unticked = none (was: back to all)
+      else if (all.every(n => sites.has(n))) sites.clear(); // everything ticked = no filter
       renderFilters(); renderFeed(); return;
     }
     const b = e.target.closest("[data-tp]");
     if (b?.dataset.tp === "clear") { sites.clear(); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "all") { sites.clear(); renderFilters(); renderFeed(); } // all sources = no source filter
+    if (b?.dataset.tp === "none") { sites.clear(); sites.add(NO_SITES); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "done") openPicker("site", false);
   });
   $("#viewBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("view", $("#viewPanel").hidden); });

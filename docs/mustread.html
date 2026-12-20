@@ -193,10 +193,14 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .sp-r[aria-checked=false] .nm,.sp-r[aria-checked=false] .ini{opacity:.45}
 .sp-f{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
 .sp-f .tip{flex:1;font-size:12px;color:var(--grey);min-width:160px}
-.sp-f .done{padding:9px 20px;border-radius:10px;background:var(--on);color:var(--onink);border:0;font-weight:600;cursor:pointer}
+.sp-f .chip{all:unset;box-sizing:border-box;cursor:pointer;min-height:38px;padding:8px 14px;border:1px solid var(--chipline);border-radius:10px;background:var(--card);font-size:13px;color:var(--body);white-space:nowrap}
+.sp-f .chip:focus-visible{outline:2px solid var(--ink)}
+.sp-f .chip[hidden]{display:none}
+.sp-f .done{margin-left:auto;padding:9px 20px;border-radius:10px;background:var(--on);color:var(--onink);border:0;font-weight:600;cursor:pointer}
 .note a.srcl{font-weight:600;color:var(--ink);cursor:pointer}
 @media(max-width:600px){#srcPanel{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:86vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
-  .sp-l{grid-template-columns:1fr}}
+  .sp-l{grid-template-columns:1fr}
+  .sp-f .tip{flex-basis:100%}}
 
 .empty{padding:60px 0 50px;text-align:center;color:var(--grey)}
 .empty .serif{font-size:28px;color:var(--ink);margin:0 0 8px}
@@ -249,7 +253,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 <div id="srcPanel" role="dialog" aria-modal="true" aria-labelledby="spT" hidden>
   <div class="sp-h"><h2 id="spT">Sources<span class="sub" id="spSub"></span></h2><button type="button" class="sp-x" id="spX" aria-label="Close">✕</button></div>
   <div class="sp-b" id="spB"></div>
-  <div class="sp-f"><span class="tip">Untick a source to hide its picks. Kept on this device.</span><button type="button" class="chip" id="spAll">Show all</button><button type="button" class="done" id="spDone">Done</button></div>
+  <div class="sp-f"><span class="tip">Untick a source to hide its picks. Kept on this device.</span><button type="button" class="chip" id="spAll">Select all</button><button type="button" class="chip" id="spNone">Deselect all</button><button type="button" class="done" id="spDone">Done</button></div>
 </div>
 <script>
 {
@@ -372,7 +376,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     }
     const list = data.items.filter(i => i.stars >= filter && shownSrc(i)), mine = saved();
     if (!list.length && off.size && data.items.some(i => i.stars >= filter)) {
-      $("#list").innerHTML = `<div class="empty"><p class="serif">Nothing from your chosen sources</p><div>${ALL_SRC.length - off.size} of ${ALL_SRC.length} sources are switched on.</div><button type="button" class="chip" id="srcReset">Show all sources</button></div>`;
+      $("#list").innerHTML = `<div class="empty"><p class="serif">Nothing from your chosen sources</p><div>${off.size >= ALL_SRC.length ? "Every source is switched off. Tap Sources and tick the ones you want." : `${ALL_SRC.length - off.size} of ${ALL_SRC.length} sources are switched on.`}</div><button type="button" class="chip" id="srcReset">Show all sources</button></div>`;
       return;
     }
     if (!list.length) {
@@ -429,6 +433,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
       `<button type="button" class="sp-r" role="checkbox" data-s="${esc(nm)}" aria-checked="${!off.has(nm)}"><span class="bx">${CHECK}</span>${logo(nm)}` +
       `<span class="nm">${esc(nm)}</span>${LOCKED.has(nm) ? `<span class="lk" title="Paywalled site">${LOCK}</span>` : ""}${per[nm] ? `<span class="c" title="Picks ${esc(dn)}">${per[nm]}</span>` : ""}</button>`).join("") + `</div></section>`).join("");
     $("#spAll").hidden = !off.size;
+    $("#spNone").hidden = off.size >= ALL_SRC.length; // Deselect all (owner, 20 Dec): untick everything, then tick a few
   }
   let allDays = [];
   function openDays() {
@@ -470,6 +475,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     if (e.target.closest("#srcBtn, [data-src]")) { e.preventDefault(); openSources(); return; }
     if (e.target.closest("#spX, #spDone, #veil")) { closeSources(); return; }
     if (e.target.closest("#spAll, #srcReset")) { off.clear(); saveOff(); return; }
+    if (e.target.closest("#spNone")) { off = new Set(ALL_SRC); saveOff(); return; }
     const sr = e.target.closest(".sp-r");
     if (sr) { const nm = sr.dataset.s; off.has(nm) ? off.delete(nm) : off.add(nm); saveOff(); return; }
     const dd = e.target.closest("[data-d]");
