@@ -19,7 +19,7 @@ for (const it of pick) {
   const card = [ai.l === "major" ? "Label: IMPORTANT" : ai.l === "notable" ? "Label: NOTABLE" : "", `${it.site} · ${when}`, it.title, (ai.t || it.tags || []).slice(0, 4).join(" · "), sum].filter(Boolean).join("\n");
   const t0 = Date.now(); use = null;
   const [o, st] = await tweetAnswer({ k: it.id, card }, {}, client).catch(e => [{ error: e.message }, 0]);
-  const cost = use ? (use.input_tokens * 2 + use.output_tokens * 10) / 1e6 : 0;
+  const cost = use ? (use.input_tokens * 4 + use.output_tokens * 20) / 1e6 : 0;
   tot += cost; n++;
   console.log(`\n### ${it.title}\n_${it.site} · ${ai.l || "normal"} · card ${card.length} chars_\n\n${o.text ? o.text.split("\n").map(l => "> " + l).join("\n") : "ERROR " + o.error}\n\n_${o.text?.length || 0} chars · $${cost.toFixed(4)} · ${((Date.now() - t0) / 1000).toFixed(1)} s · in ${use?.input_tokens} out ${use?.output_tokens}_`);
 }

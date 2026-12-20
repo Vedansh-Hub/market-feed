@@ -66,7 +66,8 @@ export async function tweetAnswer(body, env, client) {
   const rejected = (Array.isArray(body.rejected) ? body.rejected : []).map(r => String(r).slice(0, 300)).filter(Boolean).slice(-5);
   const ask = "CARD:\n" + card + (rejected.length ? "\n\nAlready rejected (write a clearly different take, not a rewording of these):\n" + rejected.map(r => "- " + r.replace(/\n/g, " / ")).join("\n") : "");
   const res = await client.messages.create({
-    model: env.TWEET_MODEL || TWEET_MODEL, max_tokens: 400, output_config: { effort: "low" },
+    model: env.TWEET_MODEL || TWEET_MODEL, max_tokens: 2000, // room for Opus's own thinking (400 left one answer empty in the test)
+    output_config: { effort: "low" },
     system: [{ type: "text", text: TWEET_SYSTEM }], messages: [{ role: "user", content: ask }],
   });
   const text = cleanTweet((res.content || []).filter(b => b.type === "text").map(b => b.text).join("\n"));
