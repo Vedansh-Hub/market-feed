@@ -246,6 +246,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   reader identities. Main page: shield with a red (#c0392f) Flash bolt (owner picked "C" from a 10-option sheet; 20.2 px, 19 px ≤340) after the sync cloud,
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
+- **Console rework (20 Dec, owner picked look "A · calm cards" from 3 looks, project files console-mockup/redesign/sheet.png; page-only):**
+  menu = five folding groups (`SECTIONS` [group, name, [[view, page name]…]]; folds in localStorage "conFold"): Today (Dashboard =
+  view "summary") · Audience (Visitors, Day by day) · Content & AI (Feeds & AI desk = "stats", Importance guide) · Community (Join
+  requests, Members, Reports, Chat room, Closed, Banned, Log) · System (Force update). New page = one more entry in its group.
+  The in-page tab row is gone (`subnav()` returns ""). Phones (≤760 px): `#bnav` bottom bar with the 5 groups (goes back to the
+  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`). Jump to: "/" key, the sidebar box
+  or the phone search button → `#jump` (any page + Lock / Live feed / Chat page; ↑↓ Enter Esc). Dashboard (`summaryHtml`): h1 =
+  greeting, period switch Today / 7 days / 30 days ("conRange"; changes the visitor cards only: devices = week/month uniques, new +
+  opens = sums with "vs the N days before" once enough days exist), "NEEDS YOU" pills (requests, reports, failing feeds, stale feed,
+  AI error, chat paused, guide due) or "All good", six cards (`kcard`: value, ▲/▼ vs yesterday, `spark` trend line from
+  visitors.days / chart), people-on-the-site chart + Where from, Most read + "How the site is doing" rows (`hrow`, dot per part),
+  quick tool buttons. Same data as before (one /ai/console call); no Worker change.
 - **Visitors = site analytics in the Console (20 Dec, owner: "count people on every page", "lot more analytics like that";
   Worker code 120):** Durable Object `Stats` (binding STATS, migration v7, apac, worker/stats.js; never the hub). Side pages
   (fresh.js, all but home) keep one hibernating socket `/live/ws?p=<page>` (tags page + ip, ≤250/IP, LIMIT_LIVE), "ping" every
