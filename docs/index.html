@@ -835,7 +835,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 /* 7 icons since Must read (19 Dec): slimmer side padding on phones so the row fits at 360 (and 320). */
 @media(max-width:460px){.tile{padding:3px 2px 2px}}
 @media(max-width:340px){.tiles{gap:0}}
-/* Phones (≤600 px, owner, 19 Dec: friend's idea + owner's layout): Search + Archive = round icons at the start of the
+/* Phones (≤600 px, owner, 19 Dec: friend's idea + owner's layout): Search + Archive + Notebook = labelled icons at the start of the
    filter row; Notebook, Chat, Policy, PIB, Insights = a bottom bar under the thumb (`placeBottom`, html.bnav).
    The bar slides away while scrolling down and comes back on scrolling up (`bnavScroll`); --bnh = its visible height,
    so Back-to-top, toasts and "Back to Arrived late" sit above it. Search open = the box in the top bar (html.sopen). */
@@ -843,10 +843,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:600px){
   html.bnav .search{display:none}
   html.bnav.sopen .search{display:flex}
-  .filters .ficon{flex:none;width:34px;height:34px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
-  .filters .ficon .tl{display:none}
-  .filters .ficon .ic,.filters .ficon .ic svg{width:19px;height:19px}
-  .filters .ficon[aria-expanded=true]{background:var(--ink);color:var(--panel)}
+  /* 20 Dec (owner): Search / Archive / Notebook show their names under the icon, like the bottom bar */
+  .filters .ficon{flex:none;min-width:0;padding:2px 0 1px;gap:2px;border-radius:8px;color:var(--ink)}
+  .filters .ficon .tl{font-size:9px;font-weight:500;letter-spacing:0}
+  .filters .ficon .ic,.filters .ficon .ic svg{width:20px;height:20px}
+  .filters .ficon[aria-expanded=true]{background:var(--chip)}
   html.bnav .filters{gap:6px;padding:8px 10px}
   .filters .fsep{display:block;flex:none;width:1px;height:22px;background:var(--line);margin:0 1px}
   html.bnav .filters .tpk,html.bnav .filters .tpk:first-child{flex:0 1 auto}
@@ -862,10 +863,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   html.bnav #trayBack{bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--bnh,0px))}
   html.bnav #toTop,html.bnav #toast,html.bnav #trayBack{transition:bottom .22s ease}
 }
-@media(max-width:440px){html.bnav .filters .pill::after{display:none}html.bnav .filters{gap:5px}html.bnav .filters .tpk .pill{padding:5px 9px}}
-/* 20 Dec: Notebook joined Search + Archive in this row (owner); smallest phones get slimmer icons/pills so it stays one line.
+/* No ▾ arrows on phones: with names under Search/Archive/Notebook there's no room for them (owner chose this, 20 Dec) */
+@media(max-width:440px){html.bnav .filters .pill::after{display:none}html.bnav .filters{gap:4px;padding:8px 8px}html.bnav .filters .tpk .pill{padding:5px 7px}}
+/* Smallest phones get slimmer icons/pills so the row stays one line.
    Safari draws text a little wider than Chromium: keep >=15 px spare at every width (no chevrons <=440 px). */
-@media(max-width:350px){html.bnav .filters{gap:4px;padding:8px 8px}html.bnav .filters .ficon{width:31px;height:31px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:17px;height:17px}html.bnav .filters .tpk .pill{padding:5px 6px;font-size:12px}html.bnav .filters{gap:3px}html.bnav .filters .ficon{width:30px;height:30px}}
+@media(max-width:350px){html.bnav .filters{gap:3px;padding:8px 8px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:18px;height:18px}html.bnav .filters .ficon .tl{font-size:8.5px}html.bnav .filters .tpk .pill{padding:5px 5px;font-size:12px}html.bnav .filters .pill::after{display:none}}
 @media(prefers-reduced-motion:reduce){#bnav{transition:none}}
 </style>
 </head>
