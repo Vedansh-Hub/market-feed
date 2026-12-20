@@ -1029,7 +1029,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   once, "Also in ET"). Brief = Mint's only. Page: paper switch chips "Mint N | ET N" (tap = that paper's first card), section
   chips of the paper you're on, card count per paper. Sample for tests: tools/paper/et-print-2026-12-20.html. BS = removed
   (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
-  saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N), section chips (jump),
+  saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N; both always shown: green check = in, red cross = no paper that day), date chip with a border, section chips (jump),
   deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
   open at the publisher; buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the

@@ -66,10 +66,11 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 main{padding:0 16px 40px}
 /* Greeting + progress */
 .greet{text-align:center;padding:18px 0 4px}
-.greet .t{all:unset;cursor:pointer;font:600 11px Inter;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:12px}
-.greet .t:hover,.greet .t[aria-expanded=true]{background:var(--chip);color:var(--ink)}
-.greet .t svg{width:11px;height:11px}
-.greet h1{margin:6px 0 2px;font:600 34px/1.1 Newsreader,Georgia,serif;letter-spacing:-.02em}
+.greet .t{all:unset;box-sizing:border-box;cursor:pointer;font:700 11.5px Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 14px;border-radius:16px;background:var(--chip);border:1px solid var(--chipb);box-shadow:0 1px 2px rgba(60,40,10,.06)}
+.greet .t:hover,.greet .t[aria-expanded=true]{border-color:var(--ink)}
+.greet .t svg{width:12px;height:12px}
+.greet .t:has(svg){padding-right:10px}
+.greet h1{margin:10px 0 2px;font:600 34px/1.1 Newsreader,Georgia,serif;letter-spacing:-.02em}
 .greet p{margin:0;font:italic 16px Newsreader,Georgia,serif;color:var(--mute)}
 .ring{display:flex;justify-content:center;gap:14px;align-items:center;margin:12px 0 10px}
 .ring svg{display:block;width:54px;height:54px}
@@ -81,8 +82,12 @@ main{padding:0 16px 40px}
 .paps{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
 .paps .p{all:unset;box-sizing:border-box;cursor:pointer;font:600 12.5px Inter;padding:6px 13px;border-radius:16px;background:var(--chip);border:1px solid var(--chipb);white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .paps .p.on{background:var(--on);color:var(--onink);border-color:var(--on)}
-.paps .p.soon{color:var(--faint);cursor:default;font-weight:500}
 .paps .p .pc{font-weight:500;opacity:.6}
+.paps .p .ok,.paps .p .no{width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;flex:none}
+.paps .p .ok{background:#2e8b57;color:#fff}
+.paps .p .no{background:#c0392f;color:#fff}
+.paps .p .ok svg,.paps .p .no svg{width:9px;height:9px}
+.paps .p.off{cursor:default;color:var(--faint);font-weight:500}
 .paps .p svg{width:12px;height:12px}
 .paps .sep{width:1px;height:18px;background:var(--chipb);margin:0 2px}
 #dayMenu{position:absolute;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(40,25,5,.5);padding:6px;min-width:200px;max-height:60vh;overflow:auto}
@@ -336,11 +341,18 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   }
   // Paper switch: one chip per paper (tap = its first story); the chip of the card you're on is dark.
   function paps() {
-    const pap = (data.papers || []).filter(p => p.stories.length), c = cur(), here = c?.paper || pap[0]?.paper;
-    $("#paps").innerHTML = pap.length < 2 ? (pap[0] ? `<span class="p on">${esc(pap[0].name)}</span>` : "")
-      : pap.map(p => { const at = deck.findIndex(x => x.kind === "story" && x.paper === p.paper);
-        return at < 0 ? "" : `<button type="button" class="p${p.paper === here ? " on" : ""}" data-go="${at}">${esc(p.name)} <span class="pc">${deck.filter(x => x.kind === "story" && x.paper === p.paper).length}</span></button>`; }).join("");
+    const have = new Map((data.papers || []).filter(p => p.stories.length).map(p => [p.paper, p])), c = cur();
+    const here = c?.paper || [...have.keys()][0];
+    const OK = `<span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>`;
+    const NO = `<span class="no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></span>`;
+    // Both papers always show: green check = this day's paper is in, red cross = not out / no paper that day.
+    $("#paps").innerHTML = PAPER_LIST.map(([id, name]) => {
+      const p = have.get(id), at = p ? deck.findIndex(x => x.kind === "story" && x.paper === id) : -1;
+      if (!p || at < 0) return `<span class="p off" title="${esc(name)}: no paper for this day">${NO}${esc(name)}</span>`;
+      return `<button type="button" class="p${id === here ? " on" : ""}" data-go="${at}" title="${esc(name)}: paper is in">${OK}${esc(name)} <span class="pc">${deck.filter(x => x.kind === "story" && x.paper === id).length}</span></button>`;
+    }).join("");
   }
+  const PAPER_LIST = [["mint", "Mint"], ["et", "ET"]];
   function secs() {
     paps();
     const list = [], idx = new Map(), cp = cur()?.paper || deck.find(x => x.kind === "story")?.paper;
