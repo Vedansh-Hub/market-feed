@@ -800,6 +800,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
   `openSearch()`): it replaces the icon row with `#q` + ✕ (`#qClose`); ✕/Esc closes AND clears the search; a search
   restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
+- **Two icon groups + Paper tile (20 Dec, owner's own layout):** the Categories (sections) dropdown is GONE (`.secpk` hidden,
+  `sel` always "All"; code kept) and the old Topics pill is now called **Categories**. Paper tile `#paperBtn` (front-page icon,
+  opens /paper via openPage) after Notebook. Computers: `.tiles` = Search | Archive | Notebook | Paper centred on the screen,
+  `.tiles.tmore` = Chat | Policy | PIB | Signals | Insights at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
+  601-1150 px: a thin line before the right group. Phones: filter row = Categories · [Search Archive Notebook Paper]
+  (`.ficons`) · Sources; bottom bar unchanged (Signals Policy Chat PIB Insights).
 - **Bottom bar on phones (19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
   `placeFilters`) sets html.bnav, moves #searchBtn/#archiveBtn/#notebookBtn (class `.ficon`; since 20 Dec 24 px icon + 9 px name underneath, ≤350 px icons only (23 px); NO ▾ arrows on the pills ≤440 px: owner tried small ones and said "no need for arrows") + a `.fsep` line to the start of
   `nav.filters`, and Notebook/Policy/Chat/PIB/Insights (owner's order, 19 Dec night) into a fixed `#bnav` at the bottom (safe-area padding). `.search` is hidden
