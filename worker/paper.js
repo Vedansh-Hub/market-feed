@@ -347,9 +347,11 @@ export async function makeBrief(db, client, paper, day, model = MODEL) {
 }
 
 // ---- AI summaries (Haiku) ----
-export const SUM_SYSTEM = `You write the short summary shown on a story card in "Today's paper" on MKT FLASH, read by Indian stock market investors. The card already shows the headline and the paper's standfirst.
-For each numbered story write a real summary in 3 or 4 sentences, about 55 to 80 words: the key facts the headline does not already say (main numbers, who, what comes next), the background a reader needs, and what it means for investors if the story supports it. For an opinion or feature piece, give its main argument and evidence.
-Rules: plain words, your own wording. Do not repeat the headline or retell the opening paragraph. Only facts from the story; no advice. Never describe the story or article itself ("the article says", "the author argues", "this piece"); write only about the subject.
+const SUM_V = "2";
+export const SUM_SYSTEM = `You write the short summary shown on a story card in "Today's paper" on MKT FLASH, a newspaper reader for Indian stock market investors. The card already shows the headline and the paper's standfirst, and a link to the full story.
+This is a NEWSPAPER summary: a reader skims many cards and opens the full story only if it matters to them. So give only what is important and new in this story: the main numbers, decisions, names and dates, what changed, what comes next, and what it means for companies, sectors or investors where the story supports it. Leave out common knowledge, general background everyone knows, scene-setting, quotes that add nothing, and anything the headline or standfirst already says. Every sentence must carry a fact the reader would not guess. For an opinion or feature piece, give its main argument and the strongest evidence for it.
+Length: 3 or 4 sentences, about 55 to 80 words.
+Rules: plain words, your own wording. Only facts from the story; no advice. Never describe the story or article itself ("the article says", "the author argues", "this piece"); write only about the subject.
 If a story's text is missing, is a paywall/error page, or is a different story from its headline, answer "SKIP" for it.
 Answer with only JSON: {"1":"summary…","2":"SKIP",…}`;
 
@@ -513,6 +515,11 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { log.aiError = e.message.slice(0, 160); await setMeta(db, "paper_ai_err", `${t.toISOString()} ${log.aiError}`).catch(() => {}); }
   // Summaries: fetch a few stories' text, then one Haiku call. Not while an edition is being read (its own minute budget).
   if (client && env.PAPER_SUM !== "0") try {
+    // Prompt v2 (owner, 20 Dec: "only the important points"): once, today's and yesterday's summaries are written again.
+    if (await getMeta(db, "paper_sum_v") !== SUM_V) {
+      await db.batch([["UPDATE paper_story SET s = NULL, sst = 0 WHERE day >= ? AND s IS NOT NULL AND s != '' AND sb IS NULL", [addDays(today, -1)]]]);
+      await setMeta(db, "paper_sum_v", SUM_V); log.sumRedo = 1;
+    }
     const reading = (await db.all("SELECT 1 FROM paper_ed WHERE state = 'pages' LIMIT 1")).length;
     if (!reading && !log.mint) { const p = await prepText(db, today, fetchIt, readArticle || (async () => "")); if (p) log.text = p; }
     const model = env.PAPER_MODEL || MODEL;
