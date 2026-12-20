@@ -55,6 +55,45 @@ Answer with only JSON: {"level":"major|notable|normal","why":"one short line on 
 export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S]*$/, TAG_RULES +
   '\n\nAnswer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 4 names from the tag list"]}');
 
+// ---------- Haiku screen before Opus (owner, 20 Dec: cost ideas 1 + 3; TESTING, not live) ----------
+// One cheap Haiku call per new headline does two jobs: picks the topic tags (replaces tagOne) and says
+// whether the headline COULD be Important/Notable. Only those go on to the Opus rating; "routine" ones are
+// stored as normal without Opus. Leaning: missing an important headline is much worse than an extra Opus call.
+export const SCREEN_MODEL = "claude-haiku-5-5";
+export const SCREEN_SYSTEM = `You do the first pass on new headlines for MKT FLASH, a live news feed read by Indian stock market investors. A stronger AI later judges which headlines are important; your job is only to decide which headlines it must look at, and to pick topic tags. Judge only the headline.
+
+The stronger AI uses this definition:
+` + SYSTEM_OWNER.replace(/^You pick[^\n]*\n/, "").replace(/\nLevels:[\s\S]*$/, "") + `
+
+Your screen answer, one of:
+- "major": could well be big news most investors should see now
+- "notable": could matter to a sector or a group of investors
+- "unsure": probably not, but it could be important (a policy, a large company, a commodity, a shock, a big number, a deal, a ban, a fraud, a disaster, a record)
+- "routine": clearly ordinary: daily market reports and small moves, ordinary results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, small local news, sport, lifestyle
+Missing an important headline is much worse than sending one too many: when in doubt, answer "unsure", never "routine".
+` + TAG_RULES + `
+
+Answer with only JSON: {"screen":"major|notable|unsure|routine","tags":["0 to 4 names from the tag list"]}`;
+export function readScreen(text, site = "") {
+  try {
+    const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    if (!["major", "notable", "unsure", "routine"].includes(o.screen)) return null;
+    return { screen: o.screen, t: Array.isArray(o.tags) ? cleanTags(o.tags, site) : cleanTags([], site) };
+  } catch { return null; }
+}
+export async function screenOne(client, title, site, model = SCREEN_MODEL) {
+  const res = await client.messages.create({
+    model, max_tokens: 1000,
+    output_config: { effort: "low" },
+    system: [{ type: "text", text: SCREEN_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
+    messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
+  });
+  if (res.stop_reason === "refusal") return null;
+  const r = readScreen(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
+  if (r) r.usage = res.usage;
+  return r;
+}
+
 // The full instructions: the owner's definition (fixed, in this file), then the importance guide
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
 // (D1 table ai_teach) as examples. All three live on OUR side, so a different model gets the same
