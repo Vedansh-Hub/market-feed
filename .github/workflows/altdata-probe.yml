@@ -24,6 +24,7 @@ jobs:
           mkdir -p tools/altdata/out
           for f in tools/altdata/candidates*.json; do n=$(basename $f .json); node tools/altdata/probe.mjs $f tools/altdata/out/$n.md; done
       - name: Real run of worker/altdata.js
+        if: false
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
