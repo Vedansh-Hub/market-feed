@@ -936,7 +936,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   share sheet stays inside the tap; phones = share sheet with the picture + two buttons (owner, 20 Dec): "Picture" = the picture alone, "Picture + link" = picture + caption "Read more: <link>" (`sharePicture(it, withLink)`); no file
   share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
   **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` three buttons Picture |
-  Picture + link | Copy link on top (icon over label), "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
+  Picture + Link | Link (copies headline + link) on top (icon over label), "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
   tile's bubble + red bolt) / More (only where navigator.share exists). 300 px wide, ~180 px tall (was 6 rows).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
