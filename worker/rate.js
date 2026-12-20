@@ -226,7 +226,7 @@ export class Rater {
     } else if (kind === "short") {
       if ((this.used.ns || 0) >= (+this.env.AI_SHORT_MAX || SHORT_MAX)) return false;
       this.used.ns = (this.used.ns || 0) + 1;
-    } else if (kind === "tag") {
+    } else if (kind === "tag" || kind === "screen") { // the screen replaces the tag call: same daily cap
       if ((this.used.nt || 0) >= TAG_MAX) return false;
       this.used.nt = (this.used.nt || 0) + 1;
     } else if (kind === "sum") {
@@ -260,6 +260,7 @@ export class Rater {
           const r = job.kind === "group" ? await pickSame(await this.getClient(), job, job.cands, this.env.GROUP_MODEL || GROUP_MODEL).then(n => n >= 0 ? job.cands[n].id : null)
             : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true, () => this.take("search"))
             : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL, fetchArticle, false, () => this.take("search"))
+            : job.kind === "screen" ? await screenOne(await this.getClient(), job.title, job.site, this.env.SCREEN_MODEL || SCREEN_MODEL).then(r => (r && delete r.usage, r))
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
@@ -282,6 +283,17 @@ export class Rater {
         const job = { title: String(it.title || "").slice(0, 500), site: String(it.site || "").slice(0, 60) };
         // Rating (Opus) and tags (Haiku) at the same time (the tag call starts once the rating passed the daily
         // cap, ahead of the queue); tags join the rating's answer.
+        // Haiku screen first (owner, 20 Dec; var AI_SCREEN="0" = off): one call gives the tags and drops the clearly
+        // routine headlines, which are stored as normal without Opus. No answer (capped, failed) = the old way.
+        if (sep && this.env.AI_SCREEN !== "0") {
+          const s = await this.run({ ...job, kind: "screen" });
+          if (s && s.screen === "routine") return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1 } };
+          if (s) {
+            const ai = await this.run(job);
+            if (ai) ai.t = s.t;
+            return { id: it.id, ai };
+          }
+        }
         let tagP = null;
         const ai = await this.run({ ...job, started: sep ? () => { tagP = this.run({ ...job, kind: "tag", front: true }); } : undefined });
         const t = tagP ? await tagP : null;
