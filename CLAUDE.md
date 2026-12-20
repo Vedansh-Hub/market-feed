@@ -247,7 +247,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
 - **Console rework (20 Dec, owner picked look "A · calm cards" from 3 looks, project files console-mockup/redesign/sheet.png; page-only):**
-  menu = five folding groups (`SECTIONS` [group, name, [[view, page name]…]]; folds in localStorage "conFold"): Today (Dashboard =
+  menu = five groups (`SECTIONS` [group, name, [[view, page name]…]]; menu look "A · quiet list", owner picked from 4 looks in
+  console-mockup/redesign/menu-options.png: small grey group names, a thin icon per page (`PIC`, `pico`), soft highlight +
+  red icon on the open page, nothing folds): Today (Dashboard =
   view "summary") · Audience (Visitors, Day by day) · Content & AI (Feeds & AI desk = "stats", Importance guide) · Community (Join
   requests, Members, Reports, Chat room, Closed, Banned, Log) · System (Force update). New page = one more entry in its group.
   The in-page tab row is gone (`subnav()` returns ""). Phones (≤760 px): `#bnav` bottom bar with the 5 groups (goes back to the
