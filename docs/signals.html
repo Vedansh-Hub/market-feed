@@ -255,7 +255,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 
   function render() {
     if (!data) return;
-    const series = data.series.filter(s => s.points.length);
+    const series = data.series; // every row shows, even before its first figure ("first figure coming")
     // The board's months: the newest month any monthly series has, and the 5 before it; daily ones fill what they have.
     const allM = series.flatMap(s => [...months(s).keys()]).sort();
     const lastM = allM[allM.length - 1] || new Date().toISOString().slice(0, 7);
@@ -264,6 +264,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 
     // Latest reading per series: monthly = newest month; daily = newest day.
     const info = series.map(s => {
+      if (!s.points.length) return { s, mm: new Map(), m: null, cm: null, chg: null, value: null, when: "", first: null, empty: true };
       const mm = months(s), keys = [...mm.keys()].sort(), m = keys[keys.length - 1];
       const withChg = keys.filter(k => change(s, mm, k) != null), cm = withChg[withChg.length - 1];
       const lastP = s.points[s.points.length - 1];
@@ -300,6 +301,12 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
         const tip = c != null ? `${s.name}, ${mLong(m)}${part}: ${num(v, s.dp)} ${s.unit}, ${fmtChg(s, c)} vs ${mLong(prevYear(m))}` : v != null ? `${s.name}, ${mLong(m)}${part}: ${num(v, s.dp)} ${s.unit}. No year-ago figure yet.` : `${s.name}: no figure for ${mLong(m)} yet`;
         return `<td class="c" title="${esc(tip)}"><span style="${shade(s, c)}">${c != null ? esc(fmtChg(s, c)) : `<span class="na">${v != null ? "·" : "–"}</span>`}</span></td>`;
       }).join("");
+      if (x.empty) {
+        html += `<tr class="sig" data-id="${esc(s.id)}" tabindex="0" role="button" aria-expanded="${open === s.id}"><td class="n"><b>${esc(s.name)}<span class="chev" aria-hidden="true">▶</span></b><span class="l2"><span class="coll">first figure coming</span></span><small>${esc(s.src)}</small></td>` +
+          `<td class="lt"><small class="coll">first figure coming</small></td>${cols.map(() => `<td class="c"><span><span class="na">–</span></span></td>`).join("")}<td class="sp"></td></tr>`;
+        if (open === s.id) html += `<tr class="det"><td colspan="${COLS + 3}"><div class="dbox"><div class="dtop"><div><h3>${esc(s.name)}</h3><div class="meta">${esc(s.unit)} · source: ${esc(s.src)} · no figure yet</div></div></div><div class="how">${esc(HOW[s.id] || "")}</div></div></td></tr>`;
+        continue;
+      }
       html += `<tr class="sig" data-id="${esc(s.id)}" tabindex="0" role="button" aria-expanded="${open === s.id}"><td class="n"><b>${esc(s.name)}<span class="chev" aria-hidden="true">▶</span></b><span class="l2"><b>${s.mode === "flow" ? signed(x.value, s.dp) : num(x.value, s.dp)}</b> ${esc(s.unit)} · ${esc(x.when)}</span><small>${esc(s.src)}${hasAny ? "" : ` · <span class="coll">collecting since ${esc(dLong(x.first))}</span>`}</small></td>` +
         `<td class="lt"><b>${s.mode === "flow" ? signed(x.value, s.dp) : num(x.value, s.dp)}</b><small>${esc(s.unit)} · ${esc(x.when)}</small></td>${cells}<td class="sp">${spark(s, x.mm)}</td></tr>`;
       if (open === s.id) html += `<tr class="det"><td colspan="${COLS + 3}"><div class="dbox">${detail(x)}</div></td></tr>`;
