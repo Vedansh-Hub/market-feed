@@ -906,8 +906,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (no opinion list, no feed). Dead/unsuitable from the probe: BS premium (lifestyle), TOI editorials (2014), Inc42 Datalab (2022),
   ET sector-site opinion feeds (empty), MediaNama analysis 403, Moneycontrol opinion RSS 503.
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
-- **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90; NOT linked from the main page:
-  owner will decide where):** free government "alt data" on one board (owner picked design C "pulse board" from mockups
+- **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
+  main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's
+  place as the FIRST slot of the bottom bar, and Notebook moved up as a round icon after Search + Archive in the filter
+  row (≤350 px: slimmer icons/pills so the row stays one line).** free government "alt data" on one board (owner picked design C "pulse board" from mockups
   A/B/C in project files alt-data/; name "Signals" and icon A = pulse line, sheet alt-data/signals-icons.png).
   worker/altdata.js, D1 table `alt` (series, period, value) in the archive's DB; minute cron slots: :13 CEA power
   (cea.nic.in/api/merit-india/demand-met + /generation, 2-minute data, only the last day or two exist, so power/peak/
