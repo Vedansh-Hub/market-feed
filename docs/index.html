@@ -3023,8 +3023,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (what === "jump") {
       if (awayImp) { awayImp = false; renderAway(); renderFeed(); }
       const m = $("#leftHere") || $("#readHere"); // the two share a spot: only one shows
-      if (!m) return toast("Your place is hidden by the filters");
-      scrollToEl(m);
+      if (m) return scrollToEl(m);
+      // No divider: nothing new in this filtered view since you left (owner, 20 Dec: Notable on, "0 new in your
+      // view" showed "Your place is hidden by the filters"). Go to the first shown headline from before you left.
+      const t = awayMark || liveMark, it = t && shown().find(x => x.date.getTime() <= t), el = it && itemEl(it.id);
+      if (!el) return toast("Your place is hidden by the filters");
+      scrollToEl(el);
+      if (el === $("#feed .item")) toast("Nothing new in this view since you left");
     }
   }
   $("#away").addEventListener("click", awayClick);

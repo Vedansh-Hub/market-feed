@@ -144,6 +144,24 @@ for (const width of [360, 412, 1280]) {
     check(dividers.length === 1 && /while you were reading/.test(dividers[0]), `One divider on the same spot (${dividers.join(" | ")})`);
     await page.close();
   }
+  // 6. "Where I left off" with a filter that hides everything new (owner, 20 Dec: Notable on, "0 new in your view",
+  // the button only said "Your place is hidden by the filters"): it goes to the first shown headline from before.
+  {
+    const page = await open(width);
+    await page.click(width <= 600 ? ".day [data-dlv=\"2\"]" : "#imp button[data-lv=\"2\"]"); // Notable view (Important included)
+    await page.waitForTimeout(300);
+    await page.evaluate(() => scrollTo(0, 900));
+    await awayAndBack(page, now => mk("plainaway", 2, now + 90e3, 5e3)); // 2 new, none Notable
+    check(await page.locator("#away").isVisible(), "Filtered away card shows");
+    await page.evaluate(() => scrollTo(0, 2000));
+    await page.waitForTimeout(300);
+    await page.click('#away [data-away="jump"]').catch(() => page.evaluate(() => document.querySelector('#away [data-away="jump"]').click()));
+    await page.waitForTimeout(1200);
+    const msg = await page.evaluate(() => document.querySelector("#toast")?.textContent || "");
+    const top = await page.evaluate(() => { const el = document.querySelector("#feed .item"); const r = el.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
+    check(!/hidden by the filters/.test(msg) && top, `Filtered: "Where I left off" goes to the first shown headline (toast: ${msg})`);
+    await page.close();
+  }
 }
 check(!errors.length, `No page errors${errors.length ? ": " + errors.join(" | ") : ""}`);
 await browser.close();
