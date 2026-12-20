@@ -13,6 +13,7 @@
 
 import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 import { pickSame, GROUP_MODEL } from "./group.js";
+import { meterUse, meterBatch, useOf } from "./aicost.js";
 export const MODEL = "claude-opus-5-5";
 const DAILY_MAX = 2500;   // ~800 new headlines a day normally; Opus ≈ $0.0016 each → cap ≈ $4/day
 const PARALLEL = 8;       // calls at once (ratings + tags)
@@ -165,7 +166,9 @@ const day = () => new Date().toISOString().slice(0, 10);
 // 17× bigger (94 KB → 1.66 MB), and every part of the Worker, the headline hub included, would load
 // slower after each restart. Speed comes first (owner's rule 1), so this one call is made directly.
 // Retries twice on overload / rate limits / server errors, 20 s limit per try.
-export function apiClient(key, base = "https://api.anthropic.com") {
+// `meter` = {db: raw D1 binding, page: "Insights"…}: every answer's real token use goes to the Console's AI cost page
+// (worker/aicost.js). Optional; a failed meter write never touches the AI work.
+export function apiClient(key, base = "https://api.anthropic.com", meter = null) {
   const root = base.replace(/\/$/, "");
   const hdr = { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" };
   const call = async (url, init = {}) => {
@@ -178,7 +181,7 @@ export function apiClient(key, base = "https://api.anthropic.com") {
   batches: {
     create: async requests => (await call(root + "/v1/messages/batches", { method: "POST", body: JSON.stringify({ requests }) })).json(),
     get: async id => (await call(root + "/v1/messages/batches/" + encodeURIComponent(id))).json(),
-    results: async url => (await call(url)).text(),
+    results: async url => { const t = await (await call(url)).text(); if (meter) await meterBatch(meter.db, meter.page, t); return t; },
   },
   messages: { create: async (body, opt = {}) => {
     for (let attempt = 0; ; attempt++) {
@@ -187,7 +190,12 @@ export function apiClient(key, base = "https://api.anthropic.com") {
         headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (res.ok) return res.json();
+      if (res.ok) {
+        const out = await res.json();
+        // Not awaited: the answer goes back at once (a held headline never waits for the meter's database write).
+        if (meter) meterUse(meter.db, meter.page, out.model || body.model, useOf(out.usage), false);
+        return out;
+      }
       const retry = res.status === 429 || res.status === 529 || res.status >= 500;
       if (!retry || attempt >= 2) { const e = new Error((await res.text()).slice(0, 200)); e.status = res.status; throw e; }
       await new Promise(r => setTimeout(r, (+res.headers.get("retry-after") || 0) * 1000 || 500 * 2 ** attempt));
@@ -225,7 +233,7 @@ export class Rater {
   tagsInRating() { return (this.env.TAG_MODEL || TAG_MODEL) === "same"; }
 
   async getClient() {
-    return (this.client ||= apiClient(this.env.ANTHROPIC_API_KEY, this.env.AI_BASE_URL));
+    return (this.client ||= apiClient(this.env.ANTHROPIC_API_KEY, this.env.AI_BASE_URL, this.env.ARCHIVE ? { db: this.env.ARCHIVE, page: "Live feed" } : null));
   }
 
   // Counts one rating against today's cap; false = cap reached.

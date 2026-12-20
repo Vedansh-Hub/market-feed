@@ -262,6 +262,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   AI error, chat paused, guide due) or "All good", six cards (`kcard`: value, ▲/▼ vs yesterday, `spark` trend line from
   visitors.days / chart), people-on-the-site chart + Where from, Most read + "How the site is doing" rows (`hrow`, dot per part),
   quick tool buttons. Same data as before (one /ai/console call); no Worker change.
+- **AI costs in the Console (20 Dec, owner: "all AI related costs tracked daily for each page and total"; Worker code 135):**
+  worker/aicost.js. `apiClient(key, base, meter)` (rate.js) takes {db: raw D1 binding, page}; every answer's real `usage`
+  goes to D1 table `ai_use` (day IST, page, model, batch 0/1 → n, i, o, cr, cw5, cw1, ws) via `meterUse` (NOT awaited for
+  direct answers: a held headline never waits) and batch results via `meterBatch` (counted the day the results are read).
+  Pages: Rater = "Live feed", pibTick + judgeDay = "PIB", readsTick = "Insights", altTick = "Signals", paperTick = "Paper".
+  New AI caller = pass a meter. Prices in `PRICE` (list $/M tokens; batch half; web search $10/1,000; unknown model = Opus
+  price). /ai/console → `cost` = `costReport` (35 days, usd per row). Console view "cost" (Content & AI → AI costs):
+  cards today / yesterday / 7 days / this month / month at this pace, today by page, by model, day-by-day table per page +
+  total, today in detail; Dashboard "How the site is doing" row. Public check without dollars: /reads/status → `meter`
+  (answers per page today). Test: test/check-aicost.mjs (in deploy-worker.yml). Counting starts at code 135 (no history).
 - **Visitors = site analytics in the Console (20 Dec, owner: "count people on every page", "lot more analytics like that";
   Worker code 120):** Durable Object `Stats` (binding STATS, migration v7, apac, worker/stats.js; never the hub). Side pages
   (fresh.js, all but home) keep one hibernating socket `/live/ws?p=<page>` (tags page + ip, ≤250/IP, LIMIT_LIVE), "ping" every
