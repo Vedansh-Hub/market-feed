@@ -22,7 +22,7 @@ check(ex.includes("- major: China bans tungsten exports") && ex.includes("normal
 const store = new Map();
 const state = { storage: { get: async k => store.get(k), put: async (k, v) => store.set(k, v) }, blockConcurrencyWhile: f => f() };
 let calls = 0, inFlight = 0, maxInFlight = 0;
-const rater = new Rater(state, { ANTHROPIC_API_KEY: "test", AI_DAILY_MAX: "3" });
+const rater = new Rater(state, { ANTHROPIC_API_KEY: "test", AI_DAILY_MAX: "3", AI_SCREEN: "0" }); // the old way (no Haiku screen); the screen is checked in 2b
 let tagCalls = 0, tagModel = "";
 rater.client = { messages: { create: async ({ messages, model }) => {
   inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
@@ -43,6 +43,35 @@ const st = await (await rater.fetch(new Request("https://rater/status"))).json()
 check(st.today.n === 3 && st.cap === 3, "status shows today's count and the cap");
 const nokey = new Rater(state, {});
 check((await (await nokey.fetch(new Request("https://rater/rate", { method: "POST", body: "[]" }))).json()).length === 0, "no API key: nothing is rated");
+
+// 2b. Haiku screen before Opus (owner, 20 Dec): routine headlines never reach Opus; the screen's tags join the rating
+{
+  const st2 = new Map();
+  const r2 = new Rater({ storage: { get: async k => st2.get(k), put: async (k, v) => st2.set(k, v) }, blockConcurrencyWhile: f => f() }, { ANTHROPIC_API_KEY: "test" });
+  let opus = 0, haiku = 0, tagOnly = 0;
+  r2.client = { messages: { create: async ({ messages, model, system }) => {
+    const t = messages[0].content;
+    if (model === "claude-opus-5-5") { opus++; return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ level: /war/i.test(t) ? "major" : "normal", why: "w" }) }] }; }
+    if (!/first pass/.test(system[0].text)) { tagOnly++; return { stop_reason: "end_turn", content: [{ type: "text", text: '{"tags":["RBI"]}' }] }; }
+    haiku++;
+    if (/garbled/i.test(t)) return { stop_reason: "end_turn", content: [{ type: "text", text: "no idea" }] };
+    return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ screen: /war/i.test(t) ? "major" : /maybe/i.test(t) ? "unsure" : "routine", tags: /war/i.test(t) ? ["GEOPOLITICS"] : [] }) }] };
+  } } };
+  const o2 = await r2.fetch(new Request("https://rater/rate", { method: "POST", body: JSON.stringify([{ id: "w", title: "War breaks out", site: "X" }, { id: "m", title: "Maybe a policy", site: "X" }, { id: "s", title: "Stocks to watch", site: "X" }, { id: "g", title: "Garbled RBI", site: "X" }]) })).then(r => r.json());
+  const by = id => o2.find(x => x.id === id)?.ai;
+  check(haiku === 4 && opus === 3, `screen: every headline screened once, only non-routine ones sent to Opus (screen ${haiku}, Opus ${opus})`);
+  check(by("s")?.l === "normal" && by("s")?.sc === 1 && JSON.stringify(by("s")?.t) === "[]", "screen: a routine headline is stored as normal (sc: 1), never rated by Opus");
+  check(by("w")?.l === "major" && JSON.stringify(by("w")?.t) === '["GEOPOLITICS"]' && by("m")?.l === "normal" && by("m")?.sc === undefined, "screen: unsure/major ones get Opus's level + the screen's tags");
+  check(by("g")?.l === "normal" && tagOnly === 1 && JSON.stringify(by("g")?.t) === '["RBI"]', "screen: an unreadable screen answer falls back to Opus + the separate tag call");
+}
+
+{
+  const { screenWithMarks, SCREEN_SYSTEM } = await import("../worker/rate.js");
+  const sys = screenWithMarks([{ title: "Cyber attacks everywhere", level: "notable" }, { title: "Boring thing", level: "normal" }]);
+  const { readScreen } = await import("../worker/rate.js");
+  check(readScreen('{"screen":"routine","tags":["PSU"]}\n\nWait, that is wrong. Correcting:\n{"screen":"unsure","tags":["RBI"]}')?.screen === "unsure" && readScreen("no json") === null, "screen: Haiku's self-correction counts (the last complete answer)");
+  check(sys.startsWith(SCREEN_SYSTEM) && sys.includes("- notable: Cyber attacks everywhere") && !sys.includes("Boring thing") && screenWithMarks([]) === SCREEN_SYSTEM, "screen: sees the owner's Important/Notable flags (not the normal ones)");
+}
 
 // 3. The hub: delivered first, rated after; owner wins
 function doSql(db) {

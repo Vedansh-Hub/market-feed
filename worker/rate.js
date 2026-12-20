@@ -55,6 +55,59 @@ Answer with only JSON: {"level":"major|notable|normal","why":"one short line on 
 export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S]*$/, TAG_RULES +
   '\n\nAnswer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 4 names from the tag list"]}');
 
+// ---------- Haiku screen before Opus (owner, 20 Dec: cost ideas 1 + 3; TESTING, not live) ----------
+// One cheap Haiku call per new headline does two jobs: picks the topic tags (replaces tagOne) and says
+// whether the headline COULD be Important/Notable. Only those go on to the Opus rating; "routine" ones are
+// stored as normal without Opus. Leaning: missing an important headline is much worse than an extra Opus call.
+export const SCREEN_MODEL = "claude-haiku-5-5";
+export const SCREEN_SYSTEM = `You do the first pass on new headlines for MKT FLASH, a live news feed read by Indian stock market investors. A stronger AI later judges which headlines are important; your job is only to decide which headlines it must look at, and to pick topic tags. Judge only the headline.
+
+The stronger AI uses this definition:
+` + SYSTEM_OWNER.replace(/^You pick[^\n]*\n/, "").replace(/\nLevels:[\s\S]*$/, "") + `
+
+Your screen answer, one of:
+- "major": could well be big news most investors should see now
+- "notable": could matter to a sector or a group of investors
+- "unsure": probably not, but it could be important (a policy, a large company, a commodity, a shock, a big number, a deal, a ban, a fraud, a disaster, a record, a stock market listing, a health scare, a worrying trend in data)
+- "routine": clearly ordinary: daily market reports and small moves, ordinary results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, small local news, sport, lifestyle
+Missing an important headline is much worse than sending one too many: when in doubt, answer "unsure", never "routine".
+` + TAG_RULES + `
+
+Answer with only JSON: {"screen":"major|notable|unsure|routine","tags":["0 to 4 names from the tag list"]}`;
+// Haiku sometimes answers, then corrects itself ("Wait, … Correcting: {…}"): the LAST complete answer counts.
+export function readScreen(text, site = "") {
+  const found = String(text).match(/\{[^{}]*\}/g) || [];
+  for (let i = found.length - 1; i >= 0; i--) {
+    try {
+      const o = JSON.parse(found[i]);
+      if (!["major", "notable", "unsure", "routine"].includes(o.screen)) continue;
+      return { screen: o.screen, t: Array.isArray(o.tags) ? cleanTags(o.tags, site) : cleanTags([], site) };
+    } catch {}
+  }
+  return null;
+}
+// The owner's flags (owner, 20 Dec: "what happens to the model we train with our flags?"): the screen sees the owner's
+// Important/Notable marks too, so a kind of story the owner keeps flagging is never screened out as routine.
+// Only those two levels: a "normal" mark must never teach the screen to drop more.
+export function screenWithMarks(rows = []) {
+  const keep = rows.filter(r => r.level === "major" || r.level === "notable");
+  if (!keep.length) return SCREEN_SYSTEM;
+  return SCREEN_SYSTEM + "\n\nThe owner of MKT FLASH marked these headlines as important. They show the owner's taste: a headline like any of them is never \"routine\". They are only extra examples: everything above still applies to all other headlines.\n" +
+    keep.map(r => `- ${r.level}: ${String(r.title).slice(0, 300)}`).join("\n");
+}
+export async function screenOne(client, title, site, model = SCREEN_MODEL, system = SCREEN_SYSTEM) {
+  const res = await client.messages.create({
+    model, max_tokens: 1000,
+    output_config: { effort: "low" },
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
+    messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
+  });
+  if (res.stop_reason === "refusal") return null;
+  const r = readScreen(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
+  if (r) r.usage = res.usage;
+  return r;
+}
+
 // The full instructions: the owner's definition (fixed, in this file), then the importance guide
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
 // (D1 table ai_teach) as examples. All three live on OUR side, so a different model gets the same
@@ -164,6 +217,7 @@ export class Rater {
     } catch {} // no table yet: no examples
     try { if (this.env.ARCHIVE) guide = (await currentGuide(this.env.ARCHIVE))?.text || ""; } catch {}
     this.examplesAt = Date.now();
+    this.screenSys = screenWithMarks(rows);
     return (this.examples = withExamples(rows, guide, this.tagsInRating()));
   }
 
@@ -187,7 +241,7 @@ export class Rater {
     } else if (kind === "short") {
       if ((this.used.ns || 0) >= (+this.env.AI_SHORT_MAX || SHORT_MAX)) return false;
       this.used.ns = (this.used.ns || 0) + 1;
-    } else if (kind === "tag") {
+    } else if (kind === "tag" || kind === "screen") { // the screen replaces the tag call: same daily cap
       if ((this.used.nt || 0) >= TAG_MAX) return false;
       this.used.nt = (this.used.nt || 0) + 1;
     } else if (kind === "sum") {
@@ -221,6 +275,7 @@ export class Rater {
           const r = job.kind === "group" ? await pickSame(await this.getClient(), job, job.cands, this.env.GROUP_MODEL || GROUP_MODEL).then(n => n >= 0 ? job.cands[n].id : null)
             : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true, () => this.take("search"))
             : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL, fetchArticle, false, () => this.take("search"))
+            : job.kind === "screen" ? await screenOne(await this.getClient(), job.title, job.site, this.env.SCREEN_MODEL || SCREEN_MODEL, (await this.system(), this.screenSys || SCREEN_SYSTEM)).then(r => (r && delete r.usage, r))
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
@@ -243,6 +298,17 @@ export class Rater {
         const job = { title: String(it.title || "").slice(0, 500), site: String(it.site || "").slice(0, 60) };
         // Rating (Opus) and tags (Haiku) at the same time (the tag call starts once the rating passed the daily
         // cap, ahead of the queue); tags join the rating's answer.
+        // Haiku screen first (owner, 20 Dec; var AI_SCREEN="0" = off): one call gives the tags and drops the clearly
+        // routine headlines, which are stored as normal without Opus. No answer (capped, failed) = the old way.
+        if (sep && this.env.AI_SCREEN !== "0") {
+          const s = await this.run({ ...job, kind: "screen" });
+          if (s && s.screen === "routine") return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1 } };
+          if (s) {
+            const ai = await this.run(job);
+            if (ai) ai.t = s.t;
+            return { id: it.id, ai };
+          }
+        }
         let tagP = null;
         const ai = await this.run({ ...job, started: sep ? () => { tagP = this.run({ ...job, kind: "tag", front: true }); } : undefined });
         const t = tagP ? await tagP : null;

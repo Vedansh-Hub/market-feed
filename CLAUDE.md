@@ -380,12 +380,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      uncommon words. None (~55%) → straight to step 4.
   3. **Repeat check, Haiku 5.5** (`holdUntilFinal` → Rater `/group`, ~0.5 s; candidates include other held ones): same
      event → `g` link, released at once already folded ("+N sources"); a repeat STOPS here (no rating/tags/summary/beep).
-  4. **Rating, Opus 5.5** (effort low, instructions = owner's definition + model-written guide + owner's newest 150 marks,
-     cached 1 hour): Important (red) / Notable (bronze) / normal. **Tags: Haiku 5.5** in a separate call (tags thread).
+  4. **Haiku screen, then Opus (owner, 20 Dec, Worker code 100; var AI_SCREEN="0" = old way):** ONE Haiku 5.5 call
+     (`screenOne`, `SCREEN_SYSTEM` = owner's definition + tag list + the owner's Important/Notable marks, `screenWithMarks`)
+     answers {screen: major|notable|unsure|routine, tags}. "routine" = stored as normal with Haiku's tags, `ai.sc = 1`, NO
+     Opus call (~half of all headlines); anything else goes to **Opus 5.5** (effort low, instructions = owner's definition +
+     model-written guide + owner's newest 150 marks, cached 1 hour): Important (red) / Notable (bronze) / normal, with the
+     screen's tags. Unreadable/capped screen = the old way (Opus + separate Haiku tag call). Haiku's LAST JSON counts (it
+     sometimes corrects itself). Test before publishing: 694 Opus-rated headlines, 25/25 Important + 177/179 Notable passed
+     on, 49% fewer Opus calls (~$17/month), Haiku ~0.5 s; report /mnt/project-files/important-ai/haiku-screen-test.md,
+     workflow "Important AI check" models = screen-test. Owner's flags still win and still teach Opus.
   5. **Summaries:** red → **Sonnet 5.5**, 3-5 sentences ~60-100 words; bronze → **Haiku 5.5**, 2-3 sentences.
   6. **Importance guide:** Opus rewrites it **once a week** (hourly due-check costs nothing) or on "Rewrite now" in /admin.
-  Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, tags 3,000, red summaries 80, bronze summaries 400.
-  Estimated monthly cost at ~800 headlines/day (from tests, not a bill): Opus rating ~$30-35 (less after repeats skip it),
+  Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, screen + tags 3,000 (shared), red summaries 80, bronze summaries 400.
+  Estimated monthly cost at ~800 headlines/day (from tests, not a bill; BEFORE the code-100 screen, which halves Opus calls, ~$17 less): Opus rating ~$30-35 (less after repeats skip it),
   guide in every rating ~$6, tags ~$4, red summaries ~$2.6, bronze summaries ~$1, repeat checks ~$1, guide rewrites ~$1.
   Parts add up to ~$45-50; the figure given to the owner is **~$60-80/month all in** (headroom for busy news days and
   test runs). Check real spend in /admin (`GET /ai/status`: today's use per job) and on the Anthropic bill.
