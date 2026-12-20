@@ -1099,7 +1099,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   article. `pairPapers` (Haiku, once a day when both are in): Mint story printed by ET too gets dup "et:<id>" (deck shows it
   once, "Also in ET"). Brief = Mint's only. Page: paper switch chips "Mint N | ET N" (tap = that paper's first card), section
   chips of the paper you're on, card count per paper. Sample for tests: tools/paper/et-print-2026-12-20.html. BS = removed
-  (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
+  (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: "Today's Newspaper" masthead (serif italic between double rules; owner, 20 Dec: page never said it was a newspaper) + greeting + reading ring (read /
   saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N; both always shown: green check = in, red cross = no paper that day), date chip with a border, section chips (jump),
   deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
   open at the publisher. **AI summaries (owner, 20 Dec: "instead of first few lines, why not add ai summary"; "Haiku for everything
