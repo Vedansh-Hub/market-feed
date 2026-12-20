@@ -842,6 +842,12 @@ export async function readsStatus(db, params) {
   await readsSchema(db);
   // ?q=words: look up pieces by title (any state), to explain why one was dropped or how it scored.
   const q = (params && params.get && params.get("q") || "").trim().slice(0, 80);
+  // ?scored=1: every piece Opus scored in the last 14 days (site, title, start of the description, score), for tests.
+  if (params && params.get && params.get("scored")) {
+    const rows = await db.all("SELECT site, title, descr, score FROM reads WHERE state = 'done' AND score IS NOT NULL AND seen >= ? ORDER BY rowid DESC LIMIT 3000",
+      new Date(Date.now() - 14 * 864e5).toISOString());
+    return { scored: rows.map(r => [r.site, r.title, (r.descr || "").slice(0, 240), r.score]) };
+  }
   if (q) {
     const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);
     if (words.length) {
