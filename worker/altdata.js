@@ -1,3 +1,4 @@
+import { OWNER_HIST, OWNER_HIST_V } from "./owner-history.js";
 // Alt data (20 Dec, owner picked design C "pulse board"): free Indian government numbers most investors never
 // look at, on their own page (/altdata). NOT part of the live feed: nothing here touches the hub.
 //
@@ -569,6 +570,11 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   const min = t.getUTCMinutes(), log = { at: t.toISOString() };
   const fail = async (k, e) => { log.error = `${k}: ${e.message}`.slice(0, 160); await setMeta(db, `alt_err_${k}`, `${t.toISOString()} ${e.message.slice(0, 160)}`).catch(() => {}); };
   const ok = (k, v) => setMeta(db, `alt_ok_${k}`, `${t.toISOString()} ${v}`);
+  // The owner's hand-copied history (worker/owner-history.js): once per version, gaps only.
+  if ((await getMeta(db, "alt_owner_hist")) !== String(OWNER_HIST_V)) try {
+    const n = await savePoints(db, OWNER_HIST.map(x => [...x]), t, true);
+    await setMeta(db, "alt_owner_hist", OWNER_HIST_V); log.owner = `${n} of ${OWNER_HIST.length} filled`; await ok("owner", log.owner);
+  } catch (e) { await fail("owner", e); }
   if (min === 13 || opts.force === "power") try {
     for (const day of [addDays(istDay(t), -1), addDays(istDay(t), -2)]) {
       if ((await db.all("SELECT 1 FROM alt WHERE series = 'power' AND period = ?", day)).length) continue;
