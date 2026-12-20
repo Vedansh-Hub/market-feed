@@ -956,7 +956,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   from MoSPI's monthly PLFS bulletin on PIB (PIB kind "plfs"), quarterly current account from RBI's "Developments in India's
   Balance of Payments" release in its RSS (`RBI_KINDS`, `rbiItems`, Haiku, :38 slot, shares the PIB daily cap). MoSPI's own
   RBI dataset (/api/rbi/*) and PLFS monthly API are a year stale (checked 20 Dec): don't use them. Fiscal deficit (CGA) =
-  postback pages, not built; PMI = paid; bond yields (FBIL) = captcha. Endpoints from github.com/nso-india/esankhyiki-mcp.
+  postback pages, not built; bond yields (FBIL) = captcha.
+  **PMI + core industries + history fill (owner, 20 Dec, Worker code 95):** PMI (S&P Global, no official release) is read by
+  Haiku from OUR archive's headlines (D1 items, text LIKE '%pmi%', 45 days, India only, `newsPmiLines`) at :58 every 3 IST
+  hours, only when those headlines changed (meta alt_news_key). Page: `mid: 50` = level coloured by distance from 50. Core
+  industries = PIB kind "core". One-off history (`HIST_JOBS`: pmi_mfg, pmi_services, core) at :58 other hours: Sonnet + web
+  search (8 uses, tradingeconomics.com BLOCKED: owner wanted TE copied; refused, their terms forbid it) for the last 2 years,
+  saved with keep=true; meta alt_hist (2 = done). Owner said he will copy missing history from TE himself: give him the gaps. Endpoints from github.com/nso-india/esankhyiki-mcp.
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.

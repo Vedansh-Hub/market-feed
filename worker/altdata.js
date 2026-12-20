@@ -63,6 +63,9 @@ export const SERIES = Object.freeze([
   { id: "wpi", name: "Wholesale inflation (WPI)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 2, mode: "rate" },
   { id: "iip", name: "Industrial output growth (IIP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate" },
   { id: "isp", name: "Services output growth (ISP)", unit: "% a year", group: "Prices & output", kind: "m", src: "MoSPI", dp: 1, mode: "rate" },
+  { id: "core", name: "Core industries growth", unit: "% a year", group: "Prices & output", kind: "m", src: "Commerce Ministry (PIB)", dp: 1, mode: "rate" },
+  { id: "pmi_mfg", name: "Manufacturing PMI", unit: "index (50 = no change)", group: "Prices & output", kind: "m", src: "S&P Global, via news", dp: 1, mode: "rate", mid: 50 },
+  { id: "pmi_services", name: "Services PMI", unit: "index (50 = no change)", group: "Prices & output", kind: "m", src: "S&P Global, via news", dp: 1, mode: "rate", mid: 50 },
   { id: "unemployment", name: "Unemployment rate", unit: "%", group: "Prices & output", kind: "m", src: "MoSPI PLFS (PIB)", dp: 1, mode: "rate" },
   // mode "flow": money in (+) or out (−); the board shows the month's figure, coloured by its sign.
   { id: "fii", name: "Foreign investors (FPI) net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
@@ -424,10 +427,11 @@ export function ispPoint(j, fy, mc) {
 export const PIB_KINDS = Object.freeze([
   { k: "trade", re: /cumulative exports|merchandise (exports|trade)|India['’]s (foreign|overall|merchandise) trade/i, not: /conference/i, want: { exports: "India's merchandise exports in the month, US$ billion (not services, not cumulative)", imports: "India's merchandise imports in the month, US$ billion (not services, not cumulative)" } },
   { k: "rail", re: /freight loading/i, want: { rail_freight: "Indian Railways' total freight loading in the month, million tonnes" } },
+  { k: "core", re: /eight core industries|core (sector|industries) (growth|output|index)/i, not: /conference|workshop/i, want: { core: "Growth of the Index of Eight Core Industries (ICI) in the month versus the same month a year before, percent (the year-before figure = that month's growth a year earlier)" } },
   { k: "plfs", re: /Periodic Labour Force Survey|\bPLFS\b/i, not: /annual|quarterly bulletin|conference|workshop/i, want: { unemployment: "Unemployment rate in current weekly status (CWS), persons aged 15 years and above, rural + urban combined, all India, in percent" } },
   { k: "coal", re: /coal (sector|production)|production up/i, not: /captive|commercial mines|consultation|WCL|SECL|MCL|subsidiar/i, want: { coal: "India's total coal production in the month (all producers), million tonnes" } },
 ].map(Object.freeze));
-const PIB_RANGE = { exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250], unemployment: [1, 25],
+const PIB_RANGE = { exports: [5, 150], imports: [5, 200], rail_freight: [50, 300], coal: [30, 250], unemployment: [1, 25], core: [-30, 40],
   current_account: [-80, 60] };
 // RBI press releases (from its RSS, full text inside) read the same way: the quarterly current account ("month" = the
 // quarter's last month).
@@ -471,6 +475,45 @@ export async function pibFigures(client, kind, title, text, model = PDF_MODEL) {
   const res = await client.messages.create({ model, max_tokens: 300, system: PIB_FIG_SYSTEM,
     messages: [{ role: "user", content: `Wanted figures:\n${ask}\n\nRelease title: ${title}\n\nRelease text:\n${text}` }] }, { timeout: 60e3 });
   return readPibFigures((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), kind);
+}
+
+// ---- figures only reported in the news (PMI): read from our own archive's headlines --------------------------
+// S&P Global's HSBC India PMI isn't published by any government office; its free monthly press release is reported by
+// the news sites we already read. Haiku reads the India readings from those headlines (titles + summaries).
+const NEWS_SYSTEM = `You read Indian business news headlines and pull out India's PMI readings (HSBC India PMI, compiled by S&P Global).
+Answer with only JSON: {"pmi_mfg": {"YYYY-MM": value}, "pmi_services": {"YYYY-MM": value}} with the month each reading is for.
+Use only numbers printed in the headlines or summaries; never calculate or guess. Ignore other countries' PMIs and the composite PMI. If a month has both a flash and a final reading, use the final one. Leave out anything not given.`;
+export function newsPmiLines(rows) {
+  return rows.map(r => { try { return { ...JSON.parse(r.json), id: r.id }; } catch { return null; } })
+    .filter(x => x && /\bPMI\b|purchasing managers/i.test(`${x.title} ${x.summary || ""}`) && /India|HSBC/i.test(`${x.title} ${x.summary || ""}`)
+      && !/\b(China|Caixin|Eurozone|Euro zone|Japan|US|U\.S\.|UK|Germany)\b/.test(x.title.replace(/India[^]*$/, "")))
+    .slice(0, 30)
+    .map(x => `${String(x.published).slice(0, 10)} | ${x.title}${x.summary ? ` | ${String(x.summary).slice(0, 300)}` : ""}`);
+}
+export function readNewsFigures(text) {
+  const m = String(text).match(/\{[\s\S]*\}/); if (!m) return [];
+  let x; try { x = JSON.parse(m[0]); } catch { return []; }
+  const out = [];
+  for (const id of ["pmi_mfg", "pmi_services"]) for (const [mo, v] of Object.entries(x?.[id] || {}))
+    if (/^20\d\d-(0[1-9]|1[0-2])$/.test(mo) && typeof v === "number" && v >= 30 && v <= 75) out.push([id, mo, v]);
+  return out;
+}
+
+// One-off history fill for series that only start when MKT Flash started (no official archive we can read):
+// the AI searches the web for the original releases / news reports, month by month. Trading Economics is excluded
+// (their terms forbid copying). Saved with keep = true: never replaces a figure read from the source.
+export const HIST_JOBS = Object.freeze({
+  pmi_mfg: "HSBC India Manufacturing PMI (S&P Global), final reading of each month",
+  pmi_services: "HSBC India Services PMI (S&P Global), final reading of each month",
+  core: "growth of India's Index of Eight Core Industries versus the same month a year before, percent, as last published (revised figure where given)",
+});
+const HIST_SYSTEM = `You fill in the history of an Indian economic series for a data board. Search for the official press releases and news reports that published each monthly figure.
+Answer with only JSON: {"YYYY-MM": value, ...} for the months asked, using only figures you found in search results (never estimate or interpolate). Leave out months you could not find.`;
+export function readHist(text, id) {
+  const m = String(text).match(/\{[\s\S]*\}/); if (!m) return [];
+  let x; try { x = JSON.parse(m[0]); } catch { return []; }
+  const [lo, hi] = id === "core" ? [-30, 40] : [30, 75];
+  return Object.entries(x || {}).filter(([mo, v]) => /^20\d\d-(0[1-9]|1[0-2])$/.test(mo) && typeof v === "number" && v >= lo && v <= hi).map(([mo, v]) => [id, mo, v]);
 }
 
 // ---- the daily pulse (Sonnet) ---------------------------------------------------------------------------------
@@ -679,6 +722,31 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       }
     }
   } catch (e) { await fail("fuel", e); }
+  if (((min === 58 && hourIst % 3 === 0) || opts.force === "news") && client) try {
+    // PMI from our archive's headlines (last 45 days); the AI is asked only when the set of PMI headlines changed.
+    const rows = await db.all("SELECT id, published, json FROM items WHERE published >= ? AND text LIKE '%pmi%' ORDER BY published DESC LIMIT 200",
+      new Date(t.getTime() - 45 * 864e5).toISOString());
+    const lines = newsPmiLines(rows), key = lines.join("\n").length + ":" + lines.slice(0, 3).join("|");
+    if (lines.length && key !== (await getMeta(db, "alt_news_key"))) {
+      const res = await client.messages.create({ model: env.ALT_PDF_MODEL || PDF_MODEL, max_tokens: 400, system: NEWS_SYSTEM,
+        messages: [{ role: "user", content: `Headlines (date | title | summary):\n${lines.join("\n")}` }] }, { timeout: 60e3 });
+      const pts = readNewsFigures((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""));
+      await setMeta(db, "alt_news_key", key);
+      log.news = `PMI: ${lines.length} headlines, ${pts.length} figures, ${await savePoints(db, pts, t)} changed`; await ok("news", log.news);
+    }
+  } catch (e) { await fail("news", e); }
+  if (((min === 58 && hourIst % 3 !== 0) || opts.force === "hist") && client) try {
+    const done = JSON.parse((await getMeta(db, "alt_hist")) || "{}"), id = opts.job || Object.keys(HIST_JOBS).find(k => (done[k] || 0) < 2);
+    if (id) {
+      const to = istDay(t).slice(0, 7), from = `${+to.slice(0, 4) - 2}${to.slice(4)}`;
+      const res = await client.messages.create({ model: env.ALT_PULSE_MODEL || PULSE_MODEL, max_tokens: 1500, system: HIST_SYSTEM,
+        tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 8, blocked_domains: ["tradingeconomics.com"] }],
+        messages: [{ role: "user", content: `Series: ${HIST_JOBS[id]}\nMonths wanted: ${from} to ${to} (the latest ones may not be out yet).` }] }, { timeout: 120e3 });
+      const pts = readHist((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), id);
+      done[id] = pts.length >= 12 ? 2 : (done[id] || 0) + 1; await setMeta(db, "alt_hist", JSON.stringify(done));
+      log.hist = `${id}: ${pts.length} months found, ${await savePoints(db, pts, t, true)} added`; await ok("hist", log.hist);
+    }
+  } catch (e) { await fail("hist", e); }
   if ((min === 53 || opts.force === "pulse") && client) try {
     const last = JSON.parse((await getMeta(db, "alt_pulse")) || "null"), changed = await getMeta(db, "alt_changed");
     if (opts.force === "pulse" || hourIst >= 8 && (!last || last.day !== istDay(t)) && (!last || changed > last.at)) {

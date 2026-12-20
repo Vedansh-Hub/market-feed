@@ -172,7 +172,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     </div>
     <div id="board" aria-live="polite"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <section class="note" aria-label="About Signals">
-      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, money supply, liquidity, current account), NSE (investor flows), IBJA (gold, silver) and MoSPI's open data (inflation, industry, services, GDP, renewable capacity) and government press releases on PIB (trade, rail, coal, unemployment). Each is read from the official site as it publishes.</p></div>
+      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, money supply, liquidity, current account), NSE (investor flows), IBJA (gold, silver) and MoSPI's open data (inflation, industry, services, GDP, renewable capacity) and government press releases on PIB (trade, rail, coal, core industries, unemployment); PMI from news headlines that report S&P Global's survey. Each is read from the official site as it publishes.</p></div>
       <div><h4>How to read the rows</h4><p>Most rows show the change from the same month a year before. Inflation and growth rows show the rate itself. Money-flow rows (investors, liquidity) show the month's figure: blue = money in, orange = money out. Daily series started in December 2026, so their year-ago figures arrive with time.</p></div>
       <div><h4>The AI notes</h4><p>Once a day, AI reads the latest figures and writes the pulse and a line for each signal. It sees only these numbers, never news, and can be wrong.</p></div>
     </section>
@@ -231,6 +231,9 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     fx_reserves: "RBI's foreign exchange reserves, US$ billion, every Friday. The year-before figure comes from RBI's own 'change over the year'.",
     bank_credit: "Loans given by scheduled commercial banks, outstanding, ₹ lakh crore (every two weeks). Faster growth = more borrowing by firms and people.",
     deposits: "Deposits with scheduled commercial banks, outstanding, ₹ lakh crore (every two weeks).",
+    pmi_mfg: "HSBC India Manufacturing PMI, a monthly survey of about 400 factory purchase managers by S&P Global. Above 50 = activity growing, below 50 = shrinking. Read by AI from news headlines that report it.",
+    pmi_services: "HSBC India Services PMI (S&P Global survey of service companies). Above 50 = activity growing, below 50 = shrinking. Read by AI from news headlines that report it.",
+    core: "Output of the eight core industries (coal, crude oil, natural gas, refinery products, fertilisers, steel, cement, electricity) versus a year before, in percent. About 40% of industrial output; out ~20 days after the month, before IIP. From the Commerce Ministry's release on PIB (read by AI).",
     m3: "Broad money (M3): cash with the public plus all bank deposits, ₹ lakh crore, from RBI twice a month. Faster growth = more money in the economy.",
     unemployment: "Share of people aged 15 and above who want work but have none (current weekly status, rural + urban), in percent, from MoSPI's monthly labour survey (read by AI from its release). The colour shows the change from a year before, in points.",
     current_account: "India's current account balance for the quarter (trade in goods and services, remittances, income), US$ billion, from RBI. Negative = deficit. Shown in the quarter's last month; blue = surplus, orange = deficit.",
@@ -311,8 +314,10 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
           return `<td class="c" title="${esc(tip)}"><span style="${v != null ? shade(s, v, maxAbs) : ""}">${v != null ? esc(signed(v, s.dp)) : `<span class="na">–</span>`}</span></td>`;
         }
         if (rate) {
-          const tip = v != null ? `${s.name}, ${mLong(m)}: ${num(v, s.dp)}%` + (c != null ? `, ${fmtChg(s, c)} vs ${mLong(prevYear(m))} (${num(x.mm.get(prevYear(m)), s.dp)}%)` : "") : `${s.name}: no figure for ${mLong(m)} yet`;
-          return `<td class="c" title="${esc(tip)}"><span style="${shade(s, c)}">${v != null ? esc(num(v, 1) + "%") : `<span class="na">–</span>`}</span></td>`;
+          // mid (PMI: 50) = the figure is a level read against that line: coloured by how far above / below it is.
+          const pc = s.mid != null ? "" : "%", shd = s.mid != null ? (v != null ? shade(s, v - s.mid, 6) : "") : shade(s, c);
+          const tip = v != null ? `${s.name}, ${mLong(m)}: ${num(v, s.dp)}${pc}` + (s.mid != null ? ` (${v >= s.mid ? "above" : "below"} ${s.mid} = ${v >= s.mid ? "growing" : "shrinking"})` : "") + (c != null ? `, ${fmtChg(s, c)} vs ${mLong(prevYear(m))} (${num(x.mm.get(prevYear(m)), s.dp)}${pc})` : "") : `${s.name}: no figure for ${mLong(m)} yet`;
+          return `<td class="c" title="${esc(tip)}"><span style="${shd}">${v != null ? esc(num(v, 1) + pc) : `<span class="na">–</span>`}</span></td>`;
         }
         const tip = c != null ? `${s.name}, ${mLong(m)}${part}: ${num(v, s.dp)} ${s.unit}, ${fmtChg(s, c)} vs ${mLong(prevYear(m))}` : v != null ? `${s.name}, ${mLong(m)}${part}: ${num(v, s.dp)} ${s.unit}. No year-ago figure yet.` : `${s.name}: no figure for ${mLong(m)} yet`;
         return `<td class="c" title="${esc(tip)}"><span style="${shade(s, c)}">${c != null ? esc(fmtChg(s, c)) : `<span class="na">${v != null ? "·" : "–"}</span>`}</span></td>`;
@@ -472,6 +477,6 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 <script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
-<script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures (CEA, IEX, PPAC, Vahan, GSTN, RBI, NSE, IBJA, MoSPI, MNRE, PIB) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
+<script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures (CEA, IEX, PPAC, Vahan, GSTN, RBI, NSE, IBJA, MoSPI, MNRE, PIB; PMI by S&P Global via news reports) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
 </body>
 </html>

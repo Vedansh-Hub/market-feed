@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
-  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
+  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, newsPmiLines, readNewsFigures, readHist, HIST_JOBS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -145,7 +145,7 @@ ok(await savePoints(db, [["ewb", "2026-10", 1.2]]) === 0, "unchanged value not r
 await altTick(db, {}, T("2026-12-20", 3, 43), { fetchIt: fake });
 ok(!asked.includes("products-wise"), "fuel needs the AI: skipped without it");
 const ans = await altAnswer(db);
-ok(ans.series.length === SERIES.length && SERIES.length === 40 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 40 series, snapshots hidden");
+ok(ans.series.length === SERIES.length && SERIES.length === 43 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 43 series, snapshots hidden");
 ok(new Set(SERIES.map(s => s.id)).size === SERIES.length && SERIES.every((s, i) => i === 0 || s.group === SERIES[i - 1].group || !SERIES.slice(0, i).some(x => x.group === s.group)), "series ids unique, groups together");
 
 // 8. Fuel + pulse with a stand-in AI.
@@ -285,6 +285,25 @@ const b1 = await altTick(db4, {}, T("2026-12-20", 4, 38), { fetchIt: async () =>
 const b2 = await altTick(db4, {}, T("2026-12-20", 6, 38), { fetchIt: async () => bopRss, client: aiB });
 const ca = await db4.all("SELECT period, value FROM alt WHERE series = 'current_account' ORDER BY period");
 ok(/bop 2026-09: 2 changed/.test(b1.rbiAi) && !b2.rbiAi && askedB === 1 && ca.length === 2 && ca[1].value === -12.3, "minute 38: current account read once by the AI");
+
+// PMI from our own headlines, core industries, one-off history
+ok(pibKind("Index of Eight Core Industries (Base: 2022-23=100) for November, 2026")?.k === "core", "PIB: eight core industries release");
+const nrow = (id, title, summary = "") => ({ id, published: "2026-12-01T05:00:00Z", json: JSON.stringify({ title, summary, published: "2026-12-01T05:00:00Z" }) });
+const nl = newsPmiLines([nrow("a", "India's manufacturing PMI rises to 58.2 in November: HSBC"), nrow("b", "China's Caixin PMI slips to 49.8"),
+  nrow("c", "Services activity strong", "The HSBC India Services PMI stood at 59.1 in November."), nrow("d", "Paytm shares jump 5%")]);
+ok(nl.length === 2 && /58\.2/.test(nl[0]) && /59\.1/.test(nl[1]), "PMI headlines: India only, summaries count");
+const nf = readNewsFigures('x {"pmi_mfg":{"2026-11":58.2,"2026-1":1},"pmi_services":{"2026-11":59.1,"2026-10":99}}');
+ok(JSON.stringify(nf) === JSON.stringify([["pmi_mfg", "2026-11", 58.2], ["pmi_services", "2026-11", 59.1]]), "PMI answer: bad months and values dropped");
+ok(readHist('{"2025-01": 4.6, "2025-02": 99, "bad": 1}', "core").length === 1 && readHist('{"2025-01": 57.7}', "pmi_mfg").length === 1, "history answer: ranges per series");
+await db4.run("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT NOT NULL, json TEXT NOT NULL, text TEXT NOT NULL)");
+await db4.batch([["INSERT INTO items VALUES (?, ?, ?, ?)", ["a", "2026-12-01T05:00:00Z", nrow("a", "India's manufacturing PMI rises to 58.2 in November: HSBC").json, "india's manufacturing pmi rises to 58.2"]]]);
+let askedN = 0;
+const aiN = { messages: { create: async body => { askedN++; return { content: [{ type: "text", text: body.tools ? '{"2025-01": 57.7, "2025-02": 56.3}' : '{"pmi_mfg":{"2026-11":58.2}}' }] }; } } };
+const n58 = await altTick(db4, {}, T("2026-12-20", 6, 58), { client: aiN }); // 12:28 IST, hour 12 % 3 = 0
+const n58b = await altTick(db4, {}, T("2026-12-20", 9, 58), { client: aiN }); // 15:28 IST: same headlines = no AI
+ok(/1 headlines, 1 figures, 1 changed/.test(n58.news) && !n58b.news && askedN === 1, "minute 58: PMI read from headlines, only when they change");
+const h1 = await altTick(db4, {}, T("2026-12-20", 7, 58), { client: aiN }); // 13:28 IST
+ok(/pmi_mfg: 2 months found, 2 added/.test(h1.hist) && Object.keys(HIST_JOBS).length === 3, "minute 58: one-off history by web search, one series a run");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall ok");
 process.exit(fails ? 1 : 0);
