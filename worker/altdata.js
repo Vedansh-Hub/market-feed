@@ -501,9 +501,12 @@ export function readHist(text, id) {
 }
 
 // ---- the daily pulse (Sonnet) ---------------------------------------------------------------------------------
+// PULSE_V: raise when the pulse prompt changes = the pulse is written again at the next :53 run (after 8 AM IST).
+// 2 (20 Dec, owner picked top-section draft H): + "head" headline, longer line, big-picture first.
+export const PULSE_V = 2;
 const PULSE_SYSTEM = `You write the "economy pulse" for MKT FLASH, a site for Indian stock market investors. You get the latest readings of free government data (alt data) with their change versus the same period a year earlier.
-Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "line": one plain sentence (max 26 words) on what the signals together say about India's economy right now, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
-Rules: use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
+Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "head": a short headline (max 12 words, plain words, no figures needed) naming the biggest story the numbers tell right now, like a newspaper headline, "line": one or two plain sentences (max 36 words) backing the headline with the key figures, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
+Rules: lead with what matters most to investors: growth (GDP, industrial output, core industries, PMI), inflation (CPI, WPI), spending (vehicles, fuel, GST, e-way bills, power), money (bank credit, foreign and domestic investor flows) and trade; a small or minor series never makes the headline on its own; use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
 export function readPulse(text, ids) {
   const m = String(text).match(/\{[\s\S]*\}/); if (!m) return null;
   let x; try { x = JSON.parse(m[0]); } catch { return null; }
@@ -511,7 +514,8 @@ export function readPulse(text, ids) {
   if (!verdicts.includes(x?.verdict) || typeof x.line !== "string") return null;
   const notes = {};
   for (const id of ids) if (typeof x.notes?.[id] === "string") notes[id] = x.notes[id].trim().slice(0, 200);
-  return { verdict: x.verdict, line: x.line.trim().slice(0, 220), notes };
+  const head = typeof x.head === "string" ? x.head.trim().replace(/\.$/, "").slice(0, 120) : "";
+  return { verdict: x.verdict, ...(head ? { head } : {}), line: x.line.trim().slice(0, 300), notes };
 }
 // Latest reading + its change vs a year before, per series (monthly values for monthly series; for daily ones
 // the latest full month's daily average when a year-old month exists, else the latest day).
@@ -750,10 +754,10 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { await fail("hist", e); }
   if ((min === 53 || opts.force === "pulse") && client) try {
     const last = JSON.parse((await getMeta(db, "alt_pulse")) || "null"), changed = await getMeta(db, "alt_changed");
-    if (opts.force === "pulse" || hourIst >= 8 && (!last || last.day !== istDay(t)) && (!last || changed > last.at)) {
+    if (opts.force === "pulse" || hourIst >= 8 && ((!last || last.day !== istDay(t)) && (!last || changed > last.at) || last?.v !== PULSE_V)) {
       const rows = await db.all("SELECT series, period, value FROM alt WHERE substr(series, -5) != '_snap'");
       const p = await writePulse(client, rows, env.ALT_PULSE_MODEL || PULSE_MODEL);
-      if (p) { await setMeta(db, "alt_pulse", JSON.stringify({ ...p, at: t.toISOString(), day: istDay(t) })); log.pulse = p.verdict; await ok("pulse", p.verdict); }
+      if (p) { await setMeta(db, "alt_pulse", JSON.stringify({ ...p, v: PULSE_V, at: t.toISOString(), day: istDay(t) })); log.pulse = p.verdict; await ok("pulse", p.verdict); }
     }
   } catch (e) { await fail("pulse", e); }
   return log;

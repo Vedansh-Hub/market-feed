@@ -1054,6 +1054,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ALT_PDF_MODEL / ALT_PULSE_MODEL. GET /alt (edge 60 s) / /alt/status. Page: pulse card + strongest/weakest, table of
   y/y by month (6 months; blue faster / orange slower, never red; share series in points), tap a row = chart last 12
   months vs year before + AI note; phones: latest value under the name, table opens scrolled to the newest month.
+  **Top section = owner's pick "H · ticker row" (20 Dec, drafts in project files alt-data/top-redesign/; code 141):** the
+  pulse now has `head` (AI headline, h1) + a longer `line` (dek); the old verdict / Strongest / Weakest cards are gone; a row of
+  six key numbers (`TICK`: GDP, inflation, factory output, vehicle sales, bank credit, imports; rate rows show level + "was X%",
+  others y/y; tap = that row opens). `PULSE_V` in altdata.js: raise it when the prompt changes = rewritten at the next :53.
+  Heartbeat on the Signals eyebrow icon (owner picked draft A: the line draws itself, `ebBeat`; reduced-motion = still).
   Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
   **22 more series (20 Dec, owner: "too little data", picked "Add all that work"; Worker code 92):** slots :03 IEX day-ahead
   (price ₹/kWh + volume MU, `iexPoints`; today's day, tomorrow's after 2 PM IST), :08 IBJA gold/silver 999 (13/18/22 IST, PM

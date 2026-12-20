@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { OWNER_HIST, OWNER_HIST_V } from "../worker/owner-history.js";
 import { BACKFILL, BACKFILL_V } from "../worker/hist-backfill.js";
-import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, latest,
+import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, PULSE_V, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, altSchema, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
   nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, newsPmiLines, readNewsFigures, readHist, HIST_JOBS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
@@ -154,7 +154,7 @@ ok(new Set(SERIES.map(s => s.id)).size === SERIES.length && SERIES.every((s, i) 
 // 8. Fuel + pulse with a stand-in AI.
 const ai = { messages: { create: async body => ({ content: [{ type: "text", text: body.system.includes("PPAC")
   ? '{"month":"2026-11","rows":{"petrol":[3858.7,3517.2],"diesel":[8281.4,8556],"atf":[770.5,788],"lpg":[2467.2,2843]}}'
-  : '{"verdict":"Steady","line":"Mixed but steady.","notes":{"petrol":"Petrol up."}}' }] }) } };
+  : '{"verdict":"Steady","head":"Prices are rising.","line":"Mixed but steady.","notes":{"petrol":"Petrol up."}}' }] }) } };
 const pages = { "products-wise": '<a href="/f/PPAC_FLASH_REPORT_Nov26.pdf">n</a>', reports: '<a href="download.php?file=rep_studies/1_ICR_Oct26.pdf">o</a>' };
 const fake2 = async (url, as) => as === "bytes" ? new Uint8Array([37, 80, 68, 70]) : pages[url.split("/").pop()];
 const fl = await altTick(db, {}, T("2026-12-20", 5, 43), { fetchIt: fake2, client: ai });
@@ -169,6 +169,10 @@ const p2 = await altTick(db, {}, T("2026-12-20", 3, 53), { client: ai });
 const p3 = await altTick(db, {}, T("2026-12-20", 4, 53), { client: ai });
 ok(p2.pulse === "Steady" && !p3.pulse, "pulse: once a day");
 ok((await altAnswer(db)).pulse.notes.petrol === "Petrol up.", "/alt answer carries the pulse");
+{ const pa = (await altAnswer(db)).pulse; ok(pa.head === "Prices are rising" && pa.v === PULSE_V, "pulse: headline kept (full stop dropped), version saved"); }
+await db.batch([["UPDATE meta SET v = ? WHERE k = 'alt_pulse'", [JSON.stringify({ ...(await altAnswer(db)).pulse, v: PULSE_V - 1 })]]]);
+const p4 = await altTick(db, {}, T("2026-12-20", 5, 53), { client: ai });
+ok(p4.pulse === "Steady", "pulse: older prompt version = written again the same day");
 
 // 9. New sources (20 Dec): readers on cut-down copies of the real pages.
 const td = s => `<td class="x">${s}</td>`;

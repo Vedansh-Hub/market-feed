@@ -52,30 +52,36 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 @media(max-width:420px){.back .lf{display:none}header{gap:8px;padding:10px 14px}}
 
 main{padding:0 20px 40px}
-.mast{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:22px 0 16px}
+.mast{padding:20px 0 14px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .eb{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grey)}
 .eb svg{width:17px;height:17px}
-h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 4px}
-.dek{margin:0;color:var(--grey);max-width:640px}
-.when{font-size:13px;color:var(--grey);text-align:right;white-space:nowrap}
-@media(max-width:700px){.mast{flex-direction:column;align-items:flex-start;padding-top:16px}.when{text-align:left}h1{font-size:23px}}
-
-/* The pulse: AI verdict + strongest + weakest */
-.pulse{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:18px}
-.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.pc.main{position:relative}.pc.main .t{padding-right:34px}
-.pshare{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:16px;color:var(--grey);flex:none}
-.pshare:hover{background:var(--line);color:var(--ink)}.pshare svg{width:17px;height:17px}
-.pc.main .pshare{position:absolute;top:8px;right:8px}
-.dr{display:flex;align-items:center;gap:8px}
-.pc .t{font-size:12px;font-weight:600;color:var(--grey);display:flex;align-items:center;gap:6px}
-.pc .v{font-size:24px;font-weight:750;letter-spacing:-.01em;margin:2px 0 2px}
-.pc .s{font-size:13.5px;color:var(--grey)}
-.pc.main .v{color:var(--up)}
-.pc.main .v.soft{color:var(--dn)}
-.pc.main .v.mid{color:var(--ink)}
-.spark-ai{color:var(--faint);font-size:11.5px}
-@media(max-width:760px){.pulse{grid-template-columns:1fr 1fr}.pc.main{grid-column:1/-1}.pc .v{font-size:20px}}
+/* Heartbeat on the Signals icon (owner picked draft A, 20 Dec): the line draws itself, holds, fades out. */
+.eb path{stroke-dasharray:40;animation:ebBeat 1.8s ease-in-out infinite}
+@keyframes ebBeat{0%{stroke-dashoffset:40;opacity:.3}45%{stroke-dashoffset:0;opacity:1}75%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-40;opacity:.3}}
+@media(prefers-reduced-motion:reduce){.eb path{animation:none}}
+/* Top section = owner's pick "H · ticker row" (20 Dec): the AI headline + its line, then six key numbers in one row. */
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:8px 0 6px;max-width:940px}
+.dek{margin:0;color:var(--grey);max-width:820px;font-size:15.5px}
+.aiby{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--faint)}
+.aiby[hidden]{display:none}
+@media(max-width:600px){.aiby .lg{display:none}}
+.pshare{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:15px;color:var(--grey);flex:none}
+.pshare:hover{background:var(--line);color:var(--ink)}.pshare svg{width:16px;height:16px}
+.when{font-size:12.5px;color:var(--faint);white-space:nowrap}
+.tick{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:20px}
+.tick:empty{display:none}
+.tv.up{color:var(--up)}.tv.dn{color:var(--dn)}
+.tk{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 12px;border-left:1px solid var(--line);min-width:0}
+.tk:first-child{border-left:0;padding-left:0}
+.tk:hover .tl{color:var(--ink)}.tk:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.tl{display:block;font-size:12px;color:var(--grey);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv{display:block;font-size:22px;font-weight:780;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.3}
+.tp{display:block;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.tick{grid-template-columns:repeat(3,1fr)}.tk:nth-child(4){border-left:0;padding-left:0}.tk:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:700px){.mast{padding-top:14px}h1{font-size:23px}.dek{font-size:15px}}
+@media(max-width:440px){.tp,.tl{white-space:normal}}
+@media(max-width:380px){.tk{padding:9px 8px}.tv{font-size:19px}}
 
 /* The board */
 .bhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
@@ -163,14 +169,15 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   </header>
   <main>
     <section class="mast">
-      <div>
+      <div class="mrow">
         <div class="eb" id="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg>Signals</div>
-        <h1>India’s economy, in real numbers</h1>
-        <p class="dek">Free official data most investors never look at: power, fuel, vehicles, trade, prices and money flows. Most rows compare each month with the same month a year before.</p>
+        <div class="when" id="when">&nbsp;</div>
       </div>
-      <div class="when" id="when">&nbsp;</div>
+      <h1 id="head">India’s economy, in real numbers</h1>
+      <p class="dek" id="lede">Free official data most investors never look at: power, fuel, vehicles, trade, prices and money flows. Most rows compare each month with the same month a year before.</p>
+      <div class="aiby" id="aiby" hidden></div>
     </section>
-    <div class="pulse" id="pulse"></div>
+    <div class="tick" id="pulse"></div>
     <div class="bhead">
       <h2>Change from a year ago</h2>
       <div class="key" aria-hidden="true"><span><i style="background:rgba(37,125,224,.55)"></i>Faster</span><span><i style="background:rgba(240,112,40,.55)"></i>Slower</span><span>Tap a row for its chart</span></div>
@@ -256,6 +263,8 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   // Modes: plain = % change vs a year before; share / "rate" (inflation, growth) = change in points; "flow" (money in
   // or out) = no year-ago comparison: the month's own figure, coloured by its sign.
   const isPts = s => s.share || s.mode === "rate";
+  // The six key numbers at the top (owner's pick H, 20 Dec): [series id, short label].
+  const TICK = [["gdp", "GDP growth"], ["cpi", "Inflation"], ["iip", "Factory output"], ["vehicles", "Vehicle sales"], ["bank_credit", "Bank credit"], ["imports", "Imports"]];
   const change = (s, mm, m) => { const a = mm.get(m), b = mm.get(prevYear(m)); return s.mode === "flow" || a == null || b == null ? null : isPts(s) ? a - b : (a / b - 1) * 100; };
   const fmtChg = (s, c) => c == null ? "" : `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}${isPts(s) ? " pts" : "%"}`;
   const signed = (v, dp) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), dp)}`;
@@ -293,13 +302,26 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 
     lastInfo = info;
     // Pulse cards: AI verdict + strongest / weakest latest change (share series left out: points ≠ %).
-    const ranked = info.filter(x => x.chg != null && !isPts(x.s)).sort((a, b) => b.chg - a.chg);
-    const p = data.pulse, best = ranked[0], worst = ranked[ranked.length - 1];
-    const vCls = p && /Soft|Weak/.test(p.verdict) ? "soft" : p && /Mixed|Steady/.test(p.verdict) ? "mid" : "";
-    $("#pulse").innerHTML =
-      `<div class="pc main"><button type="button" class="pshare" data-share-pulse title="Share the pulse" aria-label="Share the pulse" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button><div class="t">✦ Economy pulse</div>${p ? `<div class="v ${vCls}">${esc(p.verdict)}</div><div class="s">${esc(p.line)}</div><div class="spark-ai">Written by AI from the numbers below · ${esc(fTime.format(new Date(p.at)))}</div>` : `<div class="v mid">–</div><div class="s">The first pulse is written once the numbers are in.</div>`}</div>` +
-      (best ? `<div class="pc"><div class="t">Strongest</div><div class="v" style="color:var(--up)">${esc(fmtChg(best.s, best.chg))}</div><div class="s">${esc(best.s.name)} · ${esc(mLong(best.cm))}</div></div>` : "") +
-      (worst && worst !== best ? `<div class="pc"><div class="t">Weakest</div><div class="v" style="color:${worst.chg < 0 ? "var(--dn)" : "var(--up)"}">${esc(fmtChg(worst.s, worst.chg))}</div><div class="s">${esc(worst.s.name)} · ${esc(mLong(worst.cm))}</div></div>` : "");
+    const p = data.pulse;
+    // Top: the AI headline + line (pulse v2; an older pulse without a headline keeps the page title), then six
+    // key numbers (owner's pick H). Tap a number = its row on the board opens.
+    if (p) {
+      if (p.head) $("#head").textContent = p.head;
+      $("#lede").textContent = p.line;
+      const ab = $("#aiby"); ab.hidden = false;
+      ab.innerHTML = `<span>✦ <span class="lg">Written </span>by AI<span class="lg"> from the numbers below</span> · ${esc(fTime.format(new Date(p.at)))}</span><button type="button" class="pshare" data-share-pulse title="Share the pulse" aria-label="Share the pulse" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button>`;
+    }
+    const QN = { "03": "Jan-Mar", "06": "Apr-Jun", "09": "Jul-Sep", "12": "Oct-Dec" };
+    $("#pulse").innerHTML = TICK.map(([id, label]) => {
+      const x = info.find(i => i.s.id === id); if (!x) return "";
+      const s = x.s, m = x.cm || x.m; if (!m) return "";
+      const v = x.mm.get(m), c = x.cm ? x.chg : null, per = s.q ? QN[m.slice(5)] || mName(m) : mName(m);
+      if (v == null) return "";
+      const main = s.mode === "rate" ? `${num(v, 1)}%` : fmtChg(s, c);
+      const sub = s.mode === "rate" && x.cm ? `${per} · was ${num(x.mm.get(prevYear(m)), 1)}%` : per;
+      const cls = c == null ? "" : c >= 0 ? "up" : "dn";
+      return `<button type="button" class="tk" data-tk="${esc(id)}" title="${esc(s.name)}${s.mode === "rate" && x.cm ? `: ${num(v, 1)}% in ${esc(per)}, ${num(x.mm.get(prevYear(m)), 1)}% a year before` : ""}. Tap to open its row"><span class="tl">${esc(label)}</span><span class="tv ${cls}">${esc(main)}</span><span class="tp">${esc(sub)}</span></button>`;
+    }).join("");
 
     let html = `<div class="scroll"><table><thead><tr><th class="n">Signal</th><th class="lt">Latest</th>${cols.map(m => `<th>${mName(m)}${m.slice(5) === "01" || m === cols[0] ? ` ’${m.slice(2, 4)}` : ""}</th>`).join("")}<th class="sp">2 years</th></tr></thead><tbody>`;
     let grp = "";
@@ -440,10 +462,11 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   const chgColor = c => c == null ? "#8f949b" : c >= 0 ? "#1b64be" : "#b4531c";
   function sharePulse(btn) {
     const p = data?.pulse; if (!p) return;
-    MKTShare.open(btn, { title: `Economy pulse: ${p.verdict}`, link: "https://mktflash.in/signals", copy: `India's economy pulse: ${p.verdict}. ${p.line}\nhttps://mktflash.in/signals`, copied: "Pulse and link copied",
+    MKTShare.open(btn, { title: p.head || `Economy pulse: ${p.verdict}`, link: "https://mktflash.in/signals", copy: `${p.head ? p.head + ". " : `India's economy pulse: ${p.verdict}. `}${p.line}\nhttps://mktflash.in/signals`, copied: "Pulse and link copied",
       card: () => ({ name: "economy-pulse", ...SIG_FOOT, blocks: [
         { k: "meta", t: `India's economy on the ground · ${fDayLong.format(new Date(p.at || Date.now()))}` },
         { k: "verdict", big: p.verdict, small: "Overall", c: /Soft|Weak/.test(p.verdict) ? "#b4531c" : /Mixed|Steady/.test(p.verdict) ? "#1d1f22" : "#1b64be" },
+        ...(p.head ? [{ k: "title", t: p.head }] : []),
         { k: "text", t: p.line },
         { k: "stats", rows: lastInfo.filter(x => x.chg != null).map(x => [`${x.s.name} · ${mLong(x.cm)}`, fmtChg(x.s, x.chg), chgColor(x.chg)]), note: "Change from the same period a year before." }
       ] }) });
@@ -462,6 +485,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   }
   document.addEventListener("click", e => {
     const sp = e.target.closest("[data-share-pulse]"); if (sp) { if (window.MKTShare) sharePulse(sp); return; }
+    const tk = e.target.closest("[data-tk]"); if (tk) { open = tk.dataset.tk; jumpTo = true; render(); return; }
     const ss = e.target.closest("[data-share-sig]"); if (ss) { if (window.MKTShare) shareSignal(ss, ss.dataset.shareSig); return; }
     const tr = e.target.closest("tr.sig"); if (!tr) return;
     open = open === tr.dataset.id ? null : tr.dataset.id; render();
