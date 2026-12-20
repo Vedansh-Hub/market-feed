@@ -303,14 +303,6 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
     if (r.status === 200) {
       const srcs = [...txt.matchAll(/<script[^>]*src="([^"]+)"/gi)].map(m => m[1]);
       await setMeta(db, "paper_et_page", srcs.join(" ") + " ||| " + txt.replace(/\s+/g, " ").slice(0, 6000));
-      // One-off look inside the viewer's app script: which addresses does it call? (kept for /paper/status)
-      const app = srcs.find(x => /assets\/index-.*\.js/.test(x));
-      if (etNow && app && !opts.fetchEt) {
-        const js = await (await fetch(new URL(app, ET_VIEWER).href, { headers: { "User-Agent": UA, Referer: ET_VIEWER }, signal: AbortSignal.timeout(15e3) })).text();
-        const found = new Set();
-        for (const m of js.matchAll(/["'`]((?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}[^"'`\s]{0,120}|\/[a-zA-Z0-9_-]*(?:api|epaper|edition|page|story|article|toc|issue|publication)[^"'`\s]{0,120})["'`]/gi)) found.add(m[1]);
-        await setMeta(db, "paper_et_js", `${js.length} chars :: ` + [...found].join(" ").slice(0, 12000));
-      }
     }
     log.et = r.status;
   } catch (e) { await setMeta(db, "paper_et", `${t.toISOString()} fail ${e.message.slice(0, 120)}`).catch(() => {}); }

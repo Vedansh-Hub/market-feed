@@ -316,7 +316,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-20w (future headline times become the time we read them)";
+const CODE = "2026-12-20w (Today's paper: temporary ET peek removed)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -324,7 +324,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 115; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 116; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1283,33 +1283,6 @@ export default {
         ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
         return stamp(json(text), origin);
       } catch (e) { console.log("alt failed:", e.message); return refuse(503, "Not available right now.", origin); }
-    }
-    // TEMPORARY (20 Dec, Newspaper thread): look at ET's e-paper viewer from Cloudflare (GitHub is blocked there).
-    // Only *.indiatimes.com, GET, text slices or keyword snippets. Remove once ET is built.
-    if (url.pathname === "/paper/etpeek") {
-      let u; try { u = new URL(url.searchParams.get("u") || ""); } catch { return refuse(400, "bad u", origin); }
-      if (u.protocol !== "https:" || !/(^|\.)(indiatimes|timesofindia|toiimg|timesinternet)\.(com|in)$/.test(u.hostname)) return refuse(400, "host not allowed", origin);
-      try {
-        const post = url.searchParams.get("post");
-        const h = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-          Accept: url.searchParams.get("acc") || "*/*", Referer: "https://embed-epaper.indiatimes.com/publication-et,city-mumbai", Origin: "https://embed-epaper.indiatimes.com" };
-        if (post) h["Content-Type"] = "application/json";
-        // chain=1: first POST /api/generate-signed-cookies (as the viewer does), then GET u with the cookies it set
-        if (url.searchParams.get("chain")) {
-          const c = await fetch("https://embed-epaper.indiatimes.com/api/generate-signed-cookies", { method: "POST", headers: { ...h, "Content-Type": "application/json" }, body: '{"expiresInSeconds":60}', signal: AbortSignal.timeout(15e3) });
-          const jar = (c.headers.getSetCookie?.() || []).map(x => x.split(";")[0]).filter(x => !/=$/.test(x)).join("; ");
-          if (jar) h.Cookie = jar;
-          h["X-Chain"] = String(c.status);
-        }
-        const r = await fetch(u.href, { method: post ? "POST" : "GET", body: post || undefined, headers: h, signal: AbortSignal.timeout(15e3) });
-        const t = await r.text();
-        let out = `status ${r.status} type ${r.headers.get("content-type")} len ${t.length} chain ${h["X-Chain"] || "-"} cookies ${(h.Cookie || "").replace(/=[^;]{12}[^;]*/g, "=…")}\nset-cookie: ${(r.headers.getSetCookie?.() || []).map(x => x.replace(/=([^;]{0,12})[^;]*/, "=$1…")).join(" | ")}\n`;
-        const g = url.searchParams.get("grep");
-        if (g) { const re = new RegExp(g, "gi"); let m, k = 0; const w = +url.searchParams.get("w") || 250;
-          while ((m = re.exec(t)) && k++ < 60) out += `\n--- @${m.index}: ` + t.slice(Math.max(0, m.index - w), m.index + w); }
-        else { const f = +url.searchParams.get("from") || 0; out += t.slice(f, f + Math.min(+url.searchParams.get("n") || 20000, 60000)); }
-        return stamp(new Response(out, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }), origin);
-      } catch (e) { return refuse(502, e.message, origin); }
     }
     // Today's paper (20 Dec, owner: Mint Mumbai in our own "swipe deck" design; worker/paper.js). Never touches the hub.
     if (url.pathname === "/paper" || url.pathname === "/paper/status") {
