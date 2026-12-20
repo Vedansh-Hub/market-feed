@@ -321,7 +321,8 @@ await savePoints(db5, [["cpi", "2025-06", 9.99]], T("2026-12-20", 1, 0));
 const o1 = await altTick(db5, {}, T("2026-12-20", 9, 1), {});
 const o2 = await altTick(db5, {}, T("2026-12-20", 9, 2), {});
 const cpiJun = (await db5.all("SELECT value FROM alt WHERE series = 'cpi' AND period = '2025-06'"))[0]?.value;
-const nAll = (await db5.all("SELECT COUNT(*) AS n FROM alt WHERE series IN (" + [...new Set(OWNER_HIST.map(x => "'" + x[0] + "'"))].join(",") + ")"))[0].n;
+const have = new Set((await db5.all("SELECT series, period FROM alt")).map(r => r.series + "|" + r.period));
+const nAll = OWNER_HIST.filter(([a, b]) => have.has(a + "|" + b)).length;
 const caO = (await db5.all("SELECT value FROM alt WHERE series = 'current_account' AND period = '2025-09'"))[0]?.value;
 const okSeries = OWNER_HIST.every(([s, p]) => SERIES.some(x => x.id === s) && (SERIES.find(x => x.id === s).kind === "d" ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}$/).test(p));
 ok(o1.owner === `${OWNER_HIST.length - 1} of ${OWNER_HIST.length} filled` && !o2.owner && cpiJun === 9.99 && nAll === OWNER_HIST.length && caO === -18.8 && okSeries,
