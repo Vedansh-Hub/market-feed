@@ -315,7 +315,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-20k (Insights: Haiku sift cap 2,000 calls a day)";
+const CODE = "2026-12-20l (Insights: /reads/status?q= look-up)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -323,7 +323,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 101; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 102; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1256,7 +1256,7 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try {
         const db = d1(env.ARCHIVE);
-        if (url.pathname === "/reads/status") return stamp(json(JSON.stringify(await readsStatus(db))), origin);
+        if (url.pathname === "/reads/status") return stamp(json(JSON.stringify(await readsStatus(db, url.searchParams))), origin);
         const key = `https://edge-cache.mktflash.in/reads?${url.searchParams.has("last") ? "last=1" : "d=" + encodeURIComponent(url.searchParams.get("d") || "")}`;
         const hit = await caches.default.match(key).catch(() => null);
         if (hit) return stamp(json(await hit.text()), origin);

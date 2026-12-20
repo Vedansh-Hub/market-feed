@@ -821,8 +821,17 @@ export async function readsAnswer(db, params, env = {}) {
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, updated: await getMeta(db, "reads_last_rated") };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
-export async function readsStatus(db) {
+export async function readsStatus(db, params) {
   await readsSchema(db);
+  // ?q=words: look up pieces by title (any state), to explain why one was dropped or how it scored.
+  const q = (params && params.get && params.get("q") || "").trim().slice(0, 80);
+  if (q) {
+    const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);
+    if (words.length) {
+      const rows = await db.all("SELECT id, site, title, link, day, state, why, score, pay, ai, seen FROM reads WHERE " + words.map(() => "lower(title) LIKE ?").join(" AND ") + " ORDER BY rowid DESC LIMIT 10", ...words.map(w => "%" + w + "%"));
+      return { q, found: rows.map(r => ({ ...r, ai: r.ai ? JSON.parse(r.ai) : null })) };
+    }
+  }
   const n = (await db.all("SELECT state, COUNT(*) AS n FROM reads GROUP BY state")).reduce((o, r) => (o[r.state] = r.n, o), {});
   const shown = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND score >= 6"))[0].n;
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'reads_%' ORDER BY k")).map(r => [r.k, r.v]));
