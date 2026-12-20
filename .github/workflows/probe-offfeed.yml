@@ -1,0 +1,22 @@
+name: Probe off-feed articles
+# Insights round 5 (20 Dec): counts articles on live-feed sites' pages that never came through our live feed.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["test/offfeed-sites.json", "test/probe-offfeed.mjs", ".github/workflows/probe-offfeed.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/probe-offfeed.mjs
+      - run: |
+          git config user.name "probe-bot"; git config user.email "probe-bot@users.noreply.github.com"
+          git add test/offfeed-result.md && git commit -m "Off-feed articles probe result (workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"
