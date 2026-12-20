@@ -560,7 +560,7 @@ export async function writePulse(client, rows, model = PULSE_MODEL, edition = nu
 // ---- the timer -------------------------------------------------------------------------------------------------
 // Each source has its own minute of the hour, so a run does at most one source's work:
 //   :13 power (yesterday's full India day, until stored)   :23 vehicles snapshot   :33 e-way bills + GST (one file)
-//   :43 fuel (one PDF)   :53 pulse (after 8 AM IST, once per edition month: see editionMonth)
+//   :43 fuel (one PDF)   :53 pulse (once per edition month, any hour: see editionMonth)
 export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   const { client = null, fetchIt = get } = opts;
   await altSchema(db);
@@ -764,7 +764,7 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { await fail("hist", e); }
   if ((min === 53 || opts.force === "pulse") && client) try {
     const last = JSON.parse((await getMeta(db, "alt_pulse")) || "null");
-    if (opts.force === "pulse" || hourIst >= 8) {
+    { // any hour: a new edition is written at the next :53 (the old 8 AM rule was for the daily pulse)
       const rows = await db.all("SELECT series, period, value FROM alt WHERE substr(series, -5) != '_snap'");
       const ed = editionMonth(rows);
       if (opts.force === "pulse" || ed && (!last || last.month !== ed || last.v !== PULSE_V)) {

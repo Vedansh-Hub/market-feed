@@ -164,7 +164,7 @@ ok(/ICR_Oct26/.test(fl2.fuel), "fuel: then the next report");
 const fl3 = await altTick(db, {}, T("2026-12-20", 7, 43), { fetchIt: fake2, client: ai });
 ok(!fl3.fuel, "fuel: nothing left to read");
 const p1 = await altTick(db, {}, T("2026-12-20", 1, 53), { client: ai });
-ok(!p1.pulse, "pulse: not before 8 AM IST");
+ok(!p1.pulse, "pulse: nothing before an edition exists");
 const MON_IDS = SERIES.filter(s => s.kind === "m" && !s.q).map(s => s.id);
 const p0 = await altTick(db, {}, T("2026-12-20", 2, 53), { client: ai });
 ok(!p0.pulse && editionMonth(await db.all("SELECT series, period FROM alt")) !== "2026-11", "pulse: no edition while few monthly figures are in");
