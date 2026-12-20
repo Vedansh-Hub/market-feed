@@ -1,0 +1,11 @@
+[
+ ["MoSPI CPI 2024 base", "https://api.mospi.gov.in/api/cpi/getCPIIndex?base_year=2024&series=Current&year=2026&Format=JSON&limit=50", "data"],
+ ["MoSPI CPI data (2024)", "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&year=2026&Format=JSON&limit=50", "data"],
+ ["MoSPI IIP monthly", "https://api.mospi.gov.in/api/iip/getIipData?base_year=2022-23&frequency=Monthly&year=2026&type=General&Format=JSON&limit=50", "data"],
+ ["MoSPI WPI", "https://api.mospi.gov.in/api/wpi/getWpiRecords?base_year=2022-23&year=2026&Format=JSON&limit=50", "data"],
+ ["MoSPI NAS quarterly GDP", "https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=1&Format=JSON&limit=50", "data"],
+ ["MoSPI ISP services", "https://api.mospi.gov.in/api/isp/getISPRecords?Format=JSON&limit=50", "data"],
+ ["MoSPI PLFS monthly", "https://api.mospi.gov.in/api/plfs/getData?frequency_code=3&Format=JSON&limit=50", "data"],
+ ["MoSPI RBI", "https://api.mospi.gov.in/api/rbi/getRbiRecords?Format=JSON&limit=20", "data"],
+ ["MoSPI MNRE", "https://api.mospi.gov.in/api/mnre/getDataByEnergy?Format=JSON&limit=20", "data"]
+]
