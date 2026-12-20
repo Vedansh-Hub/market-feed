@@ -290,6 +290,9 @@ html.inapp .abadge{display:none}
 .srow[aria-pressed=true] b{background:var(--on);border-color:var(--on);position:relative}
 .srow[aria-pressed=true] b::after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #sitePanel .tp-group h4{margin:14px 0 6px}
+#sitePanel .tp-head:not(.tp-find){border-bottom:0;padding-bottom:0}
+#sitePanel .tp-btns{display:flex;gap:8px}
+@media(max-width:340px){#sitePanel .tp-btns{gap:6px}}
 @media(max-width:340px){#sitePanel .tp-head{gap:6px}#sitePanel .tp-head button{padding:4px 9px}} /* Select all + Deselect all + Done fit next to "Sources" at 320 */
 @media(max-width:520px){.srows{grid-template-columns:1fr}}
 .tp-head{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
@@ -1296,7 +1299,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // NO_SITES in `sites` = "Deselect all" (owner, 20 Dec): every source unticked, the feed shows nothing until one is ticked.
   const NO_SITES = "\u0001none";
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
-  let sel = "All", topics = new Set(), topicSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
+  let sel = "All", topics = new Set(), topicSearch = "", siteSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
   let audio = null;
 
   // Section buttons, in this order (others go at the end).
@@ -1954,11 +1957,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (other.length) grouped[0][1].push(...other);
     const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${!sites.size || sites.has(n)}">
         ${badge(n)}<span>${esc(n)}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
-    $("#sitePanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sources</span>` +
-      (sites.size ? `<button data-tp="all">Select all</button>` : "") +
-      (sites.has(NO_SITES) ? "" : `<button data-tp="none">Deselect all</button>`) + `<button data-tp="done">Done</button></div>` +
-      `<div class="tp-body">${grouped.filter(([, n]) => n.length).map(([g, names]) =>
-        `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("")}</div>`;
+    // Search inside the panel (owner, 20 Dec): the box is built once and kept, so typing never loses focus.
+    const panel = $("#sitePanel");
+    if (!panel.querySelector("#siteFind")) panel.innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sources</span><span class="tp-btns"></span></div>` +
+      `<div class="tp-head tp-find"><input id="siteFind" type="search" placeholder="Find a source" aria-label="Find a source" autocomplete="off"></div><div class="tp-body"></div>`;
+    panel.querySelector(".tp-btns").innerHTML = (sites.size ? `<button data-tp="all">Select all</button>` : "") +
+      (sites.has(NO_SITES) ? "" : `<button data-tp="none">Deselect all</button>`) + `<button data-tp="done">Done</button>`;
+    const f = siteSearch.trim().toLowerCase();
+    const body = grouped.map(([g, names]) => [g, names.filter(n => !f || n.toLowerCase().includes(f))]).filter(([, n]) => n.length)
+      .map(([g, names]) => `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("");
+    panel.querySelector(".tp-body").innerHTML = body || `<p class="tp-none">No sources match “${esc(siteSearch)}”.</p>`;
     for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before
       const i = img.parentNode; i.className = ""; i.style.background = i.dataset.bg; i.textContent = i.dataset.ini; }, { once: true });
   }
@@ -2009,11 +2017,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (name === "sec") renderSecPanel();
     else if (name === "bell") renderBellPanel();
     else if (name === "inst") { renderInstPanel(); instSeen(); }
-    else renderSitePanel();
+    else { renderSitePanel(); panel.querySelector("#siteFind").value = siteSearch; }
     panel.classList.remove("right");
     if ($(b).getBoundingClientRect().left + panel.offsetWidth > innerWidth - 16) panel.classList.add("right");
     // Type straight away with a mouse; on touch screens don't pop up the keyboard.
-    if (name === "topic" && matchMedia("(pointer: fine)").matches) panel.querySelector("#topicFind").focus({ preventScroll: true });
+    if ((name === "topic" || name === "site") && matchMedia("(pointer: fine)").matches) panel.querySelector(name === "topic" ? "#topicFind" : "#siteFind").focus({ preventScroll: true });
   }
   const openTopics = open => openPicker("topic", open);
   const anyPickerOpen = () => Object.values(PICKERS).some(([, p]) => !$(p).hidden);
@@ -2823,6 +2831,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (b?.dataset.tp === "none") { sites.clear(); sites.add(NO_SITES); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "done") openPicker("site", false);
   });
+  $("#sitePanel").addEventListener("input", e => { if (e.target.id === "siteFind") { siteSearch = e.target.value; renderSitePanel(); } });
   $("#viewBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("view", $("#viewPanel").hidden); });
   $("#viewPanel").addEventListener("click", e => {
     e.stopPropagation();

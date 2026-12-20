@@ -173,6 +173,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .sp-h .sub{font-size:13px;color:var(--grey);font-family:Inter,system-ui,sans-serif;font-weight:400;margin-left:6px}
 .sp-x{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line)}
 .sp-x:focus-visible{outline:2px solid var(--ink)}
+.sp-s{padding:10px 20px;border-bottom:1px solid var(--line)}
+.sp-s input{box-sizing:border-box;width:100%;min-height:40px;padding:6px 12px;border:1px solid var(--chipline);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.sp-s input:focus-visible{outline:2px solid var(--ink);outline-offset:-1px}
+.sp-none{color:var(--grey);font-size:14px;padding:16px 0}
 .sp-b{overflow-y:auto;padding:6px 20px 14px;overscroll-behavior:contain}
 .sp-g{margin-top:14px}
 .sp-g h3{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--topic)}
@@ -252,6 +256,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 <div id="veil" hidden></div>
 <div id="srcPanel" role="dialog" aria-modal="true" aria-labelledby="spT" hidden>
   <div class="sp-h"><h2 id="spT">Sources<span class="sub" id="spSub"></span></h2><button type="button" class="sp-x" id="spX" aria-label="Close">✕</button></div>
+  <div class="sp-s"><input id="spFind" type="search" placeholder="Find a source" aria-label="Find a source" autocomplete="off"></div>
   <div class="sp-b" id="spB"></div>
   <div class="sp-f"><span class="tip">Untick a source to hide its picks. Kept on this device.</span><button type="button" class="chip" id="spAll">Select all</button><button type="button" class="chip" id="spNone">Deselect all</button><button type="button" class="done" id="spDone">Done</button></div>
 </div>
@@ -429,9 +434,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     for (const it of data?.items || []) per[it.site] = (per[it.site] || 0) + 1;
     const dn = data ? dayName(data.day).toLowerCase() : "";
     $("#spSub").textContent = `${ALL_SRC.length}${off.size ? ` · ${ALL_SRC.length - off.size} on` : ""}`;
-    $("#spB").innerHTML = GROUPS.map(([g, , names]) => `<section class="sp-g"><h3>${esc(g)}</h3><div class="sp-l">` + names.map(nm =>
+    const f = ($("#spFind").value || "").trim().toLowerCase(); // search inside the panel (owner, 20 Dec)
+    $("#spB").innerHTML = GROUPS.map(([g, , all]) => [g, all.filter(nm => !f || nm.toLowerCase().includes(f))]).filter(([, n]) => n.length).map(([g, names]) => `<section class="sp-g"><h3>${esc(g)}</h3><div class="sp-l">` + names.map(nm =>
       `<button type="button" class="sp-r" role="checkbox" data-s="${esc(nm)}" aria-checked="${!off.has(nm)}"><span class="bx">${CHECK}</span>${logo(nm)}` +
-      `<span class="nm">${esc(nm)}</span>${LOCKED.has(nm) ? `<span class="lk" title="Paywalled site">${LOCK}</span>` : ""}${per[nm] ? `<span class="c" title="Picks ${esc(dn)}">${per[nm]}</span>` : ""}</button>`).join("") + `</div></section>`).join("");
+      `<span class="nm">${esc(nm)}</span>${LOCKED.has(nm) ? `<span class="lk" title="Paywalled site">${LOCK}</span>` : ""}${per[nm] ? `<span class="c" title="Picks ${esc(dn)}">${per[nm]}</span>` : ""}</button>`).join("") + `</div></section>`).join("") || `<p class="sp-none">No sources match “${esc(f)}”.</p>`;
     $("#spAll").hidden = !off.size;
     $("#spNone").hidden = off.size >= ALL_SRC.length; // Deselect all (owner, 20 Dec): untick everything, then tick a few
   }
@@ -445,7 +451,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   }
   function closeDays() { $("#dayMenu").hidden = true; if ($("#srcPanel").hidden) $("#veil").hidden = true; }
   let spFrom = null;
-  function openSources() { spFrom = document.activeElement; paintSources(); $("#veil").hidden = $("#srcPanel").hidden = false; $("#spX").focus(); }
+  function openSources() { spFrom = document.activeElement; paintSources(); $("#veil").hidden = $("#srcPanel").hidden = false; (matchMedia("(pointer: fine)").matches ? $("#spFind") : $("#spX")).focus(); }
   function closeSources() { $("#veil").hidden = $("#srcPanel").hidden = true; spFrom?.focus?.(); }
   const saveOff = () => { store("readsOff", JSON.stringify([...off])); render(); };
 
@@ -494,6 +500,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     }
   });
   window.addEventListener("storage", e => { if (e.key === NB) render(); });
+  $("#spFind").addEventListener("input", paintSources);
   document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#dayMenu").hidden) { closeDays(); $("#dayBtn").focus(); } else if (!$("#srcPanel").hidden) closeSources(); });
   addEventListener("resize", () => { if (!$("#dayMenu").hidden) closeDays(); });
   addEventListener("scroll", () => { if (!$("#dayMenu").hidden && innerWidth > 600) closeDays(); }, { passive: true });
