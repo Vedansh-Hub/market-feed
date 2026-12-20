@@ -867,9 +867,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   html.bnav #trayBack{bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--bnh,0px))}
   html.bnav #toTop,html.bnav #toast,html.bnav #trayBack{transition:bottom .22s ease}
 }
-@media(max-width:380px){html.bnav .filters .pill::after{display:none}html.bnav .filters{gap:5px}}
-/* 20 Dec: Notebook joined Search + Archive in this row (owner); smallest phones get slimmer icons/pills so it stays one line */
-@media(max-width:350px){html.bnav .filters{gap:4px;padding:8px 8px}html.bnav .filters .ficon{width:31px;height:31px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:17px;height:17px}html.bnav .filters .tpk .pill{padding:5px 7px;font-size:12.5px}}
+@media(max-width:440px){html.bnav .filters .pill::after{display:none}html.bnav .filters{gap:5px}html.bnav .filters .tpk .pill{padding:5px 9px}}
+/* 20 Dec: Notebook joined Search + Archive in this row (owner); smallest phones get slimmer icons/pills so it stays one line.
+   Safari draws text a little wider than Chromium: keep >=15 px spare at every width (no chevrons <=440 px). */
+@media(max-width:350px){html.bnav .filters{gap:4px;padding:8px 8px}html.bnav .filters .ficon{width:31px;height:31px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:17px;height:17px}html.bnav .filters .tpk .pill{padding:5px 6px;font-size:12px}html.bnav .filters{gap:3px}html.bnav .filters .ficon{width:30px;height:30px}}
 @media(prefers-reduced-motion:reduce){#bnav{transition:none}}
 </style>
 </head>
