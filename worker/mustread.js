@@ -145,7 +145,7 @@ const SCHEMA = [
 ];
 let schemaDone = false;
 // Added 20 Dec (the chain): txt = the article's opening (kept for the Opus batch), bst = key-points state
-// (null = not asked · ready · b:<batch id> · done · none · fail), full = article text waiting for Sonnet, bul = key points (JSON).
+// (null = not asked · ready · b:<batch id> · done · prev (from the free preview) · none · fail), full = article text waiting for Sonnet, bul = key points (JSON).
 const COLUMNS = ["txt TEXT", "bst TEXT", "full TEXT", "bul TEXT"];
 export async function readsSchema(db) {
   if (schemaDone) return;
@@ -562,6 +562,7 @@ export async function submitScores(db, client, opts = {}) {
 // 3. Key points (owner, 20 Dec: "bullet points for all" starred pieces): Sonnet reads the whole article.
 export const BULLETS_SYSTEM = `You write the key points of an article for the "Insights" page of MKT FLASH, read by Indian investors.
 From the article text, write 3 to 5 bullet points with its most important insights: the core argument, the key numbers or findings, what it means, and what to watch next. Each point is one plain sentence of at most 28 words. Use only what the article says (never add outside facts or your own opinion). No hype. Never write "the article", "the author" or "the piece".
+If the text is marked FREE PREVIEW (the opening of a paywalled article and its description), write only 2 or 3 points, strictly from what the preview says.
 Answer with only JSON: {"points": ["...", "..."]}. If the text is not a real article (a paywall notice, a cookie or login page, a list of links, a video page), answer {"points": []}.`;
 export function readPoints(text) {
   const m = String(text).match(/\{[\s\S]*\}/);
@@ -573,18 +574,24 @@ export function pointsParams(piece, model = BULLET_MODEL) {
   return {
     model, max_tokens: 1500, output_config: { effort: "low" },
     system: [{ type: "text", text: BULLETS_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
-    messages: [{ role: "user", content: `Source: ${piece.site}\nTitle: ${piece.title}\n\nArticle text:\n${piece.full}` }],
+    messages: [{ role: "user", content: `Source: ${piece.site}\nTitle: ${piece.title}\n\n${String(piece.full).startsWith(PREVIEW) ? piece.full : "Article text:\n" + piece.full}` }],
   };
 }
-// 3a. Starred pieces of the last 3 days without key points: fetch the whole text (paywalled / unreadable = none).
+// 3a. Starred pieces of the last 3 days without key points: fetch the whole text. Paywalled or short (owner, 20 Dec:
+// "a few bullet points can be added"): what any visitor sees for free (the page's opening + the feed's description) goes
+// as a FREE PREVIEW → 2-3 points, shown as "From the free preview". Never anything behind the paywall. Too little = none.
+const PREVIEW = "FREE PREVIEW (paywalled article; only this part is public):";
 export async function prepPoints(db, opts = {}) {
   const { t = new Date(), c = [6, 7, 8], n = 3, text = fetchArticleText } = opts;
   const from = istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5));
-  const rows = await db.all("SELECT id, link, pay FROM reads WHERE state = 'done' AND score >= ? AND bst IS NULL AND day >= ? ORDER BY score DESC, published DESC LIMIT ?", c[0], from, n);
+  const rows = await db.all("SELECT id, link, pay, descr FROM reads WHERE state = 'done' AND score >= ? AND bst IS NULL AND day >= ? ORDER BY score DESC, published DESC LIMIT ?", c[0], from, n);
   for (const r of rows) {
-    const full = r.pay === "paid" ? "" : await text(r.link);
-    await db.batch([full.length >= 800
-      ? ["UPDATE reads SET bst = 'ready', full = ? WHERE id = ?", [full, r.id]]
+    const full = await text(r.link);
+    if (r.pay !== "paid" && full.length >= 800) { await db.batch([["UPDATE reads SET bst = 'ready', full = ? WHERE id = ?", [full, r.id]]]); continue; }
+    const d = clean(r.descr || ""), body = full.slice(0, 2500);
+    const prev = [d && !body.includes(d.slice(0, 60)) ? `Description: ${d}` : "", body ? `Opening: ${body}` : ""].filter(Boolean).join("\n");
+    await db.batch([prev.length >= 250
+      ? ["UPDATE reads SET bst = 'ready', full = ? WHERE id = ?", [`${PREVIEW}\n${prev}`, r.id]]
       : ["UPDATE reads SET bst = 'none' WHERE id = ?", [r.id]]]);
   }
   return rows.length;
@@ -662,14 +669,14 @@ async function applyScores(db, batchId, got, t, c) {
   return done;
 }
 async function applyPoints(db, batchId, got, t) {
-  const rows = await db.all("SELECT id FROM reads WHERE bst = ?", "b:" + batchId);
+  const rows = await db.all("SELECT id, substr(full, 1, 20) AS f FROM reads WHERE bst = ?", "b:" + batchId);
   const sets = [];
   let done = 0;
   for (const r of rows) {
     const res = got.get("b_" + r.id);
     const msg = res?.type === "succeeded" ? res.message : null;
     const pts = msg && msg.stop_reason !== "refusal" ? readPoints(textOf(msg)) : null;
-    if (pts) { sets.push(["UPDATE reads SET bst = ?, bul = ?, full = NULL WHERE id = ?", [pts.length ? "done" : "none", JSON.stringify(pts), r.id]]); done++; }
+    if (pts) { sets.push(["UPDATE reads SET bst = ?, bul = ?, full = NULL WHERE id = ?", [!pts.length ? "none" : String(r.f || "").startsWith("FREE PREVIEW") ? "prev" : "done", JSON.stringify(pts), r.id]]); done++; }
     else sets.push(["UPDATE reads SET bst = 'fail', full = NULL WHERE id = ?", [r.id]]);
   }
   if (sets.length) await db.batch(sets);
@@ -713,6 +720,10 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     await db.batch([["UPDATE reads SET state = 'new', tries = 0 WHERE state IN ('done', 'fail') AND day >= ?", [from]]]);
     await setMeta(db, "reads_v", READS_V);
     log.rescore = from;
+  }
+  if (!(await getMeta(db, "reads_pts_prev"))) { // one-off (20 Dec): pieces that got no key points before the free-preview rule try again
+    await db.batch([["UPDATE reads SET bst = NULL WHERE bst = 'none' AND day >= ?", [istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5))]]]);
+    await setMeta(db, "reads_pts_prev", t.toISOString());
   }
   if (!(await getMeta(db, "reads_fix_pages"))) { // one-off (19 Dec): the first page reads scored old pieces; hide them
     await db.batch([["UPDATE reads SET state = 'skip', why = 'first' WHERE site IN ('MiningVisuals', 'Mint Lounge', 'Moneycontrol Opinion')", []]]);
@@ -803,9 +814,9 @@ export async function readsAnswer(db, params, env = {}) {
     .map(r => [r.day, r.n, r.top || 0]);
   const want = params.get("d");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());
-  const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai, bul FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
+  const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai, bul, bst FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
     .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
-      return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}) }; });
+      return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'new', 'ready', 'batch')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, updated: await getMeta(db, "reads_last_rated") };
 }
