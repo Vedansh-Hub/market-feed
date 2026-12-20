@@ -3,7 +3,7 @@ name: Paper probe
 on:
   push:
     branches: ["claude/**"]
-    paths: ["tools/paper/probe.mjs", ".github/workflows/paper-probe.yml"]
+    paths: ["tools/paper/et-probe.mjs", ".github/workflows/paper-probe.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,9 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/paper/probe.mjs
-        env:
-          DATES: "2026-12-18,2026-12-19"
+      - run: node tools/paper/et-probe.mjs
       - run: |
           git config user.name "github-actions" && git config user.email "actions@github.com"
-          git add tools/paper && git commit -m "Paper probe: Mint Mumbai sample" && git push
+          git add tools/paper && git commit -m "Paper probe: ET e-paper structure" && git push
