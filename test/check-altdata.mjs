@@ -269,7 +269,12 @@ ok(JSON.stringify(ispPoint(ispJ, "2026-27", 7)) === JSON.stringify(["isp", "2026
 ok(typeof mospiUrls.cpi(2026) === "string" && /api\.mospi\.gov\.in/.test(mospiUrls.iip(2026)), "MoSPI: addresses");
 altSchemaReset(); const db4 = nodeDb(new DatabaseSync(":memory:"));
 const r18 = await altTick(db4, {}, T("2026-12-20", 0, 18), { fetchIt: async () => cpiJ });
-ok(/cpi: 3 figures, 3 changed/.test(r18.mospi), "minute 18: one MoSPI job a run (CPI at 00 UTC)");
+ok(/cpi: 3 figures, 3 changed/.test(r18.mospi) && /wpi: .*iip: /.test(r18.mospi) && !/isp/.test(r18.mospi), "minute 18: first pass = 3 MoSPI jobs a run");
+const r18b = await altTick(db4, {}, T("2026-12-20", 1, 18), { fetchIt: async () => ({ data: [] }) });
+ok(/^isp: .*gdp: .*renew: /.test(r18b.mospi), "minute 18: second run = the other 3 jobs");
+const r18c = await altTick(db4, {}, T("2026-12-20", 2, 18), { fetchIt: async () => ({ data: [] }) });
+ok(/^iip: 0 figures/.test(r18c.mospi), "minute 18: then one job a run by the hour (IIP at 02 UTC)");
+ok(["cpi", "wpi", "iip", "gdp", "renew"].every(k => +mospiUrls[k](2026).match(/limit=(\d+)/)[1] <= 200), "MoSPI: limit ≤ 200 (the API refuses more)");
 
 // Money supply, unemployment, current account
 const realRss = (await import("node:fs")).readFileSync(new URL("../tools/altdata/out/raw/rbi-rss.xml", import.meta.url), "utf8");

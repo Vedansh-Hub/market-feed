@@ -376,11 +376,11 @@ const ym = (y, month) => { const i = MONTHS.indexOf(String(month).trim().toLower
 const rows = j => Array.isArray(j?.data) ? j.data : [];
 const yAgoM = m => `${+m.slice(0, 4) - 1}${m.slice(4)}`;
 export const mospiUrls = Object.freeze({
-  cpi: y => `${MOSPI}cpi/getCPIData?base_year=2024&year=${y - 1},${y}&state_code=1&sector_code=3&division_code=0,1&Format=JSON&limit=500`,
-  wpi: () => `${MOSPI}wpi/getWpiRecords?base_year=2022-23&major_group_code=1000000000&Format=JSON&limit=500`,
-  iip: () => `${MOSPI}iip/getIipData?base_year=2022-23&frequency=Monthly&type=General&Format=JSON&limit=500`,
+  cpi: y => `${MOSPI}cpi/getCPIData?base_year=2024&year=${y - 1},${y}&state_code=1&sector_code=3&division_code=0,1&Format=JSON&limit=200`,
+  wpi: () => `${MOSPI}wpi/getWpiRecords?base_year=2022-23&major_group_code=1000000000&Format=JSON&limit=200`,
+  iip: () => `${MOSPI}iip/getIipData?base_year=2022-23&frequency=Monthly&type=General&Format=JSON&limit=200`,
   gdp: () => `${MOSPI}nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&Format=JSON&limit=200`,
-  renew: () => `${MOSPI}mnre/getDataByEnergy?type_of_renewable_energy_code=5&state_code=36&Format=JSON&limit=500`,
+  renew: () => `${MOSPI}mnre/getDataByEnergy?type_of_renewable_energy_code=5&state_code=36&Format=JSON&limit=200`,
   isp: (fy, mc) => `${MOSPI}isp/getISPRecords?frequency_code=2&year=${fy}&month_code=${mc}&Format=JSON&limit=50`,
 });
 export function mospiPoints(kind, j) {
@@ -686,7 +686,13 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { await fail("pib", e); }
   if (min === 18 || opts.force === "mospi") try {
     // One MoSPI job a run, in turn by the hour: cpi, wpi, iip, isp, gdp, renewables (each every 6 hours).
-    const job = opts.job || ["cpi", "wpi", "iip", "isp", "gdp", "renew"][t.getUTCHours() % 6];
+    // First pass (jobs never tried, meta alt_mospi_tried): up to 3 a run, so every row fills within ~2 hours.
+    const JOBS = ["cpi", "wpi", "iip", "isp", "gdp", "renew"], tried = JSON.parse((await getMeta(db, "alt_mospi_tried")) || "{}");
+    const fresh = JOBS.filter(j => !tried[j]).slice(0, 3);
+    const jobs = opts.job ? [opts.job] : fresh.length ? fresh : [JOBS[t.getUTCHours() % 6]];
+    const logs = [];
+    for (const job of jobs) {
+    if (!tried[job]) { tried[job] = 1; await setMeta(db, "alt_mospi_tried", JSON.stringify(tried)); }
     let pts = [];
     if (job === "isp") {
       // Services: one request per FY month (this FY and the last): months we don't have yet, newest first, then the
@@ -700,7 +706,9 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       const want = [...all.filter(x => !have.has(x[2])), ...all.filter(x => have.has(x[2])).slice(0, 1)];
       for (const [fy, mc] of want.slice(0, 6)) { const p = ispPoint(await fetchIt(mospiUrls.isp(fy, mc), "json"), fy, mc); if (p) pts.push(p); }
     } else pts = mospiPoints(job, await fetchIt(mospiUrls[job](+istDay(t).slice(0, 4)), "json"));
-    log.mospi = `${job}: ${pts.length} figures, ${await savePoints(db, pts, t)} changed`; await ok("mospi", log.mospi);
+    logs.push(`${job}: ${pts.length} figures, ${await savePoints(db, pts, t)} changed`);
+    }
+    log.mospi = logs.join("; "); await ok("mospi", log.mospi);
   } catch (e) { await fail("mospi", e); }
   if ((min === 43 || opts.force === "fuel") && client) try {
     const used = JSON.parse((await getMeta(db, "alt_pdf_used")) || "{}"), today = istDay(t);
