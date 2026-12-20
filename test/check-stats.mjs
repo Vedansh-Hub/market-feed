@@ -45,6 +45,18 @@ const realNow = Date.now; Date.now = () => now;
 ok(S.tell() === 5 && sent.length === 9 && JSON.parse(sent[0]).type === "viewers" && JSON.parse(sent[0]).n === 5, "the total is sent to every open page");
 ok(S.tell() === 5 && sent.length === 9, "nothing sent again while the total is unchanged");
 ok(S.report().liveTotal === 5, "Console report carries the same total");
+{ // a refresh: a new page joins while the total stays the same -> it still gets the number at once (20 Dec bug: "–")
+  const got = [];
+  globalThis.WebSocketPair = function () { const ws = { tags: null, readyState: 1, ping: null, a: null,
+    serializeAttachment(x) { this.a = x; }, deserializeAttachment() { return this.a; }, send: m => got.push(m) }; return [{}, ws]; };
+  state.acceptWebSocket = (ws, tags) => { ws.tags = tags; sockets.push(ws); };
+  const R = globalThis.Response; globalThis.Response = class { constructor(b, o) { this.status = o?.status; } static json(x) { return x; } };
+  sockets.splice(sockets.findIndex(x => x.tags[0] === "home" && x.deserializeAttachment().f === "dev2"), 1); // dev2's old tab closed
+  await S.fetch(new Request("https://stats/ws?p=home&d=" + "ab".repeat(16), { headers: { Upgrade: "websocket" } }));
+  globalThis.Response = R;
+  ok(got.length === 1 && JSON.parse(got[0]).type === "viewers" && JSON.parse(got[0]).n >= 1, "a newly opened page is told the total at once, even if unchanged");
+  clearTimeout(S.tellTimer); S.tellTimer = null;
+}
 Date.now = realNow;
 sockets.splice(5); // back to the first five for the rest of the checks
 

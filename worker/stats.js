@@ -223,6 +223,9 @@ export class Stats {
       // f = short fingerprint of the browser's device id (never the id itself); s = this socket only (no id sent).
       pair[1].serializeAttachment({ t: Date.now(), p, f: /^[0-9a-f]{16,64}$/.test(d) ? await fingerprint(d) : null, s: crypto.randomUUID().slice(0, 8) });
       if (url.searchParams.get("h") === "1") await this.hit(url.searchParams);
+      // The new page gets the number at once: tell() only sends when the total CHANGES, so a refresh
+      // (old socket gone, new one in, total the same) would otherwise leave it on "–" (owner, 20 Dec).
+      try { pair[1].send(JSON.stringify({ type: "viewers", n: this.total() })); } catch {}
       this.tellSoon();
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
