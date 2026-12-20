@@ -234,7 +234,7 @@ export class Stats {
     if (url.pathname === "/sample" && request.method === "POST") {
       let b = {}; try { b = await request.json(); } catch {}
       const r = this.sample(b.home ?? null);
-      this.tell(); // silent sockets (phone asleep) drop off here; nothing sent if the total didn't change
+      this.tell(true); // every minute: the number goes to EVERY open page even if unchanged (owner: fixed interval, safety net); silent sockets (phone asleep) drop off here
       return Response.json(r);
     }
     if (url.pathname === "/report") return Response.json(this.report());
