@@ -919,7 +919,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
-  main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's
+  main page (owner, 20 Dec): pulse-line tile `#signalsBtn` on PC between PIB and Insights (owner, 20 Dec 08:28: swapped, Insights last); phones: Signals took Notebook's
   place as the FIRST slot of the bottom bar, and Notebook moved up as a round icon after Search + Archive in the filter
   row (≤350 px: slimmer icons/pills so the row stays one line).** free government "alt data" on one board (owner picked design C "pulse board" from mockups
   A/B/C in project files alt-data/; name "Signals" and icon A = pulse line, sheet alt-data/signals-icons.png).
