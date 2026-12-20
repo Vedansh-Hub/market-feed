@@ -114,9 +114,11 @@ export const READ_FEEDS = Object.freeze([
 ].map(Object.freeze));
 const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site, f.pay]));
 const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
-// Sources read only by a once-a-day AI web search (none now: Swarajya moved to its news sitemap, 20 Dec). The same search
+// Sources read only by a once-a-day AI web search (Swarajya moved to its news sitemap, 20 Dec). The same search
 // is the LAST fallback for a source whose own reads AND its Google News list both fail (see `fallback`).
-export const SEARCH_SOURCES = Object.freeze([]);
+export const SEARCH_SOURCES = Object.freeze([ // owner, 20 Dec: sites that block us everywhere = daily AI search, Insights only
+  { site: "Moneycontrol", domain: "moneycontrol.com", hourUtc: 13 }, { site: "ETAuto", domain: "auto.economictimes.indiatimes.com", hourUtc: 13 },
+].map(Object.freeze));
 
 // Whole-site sweep (owner, 20 Dec: "read everything ... we don't leave anything"): the home and section pages of
 // every live-feed site. Article links the live feed already gave us are dropped (the archive's `items`), the rest

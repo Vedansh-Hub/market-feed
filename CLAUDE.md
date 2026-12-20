@@ -1011,10 +1011,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `reads_search_<site>`). News list = `FALLBACK` / var READS_FALLBACK: "google" (Google News RSS `gnewsUrl`/`parseGnews`: works from
   GitHub but answers Cloudflare 503 "Sorry", checked 20 Dec), "bing" (Bing News RSS `bingUrl`/`parseBing`, real link from url=,
   works from Cloudflare, but its terms say personal non-commercial use and results are "best match", hours old), "none" = AI
-  search only (DEFAULT until the owner picks). Google News links (news.google.com) are never opened (`isGnews`). Swarajya's logo
+  search only (DEFAULT; owner picked it 20 Dec). Google News links (news.google.com) are never opened (`isGnews`). Swarajya's logo
   redone (its web-app icon was a wolf; now "#S"). /reads/status?probe=1 = fixed list of news-list addresses tried FROM Cloudflare.
   The 5 Google News sources added at code 123 were removed at 125: Mining.com, Indian Express, Financial Express went into
-  the LIVE feed (below); Moneycontrol + ETAuto block Cloudflare everywhere (feeds, sitemaps) = owner's pick (Bing or AI search).
+  the LIVE feed (below); Moneycontrol + ETAuto block Cloudflare everywhere (feeds, sitemaps): owner picked AI web search only
+  (no Bing), so they are SEARCH_SOURCES (Insights only, page group "Found by AI search"). Owner's rule: AI search never feeds the live feed.
   Paywalled / short pieces (owner, 20 Dec, code 99): key points from the FREE PREVIEW
   only (feed description + public opening, ≥250 chars; NEVER anything behind the paywall: owner asked, refused) → bst "prev",
   answer `bp: 1`, page label "Key points · from the free preview". Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow

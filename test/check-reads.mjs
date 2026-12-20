@@ -360,7 +360,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const { SEARCH_SOURCES } = await import("../worker/mustread.js");
   const html = readFileSync(new URL("../docs/mustread.html", import.meta.url), "utf8");
   const block = html.slice(html.indexOf("const GROUPS = ["), html.indexOf("const LOCKED"));
-  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|Through Google News|their sites block our reader|)$/.test(x));
+  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|Found by AI search|once a day|)$/.test(x));
   const worker = allSources();
   ok(page.length === worker.length && worker.every(w => page.includes(w)), "page Sources list = Worker sources: " + worker.filter(w => !page.includes(w)).concat(page.filter(p => !worker.includes(p))).join(", "));
 }
@@ -401,7 +401,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
 <url><loc>https://swarajyamag.com/politics/all-party-meet</loc><news:news><news:publication_date>2026-12-20T16:47:50+05:30</news:publication_date><news:title>Centre Holds All-Party Meet Ahead Of Winter Session</news:title><news:keywords>Politics, News Brief</news:keywords></news:news></url></urlset>`);
   ok(sm.length === 2 && sm[0].published === "2026-12-20T11:37:44.348Z" && !sm[0].why && sm[1].why === "brief", "news sitemap: title, time; the site's 'News Brief' = plain news, left out");
   const sw = M.READ_FEEDS.find(f => f.site === "Swarajya");
-  ok(sw && sw.sitemap && M.SEARCH_SOURCES.length === 0, "Swarajya read from its news sitemap");
+  ok(sw && sw.sitemap && !M.SEARCH_SOURCES.some(x => x.site === "Swarajya"), "Swarajya read from its news sitemap");
 
   // A Google News source: stored with Google's link, never opened, no key points; same title twice = once.
   const db = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
