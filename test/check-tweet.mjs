@@ -31,7 +31,7 @@ const env = { ARCHIVE: db };
 const card = "Label: IMPORTANT\nRBI · 20 Dec, 10:05 AM\nRBI holds repo rate at 6.5%\nThe MPC voted 5-1 ...";
 let [o, st] = await tweetAnswer({ k: "https://x/1", card }, env, client);
 ok(st === 200 && o.text === reply && asks.length === 1, "first ask = one AI call, answer returned");
-ok(asks[0].model === "claude-sonnet-5-5" && asks[0].messages[0].content.startsWith("CARD:\n" + card), "Sonnet 5.5, card sent");
+ok(asks[0].model === "claude-opus-5-5" && asks[0].messages[0].content.startsWith("CARD:\n" + card), "Opus 5.5, card sent");
 [o, st] = await tweetAnswer({ k: "https://x/1", card }, env, client);
 ok(o.saved && o.text === reply && asks.length === 1, "same card again = saved copy, no AI call");
 reply = "A different take.\nSecond line.";
@@ -40,9 +40,18 @@ ok(o.text === reply && asks.length === 2 && asks[1].messages[0].content.includes
 [o] = await tweetAnswer({ k: "https://x/1", card }, env, client);
 ok(o.text === reply && asks.length === 2, "the newest one is now the saved copy");
 
+// Changed card = fresh text (owner: policies change), and old text expires.
+reply = "Changed card take.\nok.";
+[o] = await tweetAnswer({ k: "https://x/1", card: card + " Update: MPC now votes 6-0." }, env, client);
+ok(!o.saved && o.text === reply && asks.length === 3, "same card key but changed text = fresh call");
+sq.prepare("UPDATE x_tweet2 SET at = at - 13 * 3600e3").run();
+reply = "Expired take.\nok.";
+[o] = await tweetAnswer({ k: "https://x/1", card: card + " Update: MPC now votes 6-0." }, env, client);
+ok(!o.saved && o.text === reply && asks.length === 4, "saved text older than 12 h = fresh call");
+
 // 3. Cap and bad input.
-[o, st] = await tweetAnswer({ k: "https://x/2", card }, { ARCHIVE: db, AI_TWEET_MAX: "2" }, client);
-ok(st === 429 && asks.length === 2, "daily cap reached = no AI call, 429");
+[o, st] = await tweetAnswer({ k: "https://x/2", card }, { ARCHIVE: db, AI_TWEET_MAX: "4" }, client);
+ok(st === 429 && asks.length === 4, "daily cap reached = no AI call, 429");
 [o, st] = await tweetAnswer({ k: "", card }, env, client);
 ok(st === 400, "no key = 400");
 [o, st] = await tweetAnswer({ k: "https://x/3", card }, env, null);
@@ -50,7 +59,7 @@ ok(st === 503, "no AI key = 503");
 reply = "   ";
 [o, st] = await tweetAnswer({ k: "https://x/4", card }, env, client);
 ok(st === 502, "empty answer = error, nothing saved");
-ok(!sq.prepare("SELECT 1 FROM x_tweet WHERE k = 'https://x/4'").get(), "empty answer not saved");
+ok(!sq.prepare("SELECT 1 FROM x_tweet2 WHERE k = 'https://x/4'").get(), "empty answer not saved");
 
 console.log(fails ? `\n${fails} FAILED` : "\nAll tweet checks passed");
 process.exit(fails ? 1 : 0);

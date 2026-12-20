@@ -1185,8 +1185,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   feature on it; Worker side goes under /ai/* (aiAnswer checks the key, LIMIT_ADMIN).
   **First one: suggested X post (Worker code 148):** Share → X on any card shows admins a "Suggested post" box (share.js
   `askTweet`/`paintTweet`, `cardText` = the card's words) with Copy / Reject (Reject = a fresh one told what was rejected).
-  POST /ai/tweet {k, card, fresh, rejected} → worker/tweet.js: Sonnet 5.5 (var TWEET_MODEL), owner's brief: no hashtags,
-  succinct/punchy/insightful, adds to the picture instead of repeating it, 2 lines; saved per card 3 days (D1 x_tweet),
+  POST /ai/tweet {k, card, fresh, rejected} → worker/tweet.js: OPUS 5.5 since code 149 (owner, 20 Dec; was Sonnet; var TWEET_MODEL), owner's brief: no hashtags,
+  succinct/punchy/insightful, adds to the picture instead of repeating it, 2 lines; saved per card only while its text is identical (hash) and ≤12 h (owner: policies/news change; D1 x_tweet2),
   cap 200/day (var AI_TWEET_MAX, meta tweet_n_<day>); Console AI costs page "X posts". Computers: the X post box opens with
   the suggestion typed in (picture on the clipboard). Phones (owner picked, 20 Dec): Share on X → Picture hands the share sheet the picture AND
   the suggestion together (Android's X fills both; an app that drops the text still has Copy). Real test 20 Dec (workflow "Important AI check", models = tweet-test):

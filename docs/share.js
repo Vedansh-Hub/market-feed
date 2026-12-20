@@ -312,13 +312,15 @@
     return lines.join("\n").slice(0, 4000);
   }
   const tweets = new Map(); // card key → {text, rejected: [], busy, error, copied}
-  const twKey = it => String(it.link || it.title || "").slice(0, 500);
+  // Remembered on this page per card AND its exact text: a card whose text changed (summary arrived, policy updated) gets a fresh post.
+  const fnv = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
+  const twKey = it => { const id = String(it.link || it.title || "").slice(0, 500); return id && id + "#" + fnv(cardText(it)); };
   async function askTweet(it, fresh) {
     const k = twKey(it); if (!k) return;
     const s = tweets.get(k) || { rejected: [] }; tweets.set(k, s);
     if (s.busy || (s.text && !fresh)) return paintTweet();
     s.busy = true; s.error = ""; s.copied = false; paintTweet();
-    try { const j = await window.MKTAdmin.call("ai/tweet", { k, card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
+    try { const j = await window.MKTAdmin.call("ai/tweet", { k: String(it.link || it.title || "").slice(0, 500), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
     catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
     s.busy = false; paintTweet();
   }
