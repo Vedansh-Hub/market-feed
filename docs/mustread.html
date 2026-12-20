@@ -92,8 +92,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 @media(max-width:700px){.mast{display:block;padding:16px 0 10px}h1{font-size:28px;margin-top:4px}.when{margin:2px 0 0;white-space:normal}
   .bar .days{display:none}.bar{gap:8px}}
 @media(max-width:600px){#dayMenu{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:70vh;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-  .srcbtn .w{display:none}.srcbtn #srcLbl:not(:empty){}.seg button{padding:6px 10px}}
-@media(max-width:380px){.srcbtn #srcLbl{display:none}}
+  .srcbtn #srcLbl{display:none}.seg button{padding:6px 10px}
+  #dayBtn{flex:0 1 auto;min-width:0}#dayLbl{overflow:hidden;text-overflow:ellipsis;min-width:0}#dayLbl .dn{display:none}}
+@media(max-width:400px){.seg button{padding:6px 7px}.bar .tbtn2{padding:6px 9px;gap:4px}.bar{gap:6px}}
+
 
 /* Stars */
 .st{color:var(--star);letter-spacing:2px;white-space:nowrap}
@@ -219,7 +221,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
         <button type="button" data-f="2" aria-label="Two stars and up"><span class="s">★★</span>+</button>
         <button type="button" data-f="3" aria-label="Three stars only"><span class="s">★★★</span></button>
       </div>
-      <button type="button" class="tbtn2 srcbtn" id="srcBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="srcLbl">Sources</span></button>
+      <button type="button" class="tbtn2 srcbtn" id="srcBtn" aria-haspopup="dialog" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="srcLbl"><span class="w">Sources</span></span></button>
     </div>
     <div id="dayMenu" role="menu" hidden></div>
     <div id="list" aria-live="polite"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:40%"></div></div>
@@ -326,10 +328,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     allDays = days;
     $("#days").innerHTML = days.slice(0, 4).map(([k, c]) => `<button type="button" class="${k === d ? "on" : ""}" data-d="${k}" aria-pressed="${k === d}">${esc(dayName(k))}${c ? `<span class="n">${c}</span>` : ""}</button>`).join("");
     const cur = days.find(x => x[0] === d);
-    $("#dayLbl").textContent = dayName(d) + (cur?.[1] ? " · " + cur[1] : "");
+    $("#dayLbl").innerHTML = esc(dayName(d)) + (cur?.[1] ? `<span class="dn"> · ${cur[1]}</span>` : "");
     $("#dayBtn").classList.toggle("on", innerWidth > 700 && !days.slice(0, 4).some(x => x[0] === d));
     if (innerWidth > 700 && !days.slice(0, 4).some(x => x[0] === d)) $("#dayBtn").setAttribute("data-cur", dayName(d));
-    $("#srcLbl").innerHTML = off.size ? `<span class="w">Sources </span>${ALL_SRC.length - off.size}/${ALL_SRC.length}` : "Sources";
+    $("#srcLbl").innerHTML = off.size ? `<span class="w">Sources </span>${ALL_SRC.length - off.size}/${ALL_SRC.length}` : `<span class="w">Sources</span>`;
     $("#srcBtn").classList.toggle("on", off.size > 0);
     if (!$("#srcPanel").hidden) paintSources();
     for (const b of document.querySelectorAll("#filt [data-f]")) { const on = +b.dataset.f === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
