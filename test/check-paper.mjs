@@ -3,7 +3,7 @@
 // node:sqlite, no network.
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { paperTick, paperAnswer, paperStatus, paperSchemaReset, mintPages, cleanStory, sectionName, matchFeed, makeBrief } from "../worker/paper.js";
+import { paperTick, paperAnswer, paperStatus, paperSchemaReset, mintPages, cleanStory, sectionName, matchFeed, makeBrief, etPrint, pairPapers, ET_PRINT } from "../worker/paper.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -15,10 +15,15 @@ const freshDb = () => { paperSchemaReset(); return nodeDb(new DatabaseSync(":mem
 
 // --- a made-up Mint built from the real 18 Dec sample ---
 const sample = JSON.parse(readFileSync(new URL("../tools/paper/sample-2026-12-18.json", import.meta.url)));
-function fakeMint(days) {
+// ET's real Print Edition page of 20 Dec (trimmed), re-dated to the day asked for.
+const etSample = readFileSync(new URL("../tools/paper/et-print-2026-12-20.html", import.meta.url), "utf8");
+const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const etPage = day => { const [y, m, d] = day.split("-"); return etSample.replaceAll("2026/dec/20", `${y}/${MON[+m - 1]}/${+d}`).replaceAll("dropdownvale=2026-12-20", "dropdownvale=" + day); };
+function fakeMint(days, etDays = []) {
   const calls = [];
   const fetchIt = async (url, kind) => {
     calls.push(url);
+    if (url === ET_PRINT) { const d = etDays.at(-1); return d ? etPage(d) : etPage("2000-01-01"); } // not out = the page still shows another day
     const u = new URL(url);
     if (u.pathname.startsWith("/edition/")) {
       const day = u.searchParams.get("date");
@@ -42,7 +47,7 @@ function fakeMint(days) {
     }
     throw new Error("unexpected " + url);
   };
-  return { fetchIt, calls, fetchEt: async () => { calls.push("ET"); return new Response("Request blocked", { status: 403 }); } };
+  return { fetchIt, calls };
 }
 const at = (day, hhmm) => new Date(`${day}T${hhmm}:00+05:30`);
 
@@ -62,12 +67,12 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
 // 2. Today's edition, read over several minutes
 {
   const db = freshDb(), m = fakeMint(["2026-12-18"]);
-  let log = await paperTick(db, {}, at("2026-12-18", "04:50"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  let log = await paperTick(db, {}, at("2026-12-18", "04:50"), { fetchIt: m.fetchIt });
   ok(!m.calls.some(u => u.includes("date=2026-12-18")), "2 before 05:00 IST today's edition isn't asked");
   const before = m.calls.length;
   let ticks = 0;
   for (let mm = 0; mm < 30; mm++) {
-    log = await paperTick(db, {}, at("2026-12-18", `05:${String(mm).padStart(2, "0")}`), { fetchIt: m.fetchIt, fetchEt: m.fetchEt }); ticks++;
+    log = await paperTick(db, {}, at("2026-12-18", `05:${String(mm).padStart(2, "0")}`), { fetchIt: m.fetchIt }); ticks++;
     if (/done/.test(log.mint || "")) break;
   }
   ok(/done/.test(log.mint), `2 edition done after ${ticks} minutes: ${log.mint}`);
@@ -85,27 +90,27 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   ok(st.every(s => s.l === `https://epaper.livemint.com/edition/mumbai?date=2026-12-18&page=${s.p}`), "2 every story links to its e-paper page");
   ok(st.every(s => !s.o || s.o.length <= 425), "2 openings short (never the whole story)");
   ok(!st.some(s => /uP\d+$/.test(s.h) || /New-Story/.test(s.h)), "2 junk headlines cleaned");
-  ok(a.bs.includes("business-standard"), "2 BS link-out included");
+  ok(a.bs === undefined, "2 no Business Standard link (owner: needs a login)");
   const n = m.calls.length;
-  await paperTick(db, {}, at("2026-12-18", "05:40"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  await paperTick(db, {}, at("2026-12-18", "05:40"), { fetchIt: m.fetchIt });
   ok(!m.calls.slice(n).some(u => u.includes("2026-12-18")), "2 a finished edition is never read again");
 }
 
 // 3. Not out yet → retry every 10 min, give up at noon; a past day without a paper = none
 {
   const db = freshDb(), m = fakeMint(["2026-12-17"]);
-  await paperTick(db, {}, at("2026-12-18", "05:00"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  await paperTick(db, {}, at("2026-12-18", "05:00"), { fetchIt: m.fetchIt });
   const asked = () => m.calls.filter(u => u.includes("date=2026-12-18")).length;
   ok(asked() === 1, "3 asked once at 05:00");
-  await paperTick(db, {}, at("2026-12-18", "05:04"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  await paperTick(db, {}, at("2026-12-18", "05:04"), { fetchIt: m.fetchIt });
   ok(asked() === 1, "3 not asked again within 10 minutes");
-  await paperTick(db, {}, at("2026-12-18", "05:10"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  await paperTick(db, {}, at("2026-12-18", "05:10"), { fetchIt: m.fetchIt });
   ok(asked() === 2, "3 asked again after 10 minutes");
-  await paperTick(db, {}, at("2026-12-18", "12:01"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  await paperTick(db, {}, at("2026-12-18", "12:01"), { fetchIt: m.fetchIt });
   const ed = (await db.all("SELECT state FROM paper_ed WHERE day = '2026-12-18'"))[0];
   ok(ed.state === "none", "3 given up at noon");
   // Meanwhile the earlier days were read: 17 Dec exists, 16 Dec doesn't.
-  for (let i = 0; i < 40; i++) await paperTick(db, {}, new Date(at("2026-12-18", "12:05").getTime() + i * 60e3), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  for (let i = 0; i < 40; i++) await paperTick(db, {}, new Date(at("2026-12-18", "12:05").getTime() + i * 60e3), { fetchIt: m.fetchIt });
   const eds = Object.fromEntries((await db.all("SELECT day, state FROM paper_ed")).map(r => [r.day, r.state]));
   ok(eds["2026-12-17"] === "done", "3 earlier day read: 17 Dec done");
   ok(eds["2026-12-16"] === "none", "3 a day without a paper = none (not read)");
@@ -117,7 +122,7 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
 // 4. AI: on our feed first + brief
 {
   const db = freshDb(), m = fakeMint(["2026-12-18"]);
-  for (let mm = 0; mm < 30; mm++) await paperTick(db, {}, at("2026-12-18", `05:${String(mm).padStart(2, "0")}`), { fetchIt: m.fetchIt, fetchEt: m.fetchEt });
+  for (let mm = 0; mm < 30; mm++) await paperTick(db, {}, at("2026-12-18", `05:${String(mm).padStart(2, "0")}`), { fetchIt: m.fetchIt });
   await db.run("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT NOT NULL, json TEXT NOT NULL, text TEXT NOT NULL)");
   const lead = (await paperAnswer(db, {})).papers[0].stories.find(s => /Trail of flops/.test(s.h));
   const feed = [
@@ -136,8 +141,8 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
     }
     return { content: [{ type: "text", text: JSON.stringify(["One.", "Two.", "Three.", "Four.", "Five."]) }] };
   } } };
-  await paperTick(db, {}, at("2026-12-18", "06:00"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt, client });
-  await paperTick(db, {}, at("2026-12-18", "06:01"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt, client });
+  await paperTick(db, {}, at("2026-12-18", "06:00"), { fetchIt: m.fetchIt, client });
+  await paperTick(db, {}, at("2026-12-18", "06:01"), { fetchIt: m.fetchIt, client });
   const a = await paperAnswer(db, {});
   const s = a.papers[0].stories.find(x => x.id === lead.id);
   ok(s.f && s.f.s === "ET" && s.f.t === "2026-12-17T12:01:00Z", "4 lead story marked 'on MKT Flash first' with the time we saw it");
@@ -145,11 +150,53 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   ok(!JSON.stringify(asked[0]).includes("Sensex closes flat"), "4 headlines older than 36 h aren't candidates");
   ok(JSON.stringify(a.papers[0].brief) === JSON.stringify(["One.", "Two.", "Three.", "Four.", "Five."]), "4 brief stored");
   const calls = asked.length;
-  await paperTick(db, {}, at("2026-12-18", "06:02"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt, client });
+  await paperTick(db, {}, at("2026-12-18", "06:02"), { fetchIt: m.fetchIt, client });
   ok(asked.length === calls, "4 AI runs once per edition");
   const stt = await paperStatus(db);
-  ok(m.calls.filter(u => u === "ET").length === 2 && /403/.test(stt.paper_et || ""), "4 ET checked once after a deploy + once an hour (at :07), answer kept for status");
   ok(stt.editions.length >= 1 && stt.onFeed.length === 1, "4 status lists editions and matches");
+}
+
+// 5. ET: the public Print Edition page (headline + standfirst + free article link), today only
+{
+  const r = etPrint(etPage("2026-12-18"), "2026-12-18");
+  const n = r.reduce((a, s) => a + s.stories.length, 0);
+  ok(r && r[0].sec === "Front Page" && r[0].stories[0].h.startsWith("Creators Flip the Script") && r[0].stories[0].size === 40, "5 sections in order, lead story first and biggest");
+  ok(r[1].stories[0].k?.startsWith("Tiger Global-backed battery-swapping"), "5 standfirst found even with a picture between");
+  ok(!r.some(s => /reader engagement/i.test(s.sec)), "5 paid-for section left out");
+  ok(n >= 50 && r.every(s => s.stories.every(x => /articleshow\/\d+\.cms$/.test(x.l))), "5 every story links to its free ET article (" + n + ")");
+  ok(etPrint(etPage("2026-12-17"), "2026-12-18") === null, "5 page showing another day = not out");
+  const db = freshDb(), m = fakeMint(["2026-12-18"], []);
+  await paperTick(db, {}, at("2026-12-18", "05:00"), { fetchIt: m.fetchIt });
+  await paperTick(db, {}, at("2026-12-18", "05:05"), { fetchIt: m.fetchIt });
+  ok(m.calls.filter(u => u === ET_PRINT).length === 1, "5 not out: asked once, not again within 10 min");
+  await paperTick(db, {}, at("2026-12-18", "05:10"), { fetchIt: m.fetchIt });
+  ok(m.calls.filter(u => u === ET_PRINT).length === 2, "5 asked again after 10 min");
+  await paperTick(db, {}, at("2026-12-18", "12:00"), { fetchIt: m.fetchIt });
+  ok((await db.all("SELECT state FROM paper_ed WHERE paper = 'et'"))[0].state === "none", "5 given up at noon");
+  const db2 = freshDb(), m2 = fakeMint(["2026-12-18"], ["2026-12-18"]);
+  for (let mm = 0; mm < 30; mm++) await paperTick(db2, {}, at("2026-12-18", `05:${String(mm).padStart(2, "0")}`), { fetchIt: m2.fetchIt });
+  ok(m2.calls.filter(u => u === ET_PRINT).length === 1, "5 out: one request for the whole day");
+  const a = await paperAnswer(db2, {});
+  ok(a.papers.map(p => p.paper).join() === "mint,et", "5 answer: Mint first, then ET");
+  const et = a.papers[1];
+  ok(et.stories[0].h.startsWith("Creators Flip") && /economictimes\.indiatimes\.com\/.*articleshow/.test(et.stories[0].l) && !et.stories[0].web, "5 ET story opens its ET article");
+  // Mint ↔ ET pairing (made-up pair)
+  await db2.batch([["UPDATE paper_story SET h = ?, k = ? WHERE paper = 'et' AND id = ?", ["SpiceJet suitor pitches €3 billion rescue for the airline", "Laxmi Prasad's plan", et.stories[1].id]]]);
+  const lead = a.papers[0].stories.find(s => /SpiceJet|Trail of flops/.test(s.h)) || a.papers[0].stories[0];
+  await db2.batch([["UPDATE paper_story SET h = ? WHERE paper = 'mint' AND id = ?", ["SpiceJet suitor Laxmi Prasad pitches rescue for airline", lead.id]]]);
+  const asked = [];
+  const client = { messages: { create: async body => {
+    asked.push(body.system[0].text.slice(0, 80));
+    const text = body.messages[0].content, ans = {};
+    for (const x of text.matchAll(/^(\d+)\. (.*)$/gm)) ans[x[1]] = /SpiceJet suitor/.test(x[2]) ? "a" : 0;
+    return { content: [{ type: "text", text: body.system[0].text.includes("5-line") ? '["a","b","c","d","e"]' : JSON.stringify(ans) }] };
+  } } };
+  for (let mm = 0; mm < 6; mm++) await paperTick(db2, {}, at("2026-12-18", `06:0${mm}`), { fetchIt: m2.fetchIt, client });
+  const b = await paperAnswer(db2, {});
+  ok(b.papers[0].stories.find(s => s.id === lead.id).dup === "et:" + et.stories[1].id, "5 the same story in both papers: Mint's carries dup = ET's");
+  ok(asked.filter(x => x.includes("two Indian business newspapers")).length === 1, "5 pairing asked once");
+  ok(asked.filter(x => x.includes("5-line")).length === 1 && JSON.stringify(b.papers[1].brief) === "[]", "5 one brief (Mint's), none made for ET");
+  ok(/stories in \d+ sections/.test((await paperStatus(db2)).paper_et || ""), "5 status shows the ET read");
 }
 console.log(fails ? `${fails} FAILED` : "all paper checks passed");
 process.exit(fails ? 1 : 0);

@@ -29,10 +29,12 @@ const OPEN_CHARS = 420;       // the opening shown on a card (never the whole st
 
 export const PAPERS = Object.freeze({
   mint: Object.freeze({ name: "Mint", city: "mumbai", page: (day, n) => `https://epaper.livemint.com/edition/mumbai?date=${day}&page=${n || 1}` }),
+  // ET (owner, 20 Dec): its e-paper viewer needs a paid login, but ET's public "Print Edition" page lists every printed
+  // story (headline + standfirst) with a link to the free article on economictimes.com. Today's edition only.
+  et: Object.freeze({ name: "ET", page: () => ET_PRINT }),
 });
-export const BS_LINK = "https://epaper.business-standard.com/bs_new/index.php?rt=landing/landingpage";
-const ET_PROBE = "2026-12-20b";
-const ET_VIEWER = "https://embed-epaper.indiatimes.com/publication-et,city-mumbai";
+export const ET_PRINT = "https://epaper.indiatimes.com/print_edition.cms";
+const ET_SKIP = /reader engagement|brand ?wire|advertorial|consumer connect|spotlight/i; // paid-for sections
 
 // Mint's page "sections" → names a reader knows. Unknown ones are shown title-cased.
 const SECTION = Object.freeze({ FRONT: "Front page", ECONOMYPOLICY: "Economy & Policy", DEALS: "Deals", MARKTOMARKET: "Mark to Market",
@@ -125,6 +127,55 @@ export function cleanStory(s, rect) {
   return { id, h: h.slice(0, 300), k: k || null, by: strip(s.Byline).slice(0, 120) || null, o: o || null, w: words, a, top: Math.round((rect.rect_top || 0) / H * 100), web };
 }
 
+// ET's Print Edition page → [{sec, n, stories: [{id, h, k, l, size}]}] for `day`, or null when the page shows another day.
+// Blocks: <div class="printBox"> <h2><span>2</span>Bottom Line</h2> … stories as h3 (lead) / h4 / h5 with a .dsc standfirst.
+const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+export function etPrint(html, day) {
+  const shown = (html.match(/dropdownvale=(\d{4}-\d{2}-\d{2})/) || [])[1];
+  if (shown && shown !== day) return null;
+  const [y, m, d] = day.split("-"), stamp = `/${y}/${MON[+m - 1]}/${+d}/`;
+  const out = [], seen = new Set();
+  const parts = html.split(/class="printBox"/).slice(1);
+  parts.forEach(part => {
+    const sec = strip((part.match(/<h2[^>]*>(?:<span>\d+<\/span>)?([\s\S]*?)<\/h2>/) || [])[1]);
+    if (!sec || ET_SKIP.test(sec)) return;
+    const stories = [];
+    const heads = [...part.matchAll(/<h([2-5])[^>]*>\s*<span([^>]*href="[^"]*articleshow[^"]*"[^>]*)>([\s\S]*?)<\/span>\s*<\/h\1>/g)];
+    heads.forEach((mm, j) => {
+      const href = (mm[2].match(/href="([^"]+)"/) || [])[1] || "", id = (href.match(/articleshow\/(\d+)/) || [])[1];
+      // A link from another day (the page can mix in yesterday's when today's isn't out) never counts.
+      if (!id || seen.has(id) || !href.includes(stamp)) return;
+      const h = strip(mm[3]) || strip((mm[2].match(/title="([^"]*)"/) || [])[1]);
+      if (h.length < 8) return;
+      // Its standfirst = the first .dsc after the heading, before the next story's heading (a picture may sit between).
+      const rest = part.slice(mm.index + mm[0].length, heads[j + 1]?.index ?? part.length);
+      const k = strip((rest.match(/<div class="dsc">([\s\S]*?)<\/div>/) || [])[1]);
+      seen.add(id);
+      stories.push({ id, h: h.slice(0, 300), k: k.slice(0, 400) || null, l: href, size: { 2: 40, 3: 30, 4: 15, 5: 8 }[mm[1]] });
+    });
+    if (stories.length) out.push({ sec: sec.slice(0, 40), n: out.length + 1, stories });
+  });
+  return out.length ? out : null;
+}
+async function readEt(db, day, t, fetchIt) {
+  const secs = etPrint(await fetchIt(ET_PRINT, "text"), day);
+  if (!secs) {
+    await db.batch([["INSERT OR REPLACE INTO paper_ed (paper, day, state, at) VALUES ('et', ?, 'wait', ?)", [day, t.toISOString()]]]);
+    return `${day}: not out yet`;
+  }
+  const st = [["DELETE FROM paper_story WHERE paper = 'et' AND day = ?", [day]]];
+  let n = 0;
+  for (const s of secs) s.stories.forEach((x, i) => {
+    n++;
+    st.push(["INSERT OR REPLACE INTO paper_story (paper, id, day, p, sec, h, k, w, a, top, web) VALUES ('et', ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
+      [x.id, day, s.n, s.sec, x.h, x.k, x.size, i, x.l]]);
+  });
+  st.push(["INSERT OR REPLACE INTO paper_ed (paper, day, state, pages, n, at, done_at) VALUES ('et', ?, 'done', ?, ?, ?, ?)",
+    [day, JSON.stringify(secs.map(s => ({ n: s.n, sec: s.sec }))), n, t.toISOString(), t.toISOString()]]);
+  await db.batch(st);
+  return `${day}: ${n} stories in ${secs.length} sections`;
+}
+
 // Reads (part of) one Mint edition. Returns a log line. `fetchIt(url, kind)` is swappable for tests.
 async function readMint(db, day, t, fetchIt, budget) {
   const P = PAPERS.mint;
@@ -200,6 +251,9 @@ Answer with only JSON: {"1":"b","2":0,…}`;
 export const BRIEF_SYSTEM = `You write the 5-line morning brief of today's printed edition of an Indian business newspaper for MKT FLASH, read by Indian stock market investors.
 You get the paper's biggest stories (headline | standfirst | opening). Write exactly 5 bullets, most important for investors first: what happened, the key number, who is affected. One plain sentence each, at most 28 words. No advice, no hype.
 Answer with only JSON: ["bullet", …]`;
+export const PAIR_SYSTEM = `You match stories between two Indian business newspapers printed on the same morning.
+For each numbered story from the first paper you get up to 3 lettered stories from the second paper. Pick the letter of one that reports the SAME news event (same company/policy/data release and the same development), not just the same topic. If none is the same event, answer 0.
+Answer with only JSON: {"1":"b","2":0,…}`;
 const jsonIn = (text, open, close) => { try { return JSON.parse(text.slice(text.indexOf(open), text.lastIndexOf(close) + 1)); } catch { return null; } };
 const textOf = res => res.content.filter(b => b.type === "text").map(b => b.text).join("");
 
@@ -235,6 +289,34 @@ export async function matchFeed(db, client, paper, day, model = MODEL) {
   }
   await db.batch([["UPDATE paper_ed SET matched = 1 WHERE paper = ? AND day = ?", [paper, day]]]);
   return `${asks.length} checked, ${found} on our feed first`;
+}
+// Mint ↔ ET the same day: a Mint story that ET also printed gets dup = "et:<id>" (the deck shows it once, "Also in ET").
+export async function pairPapers(db, client, day, model = MODEL) {
+  const mint = await db.all("SELECT id, h, k FROM paper_story WHERE paper = 'mint' AND day = ?", day);
+  const et = await db.all("SELECT id, h, k FROM paper_story WHERE paper = 'et' AND day = ?", day);
+  const idx = new Map();
+  et.forEach((x, i) => { for (const w of words(x.h + " " + (x.k || ""))) (idx.get(w) || idx.set(w, []).get(w)).push(i); });
+  const asks = [];
+  for (const s of mint) {
+    const score = new Map();
+    for (const w of words(s.h + " " + (s.k || ""))) { const l = idx.get(w); if (l && l.length < 12) for (const i of l) score.set(i, (score.get(i) || 0) + 1); }
+    const c = [...score].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i]) => et[i]);
+    if (c.length) asks.push({ s, c });
+  }
+  const used = new Set(); let found = 0;
+  for (let i = 0; i < asks.length; i += 40) {
+    const part = asks.slice(i, i + 40);
+    const list = part.map((x, j) => `${j + 1}. ${x.s.h}${x.s.k ? " — " + x.s.k.slice(0, 140) : ""}\n${x.c.map((it, z) => `   ${"abc"[z]}) ${it.h}${it.k ? " — " + it.k.slice(0, 100) : ""}`).join("\n")}`).join("\n");
+    const res = await client.messages.create({ model, max_tokens: 1500, output_config: { effort: "low" }, system: [{ type: "text", text: PAIR_SYSTEM }], messages: [{ role: "user", content: list }] });
+    const ans = jsonIn(textOf(res), "{", "}") || {}, st = [];
+    part.forEach((x, j) => {
+      const l = ans[String(j + 1)], it = typeof l === "string" ? x.c["abc".indexOf(l.toLowerCase())] : null;
+      if (it && !used.has(it.id)) { used.add(it.id); found++; st.push(["UPDATE paper_story SET dup = ? WHERE paper = 'mint' AND id = ?", ["et:" + it.id, x.s.id]]); }
+    });
+    if (st.length) await db.batch(st);
+  }
+  await setMeta(db, "paper_pair_" + day, String(found));
+  return `${asks.length} checked, ${found} in both`;
 }
 export async function makeBrief(db, client, paper, day, model = MODEL) {
   const rows = await db.all("SELECT h, k, o FROM paper_story WHERE paper = ? AND day = ? ORDER BY (sec = 'Front page') DESC, a DESC LIMIT 22", paper, day);
@@ -285,27 +367,27 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
       await setMeta(db, "paper_ok", `${t.toISOString()} ${r}`);
     }
   } catch (e) { log.error = e.message.slice(0, 160); await setMeta(db, "paper_err", `${t.toISOString()} ${log.error}`).catch(() => {}); }
+  // ET: today's Print Edition page, one request every RETRY_MIN from 05:00 IST until it shows today (given up at noon).
+  if (im >= START_IST) try {
+    const ed = (await db.all("SELECT state, at FROM paper_ed WHERE paper = 'et' AND day = ?", today))[0];
+    if (ed && ed.state === "wait" && im >= GIVE_UP_IST) await db.batch([["UPDATE paper_ed SET state = 'none' WHERE paper = 'et' AND day = ?", [today]]]);
+    else if (!ed || (ed.state === "wait" && t - Date.parse(ed.at) >= RETRY_MIN * 60e3 - 5e3)) {
+      log.et = await readEt(db, today, t, fetchIt);
+      await setMeta(db, "paper_et", `${t.toISOString()} ${log.et}`);
+    }
+  } catch (e) { log.etError = e.message.slice(0, 160); await setMeta(db, "paper_et", `${t.toISOString()} error ${log.etError}`).catch(() => {}); }
   if (client) try {
-    const due = (await db.all("SELECT paper, day, brief, matched FROM paper_ed WHERE state = 'done' AND (brief IS NULL OR matched = 0) ORDER BY day DESC LIMIT 1"))[0];
-    if (due && due.day >= addDays(today, -BACK_DAYS - 1)) {
+    // Mint ↔ ET pairing once both are in (one Haiku call a day), before the other AI steps.
+    const pairDay = (await db.all("SELECT m.day FROM paper_ed m JOIN paper_ed e ON e.day = m.day AND e.paper = 'et' AND e.state = 'done' WHERE m.paper = 'mint' AND m.state = 'done' ORDER BY m.day DESC LIMIT 1"))[0]?.day;
+    const due = (await db.all("SELECT paper, day, brief, matched FROM paper_ed WHERE state = 'done' AND (brief IS NULL OR matched = 0) ORDER BY day DESC, paper DESC LIMIT 1"))[0];
+    if (pairDay && (await getMeta(db, "paper_pair_" + pairDay)) === null) log.pair = await pairPapers(db, client, pairDay, env.PAPER_MODEL || MODEL);
+    // The 5-line brief is Mint's (ET gets none: the deck shows one brief).
+    else if (due && due.paper === "et" && due.matched) await db.batch([["UPDATE paper_ed SET brief = '[]' WHERE paper = 'et' AND day = ?", [due.day]]]);
+    else if (due && due.day >= addDays(today, -BACK_DAYS - 1)) {
       if (!due.matched) log.match = await matchFeed(db, client, due.paper, due.day, env.PAPER_MODEL || MODEL);
       else log.brief = await makeBrief(db, client, due.paper, due.day, env.PAPER_MODEL || MODEL);
     } else if (due) await db.batch([["UPDATE paper_ed SET matched = 1, brief = COALESCE(brief, '[]') WHERE paper = ? AND day = ?", [due.paper, due.day]]]);
   } catch (e) { log.aiError = e.message.slice(0, 160); await setMeta(db, "paper_ai_err", `${t.toISOString()} ${log.aiError}`).catch(() => {}); }
-  // ET: may Cloudflare read its viewer? Once an hour 05-12 IST (one request), the answer kept for /paper/status.
-  // Also once right after a deploy that changes ET_PROBE (owner, 20 Dec: "just open the website"): viewer page kept whole-ish.
-  const etNow = (await getMeta(db, "paper_et_probe")) !== ET_PROBE;
-  if (etNow || (im >= START_IST && im < GIVE_UP_IST && im % 60 === 7)) try {
-    if (etNow) await setMeta(db, "paper_et_probe", ET_PROBE);
-    const r = await (opts.fetchEt || (u => fetch(u, { headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,*/*;q=0.8", "Accept-Language": "en-IN,en;q=0.9" }, signal: AbortSignal.timeout(12e3) })))(ET_VIEWER);
-    const txt = (await r.text()).slice(0, 60000);
-    await setMeta(db, "paper_et", `${t.toISOString()} ${r.status} ${txt.replace(/\s+/g, " ").slice(0, 300)}`);
-    if (r.status === 200) {
-      const srcs = [...txt.matchAll(/<script[^>]*src="([^"]+)"/gi)].map(m => m[1]);
-      await setMeta(db, "paper_et_page", srcs.join(" ") + " ||| " + txt.replace(/\s+/g, " ").slice(0, 6000));
-    }
-    log.et = r.status;
-  } catch (e) { await setMeta(db, "paper_et", `${t.toISOString()} fail ${e.message.slice(0, 120)}`).catch(() => {}); }
   return log;
 }
 
@@ -315,12 +397,12 @@ export async function paperAnswer(db, params = {}) {
   const days = (await db.all("SELECT day, SUM(n) AS n FROM paper_ed WHERE state = 'done' GROUP BY day ORDER BY day DESC LIMIT 60")).map(r => [r.day, r.n]);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(params.d || "") ? params.d : days[0]?.[0];
   const papers = [];
-  if (day) for (const ed of await db.all("SELECT * FROM paper_ed WHERE day = ? AND state = 'done' ORDER BY paper", day)) {
+  if (day) for (const ed of (await db.all("SELECT * FROM paper_ed WHERE day = ? AND state = 'done'", day)).sort((a, b) => Object.keys(PAPERS).indexOf(a.paper) - Object.keys(PAPERS).indexOf(b.paper))) {
     const P = PAPERS[ed.paper]; if (!P) continue;
     const pages = JSON.parse(ed.pages || "[]");
     const stories = (await db.all("SELECT id, p, sec, h, k, by, o, w, a, top, web, f, dup FROM paper_story WHERE paper = ? AND day = ?", ed.paper, day)).map(s => ({
       id: s.id, p: s.p, sec: sectionName(s.sec), h: s.h, k: s.k || undefined, by: s.by || undefined, o: s.o || undefined, w: s.w, a: s.a, top: s.top,
-      l: P.page(day, s.p), web: s.web || undefined, f: s.f ? JSON.parse(s.f) : undefined, dup: s.dup || undefined }));
+      l: ed.paper === "et" ? s.web || P.page(day) : P.page(day, s.p), web: ed.paper === "et" ? undefined : s.web || undefined, f: s.f ? JSON.parse(s.f) : undefined, dup: s.dup || undefined }));
     // Deck order: the paper's own page order (sections as printed), biggest story first within a page; on
     // Saturdays Mint prints its Lounge magazine first: the news pages go ahead of it (readers here are investors).
     const LOUNGE = new Set(["Lounge", "How to Lounge", "Think", "Taste", "Style", "Cover story", "Pause", "Culture", "Business Lounge", "Leisure"]);
@@ -328,7 +410,7 @@ export async function paperAnswer(db, params = {}) {
     stories.sort((a, b) => (order.get(a.p) ?? 999) - (order.get(b.p) ?? 999) || b.a - a.a || a.top - b.top);
     papers.push({ paper: ed.paper, name: P.name, link: P.page(day, 1), pages: pages.length, brief: ed.brief ? JSON.parse(ed.brief) : null, stories });
   }
-  return { day: day || null, days, papers, bs: BS_LINK };
+  return { day: day || null, days, papers };
 }
 export async function paperStatus(db) {
   await paperSchema(db);

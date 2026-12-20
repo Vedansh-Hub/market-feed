@@ -1018,10 +1018,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   w words, a = % of the printed page, p page, f, dup). We show headline + standfirst + opening ONLY; every story links to
   its e-paper page (`?date=&page=`). Haiku (2 calls/edition): `matchFeed` = same news already on our live feed in the 36 h
   before (word check → Haiku) → `f` {t seen, s site, h, l} ("On MKT Flash at 6:42 PM yesterday"), `makeBrief` = 5 lines.
-  GET /paper?d= (edge 60 s), /paper/status (editions, onFeed, paper_ok/err, paper_et). ET: its viewer is CloudFront-403 from
-  GitHub; the cron tries it from Cloudflare once an hour 05-12 IST (`paper_et` in status) — build ET only if that answers
-  200. BS = link-out only (login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
-  saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint · ET soon · BS ↗), section chips (jump),
+  GET /paper?d= (edge 60 s), /paper/status (editions, onFeed, paper_ok/err, paper_et). **ET (owner, 20 Dec, Worker code 117+):**
+  its e-paper viewer (embed-epaper.indiatimes.com, CCI "ccidist" API) gives page files only to a LOGGED-IN ET Prime subscriber
+  (checked from Cloudflare: issue list public, OPS/epub 403 even with its anonymous signed cookies); never use the owner's login.
+  Instead ET's PUBLIC page epaper.indiatimes.com/print_edition.cms (index,follow; Delhi Capital edition, today only, date in
+  `dropdownvale=`) lists every printed story by section: h2/h3/h4/h5 heading + `.dsc` standfirst + link to the free
+  economictimes.com article (`etPrint`, `readEt`: one request every 10 min from 05:00 IST until it shows today, none at noon;
+  paid sections like "Reader Engagement Initiative" skipped; p = section number, a = heading size). Story link = the ET
+  article. `pairPapers` (Haiku, once a day when both are in): Mint story printed by ET too gets dup "et:<id>" (deck shows it
+  once, "Also in ET"). Brief = Mint's only. Page: paper switch chips "Mint N | ET N" (tap = that paper's first card), section
+  chips of the paper you're on, card count per paper. Sample for tests: tools/paper/et-print-2026-12-20.html. BS = removed
+  (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
+  saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N), section chips (jump),
   deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
   open at the publisher; buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
