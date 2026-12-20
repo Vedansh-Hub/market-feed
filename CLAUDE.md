@@ -898,7 +898,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   in READ_FEEDS + Swarajya = 42. +15 analysis/premium feeds of live-feed sites (ET Prime, BL Explainer/Data/Portfolio/Columns, BS
   Columns, CNBC-TV18 Opinion, ThePrint Opinion, The Hindu Lead/Data, FT Opinion/Big Read, Inc42 Features, Defense News Commentary,
   RBI Speeches; probe test/candidate-reads-3.json); `pay: "paid"` = locked site (ET Prime, FT) marked 🔒 when the article can't tell.
-  4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
+  4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Ramp Economics Lab (ramp.com/data, owner 20 Dec), Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
   their title/date come from the article page (og:title, published_time) when opened; ANY piece whose article date is >3 days old
   is dropped there without the AI (doesn't use a turn). Slot rule: sources i, i+30 read in minute i (each every 30 min).
   Swarajya (feed empty, pages script-drawn): Haiku + web search (allowed_domains, max 2) once a day at 13:07 UTC (`SEARCH_SOURCES`,
