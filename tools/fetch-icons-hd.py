@@ -9,6 +9,7 @@ except Exception:
     cairosvg = None
 SITES = json.load(open("tools/icon-sites-hd.json"))
 UA = {"User-Agent": "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"}
+GOOGLE_FIRST = set(os.environ.get("GOOGLE_FIRST", "").split())
 OUT = "docs/logos/hd"; S = 192
 os.makedirs(OUT, exist_ok=True)
 def get(url, n=4_000_000):
@@ -40,6 +41,7 @@ def candidates(home):
     except Exception as e: print("  home failed:", str(e)[:80])
     out += [(180, root + "/apple-touch-icon.png", "guess"), (32, root + "/favicon.ico", "guess")]
     out.sort(key=lambda x: -x[0])
+    if p.netloc in GOOGLE_FIRST: out.insert(0, (256, f"https://www.google.com/s2/favicons?domain={p.netloc}&sz=256", "google"))
     return out + [(256, f"https://www.google.com/s2/favicons?domain={p.netloc}&sz=256", "google")]
 def load(data, url):
     head = data[:400].lstrip().lower()
@@ -52,7 +54,18 @@ def load(data, url):
     return im.convert("RGBA")
 def trim(im):
     bb = im.getchannel("A").getbbox()
-    return im.crop(bb) if bb else im
+    if bb: im = im.crop(bb)
+    # A logo drawn small on a white square (BusinessLine, The Hindu, ET): cut the white border, keep a 10% margin.
+    px = im.load(); w, h = im.size
+    if all(px[x, y][3] > 250 and min(px[x, y][:3]) > 245 for x, y in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]):
+        from PIL import ImageChops
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        bb = ImageChops.difference(im, bg).convert("L").point(lambda v: 255 if v > 18 else 0).getbbox()
+        if bb and (bb[2] - bb[0]) < w * 0.8 and (bb[3] - bb[1]) < h * 0.8:
+            im = im.crop(bb); m = int(max(im.size) * 0.12)
+            c = Image.new("RGBA", (max(im.size) + 2 * m,) * 2, (255, 255, 255, 255))
+            c.paste(im, ((c.size[0] - im.size[0]) // 2, (c.size[1] - im.size[1]) // 2)); im = c
+    return im
 only = sys.argv[1:]; report = []
 for slug, home in SITES.items():
     if only and slug not in only: continue
