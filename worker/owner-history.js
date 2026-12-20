@@ -5,7 +5,10 @@
 // ISP, core (old base before Jun 2025), coal, rail; monthly figures of daily
 // rows sit on the 15th. Rows the owner marked APPROX were left out. Bump OWNER_HIST_V for each new batch.
 // Units are ours already (%, US$ bn, million t, Rs lakh crore). CPI: Dec 2024-Dec 2025 base 2012, 2026 base 2024.
-export const OWNER_HIST_V = 2;
+// Batch 3 (20 Dec 17:25 UTC, owner: "search on web"): Sep 2026 fuel sales. PPAC never posted its September report;
+// these are PPAC's preliminary figures as printed by Business Standard (1 Oct 2026; million t → thousand t, so
+// rounded to 10 kt). A PPAC report read later replaces them (the fuel reader overwrites).
+export const OWNER_HIST_V = 3;
 export const OWNER_HIST = Object.freeze([
   ["cpi", "2024-12", 5.22],
   ["cpi", "2025-01", 4.26],
@@ -388,5 +391,6 @@ export const OWNER_HIST = Object.freeze([
   ["rail_freight", "2025-03", 161.31],
   ["rail_freight", "2025-06", 136.71],
   ["rail_freight", "2025-07", 129.7],
-  ["rail_freight", "2025-08", 130.9]
+  ["rail_freight", "2025-08", 130.9],
+  ["diesel", "2026-09", 7120], ["petrol", "2026-09", 3640], ["atf", "2026-09", 720], ["lpg", "2026-09", 2640],
 ]);
