@@ -65,6 +65,20 @@ main{padding:0 20px 40px}
 .eb svg{width:17px;height:17px;flex:none}
 h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em}
 .when{margin-left:auto;font-size:13px;color:var(--grey);white-space:nowrap}
+/* centred cover header (owner, 20 Dec: picked draft B + label "The daily edit") */
+.mast{display:block;text-align:center;padding:34px 0 24px}
+.mast .eb{display:flex;justify-content:center;gap:7px}
+.mast .eb:before,.mast .eb:after{content:"";height:1px;background:var(--chipline);flex:0 1 120px;margin:0 7px}
+.mast h1{font-size:48px;margin-top:12px}
+.dsub{font-size:17px;line-height:1.5;color:var(--grey);max-width:560px;margin:8px auto 0}
+.dsub a{color:inherit}
+/* steaming cup in the label (owner picked draft A, 20 Dec, cup +20%) */
+.mast .eb svg.cup{width:22px;height:26px;margin-top:-7px;overflow:visible}
+.cup .st{fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:2;opacity:0;transform-box:fill-box;animation:steam 3.2s ease-in-out infinite}
+.cup .st:nth-of-type(2){animation-delay:1.05s}.cup .st:nth-of-type(3){animation-delay:2.1s}
+@keyframes steam{0%{opacity:0;transform:translateY(3px)}25%{opacity:.85}70%{opacity:.35}100%{opacity:0;transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.cup .st{animation:none;opacity:.6}}.nw{white-space:nowrap}
+.mast .when{margin:14px 0 0;white-space:normal;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;font-weight:600}
 .when a{color:inherit;cursor:pointer}
 .bar{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
 .bar .fill{flex:1}
@@ -90,7 +104,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 #dayMenu button.on{background:var(--on);color:var(--onink);font-weight:600}
 #dayMenu .n{opacity:.65;font-variant-numeric:tabular-nums}
 @media(min-width:701px){#dayLbl{font-size:0}#dayLbl::after{content:"Earlier";font-size:13px}}
-@media(max-width:700px){.mast{display:block;padding:16px 0 10px}h1{font-size:28px;margin-top:4px}.when{margin:2px 0 0;white-space:normal}
+@media(max-width:700px){.mast{display:block;padding:16px 0 10px}h1{font-size:28px;margin-top:4px}.when{margin:2px 0 0;white-space:normal}.mast{padding:20px 0 16px}.mast h1{font-size:32px;margin-top:8px}.dsub{font-size:15px}.mast .eb:before,.mast .eb:after{flex-basis:18px;margin:0 4px}.mast .eb{font-size:11px;letter-spacing:1.5px}.mast .when{margin-top:12px;letter-spacing:1.2px}
   .bar .days{display:none}.bar{gap:8px}
   /* the day button IS the chosen day here: same filled look as the chosen star filter (owner, 20 Dec) */
   #dayBtn{background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}}
@@ -228,8 +242,9 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   </header>
   <main>
     <section class="mast">
-      <div class="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path d="M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg>Insights</div>
-      <h1 class="serif" id="title">Worth your time today</h1>
+      <div class="eb"><svg class="cup" viewBox="0 0 24 29" aria-hidden="true"><path class="st" d="M7 12.5c-1.3-1.5 1.3-2.9 0-4.4s1.3-2.9 0-4.4"/><path class="st" d="M10.5 12c-1.3-1.5 1.3-2.9 0-4.4s1.3-2.9 0-4.4"/><path class="st" d="M14 12.5c-1.3-1.5 1.3-2.9 0-4.4s1.3-2.9 0-4.4"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 19.5z"/><path d="M16 16.5h1.3a2.5 2.5 0 0 1 0 5H16"/></g></svg><span class="nw">Insights · The daily edit</span></div>
+      <h1 class="serif" id="title">Most curated reads of the day</h1>
+      <p class="dsub serif"><i>Hand-picked long reads from <a data-src href="#sources"><span id="nFeeds2">78</span> sources</a>. Ideas, not headlines.</i></p>
       <div class="when" id="when">&nbsp;</div>
     </section>
     <div class="bar">
@@ -354,11 +369,12 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   function render() {
     if (!data) return;
     const d = data.day, isToday = d === todayKey();
-    $("#title").textContent = isToday ? "Worth your time today" : d === yest() ? "Worth your time yesterday" : "Worth your time";
+    $("#title").textContent = d === yest() && !isToday ? "Most curated reads of yesterday" : "Most curated reads of the day";
     const n = data.items.length, top = data.items.filter(i => i.stars === 3).length;
     const upd = isToday && data.updated ? ` · updated ${fTime.format(new Date(data.updated.split("|")[0]))}` : "";
     if (data.feeds && $("#nFeeds")) $("#nFeeds").textContent = data.feeds;
-    $("#when").innerHTML = `${esc(fLong.format(noon(d)))} · ${n ? `${n} pick${n === 1 ? "" : "s"}${isToday ? " so far" : ""}${top ? ` · ${top} ★★★` : ""}` : "no picks yet"}${upd} · from <a data-src href="#sources">${data.feeds || ALL_SRC.length} sources</a>`;
+    if (data.feeds && $("#nFeeds2")) $("#nFeeds2").textContent = data.feeds;
+    $("#when").innerHTML = `${esc(fLong.format(noon(d)))} · ${n ? `${n} pick${n === 1 ? "" : "s"}${isToday ? " so far" : ""}${top ? ` · <span class="nw">${top} ★★★</span>` : ""}` : "no picks yet"}${upd}`;
     // Days: the newest 4 in the toolbar (laptops), all of the last 30 in the day menu ("Earlier" / phones' "Today ▾").
     const days = data.days.slice(0, 30);
     if (!days.some(x => x[0] === todayKey())) days.unshift([todayKey(), 0, 0]);
