@@ -1,4 +1,5 @@
 import { OWNER_HIST, OWNER_HIST_V } from "./owner-history.js";
+import { BACKFILL, BACKFILL_V } from "./hist-backfill.js";
 // Alt data (20 Dec, owner picked design C "pulse board"): free Indian government numbers most investors never
 // look at, on their own page (/altdata). NOT part of the live feed: nothing here touches the hub.
 //
@@ -575,6 +576,11 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     const n = await savePoints(db, OWNER_HIST.map(x => [...x]), t, true);
     await setMeta(db, "alt_owner_hist", OWNER_HIST_V); log.owner = `${n} of ${OWNER_HIST.length} filled`; await ok("owner", log.owner);
   } catch (e) { await fail("owner", e); }
+  if ((await getMeta(db, "alt_backfill")) !== String(BACKFILL_V)) try {
+    const pts = Object.entries(BACKFILL).flatMap(([s, a]) => a.map(([p, v]) => [s, p, v]));
+    const n = await savePoints(db, pts, t, true);
+    await setMeta(db, "alt_backfill", BACKFILL_V); log.backfill = `${n} of ${pts.length} filled`; await ok("backfill", log.backfill);
+  } catch (e) { await fail("backfill", e); }
   if (min === 13 || opts.force === "power") try {
     for (const day of [addDays(istDay(t), -1), addDays(istDay(t), -2)]) {
       if ((await db.all("SELECT 1 FROM alt WHERE series = 'power' AND period = ?", day)).length) continue;

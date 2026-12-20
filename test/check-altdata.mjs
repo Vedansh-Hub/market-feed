@@ -2,6 +2,7 @@
 // schedule and the /alt answer. Runs on node:sqlite with made-up files; no network.
 import { DatabaseSync } from "node:sqlite";
 import { OWNER_HIST, OWNER_HIST_V } from "../worker/owner-history.js";
+import { BACKFILL, BACKFILL_V } from "../worker/hist-backfill.js";
 import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, altSchema, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
   ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, newsPmiLines, readNewsFigures, readHist, HIST_JOBS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
@@ -113,7 +114,7 @@ ok(readPulse('{"verdict":"Great","line":"x"}', []) === null, "pulse: unknown ver
 // 7. Timer: one source per minute slot; files fetched only then; unchanged values not rewritten.
 altSchemaReset();
 const db = nodeDb(new DatabaseSync(":memory:"));
-await altSchema(db); await db.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]]]); // owner history: own test below
+await altSchema(db); await db.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]], ["INSERT INTO meta (k, v) VALUES ('alt_backfill', ?)", [String(BACKFILL_V)]]]); // owner history: own test below
 const asked = [];
 const fake = async (url, as) => {
   asked.push(url.split("?")[0].split("/").pop());
@@ -204,7 +205,7 @@ ok(pibPageText("<html><script>x</script><h2>Menu</h2><h2>Rail Freight Up</h2><ta
 // 10. The new timer slots.
 altSchemaReset();
 const db3 = nodeDb(new DatabaseSync(":memory:"));
-await altSchema(db3); await db3.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]]]); // owner history: own test below
+await altSchema(db3); await db3.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]], ["INSERT INTO meta (k, v) VALUES ('alt_backfill', ?)", [String(BACKFILL_V)]]]); // owner history: own test below
 db3.batch([["CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT NOT NULL, title TEXT NOT NULL, ministry TEXT NOT NULL, seen TEXT NOT NULL, ai TEXT, tries INTEGER NOT NULL DEFAULT 0)", []],
   ["INSERT INTO pib (id, day, title, ministry, seen) VALUES (2001, '2026-12-14', 'The cumulative exports (merchandise & services) during April-November 2026-27 are estimated', 'Commerce', 'x'), (2002, '2026-12-15', 'PM greets the nation', 'PMO', 'x'), (1990, '2026-12-05', 'Indian Railways Records 140.63 MT Freight Loading in November 2026', 'Railways', 'x')", []]]);
 const got = [];
@@ -271,7 +272,7 @@ const ispJ = { data: [{ broad_sub_sector: "Trade", growth_rate: "3" }, { broad_s
 ok(JSON.stringify(ispPoint(ispJ, "2026-27", 7)) === JSON.stringify(["isp", "2026-10", 7.4]) && ispPoint(ispJ, "2025-26", 11)[1] === "2026-02", "MoSPI ISP: month code → month (April = 1)");
 ok(typeof mospiUrls.cpi(2026) === "string" && /api\.mospi\.gov\.in/.test(mospiUrls.iip(2026)), "MoSPI: addresses");
 altSchemaReset(); const db4 = nodeDb(new DatabaseSync(":memory:"));
-await altSchema(db4); await db4.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]]]); // owner history: own test below
+await altSchema(db4); await db4.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]], ["INSERT INTO meta (k, v) VALUES ('alt_backfill', ?)", [String(BACKFILL_V)]]]); // owner history: own test below
 const r18 = await altTick(db4, {}, T("2026-12-20", 0, 18), { fetchIt: async () => cpiJ });
 ok(/cpi: 3 figures, 3 changed/.test(r18.mospi) && /wpi: .*iip: /.test(r18.mospi) && !/isp/.test(r18.mospi), "minute 18: first pass = 3 MoSPI jobs a run");
 const r18b = await altTick(db4, {}, T("2026-12-20", 1, 18), { fetchIt: async () => ({ data: [] }) });
@@ -320,11 +321,17 @@ await savePoints(db5, [["cpi", "2025-06", 9.99]], T("2026-12-20", 1, 0));
 const o1 = await altTick(db5, {}, T("2026-12-20", 9, 1), {});
 const o2 = await altTick(db5, {}, T("2026-12-20", 9, 2), {});
 const cpiJun = (await db5.all("SELECT value FROM alt WHERE series = 'cpi' AND period = '2025-06'"))[0]?.value;
-const nAll = (await db5.all("SELECT COUNT(*) AS n FROM alt"))[0].n;
+const nAll = (await db5.all("SELECT COUNT(*) AS n FROM alt WHERE series IN (" + [...new Set(OWNER_HIST.map(x => "'" + x[0] + "'"))].join(",") + ")"))[0].n;
 const caO = (await db5.all("SELECT value FROM alt WHERE series = 'current_account' AND period = '2025-09'"))[0]?.value;
 const okSeries = OWNER_HIST.every(([s, p]) => SERIES.some(x => x.id === s) && (SERIES.find(x => x.id === s).kind === "d" ? /^\d{4}-\d{2}-\d{2}$/ : /^\d{4}-\d{2}$/).test(p));
 ok(o1.owner === `${OWNER_HIST.length - 1} of ${OWNER_HIST.length} filled` && !o2.owner && cpiJun === 9.99 && nAll === OWNER_HIST.length && caO === -18.8 && okSeries,
   "owner's history: loaded once, gaps only, known series, right period shapes");
+
+const bf = Object.entries(BACKFILL), nBf = bf.reduce((s, [, a]) => s + a.length, 0);
+ok(/^\d+ of \d+ filled$/.test(o1.backfill || "") && parseInt(o1.backfill.split(" of ")[1]) === nBf && bf.every(([s, a]) => { const x = SERIES.find(x => x.id === s);
+  return x && x.kind === "d" && a.every(([p, v]) => /^\d{4}-\d{2}-\d{2}$/.test(p) && p <= "2026-12-19" && Number.isFinite(v)); }), "daily rows' history: loaded once, known daily series, dates before 20 Dec");
+const vm = monthly((await db5.all("SELECT period, value FROM alt WHERE series = 'vehicles'")).map(r => [r.period, r.value]));
+ok(vm.size >= 30 && vm.get("2025-10") > 100000 && vm.get("2025-10") < 200000, "vehicles: a month figure per month (per-day average)");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall ok");
 process.exit(fails ? 1 : 0);
