@@ -380,7 +380,12 @@ async function prepText(db, today, fetchIt, readArticle) {
 const sumParams = (rows, model) => ({ model, max_tokens: 3000, output_config: { effort: "low" }, system: [{ type: "text", text: SUM_SYSTEM }],
   messages: [{ role: "user", content: rows.map((r, i) => `### ${i + 1}\nHeadline: ${r.h}${r.k ? "\nStandfirst: " + r.k : ""}\nText: ${r.txt}`).join("\n\n") }] });
 function sumSets(rows, text) { // → [statements, how many got a summary]; null = unreadable answer
-  const ans = text == null ? null : jsonIn(text, "{", "}");
+  let ans = text == null ? null : jsonIn(text, "{", "}");
+  if (!ans && text) { // a stray quote inside a summary breaks JSON: read "N": "…" pairs one by one instead
+    ans = {};
+    for (const m of text.matchAll(/"(\d+)"\s*:\s*"([\s\S]*?)"\s*(?=,\s*"\d+"\s*:|\s*\})/g)) ans[m[1]] = m[2].replace(/\\"/g, '"');
+    if (!Object.keys(ans).length) ans = null;
+  }
   if (!ans) return null;
   let n = 0;
   const st = rows.map((r, i) => {
@@ -390,7 +395,9 @@ function sumSets(rows, text) { // → [statements, how many got a summary]; null
   });
   return [st, n];
 }
-const readyRows = (db, n) => db.all("SELECT paper, id, h, k, txt FROM paper_story WHERE s IS NULL AND txt IS NOT NULL AND sb IS NULL ORDER BY day DESC, paper, a DESC LIMIT ?", n);
+const readyRows = (db, n) => db.all("SELECT paper, id, h, k, txt FROM paper_story WHERE s IS NULL AND txt IS NOT NULL AND sb IS NULL AND sst < 3 ORDER BY day DESC, paper, a DESC LIMIT ?", n);
+// An unreadable answer: try again, at most 3 times in all, then no summary (the card keeps the opening).
+const retrySet = r => ["UPDATE paper_story SET sb = NULL, sst = sst + 1, s = CASE WHEN sst + 1 >= 3 THEN '' ELSE NULL END, txt = CASE WHEN sst + 1 >= 3 THEN NULL ELSE txt END WHERE paper = ? AND id = ?", [r.paper, r.id]];
 // Direct mode (PAPER_BATCH = "0"): one call of up to SUM_PER_CALL stories.
 export async function summarise(db, client, today, model = MODEL) {
   const used = +(await getMeta(db, "paper_sum_" + today)) || 0;
@@ -398,7 +405,7 @@ export async function summarise(db, client, today, model = MODEL) {
   const rows = await readyRows(db, Math.min(SUM_PER_CALL, SUM_DAY_MAX - used));
   if (!rows.length) return null;
   const r = sumSets(rows, textOf(await client.messages.create(sumParams(rows, model))));
-  if (!r) throw new Error("unreadable summaries");
+  if (!r) { await db.batch(rows.map(retrySet)); throw new Error("unreadable summaries"); }
   await db.batch([...r[0], ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["paper_sum_" + today, String(used + rows.length)]]]);
   return `${r[1]} of ${rows.length} summarised`;
 }
@@ -439,7 +446,7 @@ export async function pollSums(db, client, t) {
       const res = got.get(g), msg = res?.type === "succeeded" ? res.message : null;
       const r = msg ? sumSets(rs.map(x => x || { paper: "", id: "" }), textOf(msg)) : null;
       if (r) { st.push(...r[0]); done += r[1]; }
-      else { back += rs.filter(Boolean).length; st.push(...rs.filter(Boolean).map(x => ["UPDATE paper_story SET sb = NULL WHERE paper = ? AND id = ?", [x.paper, x.id]])); }
+      else { back += rs.filter(Boolean).length; st.push(...rs.filter(Boolean).map(retrySet)); }
     }
     if (st.length) await db.batch(st);
   }
