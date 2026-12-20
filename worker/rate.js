@@ -81,11 +81,20 @@ export function readScreen(text, site = "") {
     return { screen: o.screen, t: Array.isArray(o.tags) ? cleanTags(o.tags, site) : cleanTags([], site) };
   } catch { return null; }
 }
-export async function screenOne(client, title, site, model = SCREEN_MODEL) {
+// The owner's flags (owner, 20 Dec: "what happens to the model we train with our flags?"): the screen sees the owner's
+// Important/Notable marks too, so a kind of story the owner keeps flagging is never screened out as routine.
+// Only those two levels: a "normal" mark must never teach the screen to drop more.
+export function screenWithMarks(rows = []) {
+  const keep = rows.filter(r => r.level === "major" || r.level === "notable");
+  if (!keep.length) return SCREEN_SYSTEM;
+  return SCREEN_SYSTEM + "\n\nThe owner of MKT FLASH marked these headlines as important. Never answer \"routine\" for a headline like any of them:\n" +
+    keep.map(r => `- ${r.level}: ${String(r.title).slice(0, 300)}`).join("\n");
+}
+export async function screenOne(client, title, site, model = SCREEN_MODEL, system = SCREEN_SYSTEM) {
   const res = await client.messages.create({
     model, max_tokens: 1000,
     output_config: { effort: "low" },
-    system: [{ type: "text", text: SCREEN_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
   });
   if (res.stop_reason === "refusal") return null;
@@ -203,6 +212,7 @@ export class Rater {
     } catch {} // no table yet: no examples
     try { if (this.env.ARCHIVE) guide = (await currentGuide(this.env.ARCHIVE))?.text || ""; } catch {}
     this.examplesAt = Date.now();
+    this.screenSys = screenWithMarks(rows);
     return (this.examples = withExamples(rows, guide, this.tagsInRating()));
   }
 
@@ -260,7 +270,7 @@ export class Rater {
           const r = job.kind === "group" ? await pickSame(await this.getClient(), job, job.cands, this.env.GROUP_MODEL || GROUP_MODEL).then(n => n >= 0 ? job.cands[n].id : null)
             : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true, () => this.take("search"))
             : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL, fetchArticle, false, () => this.take("search"))
-            : job.kind === "screen" ? await screenOne(await this.getClient(), job.title, job.site, this.env.SCREEN_MODEL || SCREEN_MODEL).then(r => (r && delete r.usage, r))
+            : job.kind === "screen" ? await screenOne(await this.getClient(), job.title, job.site, this.env.SCREEN_MODEL || SCREEN_MODEL, (await this.system(), this.screenSys || SCREEN_SYSTEM)).then(r => (r && delete r.usage, r))
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;

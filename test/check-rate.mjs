@@ -65,6 +65,12 @@ check((await (await nokey.fetch(new Request("https://rater/rate", { method: "POS
   check(by("g")?.l === "normal" && tagOnly === 1 && JSON.stringify(by("g")?.t) === '["RBI"]', "screen: an unreadable screen answer falls back to Opus + the separate tag call");
 }
 
+{
+  const { screenWithMarks, SCREEN_SYSTEM } = await import("../worker/rate.js");
+  const sys = screenWithMarks([{ title: "Cyber attacks everywhere", level: "notable" }, { title: "Boring thing", level: "normal" }]);
+  check(sys.startsWith(SCREEN_SYSTEM) && sys.includes("- notable: Cyber attacks everywhere") && !sys.includes("Boring thing") && screenWithMarks([]) === SCREEN_SYSTEM, "screen: sees the owner's Important/Notable flags (not the normal ones)");
+}
+
 // 3. The hub: delivered first, rated after; owner wins
 function doSql(db) {
   return { exec(sql, ...params) {
