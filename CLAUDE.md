@@ -933,7 +933,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   1080 px wide, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze) outline pill,
   SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box (red/bronze label) or the site's
   description (≤320 chars), footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the
-  share sheet stays inside the tap; phones = share sheet with the picture + "headline, link, via MKT Flash" text; no file
+  share sheet stays inside the tap; phones = share sheet with the picture + caption "Read more: <link> / via mktflash.in" (no headline: it is in the picture; owner, 20 Dec); no file
   share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
   **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` two buttons Picture |
   Copy link on top, "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
