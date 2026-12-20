@@ -313,7 +313,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read", "Financial Times"]);
   // Key points (owner, 20 Dec): shown only on devices where the Console is unlocked until the owner says so.
   const KP_ON = (() => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } })();
-  const kp = it => KP_ON && it.b?.length ? `<div class="kph">Key points</div><ul class="kp">${it.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const kp = it => KP_ON && it.b?.length ? `<div class="kph">Key points${it.bp ? " · from the free preview" : ""}</div><ul class="kp">${it.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
   const ALL_SRC = GROUPS.flatMap(g => g[2]);
   let off = new Set((() => { try { const v = JSON.parse(store("readsOff") || "[]"); return Array.isArray(v) ? v.filter(x => ALL_SRC.includes(x)) : []; } catch { return []; } })());
   const shownSrc = it => !off.has(it.site);
@@ -392,6 +392,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
         { k: "meta", t: [it.site, it.t, data?.day ? fCardDay.format(noon(it.day || data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },
         { k: "title", t: it.title, serif: true },
         it.w ? { k: "text", t: it.w, serif: true, i: true, s: 15, lh: 24, c: "#4a4540" } : null,
+        KP_ON && it.b?.length && it.bp ? { k: "meta", t: "Key points · from the free preview" } : null,
         KP_ON && it.b?.length ? { k: "bullets", items: it.b, dot: "#8a5a1c" } : null
       ].filter(Boolean) }) });
   }

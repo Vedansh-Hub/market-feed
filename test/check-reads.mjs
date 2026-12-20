@@ -305,23 +305,28 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   // Key points: every starred piece (owner: "bullet points for all"), Sonnet in a batch; paywalled = none.
   ok(await prepPoints(db, { t: t2, text: async () => "Real article text. ".repeat(80) }) === 1, "starred piece's whole text fetched");
   raw.exec("UPDATE reads SET state = 'done', score = 6.4, pay = 'paid' WHERE title = 'Why gold loans are booming'");
-  await prepPoints(db, { t: t2, text: async () => { throw new Error("paywalled pieces are never fetched"); } });
-  ok(raw.prepare("SELECT bst FROM reads WHERE title = 'Why gold loans are booming'").get().bst === "none", "paywalled starred piece: no key points");
+  await prepPoints(db, { t: t2, text: async () => "Short teaser." });
+  ok(raw.prepare("SELECT bst FROM reads WHERE title = 'Why gold loans are booming'").get().bst === "none", "paywalled piece with almost no free preview: no key points");
+  raw.exec("UPDATE reads SET bst = NULL, descr = 'Gold loan books grew 40% this year as banks chase secured lending.' WHERE title = 'Why gold loans are booming'");
+  await prepPoints(db, { t: t2, text: async () => "Public opening paragraph of the piece. ".repeat(8) });
+  const pv = raw.prepare("SELECT bst, full FROM reads WHERE title = 'Why gold loans are booming'").get();
+  ok(pv.bst === "ready" && pv.full.startsWith("FREE PREVIEW") && pv.full.includes("Gold loan books grew") && pv.full.length < 3000, "paywalled piece: free preview (description + public opening) goes for 2-3 points");
   made = []; status = "ended";
   const sonnet = { messages: opus.messages, batches: {
     create: async reqs => { made.push(reqs); return { id: "msgbatch_2" }; },
     get: async () => ({ processing_status: "ended", results_url: "u" }),
     results: async () => made[0].map(r => JSON.stringify({ custom_id: r.custom_id, result: { type: "succeeded", message: { content: [{ type: "text", text: '{"points": ["Peak power demand rose 9% this year, led by cooling.", "Solar now covers most daytime growth.", "Evening peaks need storage."]}' }] } } })).join("\n") } };
-  ok(await submitPoints(db, sonnet, { t: t2 }) === 1 && made[0][0].params.model === "claude-sonnet-5-5" && made[0][0].params.messages[0].content.includes("Real article text."), "Sonnet batch with the article text");
+  ok(await submitPoints(db, sonnet, { t: t2 }) === 2 && made[0][0].params.model === "claude-sonnet-5-5" && made[0].some(r => r.params.messages[0].content.includes("Article text:\nReal article text.")) && made[0].some(r => r.params.messages[0].content.includes("FREE PREVIEW")), "Sonnet batch: full text and the free preview");
   await pollBatches(db, sonnet, { t: t2 });
   const a2 = await readsAnswer(db, new URLSearchParams("d=2026-12-20"), {});
   const lead = a2.items.find(i => i.title.startsWith("The quiet shift"));
-  ok(lead.b?.length === 3 && !a2.items.find(i => i.title.startsWith("Why gold")).b, "key points in the answer; none for the paywalled one");
+  const gold = a2.items.find(i => i.title.startsWith("Why gold"));
+  ok(lead.b?.length === 3 && !lead.bp && gold.b?.length === 3 && gold.bp === 1, "key points in the answer; the paywalled one marked as from the free preview");
   ok(raw.prepare("SELECT full FROM reads WHERE title LIKE 'The quiet shift%'").get().full === null, "article text dropped once used");
   ok(readPoints('{"points": ["a", "A clear point with enough words."]}').length === 1 && readPoints("x") === null, "key points answer read");
   ok(/3 to 5 bullet points/.test(BULLETS_SYSTEM) && /only what the article says/.test(BULLETS_SYSTEM), "key points: 3-5, facts from the article only");
   const stt = await readsStatus(db);
-  ok(stt.points.done === 1 && stt.points.none === 1, "status counts key points");
+  ok(stt.points.done === 1 && stt.points.prev === 1, "status counts key points: " + JSON.stringify(stt.points));
 }
 
 // 11. The page's Sources list names exactly the Worker's sources (docs/mustread.html GROUPS).
