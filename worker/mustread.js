@@ -1062,6 +1062,13 @@ export async function readsStatus(db, params) {
       new Date(Date.now() - 14 * 864e5).toISOString());
     return { scored: rows.map(r => [r.site, r.title, (r.descr || "").slice(0, 240), r.score]) };
   }
+  const siteQ = params && params.get && params.get("site");
+  if (siteQ) { // one source's pieces of the last 3 days: state/why counts + the newest 40 (owner's look-ups)
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const by = await db.all("SELECT state, why, COUNT(*) AS n FROM reads WHERE site = ? AND seen >= ? GROUP BY state, why", siteQ, since);
+    const rows = await db.all("SELECT title, day, published, state, why, score FROM reads WHERE site = ? AND seen >= ? ORDER BY rowid DESC LIMIT 40", siteQ, since);
+    return { site: siteQ, by, rows };
+  }
   if (q) {
     const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);
     if (words.length) {
