@@ -913,6 +913,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   N sources link); ONE toolbar `.bar` (2 px ink line on top): day segment `#days` (newest 4 days, PC only) + `#dayBtn` ("Earlier" on PC,
   "Today · 5" on phones) opening `#dayMenu` (popover; bottom sheet ≤600 px), star segment `#filt [data-f]`, `#srcBtn` (icon only on
   phones). Stars show only the earned ones (no dim empty stars).
+  **Logos (owner, 20 Dec: "logos quality should be high"):** `LOGO` site → docs/logos/hd/<slug>.png (192 px, white tile `.ini.lg`)
+  in the Sources panel, the top pick's box and each pick's meta line; missing/broken file = initials. Fetched by the "Fetch Insights
+  logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
+  ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's

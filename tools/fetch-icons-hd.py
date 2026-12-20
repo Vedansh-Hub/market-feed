@@ -79,15 +79,15 @@ for slug, home in SITES.items():
         except Exception as e: print("  fail", url, str(e)[:80])
     if not got: print("  NONE"); report.append(f"{slug}\tNONE"); continue
     im, url, kind, size = got
-    im.thumbnail((S, S), Image.LANCZOS)
+    r = S / max(im.size); im = im.resize((max(1, round(im.size[0] * r)), max(1, round(im.size[1] * r))), Image.LANCZOS)
     c = Image.new("RGBA", (S, S), (0, 0, 0, 0)); c.paste(im, ((S - im.size[0]) // 2, (S - im.size[1]) // 2))
     c.save(f"{OUT}/{slug}.png", optimize=True)
     report.append(f"{slug}\t{size[0]}x{size[1]}\t{kind}\t{url}"); print("  OK", url, size)
-open(f"{OUT}/report.txt", "w").write("\n".join(report) + "\n")
-files = sorted(f for f in os.listdir(OUT) if f.endswith(".png") and f != "sheet.png")
+open("tools/logos-hd/report.txt", "w").write("\n".join(report) + "\n")
+files = sorted(f for f in os.listdir(OUT) if f.endswith(".png") and True)
 cols = 6; cell = 220; sheet = Image.new("RGB", (cols * cell, ((len(files) + cols - 1) // cols) * (cell + 24)), "white"); d = ImageDraw.Draw(sheet)
 for i, f in enumerate(files):
     x, y = (i % cols) * cell, (i // cols) * (cell + 24)
     d.rectangle([x + 13, y + 13, x + 13 + S + 1, y + 13 + S + 1], outline=(220, 220, 220))
     im = Image.open(f"{OUT}/{f}"); sheet.paste(im, (x + 14, y + 14), im); d.text((x + 14, y + S + 18), f[:-4], fill="black")
-sheet.save(f"{OUT}/sheet.png")
+os.makedirs("tools/logos-hd", exist_ok=True); sheet.save("tools/logos-hd/sheet.png")

@@ -20,4 +20,4 @@ jobs:
           GOOGLE_FIRST: "www.thehindubusinessline.com www.thehindu.com website.rbi.org.in"
       - run: |
           git config user.name "icon-bot"; git config user.email "icon-bot@users.noreply.github.com"
-          git add docs/logos/hd && git commit -m "Insights logos (fetched by workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"
+          git add docs/logos/hd tools/logos-hd && git commit -m "Insights logos (fetched by workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"
