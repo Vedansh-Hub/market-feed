@@ -753,9 +753,11 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     const pk = `reads_page_${f.site}|${f.url.replace(/^https?:\/\/(www\.)?/, "")}`;
     try {
       const items = (await fetchIt(f.url, f)).map(it => ({ ...it, id: readId(it.link) }));
+      // A whole-site page's first read is NOT a baseline any more (owner, 20 Dec: good fresh pieces were lost):
+      // its links go through the same feed check + Haiku; pieces older than 3 days are dropped when opened.
       const first = !(await getMeta(db, pk));
       let fresh = items;
-      if (!first && items.length) {
+      if (items.length) {
         const known = new Set();
         for (let i = 0; i < items.length; i += 90) {
           const part = items.slice(i, i + 90);
@@ -764,7 +766,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
         fresh = items.filter(it => !known.has(it.id));
         if (fresh.length) { const k = await feedKnown(db, t); fresh = fresh.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
       }
-      const added = await saveReads(db, f.site, fresh, t, first, true);
+      const added = await saveReads(db, f.site, fresh, t, false, true);
       log.swept = (log.swept || 0) + items.length; log.sifting = (log.sifting || 0) + added;
       await setMeta(db, pk, `${t.toISOString()} ok ${items.length}${first ? " (first read)" : ` new ${added}, in feed ${fresh.filter(x => x.why === "feed").length}`}`);
     } catch (e) {
@@ -780,6 +782,21 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       log.added = (log.added || 0) + await saveReads(db, s.site, items, t);
       await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} ok ${items.length} (AI search)`);
     } catch (e) { await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} FAIL ${e.message.slice(0, 120)}`).catch(() => {}); }
+  }
+  // One-off (20 Dec): pieces the whole-site pages' first reads set aside as "first" (last 36 h) get their
+  // feed check + Haiku after all.
+  if (!opts.sweep && !(await getMeta(db, "reads_first_requeue"))) {
+    await setMeta(db, "reads_first_requeue", t.toISOString());
+    const names = [...new Set(SWEEP_SITES.map(x => x.site))];
+    const rows = await db.all("SELECT id, title, link FROM reads WHERE state = 'skip' AND why = 'first' AND seen >= ? AND site IN (" + names.map(() => "?").join(",") + ")",
+      new Date(t.getTime() - 36 * 3600e3).toISOString(), ...names);
+    if (rows.length) {
+      const k = await feedKnown(db, t);
+      for (let i = 0; i < rows.length; i += 80) await db.batch(rows.slice(i, i + 80).map(r => inFeed(k, r)
+        ? ["UPDATE reads SET why = 'feed' WHERE id = ?", [r.id]]
+        : ["UPDATE reads SET state = 'sift', why = NULL WHERE id = ?", [r.id]]));
+    }
+    log.requeued = rows.length;
   }
   if (!client) return log;
   const c = cuts(env), check = opts.check || checkArticle, m = t.getUTCMinutes();

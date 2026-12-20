@@ -230,7 +230,8 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   let links = sw;
   const fetchIt = async () => links;
   await readsTick(db, {}, t1, { feeds: [], sweep: [page], fetch: fetchIt });
-  ok(raw.prepare("SELECT COUNT(*) n FROM reads WHERE state = 'skip' AND why = 'first'").get().n === 2, "a page's first read is a baseline");
+  ok(raw.prepare("SELECT COUNT(*) n FROM reads WHERE state = 'sift'").get().n === 2, "a whole-site page's first read goes to Haiku too (no baseline)");
+  raw.exec("UPDATE reads SET state = 'skip', why = 'x'");
   raw.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run("x", "2026-12-20T05:00:00.000Z", JSON.stringify({ link: "https://www.businesstoday.in/markets/story/rbi-policy-what-changes-for-you-508200-2026-12-20", title: "RBI policy: what changes for you" }));
   links = [...sw,
     { title: "RBI policy: what changes for borrowers and savers now", link: "https://www.businesstoday.in/markets/story/rbi-policy-what-changes-for-you-508200-2026-12-20", published: null, descr: "", words: 0, page: true },
@@ -260,6 +261,17 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(sent[0].messages[0].content.includes("1. [Business Today] The quiet shift") && sent[0].system[0].text === SIFT_SYSTEM, "titles numbered with their site");
   const st2 = Object.fromEntries(raw.prepare("SELECT link, state, why FROM reads").all().map(r => [r.link.split("-").slice(-4)[0], r.state + "/" + (r.why || "")]));
   ok(st2["508300"] === "new/" && st2["508301"] === "skip/sift", "kept → waiting for Opus, the rest dropped");
+  { // one-off: yesterday's "first" set-asides from whole-site pages get their Haiku turn (feed ones stay out)
+    const now = new Date(t1.getTime() + 50 * 60e3).toISOString();
+    raw.exec(`INSERT INTO reads (id, site, title, link, published, seen, day, state, why) VALUES
+      ('q1','Business Today','A fresh analysis piece','https://www.businesstoday.in/x/story/a-fresh-analysis-piece-1','${now}','${now}','2026-12-20','skip','first'),
+      ('q2','Business Today','RBI policy: what changes for you','https://www.businesstoday.in/markets/story/rbi-policy-what-changes-for-you-508200-2026-12-20','${now}','${now}','2026-12-20','skip','first')`);
+    const lg = await readsTick(db, {}, new Date(t1.getTime() + 51 * 60e3), { feeds: [], fetch: async () => [] });
+    const q = Object.fromEntries(raw.prepare("SELECT id, state, why FROM reads WHERE id IN ('q1','q2')").all().map(r => [r.id, r.state + "/" + (r.why || "")]));
+    ok(lg.requeued === 2 && q.q1 === "sift/" && q.q2 === "skip/feed", "one-off: set-aside first reads re-checked: " + JSON.stringify(q));
+    ok(!(await readsTick(db, {}, new Date(t1.getTime() + 52 * 60e3), { feeds: [], fetch: async () => [] })).requeued, "one-off runs once");
+    raw.exec("DELETE FROM reads WHERE id IN ('q1','q2')");
+  }
   ok(readSift('{"keep":[1,3,9,"2"]}', 3).size === 3 && readSift("nope", 3) === null, "Haiku answer read (numbers within range)");
   ok(/little strict/.test(SIFT_SYSTEM) && /can't tell/.test(SIFT_SYSTEM), "Haiku: a bit strict, keeps when unsure");
   const capped = await siftPending(db, haiku, { t: new Date(t1.getTime() + 46 * 60e3), dayMax: 1 });
