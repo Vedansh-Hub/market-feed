@@ -347,9 +347,11 @@ export async function makeBrief(db, client, paper, day, model = MODEL) {
 }
 
 // ---- AI summaries (Haiku) ----
-export const SUM_SYSTEM = `You write the short summary shown on a story card in "Today's paper" on MKT FLASH, read by Indian stock market investors. The card already shows the headline and the paper's standfirst.
-For each numbered story write a real summary in 3 or 4 sentences, about 55 to 80 words: the key facts the headline does not already say (main numbers, who, what comes next), the background a reader needs, and what it means for investors if the story supports it. For an opinion or feature piece, give its main argument and evidence.
-Rules: plain words, your own wording. Do not repeat the headline or retell the opening paragraph. Only facts from the story; no advice. Never describe the story or article itself ("the article says", "the author argues", "this piece"); write only about the subject.
+const SUM_V = "2";
+export const SUM_SYSTEM = `You write the short summary shown on a story card in "Today's paper" on MKT FLASH, a newspaper reader for Indian stock market investors. The card already shows the headline and the paper's standfirst, and a link to the full story.
+This is a NEWSPAPER summary: a reader skims many cards and opens the full story only if it matters to them. So give only what is important and new in this story: the main numbers, decisions, names and dates, what changed, what comes next, and what it means for companies, sectors or investors where the story supports it. Leave out common knowledge, general background everyone knows, scene-setting, quotes that add nothing, and anything the headline or standfirst already says. Every sentence must carry a fact the reader would not guess. For an opinion or feature piece, give its main argument and the strongest evidence for it.
+Length: 3 or 4 sentences, about 55 to 80 words.
+Rules: plain words, your own wording. Only facts from the story; no advice. Never describe the story or article itself ("the article says", "the author argues", "this piece"); write only about the subject.
 If a story's text is missing, is a paywall/error page, or is a different story from its headline, answer "SKIP" for it.
 Answer with only JSON: {"1":"summary…","2":"SKIP",…}`;
 
@@ -380,7 +382,12 @@ async function prepText(db, today, fetchIt, readArticle) {
 const sumParams = (rows, model) => ({ model, max_tokens: 3000, output_config: { effort: "low" }, system: [{ type: "text", text: SUM_SYSTEM }],
   messages: [{ role: "user", content: rows.map((r, i) => `### ${i + 1}\nHeadline: ${r.h}${r.k ? "\nStandfirst: " + r.k : ""}\nText: ${r.txt}`).join("\n\n") }] });
 function sumSets(rows, text) { // → [statements, how many got a summary]; null = unreadable answer
-  const ans = text == null ? null : jsonIn(text, "{", "}");
+  let ans = text == null ? null : jsonIn(text, "{", "}");
+  if (!ans && text) { // a stray quote inside a summary breaks JSON: read "N": "…" pairs one by one instead
+    ans = {};
+    for (const m of text.matchAll(/"(\d+)"\s*:\s*"([\s\S]*?)"\s*(?=,\s*"\d+"\s*:|\s*\})/g)) ans[m[1]] = m[2].replace(/\\"/g, '"');
+    if (!Object.keys(ans).length) ans = null;
+  }
   if (!ans) return null;
   let n = 0;
   const st = rows.map((r, i) => {
@@ -390,7 +397,9 @@ function sumSets(rows, text) { // → [statements, how many got a summary]; null
   });
   return [st, n];
 }
-const readyRows = (db, n) => db.all("SELECT paper, id, h, k, txt FROM paper_story WHERE s IS NULL AND txt IS NOT NULL AND sb IS NULL ORDER BY day DESC, paper, a DESC LIMIT ?", n);
+const readyRows = (db, n) => db.all("SELECT paper, id, h, k, txt FROM paper_story WHERE s IS NULL AND txt IS NOT NULL AND sb IS NULL AND sst < 3 ORDER BY day DESC, paper, a DESC LIMIT ?", n);
+// An unreadable answer: try again, at most 3 times in all, then no summary (the card keeps the opening).
+const retrySet = r => ["UPDATE paper_story SET sb = NULL, sst = sst + 1, s = CASE WHEN sst + 1 >= 3 THEN '' ELSE NULL END, txt = CASE WHEN sst + 1 >= 3 THEN NULL ELSE txt END WHERE paper = ? AND id = ?", [r.paper, r.id]];
 // Direct mode (PAPER_BATCH = "0"): one call of up to SUM_PER_CALL stories.
 export async function summarise(db, client, today, model = MODEL) {
   const used = +(await getMeta(db, "paper_sum_" + today)) || 0;
@@ -398,7 +407,7 @@ export async function summarise(db, client, today, model = MODEL) {
   const rows = await readyRows(db, Math.min(SUM_PER_CALL, SUM_DAY_MAX - used));
   if (!rows.length) return null;
   const r = sumSets(rows, textOf(await client.messages.create(sumParams(rows, model))));
-  if (!r) throw new Error("unreadable summaries");
+  if (!r) { await db.batch(rows.map(retrySet)); throw new Error("unreadable summaries"); }
   await db.batch([...r[0], ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["paper_sum_" + today, String(used + rows.length)]]]);
   return `${r[1]} of ${rows.length} summarised`;
 }
@@ -439,7 +448,7 @@ export async function pollSums(db, client, t) {
       const res = got.get(g), msg = res?.type === "succeeded" ? res.message : null;
       const r = msg ? sumSets(rs.map(x => x || { paper: "", id: "" }), textOf(msg)) : null;
       if (r) { st.push(...r[0]); done += r[1]; }
-      else { back += rs.filter(Boolean).length; st.push(...rs.filter(Boolean).map(x => ["UPDATE paper_story SET sb = NULL WHERE paper = ? AND id = ?", [x.paper, x.id]])); }
+      else { back += rs.filter(Boolean).length; st.push(...rs.filter(Boolean).map(retrySet)); }
     }
     if (st.length) await db.batch(st);
   }
@@ -506,6 +515,11 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { log.aiError = e.message.slice(0, 160); await setMeta(db, "paper_ai_err", `${t.toISOString()} ${log.aiError}`).catch(() => {}); }
   // Summaries: fetch a few stories' text, then one Haiku call. Not while an edition is being read (its own minute budget).
   if (client && env.PAPER_SUM !== "0") try {
+    // Prompt v2 (owner, 20 Dec: "only the important points"): once, today's and yesterday's summaries are written again.
+    if (await getMeta(db, "paper_sum_v") !== SUM_V) {
+      await db.batch([["UPDATE paper_story SET s = NULL, sst = 0 WHERE day >= ? AND s IS NOT NULL AND s != '' AND sb IS NULL", [addDays(today, -1)]]]);
+      await setMeta(db, "paper_sum_v", SUM_V); log.sumRedo = 1;
+    }
     const reading = (await db.all("SELECT 1 FROM paper_ed WHERE state = 'pages' LIMIT 1")).length;
     if (!reading && !log.mint) { const p = await prepText(db, today, fetchIt, readArticle || (async () => "")); if (p) log.text = p; }
     const model = env.PAPER_MODEL || MODEL;

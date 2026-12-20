@@ -1102,7 +1102,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Batch mode (owner, 20 Dec: "paper comes once in the morning, process everything in batch", code 128):** `submitSums` at minute
   %10 = 6 sends everything ready as ONE Message Batch (requests of ≤10 stories, rows get sb = "<batch>|g<n>|<i>", meta
   paper_batches), `pollSums` every 2 min applies ended ones (failed request = back to waiting; >26 h = re-queued). Var
-  PAPER_BATCH="0" = direct calls. PAPER_SUM="0" = off. Estimate given: ~100 stories/day ≈ $1/month at batch price.
+  PAPER_BATCH="0" = direct calls. PAPER_SUM="0" = off. **Prompt v2 (owner, 20 Dec: "newspaper summary: only the important points, the reader opens the full story if interested"):** `SUM_SYSTEM` asks for new facts only (numbers, decisions, what changes/next, investor meaning), no common knowledge or scene-setting; `SUM_V` change = today's + yesterday's summaries redone once (meta paper_sum_v). **Whole summary always readable (owner, 20 Dec):** the card steps the summary text 16 → 13 px, then the standfirst to 1 line / hidden; still too long (short phones) = "Read the full summary" button → `#sumBox` sheet (Esc / Close / tap outside). Computers: deck up to 540 px tall. Estimate given: ~100 stories/day ≈ $1/month at batch price.
   (owner, 20 Dec: feedback must be obvious: big ✓ SAVE / ✕ SKIP labels on the side that stays on screen,
   full by 50 px, card tinted green/brown while dragging, then a big centred badge `#did` "Saved to Notebook" / "Skipped" /
   "Opened in Mint" for ~1 s; card class `snap` (not `back`: header link class); buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook

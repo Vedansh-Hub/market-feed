@@ -974,6 +974,22 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     }
     log.requeued = rows.length;
   }
+  // One-off (owner, 20 Dec 13:21 UTC: "yes"): Swarajya's first-day rule set aside its stories from the days before;
+  // catch up its last 3 days once: from now it follows the normal 3-day rule, and those pieces get the check + Haiku.
+  if (!opts.sweep && !(await getMeta(db, "reads_swarajya_catchup"))) {
+    await setMeta(db, "reads_swarajya_catchup", t.toISOString());
+    await setMeta(db, "reads_start_Swarajya", "-");
+    if (startCache.has(db)) startCache.get(db).delete("Swarajya");
+    const rows = await db.all("SELECT id, title, link FROM reads WHERE site = 'Swarajya' AND state = 'skip' AND why = 'old' AND published >= ?",
+      new Date(t.getTime() - MAX_AGE_DAYS * 864e5).toISOString());
+    if (rows.length) {
+      const k = await feedKnown(db, t);
+      for (let i = 0; i < rows.length; i += 80) await db.batch(rows.slice(i, i + 80).map(r => inFeed(k, r)
+        ? ["UPDATE reads SET why = 'feed' WHERE id = ?", [r.id]]
+        : ["UPDATE reads SET state = 'sift', why = NULL WHERE id = ?", [r.id]]));
+    }
+    log.swarajyaCatchup = rows.length;
+  }
   if (!client) return log;
   const c = cuts(env), check = opts.check || checkArticle, m = t.getUTCMinutes();
   try { log.sifted = await siftPending(db, client, { t, model: env.READS_SIFT_MODEL || SIFT_MODEL, dayMax: +env.READS_SIFT_MAX || SIFT_DAY_MAX }); }
@@ -1045,6 +1061,13 @@ export async function readsStatus(db, params) {
     const rows = await db.all("SELECT site, title, descr, score FROM reads WHERE state = 'done' AND score IS NOT NULL AND seen >= ? ORDER BY rowid DESC LIMIT 3000",
       new Date(Date.now() - 14 * 864e5).toISOString());
     return { scored: rows.map(r => [r.site, r.title, (r.descr || "").slice(0, 240), r.score]) };
+  }
+  const siteQ = params && params.get && params.get("site");
+  if (siteQ) { // one source's pieces of the last 3 days: state/why counts + the newest 40 (owner's look-ups)
+    const since = new Date(Date.now() - 3 * 864e5).toISOString();
+    const by = await db.all("SELECT state, why, COUNT(*) AS n FROM reads WHERE site = ? AND seen >= ? GROUP BY state, why", siteQ, since);
+    const rows = await db.all("SELECT title, day, published, state, why, score FROM reads WHERE site = ? AND seen >= ? ORDER BY rowid DESC LIMIT 40", siteQ, since);
+    return { site: siteQ, by, rows };
   }
   if (q) {
     const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);

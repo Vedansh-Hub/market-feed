@@ -108,7 +108,7 @@ main{padding:0 16px 40px}
 .secs button.done .n{color:var(--save)}
 
 /* The deck */
-.deck{position:relative;max-width:560px;height:clamp(360px,calc(100vh - 470px),450px);margin:16px auto 0}
+.deck{position:relative;max-width:560px;height:clamp(380px,calc(100vh - 420px),540px);margin:16px auto 0}
 .card{position:absolute;inset:0;background:var(--card);border-radius:20px;box-shadow:0 18px 40px -18px rgba(60,40,10,.45),0 2px 0 rgba(0,0,0,.04);padding:20px 22px;display:flex;flex-direction:column}
 .card.c3{transform:translateY(24px) scale(.9);opacity:.55}
 .card.c2{transform:translateY(12px) scale(.95);opacity:.85}
@@ -131,6 +131,19 @@ main{padding:0 16px 40px}
 .card .k.ks{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:none}
 .card .k.cut:not(.ks){-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
 .card .o{font:16px/1.52 Newsreader,Georgia,serif;color:var(--body);margin:0;flex:1 1 0;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent);mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent)}
+.card .fullsum{align-self:flex-start;margin:6px 0 0;padding:4px 12px;border-radius:14px;border:1px solid var(--chipb);background:var(--chip);color:var(--ink);font:600 13px Inter;cursor:pointer;flex:none}
+#sumBox{position:fixed;inset:0;z-index:60;background:rgba(20,14,6,.45);display:flex;align-items:flex-end;justify-content:center}
+#sumBox[hidden]{display:none}
+#sumBox .sumin{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 22px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px -10px rgba(0,0,0,.4)}
+@media(min-width:601px){#sumBox{align-items:center}#sumBox .sumin{border-radius:20px}}
+#sumBox .meta{font:700 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+#sumBox h3{font:700 22px/1.2 Newsreader,Georgia,serif;margin:6px 0 10px}
+#sumBox p{font:16.5px/1.55 Newsreader,Georgia,serif;color:var(--body);margin:0}
+#sumBox .ai{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:9px;background:var(--chip);border:1px solid var(--chipb);font:700 10.5px/1.6 Inter;letter-spacing:.04em;color:var(--faint);vertical-align:2px;text-transform:uppercase}
+#sumBox .sumbar{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+#sumBox .sumbar a{font:700 14px Inter;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+#sumBox .sumbar a svg{width:14px;height:14px}
+#sumBox .sumbar button{font:600 14px Inter;padding:7px 16px;border-radius:16px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
 .card .o.fits{-webkit-mask-image:none;mask-image:none}
 /* AI summary (owner, 20 Dec: in place of the opening lines; Haiku): same calm body text, a small label in front */
 .card .o.sum .ai{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:9px;background:var(--chip);border:1px solid var(--chipb);font:700 10.5px/1.6 Inter;letter-spacing:.04em;color:var(--faint);vertical-align:2px;text-transform:uppercase}
@@ -266,6 +279,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     <section class="next" id="next" hidden></section>
     <p class="bs" id="bs" hidden></p>
   </main>
+  <div id="sumBox" hidden></div>
 </div>
 <div id="dayMenu" role="menu" hidden></div>
 <div id="toast" role="status" hidden></div>
@@ -434,7 +448,17 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     $("#deck").innerHTML = (left > 2 ? `<div class="card c3"></div>` : "") + (left > 1 ? `<div class="card c2"></div>` : "") +
       `<article class="card c1 ${c.kind}${anim ? " in" : ""}" tabindex="-1">${cardHtml(c)}</article>`;
     const story = c.kind === "story", sv = story && !!nbGet(c);
-    const o = $("#deck .c1 .o"); if (o) { o.classList.toggle("fits", o.scrollHeight <= o.clientHeight + 2); if (o.clientHeight < 40) o.style.visibility = "hidden"; }
+    const o = $("#deck .c1 .o");
+    // An AI summary is meant to be read whole: if it doesn't fit, step its text size down (16 → 13 px), then give the
+    // standfirst one line, then none, before anything is faded out.
+    if (o && o.classList.contains("sum")) {
+      const k0 = $("#deck .c1 .k"), over = () => o.scrollHeight > o.clientHeight + 2;
+      for (const fs of [15, 14.5, 14, 13.5, 13]) { if (!over()) break; o.style.fontSize = fs + "px"; }
+      if (over() && k0) { k0.style.webkitLineClamp = "1"; k0.style.lineClamp = "1"; }
+      if (over() && k0) k0.style.display = "none";
+      if (over()) o.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read the full summary</button>`);
+    }
+    if (o) { o.classList.toggle("fits", o.scrollHeight <= o.clientHeight + 2); if (o.clientHeight < 40) o.style.visibility = "hidden"; }
     const k = $("#deck .c1 .k"); if (k) k.classList.toggle("cut", k.scrollHeight > k.clientHeight + 2);
     const ol = $("#deck .c1.brief ol"); if (ol) ol.classList.toggle("cut", ol.scrollHeight > ol.clientHeight + 2);
     $("#ctrl").hidden = false; $("#hint").hidden = false;
@@ -562,6 +586,19 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       ].filter(Boolean) }) });
   }
 
+  // ---- full AI summary (only when it can't fit on the card, e.g. short phone screens) ----
+  function openSum() {
+    const c = cur(); if (c?.kind !== "story" || !c.s) return;
+    const b = $("#sumBox");
+    b.innerHTML = `<div class="sumin" role="dialog" aria-modal="true" aria-label="AI summary">
+      <div class="meta">${esc(c.name)}${c.p ? " · page " + c.p : ""}</div><h3>${esc(c.h)}</h3>
+      <p><span class="ai">✦ AI summary</span>${esc(c.s)}</p>
+      <div class="sumbar"><a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a><button type="button" data-a="sumx">Close</button></div></div>`;
+    b.hidden = false; b.querySelector("[data-a=sumx]").focus();
+  }
+  function closeSum() { $("#sumBox").hidden = true; $("#sumBox").innerHTML = ""; }
+  $("#sumBox").addEventListener("click", e => { if (e.target === e.currentTarget) closeSum(); });
+
   // ---- swipe: right = save, left = skip, up = open in the paper ----
   let drag = null;
   $("#deck").addEventListener("pointerdown", e => {
@@ -607,6 +644,8 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       else if (k === "undo") doUndo();
       else if (k === "sharepaper") sharePaper(a);
       else if (k === "again") { undo = []; go(0); }
+      else if (k === "fullsum") openSum();
+      else if (k === "sumx") closeSum();
       return;
     }
     if (e.target.closest("[data-open]")) { const c = cur(); if (c?.kind === "story") { st.read.add(c.id); stPut(data.day, st); setTimeout(ring, 50); } return; }
@@ -617,6 +656,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   });
   document.addEventListener("keydown", e => {
     if (e.target.closest?.("textarea,input") || e.ctrlKey || e.metaKey || e.altKey || !data) return;
+    if (!$("#sumBox").hidden) { if (e.key === "Escape") closeSum(); return; }
     if (e.key === "Escape") { closeDays(); window.MKTShare?.close(); return; }
     if (!$("#dayMenu").hidden) return;
     const k = e.key.toLowerCase();

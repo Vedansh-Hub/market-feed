@@ -17,7 +17,7 @@ async function probe(f) {
   const r = { f };
   try {
     const t0 = Date.now();
-    const res = await fetch(f.url, { headers: { "User-Agent": "Mozilla/5.0 (personal RSS reader)", ...(f.headers || {}) }, signal: AbortSignal.timeout(20000) });
+    const res = await fetch(f.url, { headers: { "User-Agent": f.ua || "Mozilla/5.0 (personal RSS reader)", ...(f.headers || {}) }, signal: AbortSignal.timeout(20000) });
     r.ms = Date.now() - t0;
     r.status = res.status;
     r.changeCheck = !!(res.headers.get("etag") || res.headers.get("last-modified"));
