@@ -1,0 +1,41 @@
+name: Alt-data probe
+# Research helper (19 Dec, alt-data dashboard thread): fetches candidate data sources from
+# GitHub's servers AND from Cloudflare's (wrangler dev --remote: a temporary preview, nothing
+# deployed) and pushes the reports to the branch it ran on (tools/altdata/out/).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", ".github/workflows/altdata-probe.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: From GitHub
+        run: |
+          mkdir -p tools/altdata/out
+          for f in tools/altdata/candidates*.json; do n=$(basename $f .json); node tools/altdata/probe.mjs $f tools/altdata/out/$n.md; done
+      - name: Deep look (files + dashboard APIs)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y poppler-utils >/dev/null 2>&1 || true
+          pip install pandas openpyxl xlrd >/dev/null
+          python3 tools/altdata/deep2.py tools/altdata/out/deep2.md
+      - name: From Cloudflare (plain Worker)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: tools/altdata/cf-probe/run.sh wrangler.toml "" tools/altdata/out/cloudflare-worker.jsonl; pkill -f wrangler || true; cp /tmp/wd.log tools/altdata/out/wrangler.log || true
+      - run: |
+          git config user.name "probe-bot"; git config user.email "probe-bot@users.noreply.github.com"
+          git pull --rebase origin ${GITHUB_REF_NAME} || true
+          git add tools/altdata/out && git commit -m "Alt-data probe results (workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"

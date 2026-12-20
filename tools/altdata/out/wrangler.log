@@ -1,0 +1,23 @@
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+
+ ⛅️ wrangler 4.175.0
+────────────────────
+Support for remote bindings in `wrangler dev` is now available as a replacement for `wrangler dev --remote`. Try it out now by running `wrangler dev` with the `remote` option enabled on your resources and let us know how it goes!
+This gives you access to remote resources in development while retaining all the usual benefits of local dev: fast iteration speed, breakpoint debugging, and more.
+
+Refer to https://developers.cloudflare.com/workers/development-testing/#remote-bindings for more information.
+⎔ Starting remote preview...
+Total Upload: 6.64 KiB / gzip: 2.13 KiB
+[wrangler:info] Ready on http://localhost:8787
+[wrangler:info] GET / 200 OK (53ms)
+[wrangler:info] GET / 200 OK (4742ms)
+[wrangler:info] GET / 200 OK (11977ms)
+[wrangler:info] GET / 200 OK (7429ms)
+[wrangler:info] GET / 200 OK (34777ms)
+[wrangler:info] GET / 200 OK (9733ms)
+[wrangler:info] GET / 200 OK (31425ms)
+[wrangler:info] GET / 200 OK (64964ms)
+[wrangler:info] GET / 200 OK (7524ms)
+[wrangler:info] GET / 200 OK (43729ms)
+[wrangler:info] GET / 200 OK (60962ms)
+[wrangler:info] GET / 200 OK (8273ms)
