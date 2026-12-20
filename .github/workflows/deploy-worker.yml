@@ -79,4 +79,5 @@ jobs:
         run: echo "Skipped deploy - add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets."
       - name: Check the deployed Worker
         if: env.HAS_KEY == 'true'
-        run: sleep 10 && node test/check-live.mjs
+        # One retry after 30 s: right after a deploy the Worker can answer with an error page for a moment.
+        run: sleep 10 && node test/check-live.mjs || (echo "First try failed, trying again in 30 s"; sleep 30; node test/check-live.mjs)

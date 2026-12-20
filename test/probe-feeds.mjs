@@ -13,7 +13,7 @@ const feeds = file
   : FEEDS;
 const now = Date.now();
 
-const rows = await Promise.all(feeds.map(async f => {
+async function probe(f) {
   const r = { f };
   try {
     const t0 = Date.now();
@@ -43,7 +43,14 @@ const rows = await Promise.all(feeds.map(async f => {
   } catch (e) { r.error = e.message; }
   r.ok = r.status === 200 && r.items > 0 && !r.future && r.newestMin !== null; // no readable dates counts as a failure
   return r;
-}));
+}
+const rows = await Promise.all(feeds.map(probe));
+// A site that hiccups for a moment shouldn't email the owner: try failed feeds
+// once more after 15 s and keep the second answer.
+if (rows.some(r => !r.ok)) {
+  await new Promise(res => setTimeout(res, 15000));
+  await Promise.all(rows.map(async (r, i) => { if (!r.ok) { const again = await probe(r.f); if (again.ok) console.log(`(retry) ${r.f.site} — ${r.f.section} failed once, fine on the second try`); rows[i] = again; } }));
+}
 
 for (const r of rows) {
   console.log(`${r.ok ? "OK  " : "FAIL"} | ${r.f.site} — ${r.f.section} | HTTP ${r.status ?? "-"} | ${r.items ?? "-"} items | newest ${r.newestMin ?? "-"} min ago | ${r.last24h ?? "-"} in 24h${r.dateOnly ? ` | ${r.dateOnly} date-only` : ""}${r.future ? ` | ${r.future} IN THE FUTURE` : ""} | ${r.ms ?? "-"} ms ${r.kb ?? "-"} KB | "changed since?" ${r.changeCheck ? "yes" : "no"}`);

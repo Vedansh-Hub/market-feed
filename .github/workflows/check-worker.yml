@@ -34,7 +34,8 @@ jobs:
         run: node test/probe-feeds.mjs
       - name: Deployed Worker
         if: always()   # run even if an earlier step failed
-        run: node test/check-live.mjs
+        # One retry after 30 s: right after a deploy the Worker can answer with an error page for a moment.
+        run: node test/check-live.mjs || (echo "First try failed, trying again in 30 s"; sleep 30; node test/check-live.mjs)
       - name: Worker response size
         if: always()   # run even if an earlier step failed
         run: |
