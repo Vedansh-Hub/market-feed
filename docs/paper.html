@@ -323,8 +323,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     $("#sub").textContent = n ? `${which} ${n} stories, about ${total >= 90 ? Math.round(total / 60) + " hours" : total + " minutes"} in full.` : which;
     const pap = data.papers || [];
     $("#paps").innerHTML = pap.map((p, i) => `<span class="p${i === 0 ? " on" : ""}">${esc(p.name)} · Mumbai</span>`).join("") +
-      (pap.some(p => p.paper === "et") ? "" : `<span class="p soon" title="The Economic Times is coming soon">ET · soon</span>`) +
-      `<a class="p" href="${safeUrl(data.bs)}" target="_blank" rel="noopener" title="Business Standard needs a free sign-in: opens its own e-paper">BS ${OUT}</a>`;
+      (pap.some(p => p.paper === "et") ? "" : `<span class="p soon" title="The Economic Times is coming soon">ET · soon</span>`);
   }
   function ring() {
     const all = stories(), n = all.length; if (!n) { $("#ring").hidden = true; return; }
@@ -584,7 +583,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     st.pos = Math.min(st.pos, Math.max(0, deck.length - 1));
     header(); draw(false);
     $("#bs").hidden = false;
-    $("#bs").innerHTML = `Stories link to the publisher's own e-paper page. Business Standard needs a free sign-in: <a href="${safeUrl(data.bs)}" target="_blank" rel="noopener">open it there ${OUT}</a>`;
+    $("#bs").textContent = "Every story links to the publisher's own e-paper page.";
     const u = new URL(location.href); if (u.searchParams.has("d")) { u.searchParams.delete("d"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
   }
   async function load(d, quiet) {
