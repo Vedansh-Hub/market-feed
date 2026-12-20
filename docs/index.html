@@ -839,7 +839,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
    filter row; Notebook, Chat, Policy, PIB, Insights = a bottom bar under the thumb (`placeBottom`, html.bnav).
    The bar slides away while scrolling down and comes back on scrolling up (`bnavScroll`); --bnh = its visible height,
    so Back-to-top, toasts and "Back to Arrived late" sit above it. Search open = the box in the top bar (html.sopen). */
-#bnav,.filters .fsep,.secpk{display:none!important}
+#bnav,.filters .fsep{display:none}
+.secpk{display:none!important}
 /* Two icon groups (owner, 20 Dec): Search Archive Notebook Paper centred on the screen, the other pages at the right edge,
    the filters (computers ≥1001 px) at the left. A grid with equal outer columns keeps the middle group truly centred. */
 @media(min-width:601px) and (max-width:1150px){.search > .tmore{margin-left:4px}.search > .tmore::before{content:"";width:1px;height:26px;background:var(--line);margin-right:6px}}
