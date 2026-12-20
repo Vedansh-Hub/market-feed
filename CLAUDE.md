@@ -247,11 +247,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
 - **Console rework (20 Dec, owner picked look "A · calm cards" from 3 looks, project files console-mockup/redesign/sheet.png; page-only):**
-  menu = five folding groups (`SECTIONS` [group, name, [[view, page name]…]]; folds in localStorage "conFold"): Today (Dashboard =
+  menu = five groups (`SECTIONS` [group, name, [[view, page name]…]]; menu look "A · quiet list", owner picked from 4 looks in
+  console-mockup/redesign/menu-options.png: small grey group names, a thin icon per page (`PIC`, `pico`), soft highlight +
+  red icon on the open page, nothing folds): Today (Dashboard =
   view "summary") · Audience (Visitors, Day by day) · Content & AI (Feeds & AI desk = "stats", Importance guide) · Community (Join
   requests, Members, Reports, Chat room, Closed, Banned, Log) · System (Force update). New page = one more entry in its group.
   The in-page tab row is gone (`subnav()` returns ""). Phones (≤760 px): `#bnav` bottom bar with the 5 groups (goes back to the
-  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`). Jump to: "/" key, the sidebar box
+  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`) + a "Menu" button in the header
+  (owner, 20 Dec: "can't see full console on mobile") = `#jump` with an empty box, which lists EVERY page grouped like the left menu.
+  Header is sticky; the left menu sticks under it (`--hh`, `setHh`) with its own scroll to the very bottom (owner: it used to stop short). Jump to: "/" key, the sidebar box
   or the phone search button → `#jump` (any page + Lock / Live feed / Chat page; ↑↓ Enter Esc). Dashboard (`summaryHtml`): h1 =
   greeting, period switch Today / 7 days / 30 days ("conRange"; changes the visitor cards only: devices = week/month uniques, new +
   opens = sums with "vs the N days before" once enough days exist), "NEEDS YOU" pills (requests, reports, failing feeds, stale feed,

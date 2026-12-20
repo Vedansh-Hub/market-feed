@@ -28,7 +28,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
-header{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line)}
+header{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15;background:var(--panel)}
 .brand{display:inline-flex;align-items:center;gap:7px;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;white-space:nowrap;color:var(--ink);text-decoration:none}
 .brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
 .brand em svg{width:.62em;height:.86em;flex:none}
@@ -119,25 +119,26 @@ nav.subs b{font-variant-numeric:tabular-nums}
 .pill.sure{background:var(--red);border-color:var(--red);color:#fff}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 66px)}
 .layout[hidden]{display:none}
-#side{border-right:1px solid var(--line);padding:14px 10px 20px;display:flex;flex-direction:column;gap:1px;position:sticky;top:0;align-self:start;min-height:calc(100vh - 66px);max-height:100vh;overflow-y:auto;scrollbar-width:thin}
-/* Grouped, folding menu (owner picked look A, 20 Dec): Today · Audience · Content & AI · Community · System */
-#side .jb{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--grey);font-weight:500;font-size:13.5px;min-height:38px;width:100%;text-align:left}
+#side{border-right:1px solid var(--line);padding:14px 10px 20px;display:flex;flex-direction:column;gap:1px;position:sticky;top:var(--hh,66px);align-self:start;height:calc(100vh - var(--hh,66px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* Menu groups (owner, 20 Dec): Today · Audience · Content & AI · Community · System */
+#side .jb{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:6px 10px;border:0;border-radius:9px;background:var(--chip);color:var(--grey);font-weight:500;font-size:13px;min-height:36px;width:100%;text-align:left}
+#side .jb:hover{color:var(--ink)}
 #side .jb svg{width:15px;height:15px;flex:none}
-kbd{margin-left:auto;font:600 11px/1.5 Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--panel);color:var(--grey)}
-#side .gh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;min-height:32px;padding:12px 12px 4px;border-radius:0;color:var(--grey);font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;text-align:left}
-#side .gh:hover{color:var(--ink)}
-#side .gh svg.ic{width:15px;height:15px;flex:none}
-#side .gh .chev{margin-left:auto;width:12px;height:12px;transition:transform .15s}
-#side .gh[aria-expanded=false] .chev{transform:rotate(-90deg)}
-#side .gh .n{margin-left:0}
-#side .sd{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 35px;border:0;border-radius:9px;background:none;color:var(--ink);font-weight:600;font-size:14px;min-height:36px;text-align:left;width:100%}
-#side .sd:hover{background:var(--chip)}
-#side .sd.on{background:var(--chip);box-shadow:inset 3px 0 0 var(--red)}
-#side .sd .c{margin-left:auto;color:var(--grey);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+kbd{margin-left:auto;font:600 10.5px/1.5 Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:transparent;color:var(--grey)}
+/* Menu look A "quiet list" (owner picked from 4 looks, 20 Dec; project files console-mockup/redesign/menu-options.png):
+   small grey group names, one thin icon per page, soft highlight on the open page, nothing folds. */
+#side .gl{padding:14px 10px 4px;color:var(--grey);font-size:11.5px;font-weight:600}
+#side .sd{display:flex;align-items:center;gap:10px;padding:6px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font-weight:500;font-size:13.5px;min-height:34px;text-align:left;width:100%;opacity:.86}
+#side .sd svg{width:17px;height:17px;flex:none;color:var(--grey)}
+#side .sd:hover{background:var(--chip);opacity:1}
+#side .sd.on{background:var(--chip);opacity:1;font-weight:600}
+#side .sd.on svg{color:var(--red)}
+#side .sd .c{margin-left:auto;color:var(--grey);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+#side .sd .n{font-size:11px;padding:0 6px;line-height:17px}
 .n{margin-left:auto;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--amber);color:#fff;font-variant-numeric:tabular-nums}
 .n.r{background:var(--red)}
 #side .gap{flex:1;min-height:20px}
-#side .lk{color:var(--grey);font-size:13px;font-weight:600;text-decoration:none;padding:5px 12px}
+#side .lk{color:var(--grey);font-size:12.5px;font-weight:500;text-decoration:none;padding:5px 12px}
 #side .lk:hover{color:var(--ink)}
 #ptabs{display:none}
 #bnav{display:none}
@@ -152,6 +153,11 @@ kbd{margin-left:auto;font:600 11px/1.5 Inter,system-ui,sans-serif;border:1px sol
 #jump .jr{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;border-radius:8px;min-height:42px;padding:6px 10px;text-align:left;font-weight:600}
 #jump .jr small{color:var(--grey);font-weight:500;margin-left:auto;font-size:12px;white-space:nowrap}
 #jump .jr.sel{background:var(--chip)}
+#jump .jr svg{width:17px;height:17px;flex:none;color:var(--grey)}
+#jump .jr.on{font-weight:700}#jump .jr.on svg{color:var(--red)}
+#jump .jr .n{margin-left:auto}
+#jump .jg{padding:12px 10px 3px;color:var(--grey);font-size:11.5px;font-weight:600}
+#jump .jr{font-weight:500}
 #jump .je{padding:14px;color:var(--grey);font-size:14px}
 /* Dashboard */
 .dhead{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px}
@@ -276,6 +282,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   .hrow{padding:7px 12px}
   .hrow b{flex-basis:84px}
   #jump{padding-top:12px}
+  #jump .jl{max-height:calc(100vh - 150px)}
   .titlerow{padding:12px 12px 2px}
   .titlerow h1{font-size:19px}
   .pad{padding:10px 12px 28px}
@@ -298,7 +305,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     <a class="brand" href="./" title="Live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <span class="ctag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg>Console</span>
     <div class="hr">
-      <button class="pill" type="button" id="jumpBtn" hidden title="Jump to a section" aria-label="Jump to a section"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+      <button class="pill" type="button" id="jumpBtn" hidden title="All Console pages" aria-label="Menu: all Console pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="lw">Menu</span></button>
       <a class="pill" href="./" title="Back to the live feed">← <span class="lw opt">Live feed</span></a>
       <button class="pill" type="button" id="forget" hidden title="Lock: forget the master key on this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lw">Lock</span></button>
     </div>
@@ -314,7 +321,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   </div>
 </div>
 <nav id="bnav" hidden aria-label="Console groups"></nav>
-<div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><input id="jq" type="search" placeholder="Jump to… (Visitors, Members, Force update…)" autocomplete="off" aria-label="Jump to"><div class="jl" id="jl"></div></div></div>
+<div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><input id="jq" type="search" placeholder="Search pages…" autocomplete="off" aria-label="Jump to"><div class="jl" id="jl"></div></div></div>
 <script>
   history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console"));
   const API = "https://api.mktflash.in/chat/admin/";
@@ -328,10 +335,12 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const when = t => t ? fWhen.format(new Date(t)) : "";
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
-  // The Console's menu (owner picked look A "calm cards", 20 Dec; the Console keeps growing): five groups that fold
-  // (localStorage "conFold"), each with its pages. Phones: the groups in a bar at the bottom + the group's pages as chips.
+  // The Console's menu (owner picked look A "calm cards", 20 Dec; the Console keeps growing): five groups,
+  // each with its pages (menu look A "quiet list": nothing folds). Phones: the groups in a bar at the bottom + the group's pages as chips.
   // New page = one more [view, name] in its group (and its view in load()/render()).
   const IC = {today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>', audience: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', content: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>', community: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', system: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
+  const PIC = {summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'};
+  const pico = v => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[v] || ""}</svg>`;
   const SECTIONS = [
     ["today", "Today", [["summary", "Dashboard"]]],
     ["audience", "Audience", [["visitors", "Visitors"], ["vdays", "Day by day"]]],
@@ -351,15 +360,11 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const plainCount = v => ({ members: counts.members, banned: counts.banned })[v];
   const badgeHtml = b => b ? `<span class="n${b[1]}">${b[0]}</span>` : "";
   function groupBadge(g, bd) { const xs = g[2].map(x => bd[x[0]]).filter(Boolean); if (!xs.length) return null; return [xs.reduce((a, x) => a + x[0], 0), xs.some(x => x[1]) ? " r" : ""]; }
-  let fold = (() => { try { return JSON.parse(ls.get("conFold") || "[]"); } catch { return []; } })();
   function paintSide() {
     const sec = secOf(view)[0], bd = badges();
     $("#side").innerHTML = `<button type="button" class="jb" data-a="jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Jump to…<kbd>/</kbd></button>`
-      + SECTIONS.map(g => {
-        const open = !fold.includes(g[0]);
-        return `<button type="button" class="gh" data-fold="${g[0]}" aria-expanded="${open}">${ico(g[0])}<span>${esc(g[1])}</span>${open ? "" : badgeHtml(groupBadge(g, bd))}${CHEV}</button>`
-          + (open ? g[2].map(([v, l]) => `<button type="button" class="sd${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}"><span>${esc(l)}</span>${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? `<span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join("") : "");
-      }).join("") + `<div class="gap"></div><a class="lk" href="chat">Chat page →</a><a class="lk" href="./">Live feed →</a>`;
+      + SECTIONS.map(g => `<div class="gl">${esc(g[1])}</div>`
+          + g[2].map(([v, l]) => `<button type="button" class="sd${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}">${pico(v)}<span>${esc(l)}</span>${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? `<span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join("")).join("") + `<div class="gap"></div><a class="lk" href="chat">Chat page ↗</a><a class="lk" href="./">Live feed ↗</a>`;
     const subs = secOf(view)[2];
     $("#ptabs").innerHTML = subs.length > 1 ? subs.map(([v, l]) => `<button type="button" class="pt${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}">${esc(l)}${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? ` <span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join("") : "";
     $("#ptabs .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -374,12 +379,16 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // ---------- Jump to (/ key or the search button): any page by name ----------
   const JUMPS = () => [...SECTIONS.flatMap(g => g[2].map(([v, l]) => ({ v, l, g: g[1] }))), { v: "lock", l: "Lock this device", g: "Key" }, { v: "home", l: "Live feed", g: "Site" }, { v: "chatpage", l: "Chat page", g: "Site" }];
   let jSel = 0;
-  function jumpOpen() { $("#jump").hidden = false; $("#jq").value = ""; jSel = 0; jumpList(); $("#jq").focus(); }
+  function jumpOpen(focus = true) { $("#jump").hidden = false; $("#jq").value = ""; jSel = 0; jumpList(); if (focus) $("#jq").focus(); }
   function jumpClose() { $("#jump").hidden = true; }
   function jumpHits() { const t = $("#jq").value.trim().toLowerCase(); return JUMPS().filter(x => !t || (x.l + " " + x.g).toLowerCase().includes(t)); }
   function jumpList() {
     const hits = jumpHits(); jSel = Math.min(jSel, Math.max(0, hits.length - 1));
-    $("#jl").innerHTML = hits.length ? hits.map((x, i) => `<button type="button" class="jr${i === jSel ? " sel" : ""}" data-jump="${x.v}">${esc(x.l)}<small>${esc(x.g)}</small></button>`).join("") : `<div class="je">Nothing called that.</div>`;
+    // Empty box = the whole menu, grouped like the computer's left menu (phones open it with the Menu button).
+    const all = !$("#jq").value.trim(), bd = badges();
+    let lastG = "";
+    $("#jl").innerHTML = hits.length ? hits.map((x, i) => (all && x.g !== lastG ? `<div class="jg">${esc(lastG = x.g)}</div>` : "")
+      + `<button type="button" class="jr${i === jSel ? " sel" : ""}${x.v === view ? " on" : ""}" data-jump="${x.v}">${PIC[x.v] ? pico(x.v) : ""}<span>${esc(x.l)}</span>${bd[x.v] ? badgeHtml(bd[x.v]) : all ? "" : `<small>${esc(x.g)}</small>`}</button>`).join("") : `<div class="je">Nothing called that.</div>`;
     $("#jl .sel")?.scrollIntoView({ block: "nearest" });
   }
   function jumpGo(v) {
@@ -389,7 +398,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (v === "chatpage") return location.href = "chat";
     go(v);
   }
-  function go(v) { guideV = 0; view = v; armed = null; openRow = null; q = ""; lastIn[secOf(v)[0]] = v; ls.set("conLast", JSON.stringify(lastIn)); if (fold.includes(secOf(v)[0])) { fold = fold.filter(x => x !== secOf(v)[0]); ls.set("conFold", JSON.stringify(fold)); } data = { counts: data?.counts, rows: [] }; scrollTo(0, 0); return load(); }
+  function go(v) { guideV = 0; view = v; armed = null; openRow = null; q = ""; lastIn[secOf(v)[0]] = v; ls.set("conLast", JSON.stringify(lastIn)); data = { counts: data?.counts, rows: [] }; scrollTo(0, 0); return load(); }
   let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Log out" forgets it.
@@ -694,7 +703,9 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       <div class="acts"><button class="${sure("unban") ? "sure" : ""}" data-a="unban" type="button">${sure("unban") ? "Tap again to unban" : "Unban"}</button></div></div>`;
     return `<div class="it"><div class="l1"><b>${esc(r.action)}</b>${r.rid ? `<span class="rid" style="font-size:14px">${esc(r.rid)}</span>` : ""}${r.handle ? xLink(r.handle) : ""}</div><div class="meta">${esc(when(r.at))}${r.note ? " · " + esc(r.note) : ""}</div></div>`;
   }
-  function showShell() { $("#shell").hidden = false; $("#lockbox").hidden = true; $("#forget").hidden = false; $("#bnav").hidden = false; $("#jumpBtn").hidden = false; }
+  const setHh = () => document.documentElement.style.setProperty("--hh", ($("header")?.offsetHeight || 66) + "px");
+  addEventListener("resize", setHh);
+  function showShell() { setHh(); $("#shell").hidden = false; $("#lockbox").hidden = true; $("#forget").hidden = false; $("#bnav").hidden = false; $("#jumpBtn").hidden = false; }
   function render() {
     showShell(); paintSide();
     if (view === "summary") { $("#app").innerHTML = subnav() + summaryHtml(); return; }
@@ -771,9 +782,9 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (b.dataset.view) return go(b.dataset.view);
     if (b.dataset.group) { const g = SECTIONS.find(x => x[0] === b.dataset.group); const v = lastIn[g[0]] && g[2].some(x => x[0] === lastIn[g[0]]) ? lastIn[g[0]] : g[2][0][0]; return go(v); }
     if (b.dataset.range) { rng = b.dataset.range; ls.set("conRange", rng); return render(); }
-    if (b.dataset.fold) { const k = b.dataset.fold, open = b.getAttribute("aria-expanded") === "true"; fold = open ? [...new Set([...fold, k])] : fold.filter(x => x !== k); ls.set("conFold", JSON.stringify(fold)); return paintSide(); }
     if (b.dataset.jump) return jumpGo(b.dataset.jump);
-    if (b.id === "jumpBtn" || b.dataset.a === "jump") return jumpOpen();
+    if (b.id === "jumpBtn") return jumpOpen(!matchMedia("(pointer: coarse)").matches);
+    if (b.dataset.a === "jump") return jumpOpen();
     const a = b.dataset.a;
     if (!a) return;
     if (a === "guideV") { guideV = +b.dataset.v; return load(); }
