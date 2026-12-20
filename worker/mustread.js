@@ -996,11 +996,33 @@ export async function readsAnswer(db, params, env = {}) {
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, feeds: READ_FEEDS.length + SWEEP_SITES.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
 }
+const PROBE_URLS = [
+  gnewsUrl("site:mining.com"), "https://news.google.com/rss/search?q=mining.com&hl=en-IN&gl=IN&ceid=IN:en",
+  "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",
+  "https://www.bing.com/news/search?q=site%3amining.com&format=rss", "https://www.bing.com/news/search?q=site%3amoneycontrol.com&format=rss",
+  "https://www.bing.com/search?format=rss&q=site%3Amining.com", "https://news.search.yahoo.com/rss?p=site%3Amining.com",
+  "https://www.mining.com/feed/", "https://www.mining.com/news-sitemap.xml",
+  "https://www.moneycontrol.com/news/news-sitemap.xml", "https://www.financialexpress.com/feed/", "https://www.financialexpress.com/news-sitemap.xml",
+  "https://indianexpress.com/section/business/feed/", "https://indianexpress.com/news-sitemap.xml",
+  "https://auto.economictimes.indiatimes.com/rss/topstories", "https://auto.economictimes.indiatimes.com/news_sitemap.xml",
+  "https://www.ndtvprofit.com/feed", "https://www.ndtvprofit.com/news_sitemap.xml", "https://inc42.com/news-sitemap.xml",
+];
 // For checks (no secrets): counts, each feed's last read, last AI error.
 export async function readsStatus(db, params) {
   await readsSchema(db);
   // ?q=words: look up pieces by title (any state), to explain why one was dropped or how it scored.
   const q = (params && params.get && params.get("q") || "").trim().slice(0, 80);
+  // ?probe=1 (20 Dec, temporary): which "news list" addresses answer Cloudflare's servers (fixed list, our usual reader name).
+  if (params && params.get && params.get("probe")) {
+    const out = [];
+    for (const u of PROBE_URLS) {
+      const t0 = Date.now();
+      try { const r = await fetch(u, { signal: AbortSignal.timeout(TIMEOUT), headers: { "User-Agent": UA } }); const x = await r.text();
+        out.push([u, r.status, x.length, Date.now() - t0, (x.match(/<item\b|<url>/g) || []).length, x.slice(0, 140).replace(/\s+/g, " ")]); }
+      catch (e) { out.push([u, "ERR", e.message.slice(0, 80)]); }
+    }
+    return { probe: out };
+  }
   // ?scored=1: every piece Opus scored in the last 14 days (site, title, start of the description, score), for tests.
   if (params && params.get && params.get("scored")) {
     const rows = await db.all("SELECT site, title, descr, score FROM reads WHERE state = 'done' AND score IS NOT NULL AND seen >= ? ORDER BY rowid DESC LIMIT 3000",
