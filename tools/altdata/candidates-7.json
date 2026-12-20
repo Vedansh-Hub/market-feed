@@ -1,10 +1,11 @@
 [
- ["rbi list", "https://api.mospi.gov.in/api/rbi/getRbiIndicatorList", "data"],
- ["rbi meta 1", "https://api.mospi.gov.in/api/rbi/getRbiMetaData?sub_indicator_code=1", "data"],
- ["rbi rec 1", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=1&Format=JSON&limit=20", "data"],
- ["plfs list m", "https://api.mospi.gov.in/api/plfs/getIndicatorListByFrequency?frequency_code=3", "data"],
- ["plfs ur all", "https://api.mospi.gov.in/api/plfs/getData?indicator_code=3&frequency_code=3&year=all&Format=JSON&limit=500", "data"],
- ["plfs ur latest", "https://api.mospi.gov.in/api/plfs/getData?indicator_code=3&frequency_code=3&Format=JSON&limit=100", "data"],
- ["cga home", "https://cga.nic.in/", "html"],
- ["cga monthly", "https://cga.nic.in/MonthlyReport/Published.aspx", "html"]
+ ["plfs ur 2026", "https://api.mospi.gov.in/api/plfs/getData?indicator_code=3&frequency_code=3&year=2026&state_code=99&Format=JSON&limit=500", "data"],
+ ["plfs ur 2026b", "https://api.mospi.gov.in/api/plfs/getData?indicator_code=3&frequency_code=3&year=2026&Format=JSON&limit=1000", "data"],
+ ["plfs meta", "https://api.mospi.gov.in/api/plfs/getPlfsFilterByIndicatorId?indicator_code=3&frequency_code=3", "data"],
+ ["rbi meta 4", "https://api.mospi.gov.in/api/rbi/getRbiMetaData?sub_indicator_code=4", "data"],
+ ["rbi rec 4", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=4&Format=JSON&limit=200", "data"],
+ ["rbi rec 8", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=8&Format=JSON&limit=100", "data"],
+ ["rbi rec 22", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=22&Format=JSON&limit=100", "data"],
+ ["rbi rec 40", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=40&Format=JSON&limit=100", "data"],
+ ["rbi rec 27", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=27&Format=JSON&limit=100", "data"]
 ]
