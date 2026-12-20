@@ -931,7 +931,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **The chain (owner, 20 Dec, Worker code 97): "read everything" + batch mode + key points for every starred piece.**
   `SWEEP_SITES` = home/section pages of all 28 live-feed sites (each page every 30 min, slot = page index mod 30 after the
   feeds; `parseSweep`: same-site links, text 30-220 chars, a path part with 3+ hyphens, `SWEEP_SKIP` photo/video/live/sport/
-  lifestyle paths); a page's FIRST read = baseline (meta `reads_page_<site>|<path>`, also its status line); links the live feed
+  lifestyle paths); a page's FIRST read is NOT a baseline since code 103 (owner, 20 Dec: 1,511 fresh links were set aside as "first"; a one-off (meta reads_first_requeue) sent those to Haiku; >3-day-old pieces are dropped when opened) (meta `reads_page_<site>|<path>` = its status line); GET /reads/status?q=words looks up any piece by title (state, why, score); links the live feed
   already gave us (D1 `items`, last 4 days: link / 6+ digit story number / title, `feedKnown`, cached 5 min) = skip "feed".
   The rest → state `sift` → Haiku (`SIFT_SYSTEM`, a bit strict, keeps when unsure; ≤40 titles a call when 15 wait or 10 min
   passed; 2,000 calls/day since code 101, owner: hundreds of sources coming) → `new` (dropped = skip "sift"). Then for ALL sources: `prepPending` opens the article (6/min) →
