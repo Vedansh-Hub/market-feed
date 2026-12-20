@@ -1052,6 +1052,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Notebook
   saved headlines (never the reader's note; saved items now keep `ai` {l,s,sv} for the card). **Owner: NO share for chat
   messages or private notes.** The menu closes on Esc, outside tap, or the page scrolling >40 px (not on inner chip rows).
+  **X size (owner, 20 Dec: X cut a tall card in the post view):** the X button in the menu opens "Share on X" (Picture /
+  Picture + Link / Link). X pictures are fitted to 4:5 (X's tallest uncut shape) by drawing on a wider virtual card
+  (`xWidth`, smaller text, NOTHING dropped; past 3x it just gets taller), still 1440 px wide. Computers: picture copied +
+  X's post box opens. Main menu has a grey note pointing X posters to the X button; plain Picture stays full length.
   Not built yet (round 4, placements to show the owner first): "Important today" digest card, this month's policy changes card.
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =

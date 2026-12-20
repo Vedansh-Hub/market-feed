@@ -13,7 +13,7 @@
 (() => {
   if (window.MKTShare) return;
   const INTER = "Inter,system-ui,sans-serif", SERIF = "Newsreader,Georgia,serif";
-  const W = 360, P = 20, IN = W - 2 * P, MAXPX = 16e6; // iPhone canvases stop at ~16.7 M pixels
+  const P = 20, MAXPX = 16e6, W0 = 360; let W = W0, IN = W - 2 * P; // iPhone canvases stop at ~16.7 M pixels
   const RED = "#c0392f", INK = "#1d1f22", TXT = "#3d4046", GREY = "#8f949b", LINE = "#f0eeea";
 
   // ---------- text ----------
@@ -192,18 +192,33 @@
     }
     return y;
   }
-  function canvas(spec) {
+  const setW = w => { W = w; IN = W - 2 * P; };
+  // X size (owner, 20 Dec): X shows a single picture whole only down to 4:5 (width:height), taller ones are cut
+  // in the feed. So the X picture is drawn on a WIDER virtual card (same fonts = relatively smaller text, fewer
+  // lines) until it fits 4:5, then scaled to 1440 px wide. Nothing is ever dropped; a card that already fits
+  // stays as it is. Past 3x smaller text it stops shrinking and just gets taller (never cut).
+  const XR = 1.25, XMAX = 3;
+  function xWidth(x, spec) {
+    let w = W0; setW(w); if (paint(x, spec, false, 0) <= w * XR) return w;
+    let lo = W0, hi = W0 * XMAX; setW(hi); if (paint(x, spec, false, 0) > hi * XR) return hi;
+    while (hi - lo > 4) { const m = (lo + hi) / 2; setW(m); if (paint(x, spec, false, 0) <= m * XR) hi = m; else lo = m; }
+    return Math.ceil(hi);
+  }
+  function canvas(spec, forX) {
     const c = document.createElement("canvas"); let x = c.getContext("2d"); x.textBaseline = "alphabetic";
-    const H = paint(x, spec, false, 0);
-    let S = 4; while (S > 1 && W * S * H * S > MAXPX) S--; // 1440 wide; only a very long card goes 1080 / 720
-    c.width = W * S; c.height = H * S; x = c.getContext("2d"); x.scale(S, S); x.textBaseline = "alphabetic";
-    paint(x, spec, true, H);
+    try {
+      setW(forX ? xWidth(x, spec) : W0);
+      const H = paint(x, spec, false, 0);
+      let S = 4 * W0 / W; while (S > 1 && W * S * H * S > MAXPX) S -= W0 / W; // 1440 wide; only a very long card goes 1080 / 720
+      c.width = Math.round(W * S); c.height = Math.round(H * S); x = c.getContext("2d"); x.scale(S, S); x.textBaseline = "alphabetic";
+      paint(x, spec, true, H);
+    } finally { setW(W0); }
     return c;
   }
-  function file(spec) { // synchronous (toDataURL), so the share stays inside the tap
-    const url = canvas(spec).toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
+  function file(spec, forX) { // synchronous (toDataURL), so the share stays inside the tap
+    const url = canvas(spec, forX).toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const name = "mktflash-" + (String(spec.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "card") + ".png";
+    const name = "mktflash-" + (forX ? "x-" : "") + (String(spec.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "card") + ".png";
     const f = new File([u8], name, { type: "image/png" }); f.dataUrl = url; return f;
   }
 
@@ -230,8 +245,8 @@
     t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(hide, 20000);
   }
 
-  async function sharePicture(item, withLink) {
-    let f; try { f = file(item.card()); } catch (e) { console.error(e); say("Couldn't make the picture"); return; }
+  async function sharePicture(item, withLink, forX) {
+    let f; try { f = file(item.card(), forX); } catch (e) { console.error(e); say("Couldn't make the picture"); return; }
     // Computers (mouse, no touch): the system share box (Windows) can't paste as a picture, so the
     // picture goes on the clipboard AS AN IMAGE (owner, 20 Dec). Phones keep the share sheet.
     const desktop = matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
@@ -240,6 +255,13 @@
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
     const paste = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘V" : "Ctrl+V";
+    if (forX && desktop) { // computers: picture on the clipboard, then X's post box opens (with the link when asked)
+      let ok = false; try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); ok = true; } } catch {}
+      if (!ok) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
+      window.open("https://x.com/intent/post" + (withLink && item.link ? "?text=" + encodeURIComponent(`Read more: ${item.link}`) : ""), "_blank", "noopener");
+      say(ok ? `Picture copied. Paste it in the X post with ${paste}` : "Picture saved to Downloads. Add it to the X post");
+      return;
+    }
     const caption = withLink && item.link ? `Read more: ${item.link}` : "";
     let copied = false;
     try {
@@ -288,6 +310,12 @@
 #mktShareLink.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #mktShareLink button{border:0;border-radius:7px;padding:7px 12px;background:#fff;color:#1f2023;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 #mktShareLink button.x{background:transparent;color:#bbb;padding:7px 8px}
+.shnote{margin:6px 8px 2px;font-size:11.5px;line-height:1.4;color:var(--grey)}
+.shx{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700;font-size:14px}
+.shx .ci{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--panel)}
+.shx .ci svg{width:14px;height:14px}
+.shmenu .shback{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--grey)}
+.shmenu .shback:hover{background:var(--chip,light-dark(#f1efeb,#262a30))}
 .shbtn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
 .shbtn:hover{background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
 .shbtn svg{width:19px;height:19px}`;
@@ -298,16 +326,20 @@
     if (!menu) { menu = document.createElement("div"); menu.id = "shareMenu"; menu.className = "shmenu"; menu.setAttribute("role", "menu"); menu.hidden = true; document.body.append(menu); }
     menu.addEventListener("click", async e => {
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
-      const it = cur.item, k = b.dataset.sh; close();
+      const it = cur.item, k = b.dataset.sh;
+      if (k === "x") { paintX(); return; }
+      if (k === "back") { paintMain(); return; }
+      close();
       const text = it.copy || [it.title, it.link].filter(Boolean).join("\n");
       if (k === "copy") { try { await navigator.clipboard.writeText(text); say(it.copied || "Link copied"); } catch { say("Couldn't copy"); } }
       else if (k === "pic" || k === "piclink") sharePicture(it, k === "piclink");
       else if (k === "chat") (api.openPage || (u => location.assign(u)))("chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title));
       else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent((it.waText || text) + "\n\nvia MKT Flash"), "_blank", "noopener");
-      else if (k === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
+      else if (k === "xpic" || k === "xpiclink") sharePicture(it, k === "xpiclink", true);
+      else if (k === "xlink") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
       else if (k === "more") { try { await navigator.share({ title: it.title, text: it.link ? undefined : text, url: it.link || undefined }); } catch {} }
     });
-    document.addEventListener("click", e => { if (cur && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
+    document.addEventListener("click", e => { if (cur && e.target.isConnected && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
     addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
     addEventListener("resize", () => close());
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
@@ -319,23 +351,42 @@
     if (!m.hidden && cur?.btn === btn) return close();
     close(); cur = { btn, item, y: scrollY };
     try { document.fonts?.load(`800 22px ${INTER}`, (item.title || "") + "₹"); document.fonts?.load(`600 25px ${SERIF}`, item.title || "a"); document.fonts?.load(`italic 400 15px ${SERIF}`, "a"); } catch {} // ready before Picture is tapped
-    const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-    const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
-    m.innerHTML = `<div class="sh2">` +
-      `<button type="button" role="menuitem" data-sh="pic">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}Picture</button>` +
-      `<button type="button" role="menuitem" data-sh="piclink">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/><path d="M14.5 3.5h6v6M20.5 3.5 14 10" stroke-width="1.8"/>')}Picture + Link</button>` +
-      `<button type="button" role="menuitem" data-sh="copy">${ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>')}Link</button></div>` +
-      `<div class="shcap">SEND TO</div><div class="shapps">` + [
-      app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
-      app("x", "", ic('<path d="M4 4l16 16M20 4L4 20" stroke-width="1.8"/>'), "X"),
-      item.chat ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
-      navigator.share ? app("more", "", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', "More") : ""
-    ].join("") + `</div>`;
-    m.hidden = false;
-    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    paintMain();
+    m.hidden = false; place();
+    btn.setAttribute("aria-expanded", "true");
+  }
+  function place() {
+    const m = menu, r = cur.btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
     m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
     m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
-    btn.setAttribute("aria-expanded", "true");
+  }
+  const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const PIC = '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>';
+  const PICLINK = PIC + '<path d="M14.5 3.5h6v6M20.5 3.5 14 10" stroke-width="1.8"/>';
+  const LINK = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>';
+  const XLOGO = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>';
+  function paintX() { // X's own sizes: picture fitted to 4:5, nothing dropped (owner, 20 Dec)
+    const m = menu, b = (k, svg, t) => `<button type="button" role="menuitem" data-sh="${k}">${ic(svg)}${t}</button>`;
+    m.innerHTML = `<div class="shx"><button type="button" class="shback" data-sh="back" aria-label="Back">${ic('<path d="M15 18l-6-6 6-6"/>')}</button><span class="ci">${XLOGO}</span>Share on X</div>` +
+      `<div class="sh2">${b("xpic", PIC, "Picture")}${b("xpiclink", PICLINK, "Picture + Link")}${b("xlink", LINK, "Link")}</div>` +
+      `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>`;
+    place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
+  }
+  function paintMain() {
+    const m = menu, item = cur.item;
+    const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
+    m.innerHTML = `<div class="sh2">` +
+      `<button type="button" role="menuitem" data-sh="pic">${ic(PIC)}Picture</button>` +
+      `<button type="button" role="menuitem" data-sh="piclink">${ic(PICLINK)}Picture + Link</button>` +
+      `<button type="button" role="menuitem" data-sh="copy">${ic(LINK)}Link</button></div>` +
+      `<div class="shcap">SEND TO</div><div class="shapps">` + [
+      app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
+      app("x", "", XLOGO, "X"),
+      item.chat ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
+      navigator.share ? app("more", "", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', "More") : ""
+    ].join("") + `</div>` +
+      `<p class="shnote">Posting a picture on X? Tap X above: it fits the picture to X's size, so nothing gets cut off.</p>`;
+    if (!m.hidden) place();
   }
   // The same share icon on every page (a page can use its own button instead).
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
