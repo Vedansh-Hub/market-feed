@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", "tools/altdata/deep3.py", "tools/altdata/deep4.py", "tools/altdata/deep5.py", "tools/altdata/deep6.py", ".github/workflows/altdata-probe.yml"]
+    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", "tools/altdata/deep3.py", "tools/altdata/deep4.py", "tools/altdata/deep5.py", "tools/altdata/deep6.py", "tools/altdata/real-run.mjs", "worker/altdata.js", ".github/workflows/altdata-probe.yml"]
 permissions:
   contents: write
 jobs:
@@ -17,13 +17,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: From GitHub
         if: false
         run: |
           mkdir -p tools/altdata/out
           for f in tools/altdata/candidates*.json; do n=$(basename $f .json); node tools/altdata/probe.mjs $f tools/altdata/out/$n.md; done
+      - name: Real run of worker/altdata.js
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node tools/altdata/real-run.mjs tools/altdata/out 4 2>&1 | tail -60
       - name: Deep look (files + dashboard APIs)
+        if: false
         continue-on-error: true
         run: |
           sudo apt-get install -y poppler-utils >/dev/null 2>&1 || true
