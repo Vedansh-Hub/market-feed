@@ -791,7 +791,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `openSearch()`): it replaces the icon row with `#q` + ✕ (`#qClose`); ✕/Esc closes AND clears the search; a search
   restored from the return copy opens it. New page buttons (e.g. PIB) = one more `.tile` with its own `.ssep`.
 - **Bottom bar on phones (19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
-  `placeFilters`) sets html.bnav, moves #searchBtn/#archiveBtn/#notebookBtn (class `.ficon`; since 20 Dec icon + 9 px name underneath, owner picked option A: no ▾ on the pills ≤440 px, no room) + a `.fsep` line to the start of
+  `placeFilters`) sets html.bnav, moves #searchBtn/#archiveBtn/#notebookBtn (class `.ficon`; since 20 Dec icon + 9 px name underneath; pills 12 px with SMALL 4 px ▾ arrows ≤440 px, owner; ≤350 px no arrows, 11.5 px) + a `.fsep` line to the start of
   `nav.filters`, and Notebook/Policy/Chat/PIB/Insights (owner's order, 19 Dec night) into a fixed `#bnav` at the bottom (safe-area padding). `.search` is hidden
   there; Search open (html.sopen) shows the box in the frozen top bar. `bnavScroll`: down >12 px = bar slides away, up = back,
   always shown above 120 px. --bnh = visible bar height: #toTop, #toast, #trayBack sit above it. Wider screens: tiles go back

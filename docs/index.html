@@ -863,11 +863,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   html.bnav #trayBack{bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--bnh,0px))}
   html.bnav #toTop,html.bnav #toast,html.bnav #trayBack{transition:bottom .22s ease}
 }
-/* No ▾ arrows on phones: with names under Search/Archive/Notebook there's no room for them (owner chose this, 20 Dec) */
-@media(max-width:440px){html.bnav .filters .pill::after{display:none}html.bnav .filters{gap:4px;padding:8px 8px}html.bnav .filters .tpk .pill{padding:5px 7px}}
+/* Phones (owner, 20 Dec): names under Search/Archive/Notebook + SMALL ▾ arrows on the pills; tighter pills so it fits */
+@media(max-width:440px){html.bnav .filters{gap:3px;padding:8px 8px}html.bnav .filters .tpk .pill{padding:5px 5px 5px 7px;font-size:12px}
+  html.bnav #secBtn,html.bnav #topicBtn,html.bnav #siteBtn{gap:3px}
+  html.bnav #secBtn::after,html.bnav #topicBtn::after,html.bnav #siteBtn::after{width:4px;height:4px;border-width:0 1.3px 1.3px 0;margin-left:0;transform:rotate(45deg) translateY(-1.5px)}}
 /* Smallest phones get slimmer icons/pills so the row stays one line.
    Safari draws text a little wider than Chromium: keep >=15 px spare at every width (no chevrons <=440 px). */
-@media(max-width:350px){html.bnav .filters{gap:3px;padding:8px 8px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:18px;height:18px}html.bnav .filters .ficon .tl{font-size:8.5px}html.bnav .filters .tpk .pill{padding:5px 5px;font-size:12px}html.bnav .filters .pill::after{display:none}}
+@media(max-width:350px){html.bnav .filters{gap:3px;padding:8px 8px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:18px;height:18px}html.bnav .filters .ficon .tl{font-size:8.5px}html.bnav .filters .tpk .pill{padding:5px 5px;font-size:11.5px}html.bnav #secBtn::after,html.bnav #topicBtn::after,html.bnav #siteBtn::after{display:none}}
 @media(prefers-reduced-motion:reduce){#bnav{transition:none}}
 </style>
 </head>
