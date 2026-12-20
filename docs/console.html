@@ -17,7 +17,7 @@
 /* The owner's Console (19 Dec; replaces /admin, owner: "not /admin, someone may reach it by mistake").
    Not linked for readers (only a shield on devices with the master key); does nothing without the key,
    and every action is checked again by the Worker (worker/chat.js adminAnswer, worker/worker.js aiAnswer).
-   Sections: Overview · Chat members · Reports · AI teaching · Site stats (totals only, nobody's identity). */
+   Sections: Overview · Visitors (20 Dec) · Chat members · Reports · AI teaching · Site stats (totals only, nobody's identity). */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light dark;
@@ -162,8 +162,28 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
 .dot.g{background:var(--green)}.dot.a{background:var(--amber)}.dot.r{background:var(--red)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:0 16px}
+/* Visitors (owner, 20 Dec): site analytics, totals only */
+.vb{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:14px;min-height:42px}
+.vb:last-child{border-bottom:0}
+.vb .nm{flex:0 0 112px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vb .tr{flex:1;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.vb .tr i{display:block;height:100%;border-radius:4px;background:var(--ink);opacity:.55}
+.vb .nb{flex:0 0 auto;min-width:34px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.vchart{border:1px solid var(--line);border-radius:14px;padding:12px 14px 6px}
+.vchart svg{display:block;width:100%;height:150px}
+.vchart .lg{display:flex;gap:14px;color:var(--grey);font-size:12.5px;margin-bottom:6px;flex-wrap:wrap}
+.vchart .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.vt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.vt th{color:var(--grey);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.vt td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.vt th:first-child,.vt td:first-child{text-align:left}
+.vt tr:last-child td{border-bottom:0}
+.vscroll{border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+.vnote{color:var(--grey);font-size:12.5px;margin-top:18px;line-height:1.5}
 @media(max-width:760px){
   header{padding:8px 12px}
+  .vb{padding:8px 12px}.vb .nm{flex-basis:92px}
+  .vt th,.vt td{padding:7px 8px}
   .ctag{display:none}
   .layout{display:block}
   #side{display:none}
@@ -222,9 +242,10 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
   // The Console's left menu (owner, 19 Dec): five sections, each with its own small tabs on top.
-  const IC = {overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', ai: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', stats: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'};
+  const IC = {overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', ai: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', stats: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'};
   const SECTIONS = [
     ["overview", "Overview", [["summary", "Summary"], ["force", "Force update"]]],
+    ["visitors", "Visitors", [["visitors", "Now & today"], ["vdays", "Day by day"]]],
     ["members", "Chat members", [["requests", "Requests"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
     ["reports", "Reports", [["reports", "Reported"], ["room", "Chat room"]]],
     ["ai", "AI teaching", [["guide", "Importance guide"]]],
@@ -308,7 +329,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const cards = [
       card("Join requests", num(counts.requests), counts.requests ? `waiting · <button type="button" class="lnk" data-view="requests">Review →</button>` : "none waiting", counts.requests ? "warn" : ""),
       card("Reports", num(rep.length), rep.length ? `${hid.length ? `${hid.length} hidden · ` : ""}<button type="button" class="lnk" data-view="reports">Decide →</button>` : "nothing reported", rep.length ? "warn" : ""),
-      card("Online now", f ? num(f.viewers) : "–", `on the live feed${roomInfo ? ` · ${num(roomInfo.online)} chat connection${roomInfo.online === 1 ? "" : "s"}` : ""}`),
+      siteNow(c) != null ? card("On the site now", num(siteNow(c)), `${num(f?.viewers)} on the live feed · <button type="button" class="lnk" data-view="visitors">By page →</button>`)
+        : card("Online now", f ? num(f.viewers) : "–", `on the live feed${roomInfo ? ` · ${num(roomInfo.online)} chat connection${roomInfo.online === 1 ? "" : "s"}` : ""}`),
       card("Headlines today", f ? num(f.headlines) : "–", f ? `<span class="hot">${num(f.major)} Important</span> · ${num(f.notable)} Notable` : "not available"),
       card("Feeds", f ? `<span class="${f.failing.length || stale ? "bad" : "ok"}">${okFeeds} of ${f.feeds} OK</span>` : "–", f ? `newest headline ${minsAgo(f.newestSeenMinAgo)}` : "not available", f && (f.failing.length || stale) ? "warn" : "", ),
       card("AI today", ai ? num(u.n || 0) : "–", ai ? `ratings · ${num((u.s || 0) + (u.ns || 0))} summaries · ${ai.lastError ? `<span class="bad">last error</span>` : "no errors"}` : "not available"),
@@ -332,6 +354,79 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <div class="row"><span class="tx">${paused ? `<span class="bad">Chat is paused</span>` : "Chat is open"}</span>${roomInfo ? `<button type="button" class="sm ${paused ? "good" : "bad"}" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume chat" : "Pause chat"}</button>` : ""}</div>
         <div class="row"><span class="tx">Importance guide${t?.guideV ? ` v${t.guideV}` : ""}</span><button type="button" class="sm" data-view="guide">Open…</button></div>
       </div></div></div></div>`;
+  }
+  // ---------- Visitors (owner, 20 Dec): who's on which page now + daily totals (worker/stats.js). Totals only. ----------
+  const PNAME = { home: "Live feed", archive: "Archive", notebook: "Notebook", chat: "Chat", policy: "Policy", pib: "PIB", mustread: "Insights", signals: "Signals", paper: "Today's paper" };
+  const fHM = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+  const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
+  const dayName = d => fDay.format(new Date(d + "T12:00:00+05:30"));
+  function siteNow(c) {
+    const v = c?.visitors;
+    if (!v || v.error || !v.live) return null;
+    return Object.values(v.live).reduce((a, b) => a + (b || 0), 0);
+  }
+  const vbars = (pairs, empty) => {
+    const max = Math.max(1, ...pairs.map(p => p[1]));
+    return pairs.length ? pairs.map(([k, n, extra]) => `<div class="vb"><span class="nm">${esc(k)}</span><span class="tr"><i style="width:${Math.round(n / max * 100)}%"></i></span><span class="nb">${num(n)}${extra || ""}</span></div>`).join("") : `<div class="vb"><span class="tx" style="color:var(--grey)">${empty}</span></div>`;
+  };
+  function vchart(pts) {
+    if (!pts || pts.length < 2) return `<div class="vchart"><div class="lg">The chart fills in minute by minute (one sample a minute).</div></div>`;
+    // Drawn at about its real width, so the hour labels aren't squeezed on phones.
+    const W = Math.max(300, Math.min(900, ($("#app")?.clientWidth || 600) - 60)), H = 150, L = 28, B = 18, now = Date.now(), t0 = now - 24 * 3600e3;
+    const max = Math.max(2, ...pts.map(p => p[1]));
+    const x = t => L + (t - t0) / (now - t0) * (W - L - 4), y = n => 6 + (1 - n / max) * (H - B - 6);
+    const line = i => pts.filter(p => p[i] != null).map(p => `${x(p[0]).toFixed(1)},${y(p[i]).toFixed(1)}`).join(" ");
+    const area = `${x(pts[0][0]).toFixed(1)},${y(0)} ${line(1)} ${x(pts[pts.length - 1][0]).toFixed(1)},${y(0)}`;
+    let ticks = "";
+    const start = new Date(t0); start.setUTCMinutes(30, 0, 0); // IST hours fall on :30 UTC
+    for (let t = start.getTime(); t <= now; t += 3600e3) {
+      const h = +new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(t);
+      if (h % 6) continue;
+      ticks += `<line x1="${x(t)}" x2="${x(t)}" y1="6" y2="${H - B}" stroke="currentColor" stroke-opacity=".12"/><text x="${x(t)}" y="${H - 4}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${h === 0 ? "12 AM" : h === 12 ? "12 PM" : h > 12 ? h - 12 + " PM" : h + " AM"}</text>`;
+    }
+    return `<div class="vchart"><div class="lg"><span><i style="background:var(--ink)"></i>Whole site</span><span><i style="background:var(--red);opacity:.7"></i>Live feed</span><span>busiest minute of every 10 minutes · last 24 hours</span></div>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="People on the site over the last 24 hours" style="color:var(--ink)">
+        ${ticks}<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".25"/>
+        <text x="2" y="12" font-size="11" fill="currentColor" fill-opacity=".6">${max}</text><text x="2" y="${y(0)}" font-size="11" fill="currentColor" fill-opacity=".6">0</text>
+        <polygon points="${area}" fill="currentColor" fill-opacity=".08"/>
+        <polyline points="${line(1)}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        <polyline points="${line(2)}" fill="none" stroke="var(--red)" stroke-opacity=".7" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+      </svg></div>`;
+  }
+  function visitorsHtml() {
+    const v = data.c?.visitors;
+    if (!v || v.error) return `<div class="empty">${v ? "Visitor numbers not available: " + esc(v.error) : "Visitor counting isn't switched on yet (it starts with the next Worker update)."}</div>`;
+    const live = v.live || {}, T = v.today || {}, Y = v.yesterday || {}, total = siteNow(data.c);
+    const vs = (k, unit = "") => Y[k] != null ? `yesterday ${num(Y[k])}${unit}` : "";
+    const cards = [
+      card("On the site now", num(total), `open pages · ${num(live.home)} on the live feed`),
+      card("Busiest today", num(T.peak), T.peakAt ? `at ${esc(fHM.format(T.peakAt))}${Y.peak != null ? ` · yesterday ${num(Y.peak)}` : ""}` : vs("peak")),
+      card("Devices today", num(T.devices || 0), [`${num(T.new || 0)} new`, vs("devices")].filter(Boolean).join(" · ")),
+      card("Page opens today", num(T.opens || 0), vs("opens")),
+      card("Last 7 days", num(v.week), "different devices"),
+      card("Last 30 days", num(v.month), "different devices"),
+    ].join("");
+    const nowPairs = Object.keys(PNAME).map(p => [PNAME[p], live[p] || 0]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
+    const pageRows = Object.keys(PNAME).map(p => [PNAME[p], T["open:" + p] || 0, T["pdev:" + p] || 0, T["peak:" + p] || 0]).filter(r => r[1] || r[3]).sort((a, b) => b[1] - a[1]);
+    const refs = Object.entries(T).filter(([k]) => k.startsWith("ref:")).map(([k, n]) => [k.slice(4), n]).sort((a, b) => b[1] - a[1]);
+    const dev = T.devices || 0, pct = n => dev ? ` <span style="color:var(--grey);font-weight:500">${Math.round(n / dev * 100)}%</span>` : "";
+    return `${subnav()}<div class="pad"><div class="sub">${esc(when(loaded))} IST · refreshes every minute while open · today = Indian day</div>
+      <div class="cards">${cards}</div>
+      <h2>People on the site · last 24 hours</h2>${vchart(v.chart)}
+      <div class="two"><div><h2>Right now, by page</h2><div class="box">${vbars(nowPairs, "Nobody has a page open right now.")}</div></div>
+        <div><h2>Where today's visitors came from</h2><div class="box">${vbars(refs, "No visits counted yet today.")}</div></div></div>
+      <h2>Pages today</h2><div class="vscroll"><table class="vt"><tr><th>Page</th><th>Opens</th><th>Devices</th><th>Busiest</th></tr>
+        ${pageRows.map(r => `<tr><td>${esc(r[0])}</td><td>${num(r[1])}</td><td>${num(r[2])}</td><td>${num(r[3])}</td></tr>`).join("") || `<tr><td colspan="4" style="text-align:left;color:var(--grey)">Nothing counted yet today.</td></tr>`}</table></div>
+      <h2>Devices today</h2><div class="box">${vbars([["Phones", T.phone || 0, pct(T.phone || 0)], ["Computers", T.computer || 0, pct(T.computer || 0)], ["Installed app", T.app || 0, pct(T.app || 0)], ["New devices", T.new || 0, pct(T.new || 0)]], "")}</div>
+      <p class="vnote">How it's counted: a device = one browser on one phone or computer (a cleared browser or private window counts as new). Each browser makes its own random number; nothing personal is sent or kept, only totals. "On the site now" counts open pages, so one person with two tabs counts twice; phones that went to sleep drop out within about 2.5 minutes. Your own devices with the Console key are left out of the daily numbers (but show in "now"). Counting started ${v.since ? esc(dayName(v.since)) : "today"}.</p></div>`;
+  }
+  function vdaysHtml() {
+    const v = data.c?.visitors;
+    if (!v || v.error) return visitorsHtml();
+    const rows = (v.days || []).map(d => `<tr><td>${esc(dayName(d.day))}</td><td>${num(d.devices || 0)}</td><td>${num(d.new || 0)}</td><td>${num(d.opens || 0)}</td><td>${num(d.peak)}</td><td>${num(d.phone || 0)}</td><td>${num(d.app || 0)}</td></tr>`).join("");
+    return `${subnav()}<div class="pad"><div class="sub">Last 90 days, newest first · ${num(v.week)} different devices in 7 days · ${num(v.month)} in 30 days</div>
+      <div class="vscroll"><table class="vt"><tr><th>Day</th><th>Devices</th><th>New</th><th>Opens</th><th>Busiest</th><th>Phones</th><th>App</th></tr>${rows || `<tr><td colspan="7" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
+      <p class="vnote">Busiest = the most open pages at any one minute that day.</p></div>`;
   }
   // ---------- Site stats (owner, 19 Dec): totals only, nothing about who reads ----------
   function statsHtml() {
@@ -362,7 +457,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   }
   async function load() {
     try {
-      if (view === "summary" || view === "stats") {
+      if (view === "summary" || view === "stats" || view === "visitors" || view === "vdays") {
         const [c, l, r] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null)]);
         counts = l.counts || counts; roomInfo = r || roomInfo; data = { rows: [], c, req: l.rows || [] };
       }
@@ -404,6 +499,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     showShell(); paintSide();
     if (view === "summary") { $("#app").innerHTML = subnav() + summaryHtml(); return; }
     if (view === "stats") { $("#app").innerHTML = statsHtml(); return; }
+    if (view === "visitors") { $("#app").innerHTML = visitorsHtml(); return; }
+    if (view === "vdays") { $("#app").innerHTML = vdaysHtml(); return; }
     const c = counts;
     const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length || undefined : undefined };
     const help = { requests: "Approve only if a DM with this number came from this X account.", members: "Revoke = their code stops; they can ask again. Ban = they can never ask again.", closed: "Rejected, revoked, banned and expired requests (newest 300).", banned: "Banned X accounts.", log: "Every admin action, newest first.", room: "", reports: "Messages readers reported. 3 reports hide a message until you Delete or Keep it." }[view];

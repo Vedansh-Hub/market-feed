@@ -246,6 +246,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   reader identities. Main page: shield with a red (#c0392f) Flash bolt (owner picked "C" from a 10-option sheet; 20.2 px, 19 px ≤340) after the sync cloud,
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
+- **Visitors = site analytics in the Console (20 Dec, owner: "count people on every page", "lot more analytics like that";
+  Worker code 120):** Durable Object `Stats` (binding STATS, migration v7, apac, worker/stats.js; never the hub). Side pages
+  (fresh.js, all but home) keep one hibernating socket `/live/ws?p=<page>` (tags page + ip, ≤250/IP, LIMIT_LIVE), "ping" every
+  60 s auto-answered; counted only if pinged/opened <2.5 min ago (`ALIVE_MS`). Home is NOT connected: hub /tick now answers
+  {viewers} and the minute cron posts it to Stats /sample (samples table, 30 days; daily peak + peakAt + peak:<page>).
+  Each open = one hit (side pages: first socket with &h=1; home: GET /live/hit 4 s after opening): p, d = random device id
+  (localStorage "mktDev", only SHA-256 short fingerprint stored), m phone/computer (pointer:coarse), a app (standalone),
+  r = referrer origin → name only (`refName`: X, Google, WhatsApp…, "Other sites", Direct), o=1 = device with adminKey →
+  not counted. Tables daily(day,k,n) (opens, open:/pdev:/peak: per page, devices, new, phone, computer, app, ref:<name>),
+  seen (35 days; 7/30-day different devices), devs (new vs returning, 400 days). /ai/console → `visitors` (+ live.home
+  from the hub). Console: section "Visitors" (Now & today | Day by day: cards, 24-h chart of 10-min peaks, now by page,
+  where from, pages today, devices, 90-day table); Overview card "On the site now" = whole site. Test: test/check-stats.mjs.
+  Tested locally with wrangler dev + Playwright (counts end to end, 360/412/1280 + dark, no overflow).
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"

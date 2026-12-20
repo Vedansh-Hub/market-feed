@@ -43,6 +43,11 @@ class_name = "Rater"
 name = "PUSH"
 class_name = "Pusher"
 
+# Site analytics for the owner's Console (20 Dec): who's on which page right now + daily totals (worker/stats.js).
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Hub"]
@@ -66,6 +71,10 @@ new_sqlite_classes = ["Rater"]
 [[migrations]]
 tag = "v6"
 new_sqlite_classes = ["Pusher"]
+
+[[migrations]]
+tag = "v7"
+new_sqlite_classes = ["Stats"]
 
 # The archive's own database (Cloudflare D1, "mktflash-archive", TODO 1.1) is NOT listed
 # here: the Deploy worker workflow finds it (or creates it once, in Asia-Pacific) and adds

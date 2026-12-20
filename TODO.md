@@ -40,7 +40,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v20** (19 Dec 
 - **4.5** Re-run the Merge check once the archive holds a few weeks of data
 - **4.6** After posting on X, check the preview card shows
 - **4.7** Add NSE 2027 holidays to HOLIDAYS once published
-- **4.8** Web analytics: count unique visitors (the site counts none today; the people icon is only "right now").
+- ~~**4.8** Web analytics~~ ✅ 20 Dec: Console → Visitors (option (a), own count of anonymous devices; live per page, daily devices/new/opens/sources, 7/30 days)
+  - old notes: count unique visitors (the site counts none today; the people icon is only "right now").
   Options (owner to choose when we do it):
   (a) **own count of unique devices** (Claude's pick): a random anonymous code kept in the browser, sent to the
   hub only AFTER headlines load; private Worker address showing devices per day / week / month; no cookies

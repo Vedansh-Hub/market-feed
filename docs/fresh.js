@@ -31,6 +31,41 @@
   }
 
   if (!page) return;
+
+  // ---- Site analytics (owner, 20 Dec; worker/stats.js): totals for the Console, nothing personal ----
+  // A random anonymous device id made here (localStorage "mktDev", never synced), phone or computer, app or
+  // browser, and only the NAME of the site that sent the visit. Side pages keep one sleeping connection
+  // (pinged every minute) so the Console can say who's on which page now; the live feed is counted by the
+  // hub already, so it only sends one "page opened" note, 4 s after opening (headlines first).
+  (() => {
+    if (!/^(home|archive|notebook|chat|policy|pib|mustread|signals|paper)$/.test(page) || !("WebSocket" in window)) return;
+    const api = window.MKT_API || "https://api.mktflash.in/";
+    let dev = "", owner = false;
+    try {
+      dev = localStorage.getItem("mktDev") || "";
+      if (!/^[0-9a-f]{32}$/.test(dev)) { dev = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("mktDev", dev); }
+      owner = !!localStorage.getItem("adminKey");
+    } catch {}
+    let ref = "";
+    try { const r = document.referrer && new URL(document.referrer); if (r && r.origin !== location.origin) ref = r.protocol.startsWith("http") ? r.origin : document.referrer.slice(0, 80); } catch {}
+    const q = new URLSearchParams({ p: page, d: dev, m: matchMedia("(pointer: coarse)").matches ? "p" : "c",
+      a: matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "1" : "0", r: ref, o: owner ? "1" : "0" });
+    if (page === "home") { setTimeout(() => fetch(api + "live/hit?" + q, { cache: "no-store", keepalive: true }).catch(() => {}), 4000); return; }
+    let ws = null, tries = 0, first = true, timer = 0;
+    const open = () => {
+      clearTimeout(timer);
+      if (ws && ws.readyState <= 1) return;
+      try { ws = new WebSocket(api.replace(/^http/, "ws") + "live/ws?" + q + (first ? "&h=1" : "")); } catch { return; }
+      ws.onopen = () => { first = false; tries = 0; };
+      ws.onclose = () => { ws = null; if (!document.hidden && tries < 8) timer = setTimeout(open, Math.min(300e3, 5e3 * 2 ** tries++)); };
+    };
+    setTimeout(open, 1500);
+    setInterval(() => { if (ws && ws.readyState === 1) ws.send("ping"); }, 60e3);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (ws && ws.readyState === 1) ws.send("ping"); else { tries = 0; open(); } });
+    addEventListener("pagehide", () => { try { ws && ws.close(1000); } catch {} ws = null; });
+    addEventListener("pageshow", e => { if (e.persisted) { tries = 0; open(); } });
+  })();
+
   const stamped = mine && mine !== "dev"; // a local copy isn't stamped: no dot (force updates still work)
 
   // ---- Force update (owner, 19 Dec): the owner orders every open copy of a page (or all pages) to update ----
