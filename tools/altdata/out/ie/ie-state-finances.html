@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India State Finances Explorer · indiaemerges</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://indiaemerges.com/state-finances/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/ie.css">
+<style>
+/* page-specific: indicator picker, the all-indicators table, picker button */
+button.pick{text-align:left;min-width:240px;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.pick::after{content:" ▾";color:var(--ink2)}
+td.h{font-weight:600;color:var(--ink2);text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+td .code{color:var(--ink3);font-size:13px;margin-right:6px}
+td .tw{background:none;border:0;padding:0 6px 0 0;color:var(--ink2);width:22px}
+td a.il{color:#fff;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;cursor:pointer}
+td a.il:hover{text-decoration-color:#fff}
+sup.est{color:var(--ink2);font-size:11px;margin-left:2px}
+#picker{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.8);display:none;padding:4vh 16px}
+#picker .box{max-width:780px;margin:0 auto;background:#000;border:1px solid #fff;border-radius:14px;height:92vh;display:flex;flex-direction:column}
+#picker .hd{padding:14px;border-bottom:1px solid var(--line);display:flex;gap:10px}
+#picker input{flex:1}
+#picker .list{overflow:auto;padding:6px 8px 14px}
+#picker .grp{font-family:var(--disp);font-size:20px;font-weight:600;padding:14px 8px 2px}
+#picker .gn{color:var(--ink2);font-size:14px;padding:0 8px 6px}
+#picker .sec{color:var(--ink2);font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:10px 8px 2px}
+#picker .it{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:6px 8px;font-size:16px;background:none}
+#picker .it:hover,#picker .it.cur{background:#1c1c1c}
+#picker .it.cur{outline:1px solid #fff}
+#picker .it small{color:var(--ink3);display:block;font-size:13px}
+.methods a{color:#fff}
+@media (max-width:520px){button.pick{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="home" href="/">← <span class="fl">india</span><span class="em">emerges</span></a>
+    <h1>India State Finances Explorer</h1>
+    <p class="sub">Budgets of 31 states and union territories from 1990-91 to 2025-26, from the Reserve Bank of India's e-STATES database, set against each state's economy.</p>
+    <nav class="tabs" id="tabs" aria-label="Views"></nav>
+  </header>
+  <div class="bar" id="bar"></div>
+  <main id="main"><p class="empty">Loading data…</p></main>
+  <footer class="sitefoot">An <a href="/">indiaemerges.com</a> dashboard · Data: RBI e-STATES, MoSPI, RBI Handbook of Statistics on Indian States</footer>
+</div>
+<div id="tip" role="status"></div>
+<div id="picker" role="dialog" aria-modal="true" aria-label="Choose an indicator"><div class="box"><div class="hd"><input type="search" id="pq" placeholder="Search 400 indicators, e.g. stamps, police, market loans" aria-label="Search indicators"><button id="pclose">Close</button></div><div class="list" id="plist"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="/assets/ie.js"></script>
+<script src="/assets/india-geo.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+const SF=window.SF, M=SF.meta, STATES=M.states, YEARS=M.years, NY=YEARS.length, NS=STATES.length;
+const {h,esc,fmt,PAL,sw,legend,ctl,sel}=IE,IN=IE.IN,tip=IE.tip;
+const ABB={'All States/UT':'ALL','Andhra Pradesh':'AP','Arunachal Pradesh':'AR','Assam':'AS','Bihar':'BR','Chhattisgarh':'CG','Goa':'GA','Gujarat':'GJ','Haryana':'HR','Himachal Pradesh':'HP','Jammu and Kashmir':'JK','Jharkhand':'JH','Karnataka':'KA','Kerala':'KL','Madhya Pradesh':'MP','Maharashtra':'MH','Manipur':'MN','Meghalaya':'ML','Mizoram':'MZ','NCT Delhi':'DL','Nagaland':'NL','Odisha':'OD','Puducherry':'PY','Punjab':'PB','Rajasthan':'RJ','Sikkim':'SK','Tamil Nadu':'TN','Telangana':'TS','Tripura':'TR','Uttar Pradesh':'UP','Uttarakhand':'UK','West Bengal':'WB'};
+const SNAME=s=>s==='All States/UT'?'All states and UTs':s;
+
+/* ---------- indicators ---------- */
+const KEEP=/^(IGST|CGST|NSSF|NABARD)$/;
+function clean(l){
+  l=l.replace(/\s*\(\s*(?:[A-Za-z0-9]+\s*(?:to|\+|,|=)\s*)+[A-Za-z0-9]+\s*\)\s*$/,'');
+  l=l.replace(/\b[A-Z][A-Z-]{3,}\b/g,w=>KEEP.test(w)?w:w.toLowerCase());
+  return l.charAt(0).toUpperCase()+l.slice(1);
+}
+const IND={}, GROUP={}; M.groups.forEach(g=>GROUP[g.id]=g);
+M.inds.forEach((d,i)=>{d.name=d.g==='K'||d.g==='X'?d.label:clean(d.label);d.ord=i;IND[d.id]=d;if(d.formula)d.formula=d.formula.replace(/\s*\(\s*(?:[A-Za-z0-9]+\s*(?:to|\+|,|=)\s*)+[A-Za-z0-9]+\s*\)(?=\s*\[)/g,'').replace(/\b[A-Z][A-Z-]{3,}\b/g,w=>w.toLowerCase()).replace(/\[([^\]]+)\]/g,'(from $1)');});
+const kids={}; M.inds.forEach(d=>{if(d.parent)(kids[d.parent]=kids[d.parent]||[]).push(d.id);});
+const K=label=>{const d=M.inds.find(d=>d.g==='K'&&d.label.indexOf(label)===0&&!d.header);if(!d)throw new Error('no K '+label);return d.id;};
+const H=(g,code)=>{const d=M.inds.find(d=>d.g===g&&d.code===code);if(!d)throw new Error('no head '+g+code);return d.id;};
+function pathOf(d){const p=[];let c=d;while(c.parent){c=IND[c.parent];p.unshift(c.name);}return [GROUP[d.g].label].concat(p).join(' › ');}
+
+/* ---------- units ---------- */
+const UNITS=[
+ {id:'gsdp',label:'% of GSDP',short:'% of GSDP'},
+ {id:'cr',label:'₹ crore, current prices',short:'₹ crore'},
+ {id:'crk',label:'₹ crore, constant 2011-12 prices',short:'₹ crore (2011-12 prices)'},
+ {id:'pc',label:'₹ per person, current prices',short:'₹ per person'},
+ {id:'pck',label:'₹ per person, constant 2011-12 prices',short:'₹ per person (2011-12 prices)'},
+ {id:'rr',label:'% of revenue receipts',short:'% of revenue receipts'},
+ {id:'tx',label:'% of total expenditure',short:'% of total expenditure'},
+ {id:'g',label:'Growth on previous year, nominal',short:'% growth, nominal'},
+ {id:'gk',label:'Growth on previous year, real',short:'% growth, real'}];
+const UNIT={}; UNITS.forEach(u=>UNIT[u.id]=u);
+const FIXED={pct:'% a year',idx:'index, 2011-12 = 100',rs:'₹ per person, current prices',pop:'people',crfix:'₹ crore, constant 2011-12 prices'};
+const RRID='K1',TXID=M.ids.tx,GID='X1',POPID='X8';
+const st={state:'All States/UT',states:['All States/UT','Maharashtra','Uttar Pradesh','Tamil Nadu','Bihar','Kerala'],ind:K('Gross fiscal deficit'),unit:'gsdp',defl:'nat',yi:YEARS.indexOf('2023-24'),
+  y0:0,y1:YEARS.length-1,sx:'X6',sxu:'cr',sy:K("State's own tax revenue"),syu:'gsdp',bgroup:'K',bopen:{},bq:''};
+try{const s=JSON.parse(localStorage.getItem('sfx1')||'null');if(s){['state','states','ind','unit','defl','yi','y0','y1','sx','sxu','sy','syu','bgroup'].forEach(k=>{if(s[k]!=null)st[k]=s[k];});}}catch(e){}
+if(!IND[st.ind])st.ind=K('Gross fiscal deficit'); if(!IND[st.sx])st.sx='X6'; if(!IND[st.sy])st.sy=K("State's own tax revenue");
+st.y0=Math.max(0,Math.min(NY-2,+st.y0||0));st.y1=Math.max(st.y0+1,Math.min(NY-1,st.y1==null?NY-1:+st.y1));
+st.states=st.states.filter(s=>STATES.includes(s)); if(!STATES.includes(st.state))st.state='All States/UT';
+const save=()=>{try{localStorage.setItem('sfx1',JSON.stringify(st));}catch(e){}};
+
+const raw=(id,si,yi)=>{const a=SF.v[id];if(!a||yi<0||yi>=NY)return null;const v=a[si*NY+yi];return v==null?null:v;};
+const defl=(si,yi)=>st.defl==='state'?SF.sdef[si*NY+yi]:SF.ndef[yi];
+const BREAK={}; Object.keys(M.comb||{}).forEach(p=>{BREAK[STATES.indexOf(p)]=YEARS.indexOf(M.comb[p][1])+1;});
+function val(id,si,yi,u){
+  const d=IND[id]; const r=raw(id,si,yi); if(r==null)return null;
+  if(d.unit&&d.unit!=='cr')return r;
+  let x;
+  switch(u){
+    case 'cr':return r;
+    case 'crk':x=defl(si,yi);return x?r/x*100:null;
+    case 'gsdp':x=raw(GID,si,yi);return x?r/x*100:null;
+    case 'rr':x=raw(RRID,si,yi);return x?r/x*100:null;
+    case 'tx':x=raw(TXID,si,yi);return x?r/x*100:null;
+    case 'pc':x=raw(POPID,si,yi);return x?r*1e7/x:null;
+    case 'pck':{x=raw(POPID,si,yi);const f=defl(si,yi);return x&&f?r*1e7/x/f*100:null;}
+    case 'g':{if(BREAK[si]===yi)return null;x=raw(id,si,yi-1);return x>0?(r/x-1)*100:null;}
+    case 'gk':{if(BREAK[si]===yi)return null;const a=val(id,si,yi,'crk'),b=val(id,si,yi-1,'crk');return a!=null&&b>0?(a/b-1)*100:null;}
+  }
+  return null;
+}
+function kindOf(id,u){const f=IND[id].unit;if(f&&f!=='cr')return f==='crfix'?'cr':f==='pct'?'pct2':f;return {cr:'cr',crk:'cr',pc:'rs',pck:'rs'}[u]||'pct2';}
+function unitText(id,u){const f=IND[id].unit;if(f&&f!=='cr')return FIXED[f];if(u==='gsdp'&&id===GID)return '% of GSDP';return UNIT[u].label;}
+const isDiv=(id,u)=>IND[id].kind==='bal'||u==='g'||u==='gk'||id==='X3';
+const usesDefl=u=>u==='crk'||u==='pck'||u==='gk';
+const BASISNAME={A:'Accounts',R:'Revised estimates',B:'Budget estimates'};
+const estTag=yi=>M.basis[yi]==='A'?'':(M.basis[yi]==='R'?'RE':'BE');
+
+/* ---------- controls ---------- */
+const stateSel=(cur,on,skipAll)=>sel(STATES.filter(s=>!skipAll||s!=='All States/UT').map(s=>[s,SNAME(s)]),cur,on);
+const unitSel=(cur,on)=>sel(UNITS.map(u=>[u.id,u.label]),cur,on);
+function pickBtn(id,on){const d=IND[id];return h('button',{class:'pick',title:pathOf(d)+' › '+d.name,text:d.name,onclick:()=>openPicker(id,on)});}
+const yearCtl=play=>IE.yearCtl(YEARS,st.yi,i=>{st.yi=i;save();renderMain();},i=>BASISNAME[M.basis[i]],{play});
+const rangeCtl=()=>IE.rangeCtl(YEARS,st.y0,st.y1,(a,b)=>{st.y0=a;st.y1=b;save();renderMain();},'Years shown');
+
+/* ---------- indicator picker ---------- */
+let pickCb=null,pickCur=null;
+const pk=document.getElementById('picker'),pq=document.getElementById('pq'),pl=document.getElementById('plist');
+function openPicker(cur,cb){pickCb=cb;pickCur=cur;pq.value='';drawPicker();pk.style.display='block';pq.focus();const c=pl.querySelector('.cur');if(c)c.scrollIntoView({block:'center'});}
+function closePicker(){pk.style.display='none';pickCb=null;}
+function drawPicker(){
+  const q=pq.value.trim().toLowerCase();pl.textContent='';
+  M.groups.forEach(g=>{
+    const items=M.inds.filter(d=>d.g===g.id&&(q?(!d.header&&(d.name.toLowerCase().includes(q)||pathOf(d).toLowerCase().includes(q))):true));
+    if(!items.length)return;
+    pl.appendChild(h('div',{class:'grp',text:g.label}));pl.appendChild(h('div',{class:'gn',text:g.note}));
+    items.forEach(d=>{
+      if(d.header){pl.appendChild(h('div',{class:'sec',text:d.label}));return;}
+      const b=h('button',{class:'it'+(d.id===pickCur?' cur':''),style:'padding-left:'+(8+(q?0:Math.max(0,d.depth-(d.g==='K'||d.g==='X'?1:0))*18))+'px',onclick:()=>{const cb=pickCb;closePicker();cb&&cb(d.id);}});
+      b.appendChild(document.createTextNode(d.name));
+      if(q)b.appendChild(h('small',{text:pathOf(d)}));
+      pl.appendChild(b);
+    });
+  });
+  if(!pl.firstChild)pl.appendChild(h('p',{class:'empty',text:'No indicator matches “'+pq.value+'”. Try a shorter word.'}));
+}
+pq.addEventListener('input',drawPicker);document.getElementById('pclose').addEventListener('click',closePicker);
+pk.addEventListener('click',e=>{if(e.target===pk)closePicker();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closePicker();});
+
+/* ---------- charts: the shared toolkit, with this dataset's years and estimate bands ---------- */
+// revised (RE) and budget (BE) estimate years are shaded on every time chart
+const BANDS=[['R','RE',.07],['B','BE',.12]].map(([c,l,op])=>{const idx=M.basis.map((v,i)=>v===c?i:-1).filter(i=>i>=0);return idx.length?{from:idx[0],to:idx[idx.length-1],label:l,op}:null;}).filter(Boolean);
+const yearTitle=i=>YEARS[i]+(estTag(i)?' · '+BASISNAME[M.basis[i]]:'');
+const TIME={labels:YEARS,bands:BANDS,align:i=>+YEARS[i].slice(0,4),steps:IE.YEAR_STEPS,tipTitle:yearTitle};
+const lineChart=(el,o)=>IE.lineChart(el,Object.assign({},TIME,{endLabels:!o.noEnd},o));
+const growthChart=(el,o)=>IE.growthChart(el,Object.assign({},TIME,o));
+const stackChart=(el,o)=>IE.stackChart(el,Object.assign({},TIME,o));
+const rankBars=(el,o)=>IE.rankBars(el,Object.assign({rname:'All states'},o));
+const spark=IE.spark;
+
+/* ---------- views ---------- */
+let Q=[];const later=f=>Q.push(f);const flush=()=>{const q=Q;Q=[];q.forEach(f=>f());};
+const main=document.getElementById('main'),bar=document.getElementById('bar');
+const VIEWS=[['profile','State profile'],['compare','Compare states'],['map','Map'],['scatter','Scatter'],['browse','All indicators'],['budget','Budget vs actuals'],['methods','Sources and methods']];
+const R=IE.router(VIEWS,'profile',render,{onResize:()=>renderMain()});const go=v=>R.go(v);
+function deflCtl(){return ctl('Price deflator',sel([['nat','All-India GDP deflator'],['state','Each state’s GSDP deflator (from 1993-94)']],st.defl,v=>{st.defl=v;save();renderMain();}));}
+function unitCtl(){return ctl('Measure',unitSel(st.unit,v=>{st.unit=v;save();render();}));}
+function render(){R.tabs(document.getElementById('tabs'));bar.textContent='';tip.hide();IE.stopPlay();({profile:barProfile,compare:barCompare,map:barMap,scatter:barScatter,browse:barBrowse,budget:barBudget,methods:()=>{}})[R.get()]();renderMain();}
+function renderMain(){main.textContent='';tip.hide();({profile:vProfile,compare:vCompare,map:vMap,scatter:vScatter,browse:vBrowse,budget:vBudget,methods:vMethods})[R.get()]();}
+const seriesFor=(id,si,u)=>d3.range(NY).map(i=>[i,val(id,si,i,u)]);
+const valsFor=(id,si,u)=>d3.range(NY).map(i=>val(id,si,i,u));
+
+/* --- profile --- */
+function barProfile(){bar.appendChild(ctl('State or UT',stateSel(st.state,v=>{st.state=v;save();renderMain();})));bar.appendChild(unitCtl());if(usesDefl(st.unit))bar.appendChild(deflCtl());bar.appendChild(yearCtl(false));}
+function vProfile(){
+  const si=STATES.indexOf(st.state),yi=st.yi,all=si===0;
+  let u=st.unit,fb='';if(u==='g'||u==='gk'){u='gsdp';fb=' Growth measures do not stack, so the composition charts below use % of GSDP.';}
+  main.appendChild(h('h2',{text:SNAME(st.state)+', '+YEARS[yi]}));
+  const comb=M.comb[st.state];
+  const pnote=(h('p',{class:'note',text:BASISNAME[M.basis[yi]]+' figures.'+(all?' GDP stands in for GSDP on this all-states row.':'')+(comb?' Up to '+comb[1]+' the budget covers undivided '+st.state+', so its GSDP and population here include '+comb[0]+' for those years.':'')}));
+  if(raw(RRID,si,yi)==null){main.appendChild(h('p',{class:'empty',text:SNAME(st.state)+' has no budget in the database for '+YEARS[yi]+'. Move the year slider forward.'}));}
+  const T=[[K('Gross fiscal deficit'),'gsdp','Gross fiscal deficit'],[K('Revenue deficit'),'gsdp','Revenue deficit (+) / surplus (−)'],[TXID,'gsdp','Total expenditure'],[K('Capital outlay'),'gsdp','Capital outlay'],[K("State's own tax revenue"),'gsdp','Own tax revenue'],[K('Central transfers'),'rr','Central transfers'],[K('Interest payments'),'rr','Interest payments'],['X7','cr','Per capita GSDP']];
+  const tiles=h('div',{class:'tiles'});
+  T.forEach(([id,tu,name])=>{const v=val(id,si,yi,tu),ref=all?null:val(id,0,yi,tu),k=kindOf(id,tu);
+    const t=h('div',{class:'tile'});t.appendChild(h('div',{class:'k',text:name}));t.appendChild(h('div',{class:'v',text:fmt(v,k)}));
+    t.appendChild(h('div',{class:'u',text:IND[id].unit?'current prices':UNIT[tu].short}));t.appendChild(h('div',{html:spark(valsFor(id,si,tu))}));
+    if(ref!=null)t.appendChild(h('div',{class:'b',text:'All states: '+fmt(ref,k)}));tiles.appendChild(t);});
+  main.appendChild(tiles);main.appendChild(pnote);
+  const ut=UNIT[u].label,kind=kindOf(RRID,u);
+  if(fb)main.appendChild(h('p',{class:'note',text:fb.trim()}));
+  const grid=h('div',{class:'grid g2'});main.appendChild(grid);
+  function card(title,note){const c=h('div',{class:'card'});c.appendChild(h('h3',{text:title+': '+SNAME(st.state)+' ('+UNIT[u].short+')'}));grid.appendChild(c);const b=h('div');return {c,b,foot:()=>c.appendChild(h('p',{class:'note',style:'margin-top:10px',text:note}))};}
+  function stacked(title,note,parts,totalId,totalName){
+    const {c,b,foot}=card(title,note+' '+ut+'.');const keys=parts.map((p,j)=>({name:p[0],color:PAL[j],vals:valsFor(p[1],si,u)}));
+    if(totalId){const tv=valsFor(totalId,si,u);keys.push({name:parts.other||'Other',color:PAL[7],vals:tv.map((t,i)=>{if(t==null)return null;let s=0;keys.forEach(k=>s+=k.vals[i]||0);return t-s;})});keys.forEach(k=>k.vals=k.vals.map((v,i)=>tv[i]==null?null:v));}
+    c.appendChild(legend(keys));c.appendChild(b);later(()=>stackChart(b,{keys,kind,unit:ut,totalName,label:title}));foot();}
+  stacked('Where the revenue comes from','Revenue receipts by source.',[['Own tax revenue',H('R','I.A')],['Own non-tax revenue',H('R','II.C')],['Share in central taxes',H('R','I.B')],['Grants from the Centre',H('R','II.D')]],null,'Revenue receipts');
+  const ex=[['Social services',K('Social services expenditure')],['Economic services',K('Economic services expenditure')],['Interest payments',K('Interest payments')],['Pensions',K('Pensions')]];ex.other='Administration, transfers to local bodies and other';
+  stacked('Where the money goes','Total expenditure: revenue spending, capital outlay and loans.',ex,TXID,'Total expenditure');
+  {const {c,b,foot}=card('Deficits','A positive number is a deficit. '+ut+'.');const S=[['Gross fiscal deficit',K('Gross fiscal deficit')],['Revenue deficit',K('Revenue deficit')],['Primary deficit',K('Primary deficit')]].map((p,j)=>({name:p[0],color:PAL[j],pts:seriesFor(p[1],si,u)}));
+    c.appendChild(legend(S,1));c.appendChild(b);later(()=>lineChart(b,{series:S,kind,unit:ut,height:380,label:'Deficits'}));foot();}
+  const tx=[['State GST',H('R','I.A.3.vii')],['Sales tax and VAT',H('R','I.A.3.i')],['State excise',H('R','I.A.3.ii')],['Stamps and registration',H('R','I.A.2.ii')],['Taxes on vehicles',H('R','I.A.3.iii')]];tx.other='Other own taxes';
+  stacked('What the state taxes','Own tax revenue by tax.',tx,H('R','I.A'),'Own tax revenue');
+  {const hd=M.inds.findIndex(d=>d.header&&d.label.indexOf('Spending by sector')===0);const ids=[];for(let i=hd+1;i<M.inds.length&&M.inds[i].g==='K'&&!M.inds[i].header;i++)ids.push(M.inds[i].id);
+    const us=st.unit==='g'||st.unit==='gk'?st.unit:u,ks=kindOf(ids[0],us),showRef=!all&&us!=='cr'&&us!=='crk';
+    const c=h('div',{class:'card',style:'grid-column:1/-1'});c.appendChild(h('h3',{text:'Spending by sector: '+SNAME(st.state)+', '+YEARS[yi]+' ('+UNIT[us].short+')'}));const sn=(h('p',{class:'note',style:'margin-top:10px',text:'Revenue expenditure plus capital outlay under each head. '+UNIT[us].label+'.'+(showRef?' The white tick marks the all-states figure.':'')}));
+    const b=h('div');c.appendChild(b);c.appendChild(sn);grid.appendChild(c);
+    later(()=>rankBars(b,{items:ids.map(id=>({name:IND[id].name,id,v:val(id,si,yi,us),ref:showRef?val(id,0,yi,us):null})),kind:ks,unit:UNIT[us].label,vname:SNAME(st.state),lw:Math.min(330,(b.clientWidth||600)*((b.clientWidth||600)<520?.52:.42)),rh:30,
+      onClick:d=>{st.ind=d.id;save();go('compare');}}));
+    c.appendChild(h('p',{class:'est-note',text:'Select a bar to compare states on that head.'}));}
+  flush();
+}
+
+/* --- compare --- */
+const SETS={'Largest economies':['Maharashtra','Tamil Nadu','Uttar Pradesh','Karnataka','Gujarat','West Bengal'],'South':['Andhra Pradesh','Karnataka','Kerala','Tamil Nadu','Telangana'],'Hindi belt':['Bihar','Jharkhand','Madhya Pradesh','Rajasthan','Uttar Pradesh','Chhattisgarh'],'North-east':['Arunachal Pradesh','Assam','Manipur','Meghalaya','Mizoram','Nagaland','Sikkim','Tripura'],'High-debt watchlist':['Punjab','Kerala','West Bengal','Rajasthan','Himachal Pradesh','Andhra Pradesh']};
+const slot={};function colorOf(s){if(s==='All States/UT')return '#FFFFFF';if(slot[s]==null){const used=new Set(st.states.map(x=>slot[x]).filter(x=>x!=null));const order=[0,1,2,3,4,6,7];slot[s]=order.find(k=>!used.has(k));if(slot[s]==null)slot[s]=7;}return PAL[slot[s]];}
+function barCompare(){bar.appendChild(ctl('Indicator',pickBtn(st.ind,id=>{st.ind=id;save();render();})));bar.appendChild(unitCtl());if(usesDefl(st.unit)&&!(IND[st.ind].unit&&IND[st.ind].unit!=='cr'))bar.appendChild(deflCtl());bar.appendChild(rangeCtl());}
+function unitShort(id,u){const f=IND[id].unit;if(f&&f!=='cr')return {pct:'% a year',idx:'',rs:'₹ per person',pop:'',crfix:'₹ crore'}[f];return UNIT[u].short;}
+function headText(id,u){const us=unitShort(id,u);return IND[id].name+(us?' ('+us+')':'');}
+function indNote(id,u){const d=IND[id];return (h('p',{class:'note',style:'margin-top:10px',text:pathOf(d)+' · '+unitText(id,u)+(d.formula?' · Computed as: '+d.formula:'')+(d.note?' · '+d.note:'')}));}
+function vCompare(){
+  const id=st.ind,u=st.unit,kind=kindOf(id,u);
+  const row=h('div',{class:'row'});const chips=h('div',{class:'chips'});
+  Object.keys(slot).forEach(s=>{if(!st.states.includes(s))delete slot[s];});
+  st.states.forEach(s=>{chips.appendChild(h('span',{class:'chip',html:sw(colorOf(s),1)+esc(SNAME(s))},[h('button',{'aria-label':'Remove '+s,text:'×',onclick:()=>{st.states=st.states.filter(x=>x!==s);save();renderMain();}})]));});
+  const add=sel([['','Add a state…']].concat(STATES.filter(s=>!st.states.includes(s)).map(s=>[s,SNAME(s)])),'',v=>{if(v&&st.states.length<8){st.states.push(v);save();renderMain();}});add.setAttribute('aria-label','Add a state');
+  if(st.states.length<8)chips.appendChild(add);else chips.appendChild(h('span',{class:'est-note',text:'Eight is the limit. Remove one to add another.'}));
+  row.appendChild(chips);main.appendChild(row);
+  const sets=h('div',{class:'row'});sets.appendChild(h('span',{class:'lab',text:'Quick sets'}));Object.keys(SETS).forEach(n=>sets.appendChild(h('button',{class:'sm',text:n,onclick:()=>{st.states=SETS[n].slice();save();renderMain();}})));main.appendChild(sets);
+  const c=h('div',{class:'card'});const b=h('div'),lg=h('div');c.appendChild(h('h2',{text:headText(id,u)}));c.appendChild(lg);c.appendChild(b);main.appendChild(c);
+  const series=st.states.map(s=>({name:SNAME(s),short:s==='All States/UT'?'All states':s,color:colorOf(s),dash:s==='All States/UT'?'5 4':null,pts:seriesFor(id,STATES.indexOf(s),u).filter(p=>p[0]>=st.y0&&p[0]<=st.y1)}));
+  const emptyMsg='None of the selected states has data for this indicator and measure between '+YEARS[st.y0]+' and '+YEARS[st.y1]+'. Widen the years.';
+  if(u==='g'||u==='gk')growthChart(b,{series,kind,unit:unitText(id,u),label:IND[id].name,empty:emptyMsg});
+  else{lineChart(b,{series,kind,unit:unitText(id,u),label:IND[id].name,empty:emptyMsg});if(b.clientWidth<=640)lg.appendChild(legend(series.map(x=>({name:x.name,color:x.color})),1));}
+  c.appendChild(indNote(id,u));
+  c.appendChild(h('p',{class:'est-note',text:'Shaded years are revised estimates (RE) and budget estimates (BE), not audited accounts.'}));
+  main.appendChild(h('h3',{text:'The numbers, '+YEARS[st.y0]+' to '+YEARS[st.y1],style:'margin-top:22px'}));
+  const yr=d3.range(st.y0,st.y1+1),rows=st.states.map(s=>[SNAME(s)].concat(yr.map(i=>val(id,STATES.indexOf(s),i,u))));
+  main.appendChild(h('div',{class:'row'},[IE.copyBtn(()=>IE.toCSV(['State'].concat(yr.map(i=>YEARS[i])),rows))]));
+  main.appendChild(IE.table(['State'].concat(yr.map(i=>YEARS[i]+(estTag(i)?' '+estTag(i):''))),rows.map(r=>[r[0]].concat(r.slice(1).map(v=>v==null?'':fmt(v,kind).replace(/^₹| cr$/g,''))))));
+}
+/* --- map --- */
+function barMap(){bar.appendChild(ctl('Indicator',pickBtn(st.ind,id=>{st.ind=id;save();render();})));bar.appendChild(unitCtl());if(usesDefl(st.unit)&&!(IND[st.ind].unit&&IND[st.ind].unit!=='cr'))bar.appendChild(deflCtl());bar.appendChild(yearCtl(true));}
+function vMap(){
+  const id=st.ind,u=st.unit,yi=st.yi,kind=kindOf(id,u),hd=headText(id,u)+', '+YEARS[yi]+(estTag(yi)?' '+estTag(yi):'');
+  const vals={};STATES.forEach((s,si)=>{if(si)vals[s]=val(id,si,yi,u);});
+  let pool=null;if(isDiv(id,u)&&!['cr','crk','pc','pck'].includes(u)||isDiv(id,u)&&IND[id].unit){pool=[];for(let si=1;si<NS;si++)for(let i=0;i<NY;i++){const x=val(id,si,i,u);if(x!=null&&isFinite(x))pool.push(x);}}
+  const cl=IE.classer(Object.values(vals),isDiv(id,u)?{pool}:false);
+  const rowEl=h('div',{class:'maprow'});main.appendChild(rowEl);
+  const c1=h('div',{class:'card'}),c2=h('div',{class:'card'});rowEl.appendChild(c1);rowEl.appendChild(c2);
+  c1.appendChild(h('h3',{text:hd}));
+  if(!cl){c1.appendChild(h('p',{class:'empty',text:'No state has data for this indicator and measure in '+YEARS[yi]+'.'}));}
+  else{c1.appendChild(IE.scaleLegend(cl,kind,'not covered or no data'));const b=h('div');c1.appendChild(b);
+    IE.mapChart(b,{values:vals,cl,kind,label:'Map of India by state: '+IND[id].name,lookup:n=>n==='Ladakh'&&YEARS[yi]<'2019-20'?'Jammu and Kashmir':n,
+      tipHtml:(geo,n,v)=>'<div class="t">'+esc(geo)+(n!==geo?' (part of Jammu and Kashmir)':'')+'</div>'+(STATES.includes(n)?'<div class="r"><span>'+YEARS[yi]+'</span><b>'+fmt(v,kind)+'</b></div><div class="m">'+esc(unitText(id,u))+'</div>':'<div class="m">Union territory without its own budget in e-STATES</div>'),
+      onClick:n=>{if(STATES.includes(n)){st.state=n;save();go('profile');}}});
+    c1.appendChild(h('p',{class:'est-note',text:'Select a state to open its profile.'+(cl.div?'':' Colour bands hold roughly equal numbers of states.')+' States too small for a label are in the ranking.'}));}
+  c2.appendChild(h('h3',{text:'Ranking: '+hd}));const n2=h('p',{class:'note',style:'margin-top:10px',text:unitText(id,u)+'. '+BASISNAME[M.basis[yi]]+' figures. The white bar is the all-states figure.'+(cl&&cl.div?(' Positive values are always pink and negative values always cyan'+(IND[id].kind==='bal'?' (for deficits, pink is a deficit and cyan a surplus)':'')+'.'+(pool?' Colour bands are fixed across all years, so shades can be compared year to year.':' Band edges are set by this year’s values.')):'')});
+  const b2=h('div');c2.appendChild(b2);const ref=val(id,0,yi,u);const showRef=kind!=='cr'&&kind!=='pop';
+  const items=STATES.slice(1).map(s=>({name:s,key:s,v:vals[s],color:cl&&vals[s]!=null?cl.f(vals[s]):null}));
+  if(showRef&&ref!=null)items.push({name:'All states and UTs',key:'All States/UT',v:ref,color:'#fff',hl:true});
+  rankBars(b2,{items,kind,unit:unitText(id,u),rh:25,onClick:d=>{st.state=d.key;save();go('profile');}});c2.appendChild(n2);main.appendChild(indNote(id,u));
+}
+
+/* --- scatter --- */
+function barScatter(){
+  bar.appendChild(ctl('Across (x)',pickBtn(st.sx,id=>{st.sx=id;save();render();})));if(!(IND[st.sx].unit&&IND[st.sx].unit!=='cr'))bar.appendChild(ctl('x measure',unitSel(st.sxu,v=>{st.sxu=v;save();render();})));
+  bar.appendChild(ctl('Up (y)',pickBtn(st.sy,id=>{st.sy=id;save();render();})));if(!(IND[st.sy].unit&&IND[st.sy].unit!=='cr'))bar.appendChild(ctl('y measure',unitSel(st.syu,v=>{st.syu=v;save();render();})));
+  bar.appendChild(yearCtl(false));}
+function vScatter(){
+  const yi=st.yi,kx=kindOf(st.sx,st.sxu),ky=kindOf(st.sy,st.syu);
+  main.appendChild(h('h2',{text:headText(st.sy,st.syu)+' against '+IND[st.sx].name.charAt(0).toLowerCase()+IND[st.sx].name.slice(1)+', '+YEARS[yi]}));
+  const sn=(h('p',{class:'note',style:'margin-top:10px',text:'Each circle is a state; its area follows the size of the state economy (GSDP). x: '+unitText(st.sx,st.sxu)+'. y: '+unitText(st.sy,st.syu)+'. '+BASISNAME[M.basis[yi]]+' figures.'}));
+  const pts=STATES.slice(1).map((s,i)=>({s,x:val(st.sx,i+1,yi,st.sxu),y:val(st.sy,i+1,yi,st.syu),g:raw(GID,i+1,yi)})).filter(p=>p.x!=null&&p.y!=null&&isFinite(p.x)&&isFinite(p.y));
+  const c=h('div',{class:'card'}),b=h('div');c.appendChild(b);main.appendChild(c);main.appendChild(sn);
+  if(pts.length<2){b.appendChild(h('p',{class:'empty',text:'Fewer than two states have both values in '+YEARS[yi]+'. Try another year or measure.'}));return;}
+  IE.scatterChart(b,{pts:pts.map(p=>Object.assign(p,{name:p.s,label:ABB[p.s],size:p.g})),xkind:kx,ykind:ky,label:'Scatter of states',
+    xTitle:IND[st.sx].name+' ('+(IND[st.sx].unit&&IND[st.sx].unit!=='cr'?FIXED[IND[st.sx].unit]:UNIT[st.sxu].short)+')',
+    yTitle:IND[st.sy].name+' ('+(IND[st.sy].unit&&IND[st.sy].unit!=='cr'?FIXED[IND[st.sy].unit]:UNIT[st.syu].short)+')',
+    tipHtml:p=>'<div class="t">'+esc(p.s)+', '+YEARS[yi]+'</div><div class="r"><span>'+esc(IND[st.sx].name)+'</span><b>'+fmt(p.x,kx)+'</b></div><div class="r"><span>'+esc(IND[st.sy].name)+'</span><b>'+fmt(p.y,ky)+'</b></div><div class="r"><span>GSDP</span><b>'+fmt(p.g,'cr')+'</b></div>',
+    onClick:p=>{st.state=p.s;save();go('profile');}});
+  const n=pts.length,mx=d3.mean(pts,p=>p.x),my=d3.mean(pts,p=>p.y),sxx=d3.sum(pts,p=>(p.x-mx)**2),syy=d3.sum(pts,p=>(p.y-my)**2),sxy=d3.sum(pts,p=>(p.x-mx)*(p.y-my));
+  if(sxx>0&&syy>0)c.appendChild(h('p',{class:'est-note',text:n+' states. Correlation between the two, unweighted: '+(sxy/Math.sqrt(sxx*syy)).toFixed(2)+'. Select a circle to open that state.'}));
+}
+
+/* --- browse --- */
+function barBrowse(){bar.appendChild(ctl('State or UT',stateSel(st.state,v=>{st.state=v;save();renderMain();})));bar.appendChild(ctl('Section',sel(M.groups.map(g=>[g.id,g.label]),st.bgroup,v=>{st.bgroup=v;save();renderMain();})));
+  if(st.bgroup!=='X'){bar.appendChild(unitCtl());if(usesDefl(st.unit))bar.appendChild(deflCtl());}
+  const q=h('input',{type:'search',placeholder:'Filter rows',value:st.bq,oninput:e=>{st.bq=e.target.value;drawBrowse();}});bar.appendChild(ctl('Filter',q));}
+let browseHost=null;
+function vBrowse(){
+  const g=GROUP[st.bgroup];main.appendChild(h('h2',{text:g.label+': '+SNAME(st.state)+(st.bgroup==='X'?'':' ('+UNIT[st.unit].short+')')}));
+  const bn=(h('p',{class:'note',style:'margin-top:10px',text:g.note.replace(/\.$/,'')+'. '+(st.bgroup==='X'?'Each row has its own unit.':UNIT[st.unit].label+'.')+' Select a row name to compare states on it. RE and BE mark revised and budget estimates.'}));
+  const allOpen=h('button',{class:'sm',text:'Expand all rows',onclick:()=>{M.inds.forEach(d=>{if(d.g===st.bgroup&&kids[d.id])st.bopen[d.id]=true;});drawBrowse();}}),allShut=h('button',{class:'sm',text:'Collapse',onclick:()=>{st.bopen={};drawBrowse();}});
+  main.appendChild(h('div',{class:'row'},[allOpen,allShut,IE.copyBtn(()=>browseCSV())]));
+  browseHost=h('div');main.appendChild(browseHost);main.appendChild(bn);drawBrowse();
+}
+function browseRows(){const q=st.bq.trim().toLowerCase(),flat=st.bgroup==='K'||st.bgroup==='X';
+  const isOpen=id=>IND[id].parent==null?st.bopen[id]!==false:!!st.bopen[id];
+  return M.inds.filter(d=>{if(d.g!==st.bgroup)return false;if(q)return !d.header&&d.name.toLowerCase().includes(q);if(flat)return true;let p=d.parent;while(p){if(!isOpen(p))return false;p=IND[p].parent;}return true;});}
+function browseCSV(){const si=STATES.indexOf(st.state);return IE.toCSV(['Code','Indicator','Unit'].concat(YEARS),M.inds.filter(d=>d.g===st.bgroup&&!d.header).map(d=>[d.code,d.name,unitText(d.id,st.unit)].concat(valsFor(d.id,si,st.unit).map(v=>v==null?'':+v.toFixed(4)))));}
+function drawBrowse(){
+  if(!browseHost)return;browseHost.textContent='';const si=STATES.indexOf(st.state),q=st.bq.trim(),flat=st.bgroup==='K'||st.bgroup==='X';
+  const rows=browseRows();if(!rows.length){browseHost.appendChild(h('p',{class:'empty',text:'No row matches “'+q+'”.'}));return;}
+  const t=h('table'),tr=h('tr');tr.appendChild(h('th',{text:'Indicator'}));YEARS.forEach((y,i)=>{const th=h('th',{text:y});if(estTag(i))th.appendChild(h('sup',{class:'est',text:estTag(i)}));tr.appendChild(th);});t.appendChild(h('thead',null,[tr]));
+  const tb=h('tbody');
+  rows.forEach(d=>{const e=h('tr');
+    if(d.header){e.appendChild(h('td',{class:'h',text:d.label}));e.appendChild(h('td',{colspan:NY}));tb.appendChild(e);return;}
+    const td=h('td',{style:'padding-left:'+(10+(q||flat?0:d.depth*18))+'px'});
+    if(!flat&&!q){if(kids[d.id]){const open=d.parent==null?st.bopen[d.id]!==false:!!st.bopen[d.id];td.appendChild(h('button',{class:'tw','aria-label':(open?'Collapse ':'Expand ')+d.name,text:open?'▾':'▸',onclick:()=>{st.bopen[d.id]=!open;drawBrowse();}}));}else td.appendChild(h('span',{style:'display:inline-block;width:22px'}));}
+    if(d.code)td.appendChild(h('span',{class:'code',text:d.code}));
+    td.appendChild(h('a',{class:'il',tabindex:0,role:'button',text:d.name,title:d.formula||d.note||pathOf(d),onclick:()=>{st.ind=d.id;save();go('compare');},onkeydown:ev=>{if(ev.key==='Enter'){st.ind=d.id;save();go('compare');}}}));
+    if(st.bgroup==='X')td.appendChild(h('span',{class:'code',style:'margin-left:8px',text:FIXED[d.unit]||'₹ crore'}));
+    e.appendChild(td);const k=kindOf(d.id,st.unit);
+    for(let i=0;i<NY;i++){const v=val(d.id,si,i,st.unit);e.appendChild(h('td',{text:v==null?'':k==='cr'?(Math.abs(v)>=100?IN(Math.round(v)):v.toFixed(2)):k==='rs'||k==='pop'?IN(Math.round(v)):k==='idx'?v.toFixed(1):v.toFixed(Math.abs(v)>=100?0:2)}));}
+    tb.appendChild(e);});
+  t.appendChild(tb);browseHost.appendChild(h('div',{class:'tblwrap'},[t]));
+}
+
+/* --- budget vs actuals --- */
+let estState=0;
+function loadEst(cb){if(window.SF_EST){cb();return;}if(estState===1)return;estState=1;const s=document.createElement('script');s.src='data_est.js';s.onload=()=>{estState=2;cb();};s.onerror=()=>{estState=3;cb();};document.body.appendChild(s);}
+function barBudget(){bar.appendChild(ctl('State or UT',stateSel(st.state,v=>{st.state=v;save();renderMain();})));bar.appendChild(ctl('Indicator',pickBtn(st.ind,v=>{st.ind=v;save();render();})));}
+function vBudget(){
+  if(IND[st.ind].g==='X'){main.appendChild(h('h2',{text:'No budget estimates for '+IND[st.ind].name}));
+    main.appendChild(h('p',{class:'note',text:'This view compares what a government budgeted with what it then spent or collected. State economy indicators such as GSDP, prices and population are statistics, not budget lines, so they have no budget or revised estimates in e-STATES. Choose any head from the four budget sections or the key fiscal indicators.'}));
+    main.appendChild(h('div',{class:'row'},[h('button',{text:'Choose a budget indicator',onclick:()=>openPicker(st.ind,v=>{st.ind=v;save();render();})}),h('button',{text:'Show revenue receipts',onclick:()=>{st.ind=K('Revenue receipts');save();render();}}),h('button',{text:'See '+IND[st.ind].name+' in Compare states',onclick:()=>go('compare')})]));return;}
+  const id=st.ind,d=IND[id],si=STATES.indexOf(st.state);
+  const bnote=(h('p',{class:'note',style:'margin-top:10px',text:SNAME(st.state)+' · '+pathOf(d)+' · ₹ crore, current prices. Each year has up to three figures: the budget estimate made before the year, the revised estimate made during it, and the audited accounts.'}));
+  if(!window.SF_EST){main.appendChild(h('p',{class:'empty',text:estState===3?'The estimates file did not load. Reload the page to try again.':'Loading budget and revised estimates…'}));loadEst(()=>{if(R.get()==='budget')renderMain();});return;}
+  const be=window.SF_EST.be[id],re=window.SF_EST.re[id],g=(a,i)=>{const v=a?a[si*NY+i]:null;return v==null?null:v;};
+  const acc=i=>M.basis[i]==='A'?raw(id,si,i):null;
+  const S=[{name:'Budget estimate',color:PAL[1],pts:d3.range(NY).map(i=>[i,g(be,i)])},{name:'Revised estimate',color:PAL[2],pts:d3.range(NY).map(i=>[i,g(re,i)])},{name:'Accounts',color:PAL[0],bold:true,pts:d3.range(NY).map(i=>[i,acc(i)])}];
+  const grid=h('div',{class:'grid g2'});main.appendChild(grid);
+  const c=h('div',{class:'card'}),b=h('div');c.appendChild(h('h3',{text:'Budget, revised and actual: '+d.name+', '+SNAME(st.state)+' (₹ crore)'}));c.appendChild(legend(S,1));c.appendChild(b);grid.appendChild(c);
+  later(()=>lineChart(b,{series:S,kind:'cr',unit:'₹ crore, current prices',height:400,noEnd:true,label:'Budget, revised and actual'}));
+  const c2=h('div',{class:'card'}),b2=h('div');c2.appendChild(h('h3',{text:'Accounts above or below budget: '+d.name+', '+SNAME(st.state)+' (%)'}));c2.appendChild(b2);c2.appendChild(h('p',{class:'note',style:'margin-top:10px',text:'Accounts as a percentage above or below the budget estimate for the same year.'}));grid.appendChild(c2);
+  const dev=d3.range(NY).map(i=>{const a=acc(i),bb=g(be,i);return a!=null&&bb!=null&&bb>0?(a/bb-1)*100:null;});
+  later(()=>IE.barChart(b2,Object.assign({},TIME,{bands:null,series:[{name:'Accounts vs budget',color:PAL[0],pts:dev.map((v,i)=>[i,v])}],kind:'pct',label:'Accounts versus budget, per cent',empty:'No year has both a budget estimate and accounts for this head.'})));flush();
+  const mean=d3.mean(dev.filter(v=>v!=null));if(mean!=null)c2.appendChild(h('p',{class:'est-note',text:'Average gap over '+dev.filter(v=>v!=null).length+' years: '+(mean>0?'+':'')+mean.toFixed(1)+'%. Budget estimates in e-STATES start in 2002-03.'}));
+  main.appendChild(bnote);main.appendChild(h('h3',{text:'The numbers',style:'margin-top:22px'}));
+  const f=v=>v==null?'':Math.abs(v)>=100?IN(Math.round(v)):v.toFixed(2);
+  main.appendChild(IE.table(['₹ crore'].concat(YEARS),[['Budget estimate'].concat(d3.range(NY).map(i=>f(g(be,i)))),['Revised estimate'].concat(d3.range(NY).map(i=>f(g(re,i)))),['Accounts'].concat(d3.range(NY).map(i=>f(acc(i)))),['Accounts vs budget, %'].concat(dev.map(v=>v==null?'':(v>0?'+':'')+v.toFixed(1)))]));
+}
+/* --- methods --- */
+function vMethods(){
+  const nG=STATES.slice(1).filter((s,i)=>raw(GID,i+1,NY-1)!=null).length;
+  const d=h('div',{class:'methods',html:`
+<h2>Sources and methods</h2>
+<p class="note">What is in the page, where each number comes from, and where to be careful.</p>
+<h3>Budget data</h3>
+<ul>
+<li><b>Source.</b> Reserve Bank of India, e-STATES database (State Finances: A Study of Budgets), as supplied in the workbook “RBI_estates_handbook.XLSX”. It has ${M.inds.filter(d=>'RECD'.includes(d.g)).length} budget heads in four appendices (revenue receipts, revenue expenditure, capital receipts, capital disbursements) for 28 states, 3 union territories with legislatures and the all-states total, 1990-91 to 2025-26. All amounts are in ₹ crore.</li>
+<li><b>Which figure for which year.</b> Charts use audited accounts up to 2023-24, revised estimates (RE) for 2024-25 and budget estimates (BE) for 2025-26. The shaded bands and RE/BE tags mark this. The “Budget vs actuals” view shows all three versions; e-STATES carries RE from 2001-02 and BE from 2002-03.</li>
+<li><b>New states.</b> Chhattisgarh and Uttarakhand start in 2000-01 (part year), Jharkhand in 2001-02, Telangana in 2014-15, NCT Delhi in 1993-94 and Puducherry in 2005-06. The workbook holds zeros before those years; the page treats them as no data.</li>
+<li><b>All states and UTs.</b> This is RBI’s own total. Per RBI’s note it excludes UTs up to 2016-17, except that NCT Delhi is included for 2000-01 to 2004-05, and it covers all states and UTs from 2017-18. The series therefore has small breaks in those years.</li>
+<li><b>Clean-up.</b> Four duplicated rows for Jharkhand (“Other taxes and duties on commodities and services”, 2018-19 to 2021-22) held complementary halves of the same record and were merged. One empty “NA” head was dropped. Values are stored to two decimals of a crore.</li>
+</ul>
+<h3>Key fiscal indicators</h3>
+<p>These are sums of RBI heads; every one shows its formula under the title. The main ones follow RBI’s definitions.</p>
+<ul>
+<li><b>Total expenditure</b> = revenue expenditure + capital outlay + loans and advances by the state.</li>
+<li><b>Revenue deficit</b> = revenue expenditure − revenue receipts. Positive is a deficit.</li>
+<li><b>Gross fiscal deficit</b> = total expenditure − revenue receipts − recovery of loans − miscellaneous capital receipts. For all states this reproduces RBI’s published ratios (for example 2.7% of GDP in 2022-23 and 4.1% in 2020-21).</li>
+<li><b>Primary deficit</b> = gross fiscal deficit − interest payments.</li>
+<li><b>Sector spending</b> adds the revenue expenditure head and the matching capital outlay head.</li>
+<li>Outstanding debt, guarantees and salaries are not in e-STATES, so they are not here.</li>
+</ul>
+<h3>State economy: GSDP, prices, population</h3>
+<ul>
+<li><b>2011-12 onwards.</b> GSDP, NSDP and per capita NSDP at current and constant (2011-12) prices come from the MoSPI national accounts API (2011-12 base series), fetched on 16 November 2026. Assam, Haryana and Nagaland are missing from that API feed, so they use the RBI <a href="https://www.rbi.org.in/Scripts/AnnualPublications.aspx?head=Handbook+of+Statistics+on+Indian+States">Handbook of Statistics on Indian States 2024-25</a> (tables 19 to 24), which is an earlier vintage of the same series.</li>
+<li><b>1990-91 to 2010-11.</b> RBI Handbook of Statistics on Indian States, 2018-19 edition (tables 15 to 20), using the series as published under each base year: 1980-81 base for 1990-91 to 1992-93, 1993-94 base to 1998-99, 1999-00 base to 2003-04 and 2004-05 base to 2010-11. Nothing is spliced, so the level of GSDP steps slightly where the base changes. GSDP before 2011-12 is at factor cost; from 2011-12 it is at market prices.</li>
+<li><b>All states row.</b> “% of GSDP” on the all-states row uses all-India GDP (MoSPI 2011-12 base, back series before 2011-12, latest revision after), which is how RBI reports it.</li>
+<li><b>2025-26.</b> Only ${nG} states have a 2025-26 GSDP estimate so far, and Nagaland has none for 2024-25. Ratios to GSDP and per-person figures are blank where the denominator is missing.</li>
+<li><b>Undivided states.</b> Until bifurcation the budgets of Bihar, Madhya Pradesh, Uttar Pradesh (to 2000-01) and Andhra Pradesh (to 2013-14) cover the undivided state, but the GSDP series were later recast to today’s borders. For those years the page adds the successor state’s published GSDP, NSDP and population to the parent so that numerator and denominator cover the same territory. Growth rates skip the changeover year.</li>
+<li><b>Constant prices.</b> Default deflator: the all-India GDP deflator from MoSPI’s continuous 2011-12 series. Alternative: each state’s own implicit GSDP deflator (current ÷ constant), chain-linked across base years at the overlap year and rebased to 2011-12 = 100. This starts in 1993-94 because the 1980-81 series has no overlap year. Constant-price budget figures are a deflated approximation, not an official series.</li>
+<li><b>Population.</b> There is no annual state population series in these sources. The page uses the population implied by NSDP ÷ per capita NSDP, which is the mid-year projection MoSPI itself used. It shifts slightly when the base year changes. The all-states population is the sum over the states RBI’s total covers in that year.</li>
+<li><b>Real GSDP growth</b> is computed inside one base-year series at a time, so it is blank for 1993-94.</li>
+</ul>
+<h3>Map</h3>
+<ul>
+<li>State boundaries: the “india-maps-data” TopoJSON (github.com/udit-001/india-maps-data), which follows the official Survey of India outline. Before 2019-20 Ladakh takes the Jammu and Kashmir value. Union territories without a legislature have no budget in e-STATES and are left dark.</li>
+<li>Colour bands are quantiles, so each holds about the same number of states. Deficits and growth rates use a two-sided scale around zero.</li>
+</ul>
+<h3>Reading tips</h3>
+<ul>
+<li>Small hill and north-eastern states look extreme on per-person and % of GSDP measures because central transfers are large relative to their economies.</li>
+<li>2016-17 capital spending and deficits include UDAY power-debt takeovers in several states; 2020-21 reflects the pandemic.</li>
+<li>Some states’ early revised estimates in e-STATES simply repeat the accounts.</li>
+</ul>`});
+  main.appendChild(d);
+}
+
+/* ---------- boot ---------- */
+render();
+})();
+</script>
+</body>
+</html>
