@@ -503,7 +503,16 @@ export function readHist(text, id) {
 // ---- the daily pulse (Sonnet) ---------------------------------------------------------------------------------
 // PULSE_V: raise when the pulse prompt changes = the pulse is written again at the next :53 run (after 8 AM IST).
 // 2 (20 Dec, owner picked top-section draft H): + "head" headline, longer line, big-picture first.
-export const PULSE_V = 2;
+// 3 (20 Dec, owner: "monthly edition"): written once per edition month (see editionMonth), not daily.
+export const PULSE_V = 3;
+// The edition = the newest month for which at least 60% of the monthly (non-quarterly) rows have a figure.
+// The pulse is written once when a new edition month is reached; daily rows never trigger it.
+const MONTHLY = SERIES.filter(s => s.kind === "m" && !s.q).map(s => s.id);
+export function editionMonth(rows) {
+  const n = {}; for (const r of rows) if (MONTHLY.includes(r.series) && r.period.length === 7) n[r.period] = (n[r.period] || 0) + 1;
+  const need = Math.ceil(MONTHLY.length * 0.6);
+  return Object.keys(n).filter(m => n[m] >= need).sort().pop() || null;
+}
 const PULSE_SYSTEM = `You write the "economy pulse" for MKT FLASH, a site for Indian stock market investors. You get the latest readings of free government data (alt data) with their change versus the same period a year earlier.
 Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "head": a short headline (max 12 words, plain words, no figures needed) naming the biggest story the numbers tell right now, like a newspaper headline, "line": one or two plain sentences (max 36 words) backing the headline with the key figures, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
 Rules: lead with what matters most to investors: growth (GDP, industrial output, core industries, PMI), inflation (CPI, WPI), spending (vehicles, fuel, GST, e-way bills, power), money (bank credit, foreign and domestic investor flows) and trade; a small or minor series never makes the headline on its own; use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
@@ -537,12 +546,13 @@ export function monthly(pts, agg = "avg") {
   const g = {}; for (const [d, v] of pts) (g[d.slice(0, 7)] ||= []).push(v);
   return new Map(Object.entries(g).map(([m, a]) => [m, agg === "sum" ? a.reduce((s, x) => s + x, 0) : agg === "max" ? Math.max(...a) : a.reduce((s, x) => s + x, 0) / a.length]));
 }
-export async function writePulse(client, rows, model = PULSE_MODEL) {
+export async function writePulse(client, rows, model = PULSE_MODEL, edition = null) {
   const l = latest(rows);
   const lines = Object.entries(l).map(([id, x]) => { const s = SERIES.find(s => s.id === id);
     return `${id} | ${x.name} | latest ${x.last}: ${x.value.toFixed(2)} ${x.unit}` + (s.mode === "flow" ? ` | ${x.month} ${s.agg === "sum" ? "total so far" : "average"}: ${x.monthValue.toFixed(2)} ${x.unit}`
       : x.yoy != null ? ` | ${x.month} vs a year before: ${x.yoy >= 0 ? "+" : ""}${x.yoy.toFixed(1)}${s.share || s.mode === "rate" ? " points" : "%"}` : " | no year-ago figure yet"); });
   if (!lines.length) return null;
+  if (edition) lines.unshift(`This is the ${new Date(edition + "-15T00:00:00Z").toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })} edition: build the headline on that month's figures (other rows give context).`);
   const res = await client.messages.create({ model, max_tokens: 2000, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 60e3 });
   return readPulse((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), Object.keys(l));
 }
@@ -550,7 +560,7 @@ export async function writePulse(client, rows, model = PULSE_MODEL) {
 // ---- the timer -------------------------------------------------------------------------------------------------
 // Each source has its own minute of the hour, so a run does at most one source's work:
 //   :13 power (yesterday's full India day, until stored)   :23 vehicles snapshot   :33 e-way bills + GST (one file)
-//   :43 fuel (one PDF)   :53 pulse (once a day after 8 AM IST, only if a number changed since the last one)
+//   :43 fuel (one PDF)   :53 pulse (after 8 AM IST, once per edition month: see editionMonth)
 export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   const { client = null, fetchIt = get } = opts;
   await altSchema(db);
@@ -753,24 +763,28 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     }
   } catch (e) { await fail("hist", e); }
   if ((min === 53 || opts.force === "pulse") && client) try {
-    const last = JSON.parse((await getMeta(db, "alt_pulse")) || "null"), changed = await getMeta(db, "alt_changed");
-    if (opts.force === "pulse" || hourIst >= 8 && ((!last || last.day !== istDay(t)) && (!last || changed > last.at) || last?.v !== PULSE_V)) {
+    const last = JSON.parse((await getMeta(db, "alt_pulse")) || "null");
+    if (opts.force === "pulse" || hourIst >= 8) {
       const rows = await db.all("SELECT series, period, value FROM alt WHERE substr(series, -5) != '_snap'");
-      const p = await writePulse(client, rows, env.ALT_PULSE_MODEL || PULSE_MODEL);
-      if (p) { await setMeta(db, "alt_pulse", JSON.stringify({ ...p, v: PULSE_V, at: t.toISOString(), day: istDay(t) })); log.pulse = p.verdict; await ok("pulse", p.verdict); }
+      const ed = editionMonth(rows);
+      if (opts.force === "pulse" || ed && (!last || last.month !== ed || last.v !== PULSE_V)) {
+        const p = await writePulse(client, rows, env.ALT_PULSE_MODEL || PULSE_MODEL, ed);
+        if (p) { await setMeta(db, "alt_pulse", JSON.stringify({ ...p, v: PULSE_V, month: ed, at: t.toISOString(), day: istDay(t) })); log.pulse = `${ed} ${p.verdict}`; await ok("pulse", log.pulse); }
+      }
     }
   } catch (e) { await fail("pulse", e); }
   return log;
 }
 
 // ---- the page's question ---------------------------------------------------------------------------------------
-// GET /alt → { series: [{ id, name, unit, group, kind, agg, src, dp, share, points: [[period, value]] }], pulse, updated }
+// GET /alt → { series: [{ id, name, unit, group, kind, agg, src, dp, share, points: [[period, value]], seen }], pulse, updated }
 // Monthly series: all months. Daily series: the last 800 days.
 export async function altAnswer(db) {
   await altSchema(db);
-  const rows = await db.all("SELECT series, period, value FROM alt WHERE substr(series, -5) != '_snap' ORDER BY series, period");
-  const by = {}; for (const r of rows) (by[r.series] ||= []).push([r.period, Math.round(r.value * 1e4) / 1e4]);
-  const series = SERIES.map(s => ({ ...s, points: s.kind === "d" ? (by[s.id] || []).slice(-800) : by[s.id] || [] }));
+  const rows = await db.all("SELECT series, period, value, at FROM alt WHERE substr(series, -5) != '_snap' ORDER BY series, period");
+  const by = {}, seen = {}; for (const r of rows) { (by[r.series] ||= []).push([r.period, Math.round(r.value * 1e4) / 1e4]); seen[r.series] = r.at; }
+  // seen = when the newest figure was stored (the page's "Just out" list).
+  const series = SERIES.map(s => ({ ...s, points: s.kind === "d" ? (by[s.id] || []).slice(-800) : by[s.id] || [], ...(seen[s.id] ? { seen: seen[s.id] } : {}) }));
   return { series, pulse: JSON.parse((await getMeta(db, "alt_pulse")) || "null"), updated: await getMeta(db, "alt_changed") };
 }
 export async function altStatus(db) {

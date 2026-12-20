@@ -78,6 +78,19 @@ h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:8px 0 6px;max-wid
 .tl{display:block;font-size:12px;color:var(--grey);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tv{display:block;font-size:22px;font-weight:780;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.3}
 .tp{display:block;font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin:10px 0 0;font-size:12.5px;color:var(--faint)}.ed[hidden]{display:none}
+.edp{font-weight:700;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line);border-radius:12px;padding:2px 10px;color:var(--ink);white-space:nowrap}
+.tkey{display:flex;justify-content:flex-end;gap:14px;font-size:11.5px;color:var(--faint);margin:0 0 4px}.tkey[hidden]{display:none}
+.tkey span{display:inline-flex;align-items:center;gap:5px}.tkey i{width:8px;height:8px;border-radius:50%;background:var(--up)}.tkey i.dn{background:var(--dn)}
+.cal{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:-6px 0 22px}.cal[hidden]{display:none}
+.cal>div{padding:10px 16px 8px;min-width:0}.cal>div+div{border-left:1px solid var(--line)}
+.ch{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+.cr{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.ch+.cr{border-top:0}.cr:hover .cn{color:var(--up)}.cr:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cd{color:var(--faint);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cn{min-width:0}.cn .f,.cr>.f{color:var(--faint);font-size:12.5px}.cn small{display:block;color:var(--faint);font-size:12px}
+.cr b{font-weight:750;white-space:nowrap}.cr b.up{color:var(--up)}.cr b.dn{color:var(--dn)}
+@media(max-width:700px){.cal{grid-template-columns:1fr}.cal>div+div{border-left:0;border-top:1px solid var(--line)}.tkey{justify-content:flex-start}}
 @media(max-width:760px){.tick{grid-template-columns:repeat(3,1fr)}.tk:nth-child(4){border-left:0;padding-left:0}.tk:nth-child(-n+3){border-bottom:1px solid var(--line)}}
 @media(max-width:700px){.mast{padding-top:14px}h1{font-size:23px}.dek{font-size:15px}}
 @media(max-width:440px){.tp,.tl{white-space:normal}}
@@ -173,11 +186,14 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
         <div class="eb" id="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg>Signals</div>
         <div class="when" id="when">&nbsp;</div>
       </div>
+      <div class="ed" id="ed" hidden></div>
       <h1 id="head">India’s economy, in real numbers</h1>
       <p class="dek" id="lede">Free official data most investors never look at: power, fuel, vehicles, trade, prices and money flows. Most rows compare each month with the same month a year before.</p>
       <div class="aiby" id="aiby" hidden></div>
     </section>
+    <div class="tkey" id="tkey" hidden><span><i class="up"></i>Good for the economy</span><span><i class="dn"></i>Bad for the economy</span></div>
     <div class="tick" id="pulse"></div>
+    <div class="cal" id="cal" hidden></div>
     <div class="bhead">
       <h2>Change from a year ago</h2>
       <div class="key" aria-hidden="true"><span><i style="background:rgba(37,125,224,.55)"></i>Faster</span><span><i style="background:rgba(240,112,40,.55)"></i>Slower</span><span>Tap a row for its chart</span></div>
@@ -198,6 +214,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const mName = m => MON[+m.slice(5, 7) - 1];
   const mLong = m => `${MON[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
   const dLong = d => `${+d.slice(8, 10)} ${MON[+d.slice(5, 7) - 1]}`;
@@ -266,6 +283,15 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   // The six key numbers at the top (owner's pick H, 20 Dec): [series id, short label].
   // Colour = good or bad for the economy (blue / orange, as in draft H): third value = which way is good.
   const TICK = [["gdp", "GDP", 1], ["cpi", "Inflation", -1], ["iip", "Factory output", 1], ["vehicles", "Vehicles", 1], ["bank_credit", "Bank credit", 1], ["imports", "Imports", -1]];
+  // Release calendar (owner, 20 Dec: "a feature that shows key releases"): [short name, usual day of the month,
+  // months after the period, which way is good]. Quarterly rows count from the quarter's last month.
+  const REL = { cpi: ["Inflation (CPI)", 12, 1, -1], wpi: ["Wholesale inflation", 14, 1, -1], core: ["Core industries", 20, 1, 1],
+    iip: ["Factory output (IIP)", 28, 1, 1], isp: ["Services output", 28, 2, 1], gst: ["GST collections", 1, 1, 1], ewb: ["E-way bills", 5, 1, 1],
+    pmi_mfg: ["Manufacturing PMI", 1, 1, 1], pmi_services: ["Services PMI", 3, 1, 1], exports: ["Exports", 15, 1, 1], imports: ["Imports", 15, 1, -1],
+    unemployment: ["Unemployment", 15, 1, -1], diesel: ["Fuel sales (diesel)", 8, 1, 1], coal: ["Coal output", 2, 1, 1], rail_freight: ["Rail freight", 2, 1, 1],
+    renewables: ["Renewable capacity", 15, 1, 1], gdp: ["GDP growth", 28, 2, 1], current_account: ["Current account", 1, 3, 1] };
+  const relDate = (id, m) => { const r = REL[id], d = addMonths(m, r[2]); return `${d}-${String(r[1]).padStart(2, "0")}`; };
+  const dayGap = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
   const change = (s, mm, m) => { const a = mm.get(m), b = mm.get(prevYear(m)); return s.mode === "flow" || a == null || b == null ? null : isPts(s) ? a - b : (a / b - 1) * 100; };
   const fmtChg = (s, c) => c == null ? "" : `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}${isPts(s) ? " pts" : "%"}`;
   const signed = (v, dp) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), dp)}`;
@@ -323,6 +349,44 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
       const cls = c == null ? "" : c * good >= 0 ? "up" : "dn";
       return `<button type="button" class="tk" data-tk="${esc(id)}" title="${esc(s.name)}${s.mode === "rate" && x.cm ? `: ${num(v, 1)}% in ${esc(per)}, ${num(x.mm.get(prevYear(m)), 1)}% a year before` : ""}. Tap to open its row"><span class="tl">${esc(label)}</span><span class="tv ${cls}">${esc(main)}</span><span class="tp">${esc(sub)}</span></button>`;
     }).join("");
+
+    $("#tkey").hidden = !$("#pulse").innerHTML;
+    // Edition tag: which month the headline covers, how many of that month's figures are in, when the next one comes.
+    const monthly = series.filter(s => s.kind === "m" && !s.q);
+    if (p && p.month) {
+      const inN = monthly.filter(s => s.points.some(x => x[0] === p.month)).length, nx = addMonths(p.month, 1);
+      $("#ed").hidden = false;
+      $("#ed").innerHTML = `<span class="edp">${esc(MONTHS[+p.month.slice(5) - 1])} ${p.month.slice(0, 4)} edition</span><span>${inN} of ${monthly.length} monthly figures in · written ${esc(dLong(new Date(p.at).toLocaleDateString("en-CA", { timeZone: TZ })))} · ${esc(MONTHS[+nx.slice(5) - 1])} edition ~mid-${esc(MONTHS[+addMonths(nx, 1).slice(5) - 1])}</span>`;
+    } else $("#ed").hidden = true;
+    // Release calendar: "Just out" = newest figures by the day we read them (a figure loaded long after its usual
+    // release day, e.g. history filled in, shows the usual day with "~"); "Coming up" = the next figure's usual day.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+    const outs = [], next = [];
+    for (const x of info) {
+      const id = x.s.id, r = REL[id]; if (!r || !x.m) continue;
+      const s = x.s, m = x.m, sched = relDate(id, m);
+      const seen = s.seen ? new Date(s.seen).toLocaleDateString("en-CA", { timeZone: TZ }) : null;
+      const exact = seen && Math.abs(dayGap(seen, sched)) <= 5;
+      outs.push({ x, r, m, date: exact ? seen : sched, approx: !exact });
+      const nm = addMonths(m, s.q ? 3 : 1), due = relDate(id, nm);
+      next.push({ x, r, m: nm, date: due, late: due < today ? (dayGap(today, due) > 7 ? "not in yet" : "any day") : "" });
+    }
+    const per = (s, m) => s.q ? (QN[m.slice(5)] || mName(m)) : mName(m);
+    const outRow = o => {
+      const { x, r, m } = o, s = x.s, v = x.mm.get(m), pm = addMonths(m, s.q ? -3 : -1), pv = x.mm.get(pm);
+      let main, sub, c;
+      if (s.mode === "flow") { main = `${signed(v, s.dp)}`; sub = s.unit; c = v; }
+      else if (s.mode === "rate") { const pc = s.mid != null ? "" : "%"; main = `${num(v, 1)}${pc}`; sub = pv != null ? (Math.abs(v - pv) < 0.05 ? `same as ${per(s, pm)}` : `was ${num(pv, 1)}${pc} in ${per(s, pm)}`) : ""; const y = x.mm.get(prevYear(m)); c = s.mid != null ? v - s.mid : y != null ? v - y : null; }
+      else { c = change(s, x.mm, m); main = c != null ? fmtChg(s, c) : num(v, s.dp); sub = `${num(v, s.dp)} ${s.unit}${c != null ? ", vs a year ago" : ""}`; }
+      const cls = c == null || s.mode === "rate" && s.mid == null && Math.abs(c) < 0.05 ? "" : c * r[3] >= 0 ? "up" : "dn";
+      return `<button type="button" class="cr" data-tk="${esc(s.id)}"><span class="cd">${o.approx ? "~" : ""}${esc(dLong(o.date))}</span><span class="cn">${esc(r[0])} <span class="f">· ${esc(per(s, m))}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</span><b class="${cls}">${esc(main)}</b></button>`;
+    };
+    const nextRow = n => `<button type="button" class="cr" data-tk="${esc(n.x.s.id)}"><span class="cd">~${esc(dLong(n.date))}</span><span class="cn">${esc(n.r[0])} <span class="f">· ${esc(per(n.x.s, n.m))}</span></span><span class="f">${n.late || "due"}</span></button>`;
+    outs.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+    next.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const cal = $("#cal");
+    cal.hidden = !outs.length;
+    cal.innerHTML = outs.length ? `<div><div class="ch">Just out</div>${outs.slice(0, 5).map(outRow).join("")}</div><div><div class="ch">Coming up</div>${next.slice(0, 5).map(nextRow).join("")}</div>` : "";
 
     let html = `<div class="scroll"><table><thead><tr><th class="n">Signal</th><th class="lt">Latest</th>${cols.map(m => `<th>${mName(m)}${m.slice(5) === "01" || m === cols[0] ? ` ’${m.slice(2, 4)}` : ""}</th>`).join("")}<th class="sp">2 years</th></tr></thead><tbody>`;
     let grp = "";
