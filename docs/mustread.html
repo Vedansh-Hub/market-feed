@@ -58,30 +58,42 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 
 main{padding:0 20px 40px}
 /* Masthead */
-.mast{padding:48px 0 24px;display:flex;align-items:flex-end;gap:32px;border-bottom:2px solid var(--ink)}
-.mast .l{flex:1}
-.eb{display:flex;align-items:center;gap:9px;color:var(--eyebrow);font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
-.eb svg{width:22px;height:22px;flex:none}
-h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;letter-spacing:-.02em}
-.dek{margin:14px 0 0;font-style:italic;font-size:clamp(17px,2vw,22px);line-height:1.4;color:var(--grey);max-width:640px}
-.when{text-align:right;font-size:14px;line-height:1.6;color:var(--grey);padding-bottom:6px;white-space:nowrap}
-.when b{display:block;font-size:16px;color:var(--ink)}
-@media(max-width:700px){.mast{display:block;padding:28px 0 18px}.when{text-align:left;margin-top:12px;white-space:normal}.when b{display:inline;font-size:14px}.when b::after{content:" · ";font-weight:400;color:var(--grey)}}
-
-/* Days + star filter */
-.rows{display:flex;flex-direction:column;gap:4px;padding:14px 0 6px}
-.days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
-.days::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:36px;padding:7px 15px;border-radius:18px;border:1px solid var(--chipline);background:none;color:var(--grey);font-size:14px;cursor:pointer;white-space:nowrap}
-.chip:hover{border-color:var(--grey)}
-.chip.on{background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}
-.chip .n{opacity:.7;margin-left:4px;font-variant-numeric:tabular-nums}
-.filt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px}
-.filt .lb{font-size:13px;color:var(--grey)}
-.filt .chip{min-height:34px;padding:6px 13px;font-size:13px}
-.filt .chip.on{background:var(--pick);border-color:var(--pick);color:var(--pickink)}
-.filt .s{color:var(--star);letter-spacing:1px}
-.filt .chip.on .s{color:inherit}
+/* Header, slim (owner, 20 Dec: the big masthead "takes a lot of space, not professional"; picked draft A):
+   one title line, then ONE toolbar = days (segmented) + day menu, star filter (segmented), Sources. */
+.mast{display:flex;align-items:baseline;gap:14px;padding:24px 0 14px;flex-wrap:wrap}
+.eb{display:inline-flex;align-items:center;gap:7px;color:var(--eyebrow);font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;align-self:center}
+.eb svg{width:17px;height:17px;flex:none}
+h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em}
+.when{margin-left:auto;font-size:13px;color:var(--grey);white-space:nowrap}
+.when a{color:inherit;cursor:pointer}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.bar .fill{flex:1}
+.seg{display:inline-flex;border:1px solid var(--chipline);border-radius:10px;overflow:hidden;flex:none}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 12px;min-height:34px;display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--grey);border-left:1px solid var(--chipline);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:var(--soft)}
+.seg button.on{background:var(--on);color:var(--onink);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.seg .n{opacity:.65;font-variant-numeric:tabular-nums}
+.seg .s{color:var(--star);letter-spacing:1px}
+.seg .on .s{color:inherit}
+.tbtn2{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--chipline);border-radius:10px;background:var(--card);font-size:13px;color:var(--body);white-space:nowrap;flex:none}
+.tbtn2:hover{border-color:var(--grey)}
+.tbtn2:focus-visible{outline:2px solid var(--ink)}
+.tbtn2 svg{width:14px;height:14px}
+.tbtn2.on{background:var(--on);border-color:var(--on);color:var(--onink)}
+#dayMenu{position:fixed;z-index:41;width:240px;max-height:60vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:6px}
+#dayMenu[hidden]{display:none}
+#dayMenu button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:9px 12px;border-radius:8px;font-size:14px}
+#dayMenu button:hover,#dayMenu button:focus-visible{background:var(--soft)}
+#dayMenu button.on{background:var(--on);color:var(--onink);font-weight:600}
+#dayMenu .n{opacity:.65;font-variant-numeric:tabular-nums}
+@media(min-width:701px){#dayLbl{font-size:0}#dayLbl::after{content:"Earlier";font-size:13px}}
+@media(max-width:700px){.mast{display:block;padding:16px 0 10px}h1{font-size:28px;margin-top:4px}.when{margin:2px 0 0;white-space:normal}
+  .bar .days{display:none}.bar{gap:8px}}
+@media(max-width:600px){#dayMenu{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:70vh;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .srcbtn .w{display:none}.srcbtn #srcLbl:not(:empty){}.seg button{padding:6px 10px}}
+@media(max-width:380px){.srcbtn #srcLbl{display:none}}
 
 /* Stars */
 .st{color:var(--star);letter-spacing:2px;white-space:nowrap}
@@ -132,13 +144,10 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
 /* Phones: the bookmark moves to the card's top-right corner (in the source row it wrapped onto a line of its own). */
 @media(max-width:600px){.pick{position:relative;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:22px 0}.pick .no{font-size:32px}.pick .why{font-size:14px}.pick .tp{padding-right:52px;min-height:30px}
   .meta{font-size:12px}.meta .sp{display:none}.meta .save{position:absolute;top:16px;right:0;width:44px;min-height:44px}
-  .filt .lb{display:none}.filt .chip{padding:6px 11px}}
+}
 
 /* Sources (owner, 20 Dec: "mention these sources on the page, like on the live feed"): a chip at the end of the
    filter row opens the grouped list; ticking narrows the picks (setting "readsOff" = sources switched off, device only). */
-.filt .srcbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
-.filt .srcbtn.on{background:var(--on);border-color:var(--on);color:var(--onink)}
-.filt .srcbtn svg{width:14px;height:14px}
 #veil{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
 #srcPanel{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 32px));max-height:min(80vh,760px);
   display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
@@ -171,7 +180,7 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
 .sp-f .done{padding:9px 20px;border-radius:10px;background:var(--on);color:var(--onink);border:0;font-weight:600;cursor:pointer}
 .note a.srcl{font-weight:600;color:var(--ink);cursor:pointer}
 @media(max-width:600px){#srcPanel{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;max-height:86vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}
-  .sp-l{grid-template-columns:1fr}.filt .srcbtn{margin-left:0}.filt .srcbtn .w{display:none}}
+  .sp-l{grid-template-columns:1fr}}
 
 .empty{padding:60px 0 50px;text-align:center;color:var(--grey)}
 .empty .serif{font-size:28px;color:var(--ink);margin:0 0 8px}
@@ -195,22 +204,22 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
   </header>
   <main>
     <section class="mast">
-      <div class="l">
-        <div class="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path d="M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg>Insights</div>
-        <h1 class="serif" id="title">Worth your time today</h1>
-        <p class="dek serif">Rated by AI the moment they’re published, from 42 trusted sources. Only pieces worth reading earn stars.</p>
-      </div>
-      <div class="when" id="when"><b>&nbsp;</b>&nbsp;</div>
+      <div class="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path d="M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg>Insights</div>
+      <h1 class="serif" id="title">Worth your time today</h1>
+      <div class="when" id="when">&nbsp;</div>
     </section>
-    <div class="rows">
-      <nav class="days" id="days" aria-label="Choose a day"></nav>
-      <div class="filt" id="filt" role="group" aria-label="Filter by stars"><span class="lb">Show</span>
-        <button type="button" class="chip" data-f="1">All picks</button>
-        <button type="button" class="chip" data-f="2"><span class="s" aria-hidden="true">★★</span> and up</button>
-        <button type="button" class="chip" data-f="3"><span class="s" aria-hidden="true">★★★</span> only</button>
-        <button type="button" class="chip srcbtn" id="srcBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="srcLbl">Sources</span></button>
+    <div class="bar">
+      <nav class="seg days" id="days" aria-label="Choose a day"></nav>
+      <button type="button" class="tbtn2" id="dayBtn" aria-haspopup="menu"><span id="dayLbl">Today</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="fill"></span>
+      <div class="seg filt" id="filt" role="group" aria-label="Filter by stars">
+        <button type="button" data-f="1">All</button>
+        <button type="button" data-f="2" aria-label="Two stars and up"><span class="s">★★</span>+</button>
+        <button type="button" data-f="3" aria-label="Three stars only"><span class="s">★★★</span></button>
       </div>
+      <button type="button" class="tbtn2 srcbtn" id="srcBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="srcLbl">Sources</span></button>
     </div>
+    <div id="dayMenu" role="menu" hidden></div>
     <div id="list" aria-live="polite"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:40%"></div></div>
     <section class="note" aria-label="About Insights">
       <div><h4>How picks are made</h4><p>AI reads each new piece from <a class="srcl" data-src href="#sources">42 sources</a> and scores it out of 10 for how interesting, eye-opening and forward-looking it is. 8+ earns ★★★, 7+ ★★, 6+ ★. The rest are left out.</p></div>
@@ -289,16 +298,20 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
     $("#title").textContent = isToday ? "Worth your time today" : d === yest() ? "Worth your time yesterday" : "Worth your time";
     const n = data.items.length, top = data.items.filter(i => i.stars === 3).length;
     const upd = isToday && data.updated ? ` · updated ${fTime.format(new Date(data.updated.split("|")[0]))}` : "";
-    $("#when").innerHTML = `<b>${esc(fLong.format(noon(d)))}</b>${n ? `${n} pick${n === 1 ? "" : "s"}${isToday ? " so far" : ""}${top ? ` · <span style="white-space:nowrap">${top} ★★★</span>` : ""}` : "No picks yet"}${upd}`;
-    // Day chips: the last 30 days with picks (newest first); today always first.
+    $("#when").innerHTML = `${esc(fLong.format(noon(d)))} · ${n ? `${n} pick${n === 1 ? "" : "s"}${isToday ? " so far" : ""}${top ? ` · ${top} ★★★` : ""}` : "no picks yet"}${upd} · from <a data-src href="#sources">${ALL_SRC.length} sources</a>`;
+    // Days: the newest 4 in the toolbar (laptops), all of the last 30 in the day menu ("Earlier" / phones' "Today ▾").
     const days = data.days.slice(0, 30);
     if (!days.some(x => x[0] === todayKey())) days.unshift([todayKey(), 0, 0]);
-    $("#days").innerHTML = days.map(([k, c]) => `<button type="button" class="chip${k === d ? " on" : ""}" data-d="${k}" aria-pressed="${k === d}">${esc(dayName(k))}${c ? `<span class="n">${c}</span>` : ""}</button>`).join("");
-    $("#days .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    allDays = days;
+    $("#days").innerHTML = days.slice(0, 4).map(([k, c]) => `<button type="button" class="${k === d ? "on" : ""}" data-d="${k}" aria-pressed="${k === d}">${esc(dayName(k))}${c ? `<span class="n">${c}</span>` : ""}</button>`).join("");
+    const cur = days.find(x => x[0] === d);
+    $("#dayLbl").textContent = dayName(d) + (cur?.[1] ? " · " + cur[1] : "");
+    $("#dayBtn").classList.toggle("on", innerWidth > 700 && !days.slice(0, 4).some(x => x[0] === d));
+    if (innerWidth > 700 && !days.slice(0, 4).some(x => x[0] === d)) $("#dayBtn").setAttribute("data-cur", dayName(d));
     $("#srcLbl").innerHTML = off.size ? `<span class="w">Sources </span>${ALL_SRC.length - off.size}/${ALL_SRC.length}` : "Sources";
     $("#srcBtn").classList.toggle("on", off.size > 0);
     if (!$("#srcPanel").hidden) paintSources();
-    for (const b of document.querySelectorAll("#filt .chip[data-f]")) { const on = +b.dataset.f === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+    for (const b of document.querySelectorAll("#filt [data-f]")) { const on = +b.dataset.f === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
     const list = data.items.filter(i => i.stars >= filter && shownSrc(i)), mine = saved();
     if (!list.length && off.size && data.items.some(i => i.stars >= filter)) {
       $("#list").innerHTML = `<div class="empty"><p class="serif">Nothing from your chosen sources</p><div>${ALL_SRC.length - off.size} of ${ALL_SRC.length} sources are switched on.</div><button type="button" class="chip" id="srcReset">Show all sources</button></div>`;
@@ -338,6 +351,15 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
       `<span class="nm">${esc(nm)}</span>${LOCKED.has(nm) ? `<span class="lk" title="Paywalled site">${LOCK}</span>` : ""}${per[nm] ? `<span class="c" title="Picks ${esc(dn)}">${per[nm]}</span>` : ""}</button>`).join("") + `</div></section>`).join("");
     $("#spAll").hidden = !off.size;
   }
+  let allDays = [];
+  function openDays() {
+    const r = $("#dayBtn").getBoundingClientRect(), m = $("#dayMenu");
+    m.innerHTML = allDays.map(([k, c]) => `<button type="button" role="menuitem" class="${data && k === data.day ? "on" : ""}" data-d="${k}"><span>${esc(dayName(k))}${k !== todayKey() && k !== yest() ? "" : ` <span class="n">${esc(fChip.format(noon(k)))}</span>`}</span><span class="n">${c || ""}</span></button>`).join("");
+    m.style.top = (r.bottom + 6) + "px"; m.style.left = Math.max(8, Math.min(r.left, innerWidth - 248)) + "px";
+    m.hidden = false; if (innerWidth <= 600) $("#veil").hidden = false;
+    (m.querySelector(".on") || m.querySelector("button"))?.focus();
+  }
+  function closeDays() { $("#dayMenu").hidden = true; if ($("#srcPanel").hidden) $("#veil").hidden = true; }
   let spFrom = null;
   function openSources() { spFrom = document.activeElement; paintSources(); $("#veil").hidden = $("#srcPanel").hidden = false; $("#spX").focus(); }
   function closeSources() { $("#veil").hidden = $("#srcPanel").hidden = true; spFrom?.focus?.(); }
@@ -363,6 +385,9 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
 
   document.addEventListener("click", e => {
     if (e.target.closest("#retry")) { load(data?.day || want); return; }
+    if (e.target.closest("#dayBtn")) { $("#dayMenu").hidden ? openDays() : closeDays(); return; }
+    if (!$("#dayMenu").hidden && !e.target.closest("#dayMenu")) closeDays();
+    if (e.target.closest("#dayMenu [data-d]")) closeDays();
     if (e.target.closest("#srcBtn, [data-src]")) { e.preventDefault(); openSources(); return; }
     if (e.target.closest("#spX, #spDone, #veil")) { closeSources(); return; }
     if (e.target.closest("#spAll, #srcReset")) { off.clear(); saveOff(); return; }
@@ -382,7 +407,9 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
     }
   });
   window.addEventListener("storage", e => { if (e.key === NB) render(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#srcPanel").hidden) closeSources(); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#dayMenu").hidden) { closeDays(); $("#dayBtn").focus(); } else if (!$("#srcPanel").hidden) closeSources(); });
+  addEventListener("resize", () => { if (!$("#dayMenu").hidden) closeDays(); });
+  addEventListener("scroll", () => { if (!$("#dayMenu").hidden && innerWidth > 600) closeDays(); }, { passive: true });
   if (location.hash === "#sources") setTimeout(openSources, 300);
   // Today stays fresh: every 2 minutes while open and in view, and on coming back (redraws only if something changed).
   const refresh = () => { if (!document.hidden && data && data.day === todayKey()) load(data.day, true); };
