@@ -1,0 +1,10 @@
+[
+ ["rbi list", "https://api.mospi.gov.in/api/rbi/getRbiIndicatorList", "data"],
+ ["rbi meta 1", "https://api.mospi.gov.in/api/rbi/getRbiMetaData?sub_indicator_code=1", "data"],
+ ["rbi rec 1", "https://api.mospi.gov.in/api/rbi/getRbiRecords?sub_indicator_code=1&Format=JSON&limit=20", "data"],
+ ["plfs list m", "https://api.mospi.gov.in/api/plfs/getIndicatorListByFrequency?frequency_code=3", "data"],
+ ["plfs ur all", "https://api.mospi.gov.in/api/plfs/getData?indicator_code=3&frequency_code=3&year=all&Format=JSON&limit=500", "data"],
+ ["plfs ur latest", "https://api.mospi.gov.in/api/plfs/getData?indicator_code=3&frequency_code=3&Format=JSON&limit=100", "data"],
+ ["cga home", "https://cga.nic.in/", "html"],
+ ["cga monthly", "https://cga.nic.in/MonthlyReport/Published.aspx", "html"]
+]

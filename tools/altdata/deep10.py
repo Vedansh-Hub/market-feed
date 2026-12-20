@@ -1,8 +1,8 @@
 # Round 12 (20 Dec): MoSPI's open data API (api.mospi.gov.in, used by indiaemerges.com and MoSPI's own MCP server).
-import sys, os, json, ssl, urllib.request
+import sys, os, json, ssl, urllib.request, time
 UA = {"User-Agent": "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)", "Accept": "*/*"}
 d = sys.argv[1]; os.makedirs(d, exist_ok=True); out = []
-for name, u, _ in json.load(open(sys.argv[2] if len(sys.argv) > 2 else "tools/altdata/candidates-5.json")):
+for name, u, _ in (time.sleep(2) or x for x in json.load(open(sys.argv[2] if len(sys.argv) > 2 else "tools/altdata/candidates-5.json"))):
     for label, ctx in [("strict", ssl.create_default_context()), ("lax", ssl._create_unverified_context())]:
         try:
             r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=40, context=ctx); b = r.read(2_000_000)
