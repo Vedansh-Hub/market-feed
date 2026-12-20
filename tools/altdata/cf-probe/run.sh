@@ -7,7 +7,7 @@ for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:8787/ && break; s
 tail -5 /tmp/wd.log
 cd ../../..
 node -e '
-const fs=require("fs"); const urls=[...new Set(fs.readdirSync("tools/altdata").filter(f=>/^candidates.*\.json$/.test(f)).flatMap(f=>JSON.parse(fs.readFileSync("tools/altdata/"+f)).map(x=>x[1])))];
+const fs=require("fs"); const urls=[...new Set(fs.readdirSync("tools/altdata").filter(f=>new RegExp(process.env.ONLY||"^candidates.*\\.json$").test(f)).flatMap(f=>JSON.parse(fs.readFileSync("tools/altdata/"+f)).map(x=>x[1])))];
 const b=[]; for(let i=0;i<urls.length;i+=6) b.push(JSON.stringify(urls.slice(i,i+6))); fs.writeFileSync("/tmp/batches.txt", b.join("\n"));'
 : > "$3"
 while read -r batch; do
