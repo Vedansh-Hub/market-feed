@@ -1083,7 +1083,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
   saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N; both always shown: green check = in, red cross = no paper that day), date chip with a border, section chips (jump),
   deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
-  open at the publisher; buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
+  open at the publisher (owner, 20 Dec: feedback must be obvious: big ✓ SAVE / ✕ SKIP labels on the side that stays on screen,
+  full by 50 px, card tinted green/brown while dragging, then a big centred badge `#did` "Saved to Notebook" / "Skipped" /
+  "Opened in Mint" for ~1 s; card class `snap` (not `back`: header link class); buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
   item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
   days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:

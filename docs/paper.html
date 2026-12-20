@@ -38,6 +38,7 @@
   --chip:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.06));--chipb:light-dark(#e0cfb2,#3f372b);
   --on:light-dark(#221d16,#f1e8d8);--onink:light-dark(#fff8ec,#1b1711);
   --save:light-dark(#3f7d5a,#7cc39a);--skip:light-dark(#9a5b3c,#e0a07c);--open:light-dark(#2f6fb0,#8bbcf0);
+  --saveb:#2f7a50;--skipb:#8a5434;--openb:#2f6fb0;
   --flash:light-dark(#c0392f,#ef7a6f);--sticky:#ffe27a;--stickyink:#3a2f12;--soft:light-dark(#f2e8d8,#2c261d)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -138,10 +139,20 @@ main{padding:0 16px 40px}
 .card .by a{font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .card .by a svg{width:12px;height:12px}
 /* Swipe labels that appear while dragging */
-.lab{position:absolute;top:22px;padding:4px 10px;border:3px solid;border-radius:6px;font:900 17px Inter;letter-spacing:.1em;background:color-mix(in srgb,var(--card) 80%,transparent);opacity:0;pointer-events:none}
-.lab.ls{right:16px;color:var(--save);transform:rotate(12deg)}
-.lab.lk{left:16px;color:var(--skip);transform:rotate(-12deg)}
+.lab{position:absolute;top:18px;padding:6px 14px;border:4px solid;border-radius:10px;font:900 26px Inter;letter-spacing:.08em;background:var(--card);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:4;display:flex;align-items:center;gap:6px}
+.lab svg{width:22px;height:22px}
+.lab.ls{left:14px;color:var(--save);transform:rotate(-10deg)}
+.lab.lk{right:14px;color:var(--skip);transform:rotate(10deg)}
 .lab.lo{left:50%;top:auto;bottom:70px;transform:translateX(-50%);color:var(--open)}
+/* Labels sit on the side that stays on screen (SAVE left when dragging right). While dragging, the whole card takes the colour of what will happen (owner, 20 Dec: "make it clearly visible") */
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--tc,transparent);opacity:var(--tg,0);box-shadow:inset 0 0 0 3px var(--tc,transparent)}
+/* After a swipe: a big badge in the middle of the deck says what just happened */
+#did{position:absolute;left:50%;top:42%;z-index:20;pointer-events:none;display:flex;align-items:center;gap:10px;padding:14px 22px;border-radius:16px;font:800 19px Inter;color:#fff;white-space:nowrap;box-shadow:0 16px 34px -12px rgba(0,0,0,.55);transform:translate(-50%,-50%) scale(.6);opacity:0}
+#did svg{width:26px;height:26px;flex:none}
+#did.sv{background:var(--saveb)}#did.sk{background:var(--skipb)}#did.op{background:var(--openb)}
+#did.show{animation:did 1s ease-out forwards}
+@keyframes did{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}24%{transform:translate(-50%,-50%) scale(1)}72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+@media (prefers-reduced-motion:reduce){#did.show{animation:didr 1s linear forwards}@keyframes didr{0%,75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-50%)}}}
 .stamp{position:absolute;top:58px;right:-6px;transform:rotate(12deg);border:3px solid var(--save);color:var(--save);font:900 16px Inter;letter-spacing:.1em;padding:3px 9px;border-radius:6px;background:color-mix(in srgb,var(--card) 75%,transparent);pointer-events:none}
 .sticky{position:absolute;left:-10px;bottom:-30px;width:min(190px,52%);background:var(--sticky);padding:10px 12px 12px;font:500 19px/1.12 Caveat,cursive;color:var(--stickyink);transform:rotate(-4deg);box-shadow:0 8px 16px -8px rgba(0,0,0,.45);z-index:3;cursor:pointer;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;word-break:break-word}
 .sticky::before{content:"";position:absolute;top:-8px;left:50%;width:50px;height:16px;margin-left:-25px;background:rgba(255,255,255,.55);transform:rotate(3deg)}
@@ -408,7 +419,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       ${c.o ? `<p class="o">${esc(c.o)}</p>` : `<span class="o"></span>`}
       ${flags ? `<div class="flags">${flags}</div>` : ""}
       <div class="by"><span>${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div>
-      <span class="lab ls">SAVE</span><span class="lab lk">SKIP</span><span class="lab lo">OPEN</span>
+      <span class="lab ls">✓ SAVE</span><span class="lab lk">✕ SKIP</span><span class="lab lo">OPEN</span>
       ${saved ? `<div class="stamp">SAVED</div>` : ""}
       ${note ? `<div class="sticky" data-a="note" title="Your note: tap to edit">${esc(note)}</div>` : ""}`;
   }
@@ -443,7 +454,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     busy = true;
     el.classList.add("fly");
     el.style.transform = dir === "up" ? "translateY(-120%)" : `translateX(${dir === "right" ? 130 : -130}%) rotate(${dir === "right" ? 14 : -14}deg)`;
-    setTimeout(() => { busy = false; then(); }, 260);
+    setTimeout(() => { busy = false; then(); }, 300);
   }
   function advance(action) { // action: "save" | "skip" | "open"
     const c = cur(); if (!c || busy) return;
@@ -451,10 +462,25 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     const step = { pos: st.pos, added: null, read: c.kind === "story" && !st.read.has(c.id) ? c.id : null };
     if (c.kind === "story") {
       st.read.add(c.id);
-      if (action === "save" && !nbGet(c)) { const list = nbLoad(); list.unshift(nbItem(c)); if (nbSave(list)) { step.added = nbId(c); toast("Saved to Notebook", true); } }
+      if (action === "save" && !nbGet(c)) { const list = nbLoad(); list.unshift(nbItem(c)); if (nbSave(list)) { step.added = nbId(c); } }
     }
     undo.push(step); if (undo.length > 60) undo.shift();
+    if (c.kind === "story") did(action, c);
     fly(action === "save" ? "right" : action === "open" ? "up" : "left", () => go(st.pos + 1));
+  }
+  // Big badge over the deck after a save / skip / open, so the reader sees what the swipe did
+  let didT = 0;
+  function did(action, c) {
+    let b = $("#did");
+    if (!b) { b = document.createElement("div"); b.id = "did"; b.setAttribute("aria-hidden", "true"); $("#deck").parentNode.appendChild(b); }
+    const paper = c.paper === "et" ? "ET" : "Mint";
+    const [cls, icon, text] = action === "save" ? ["sv", '<path d="M5 12.5l4.5 4.5L19 7.5"/>', "Saved to Notebook"]
+      : action === "open" ? ["op", '<path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/>', "Opened in " + paper]
+      : ["sk", '<path d="M6 6l12 12M18 6L6 18"/>', "Skipped"];
+    b.className = cls; b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>${text}`;
+    const d = $("#deck"); b.style.top = (d.offsetTop + d.offsetHeight * .42) + "px";
+    void b.offsetWidth; b.classList.add("show");
+    clearTimeout(didT); didT = setTimeout(() => b.className = "", 1050);
   }
   function doUndo() {
     const s = undo.pop(); if (!s || busy) return;
@@ -547,7 +573,10 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     drag.el.style.transform = up ? `translateY(${drag.dy}px)` : `translate(${drag.dx}px, ${Math.max(-40, Math.min(40, drag.dy * .3))}px) rotate(${drag.dx / 18}deg)`;
     const story = cur()?.kind === "story";
     const lab = (s, v) => { const l = drag.el.querySelector(s); if (l) l.style.opacity = Math.max(0, Math.min(1, v)); };
-    lab(".ls", story && !up ? drag.dx / 90 : 0); lab(".lk", !up ? -drag.dx / 90 : 0); lab(".lo", up ? -drag.dy / 110 : 0);
+    const vs = story && !up ? drag.dx / 50 : 0, vk = !up ? -drag.dx / 50 : 0, vo = up ? -drag.dy / 60 : 0;
+    lab(".ls", vs); lab(".lk", vk); lab(".lo", vo);
+    const [tc, tv] = vs > 0 ? ["var(--save)", vs] : vk > 0 ? ["var(--skip)", vk] : vo > 0 ? ["var(--open)", vo] : ["transparent", 0];
+    drag.el.style.setProperty("--tc", tc); drag.el.style.setProperty("--tg", (Math.min(1, tv) * .16).toFixed(3));
   });
   const release = e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -558,7 +587,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (dx > 90 && kind !== "end") return advance(kind === "story" ? "save" : "skip");
     if (dx < -90 && kind !== "end") return advance("skip");
     el.classList.add("snap"); el.style.transform = "";
-    el.querySelectorAll(".lab").forEach(l => l.style.opacity = 0);
+    el.querySelectorAll(".lab").forEach(l => l.style.opacity = 0); el.style.setProperty("--tg", 0);
   };
   $("#deck").addEventListener("pointerup", release);
   $("#deck").addEventListener("pointercancel", release);
