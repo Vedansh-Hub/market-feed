@@ -71,6 +71,7 @@ export const READ_FEEDS = Object.freeze([
   // title is replaced by the article's own and too-old pieces are dropped when the article is opened (no AI).
   { site: "HBR", url: "https://hbr.org/the-latest", page: /^https:\/\/hbr\.org\/\d{4}\/\d{2}\/[a-z0-9-]+$/ },
   { site: "MiningVisuals", url: "https://www.miningvisuals.com/", page: /^https:\/\/www\.miningvisuals\.com\/post\/[a-z0-9-]+$/ },
+  { site: "Ramp Economics Lab", url: "https://ramp.com/data", page: /^https:\/\/ramp\.com\/data\/(?!ai-index$|ai-jobs-impact$)[a-z0-9-]+$/ }, // owner, 20 Dec
   { site: "Mint Lounge", url: "https://www.livemint.com/mint-lounge", page: /^https:\/\/www\.livemint\.com\/mint-lounge\/(ideas|business-of-life)\/[a-z0-9-]+-\d+\.html$/ },
 ].map(Object.freeze));
 const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site, f.pay]));

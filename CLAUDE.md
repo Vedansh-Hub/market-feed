@@ -898,13 +898,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   in READ_FEEDS + Swarajya = 42. +15 analysis/premium feeds of live-feed sites (ET Prime, BL Explainer/Data/Portfolio/Columns, BS
   Columns, CNBC-TV18 Opinion, ThePrint Opinion, The Hindu Lead/Data, FT Opinion/Big Read, Inc42 Features, Defense News Commentary,
   RBI Speeches; probe test/candidate-reads-3.json); `pay: "paid"` = locked site (ET Prime, FT) marked 🔒 when the article can't tell.
-  4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
+  4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Ramp Economics Lab (ramp.com/data, owner 20 Dec), Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
   their title/date come from the article page (og:title, published_time) when opened; ANY piece whose article date is >3 days old
   is dropped there without the AI (doesn't use a turn). Slot rule: sources i, i+30 read in minute i (each every 30 min).
   Swarajya (feed empty, pages script-drawn): Haiku + web search (allowed_domains, max 2) once a day at 13:07 UTC (`SEARCH_SOURCES`,
   `searchSource`), ~2 cents. Routine BL Portfolio columns (Index Outlook, F&O Strategy…) are skip rules. NDTV Profit Opinion dropped
   (no opinion list, no feed). Dead/unsuitable from the probe: BS premium (lifestyle), TOI editorials (2014), Inc42 Datalab (2022),
   ET sector-site opinion feeds (empty), MediaNama analysis 403, Moneycontrol opinion RSS 503.
+  **Sources list on the page (owner, 20 Dec):** "Sources" chip at the end of the star filters (`#srcBtn`) opens `#srcPanel`
+  (card on PC, bottom sheet ≤600 px; also the "41 sources" link in "How picks are made", and /mustread#sources): `GROUPS` in
+  mustread.html (4 groups) with today's pick count per source and a lock for paywalled sites; unticking hides that source's
+  picks (localStorage "readsOff", device only). check-reads #11: page list = READ_FEEDS + SEARCH_SOURCES (add new sources there).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's
