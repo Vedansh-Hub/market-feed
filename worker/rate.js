@@ -74,12 +74,17 @@ Missing an important headline is much worse than sending one too many: when in d
 ` + TAG_RULES + `
 
 Answer with only JSON: {"screen":"major|notable|unsure|routine","tags":["0 to 4 names from the tag list"]}`;
+// Haiku sometimes answers, then corrects itself ("Wait, … Correcting: {…}"): the LAST complete answer counts.
 export function readScreen(text, site = "") {
-  try {
-    const o = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    if (!["major", "notable", "unsure", "routine"].includes(o.screen)) return null;
-    return { screen: o.screen, t: Array.isArray(o.tags) ? cleanTags(o.tags, site) : cleanTags([], site) };
-  } catch { return null; }
+  const found = String(text).match(/\{[^{}]*\}/g) || [];
+  for (let i = found.length - 1; i >= 0; i--) {
+    try {
+      const o = JSON.parse(found[i]);
+      if (!["major", "notable", "unsure", "routine"].includes(o.screen)) continue;
+      return { screen: o.screen, t: Array.isArray(o.tags) ? cleanTags(o.tags, site) : cleanTags([], site) };
+    } catch {}
+  }
+  return null;
 }
 // The owner's flags (owner, 20 Dec: "what happens to the model we train with our flags?"): the screen sees the owner's
 // Important/Notable marks too, so a kind of story the owner keeps flagging is never screened out as routine.

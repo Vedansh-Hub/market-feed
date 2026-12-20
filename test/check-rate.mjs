@@ -68,6 +68,8 @@ check((await (await nokey.fetch(new Request("https://rater/rate", { method: "POS
 {
   const { screenWithMarks, SCREEN_SYSTEM } = await import("../worker/rate.js");
   const sys = screenWithMarks([{ title: "Cyber attacks everywhere", level: "notable" }, { title: "Boring thing", level: "normal" }]);
+  const { readScreen } = await import("../worker/rate.js");
+  check(readScreen('{"screen":"routine","tags":["PSU"]}\n\nWait, that is wrong. Correcting:\n{"screen":"unsure","tags":["RBI"]}')?.screen === "unsure" && readScreen("no json") === null, "screen: Haiku's self-correction counts (the last complete answer)");
   check(sys.startsWith(SCREEN_SYSTEM) && sys.includes("- notable: Cyber attacks everywhere") && !sys.includes("Boring thing") && screenWithMarks([]) === SCREEN_SYSTEM, "screen: sees the owner's Important/Notable flags (not the normal ones)");
 }
 
