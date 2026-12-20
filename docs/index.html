@@ -3522,7 +3522,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const res = await fetch(pageUrl, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
       siteFails = 0; clearTimeout(siteRetry);
       $("#siteDown").hidden = true;
-      return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified")) : null;
+      // Cloudflare Pages (20 Dec) may send no ETag / Last-Modified: then every check counts as "maybe new"
+      // and asks the ~300-byte notice board (versions.json), so the blue dot still works.
+      return res.ok ? (res.headers.get("etag") || res.headers.get("last-modified") || "notag-" + Date.now()) : null;
     } catch {
       clearTimeout(siteRetry);
       if (navigator.onLine === false) { siteFails = 0; $("#siteDown").hidden = true; return null; }
