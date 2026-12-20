@@ -221,8 +221,8 @@ button{font:inherit;color:inherit}
 .shmenu[hidden]{display:none}
 .shmenu button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
 .shmenu svg{width:19px;height:19px;flex:none}
-.sh2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.sh2 button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;background:var(--chip);font-size:14px;font-weight:600}
+.sh2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px} /* Picture | Picture + link | Copy link (owner, 20 Dec) */
+.sh2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:6px 2px;border-radius:10px;background:var(--chip);font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap}
 .sh2 button:hover{background:light-dark(#e8e5df,#2a2f36)}
 .sh2 svg{width:18px;height:18px;color:var(--grey)}
 .shcap{margin:10px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--grey)}
@@ -3275,6 +3275,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
     m.innerHTML = `<div class="sh2">` +
       `<button type="button" role="menuitem" data-sh="pic">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}Picture</button>` +
+      `<button type="button" role="menuitem" data-sh="piclink">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/><path d="M14.5 3.5h6v6M20.5 3.5 14 10" stroke-width="1.8"/>')}Picture + link</button>` +
       `<button type="button" role="menuitem" data-sh="copy">${ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>')}Copy link</button></div>` +
       `<div class="shcap">SEND TO</div><div class="shapps">` + [
       app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
@@ -3389,10 +3390,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const name = "mktflash-" + (String(it.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "headline") + ".png";
     return new File([u8], name, { type: "image/png" });
   }
-  async function sharePicture(it) {
+  async function sharePicture(it, withLink) { // withLink = the "Picture + link" button: adds "Read more: <link>"
     let file; try { file = cardFile(it); } catch { toast("Couldn't make the picture"); return; }
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: `Read more: ${it.link}` }); return; } // picture + "Read more: link" (owner, 20 Dec)
+      try { await navigator.share(withLink ? { files: [file], text: `Read more: ${it.link}` } : { files: [file] }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
     let copied = false;
@@ -3408,7 +3409,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const it = shareFor.it, k = b.dataset.sh; shareClose();
     const text = `${it.title}\n${it.link}`;
     if (k === "copy") { try { await navigator.clipboard.writeText(text); toast("Headline and link copied"); } catch { toast("Couldn't copy"); } }
-    else if (k === "pic") sharePicture(it);
+    else if (k === "pic" || k === "piclink") sharePicture(it, k === "piclink");
     else if (k === "chat") openPage("chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title));
     else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n\nvia MKT Flash"), "_blank", "noopener");
     else if (k === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + "&url=" + encodeURIComponent(it.link), "_blank", "noopener");

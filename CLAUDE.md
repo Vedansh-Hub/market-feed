@@ -933,10 +933,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   1080 px wide, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze) outline pill,
   SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box (red/bronze label) or the site's
   description (≤320 chars), footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the
-  share sheet stays inside the tap; phones = share sheet with the picture + caption "Read more: <link>" only (headline and mktflash.in are in the picture; owner, 20 Dec, final); no file
+  share sheet stays inside the tap; phones = share sheet with the picture + two buttons (owner, 20 Dec): "Picture" = the picture alone, "Picture + link" = picture + caption "Read more: <link>" (`sharePicture(it, withLink)`); no file
   share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
-  **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` two buttons Picture |
-  Copy link on top, "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
+  **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` three buttons Picture |
+  Picture + link | Copy link on top (icon over label), "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
   tile's bubble + red bolt) / More (only where navigator.share exists). 300 px wide, ~180 px tall (was 6 rows).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
