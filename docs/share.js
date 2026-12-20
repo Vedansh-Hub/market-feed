@@ -204,7 +204,7 @@
     const url = canvas(spec).toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const name = "mktflash-" + (String(spec.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "card") + ".png";
-    return new File([u8], name, { type: "image/png" });
+    const f = new File([u8], name, { type: "image/png" }); f.dataUrl = url; return f;
   }
 
   // ---------- toast (a page can set MKTShare.toast to use its own) ----------
@@ -214,18 +214,54 @@
     t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600);
   }
   const say = msg => (api.toast || ownToast)(msg);
+  // Toast with a "Copy link" button (computers, Picture + Link): the clipboard holds one thing, so the link is a 2nd step.
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function linkToast(msg, caption, paste) {
+    let t = document.getElementById("mktShareLink");
+    if (!t) { t = document.createElement("div"); t.id = "mktShareLink"; t.setAttribute("role", "status"); document.body.append(t); }
+    t.innerHTML = `<span></span><button type="button">Copy link</button><button type="button" class="x" aria-label="Close">✕</button>`;
+    t.firstChild.textContent = msg;
+    const hide = () => { t.classList.remove("on"); clearTimeout(t._h); };
+    t.querySelector("button").onclick = async () => {
+      try { await navigator.clipboard.writeText(caption); t.firstChild.textContent = `Link copied. Paste it with ${paste}`; t.querySelector("button").remove(); clearTimeout(t._h); t._h = setTimeout(hide, 3500); }
+      catch { t.firstChild.textContent = "Couldn't copy the link"; }
+    };
+    t.querySelector(".x").onclick = hide;
+    t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(hide, 20000);
+  }
 
   async function sharePicture(item, withLink) {
     let f; try { f = file(item.card()); } catch (e) { console.error(e); say("Couldn't make the picture"); return; }
-    if (navigator.canShare?.({ files: [f] })) {
+    // Computers (mouse, no touch): the system share box (Windows) can't paste as a picture, so the
+    // picture goes on the clipboard AS AN IMAGE (owner, 20 Dec). Phones keep the share sheet.
+    const desktop = matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
+    if (!desktop && navigator.canShare?.({ files: [f] })) {
       try { await navigator.share(withLink && item.link ? { files: [f], text: `Read more: ${item.link}` } : { files: [f] }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
+    const paste = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘V" : "Ctrl+V";
+    const caption = withLink && item.link ? `Read more: ${item.link}` : "";
     let copied = false;
-    try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); copied = true; } } catch {}
+    try {
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        // Picture + Link: one clipboard entry with the picture AND the caption (as html + plain text).
+        // Mail / Docs paste both; apps that only take the picture (WhatsApp Web, X) get the
+        // "Copy link" button in the toast for the second paste.
+        const parts = { "image/png": f };
+        if (caption) {
+          const href = esc(item.link);
+          parts["text/html"] = new Blob([`<img src="${f.dataUrl}" alt="${esc(item.title || "")}"><p>Read more: <a href="${href}">${href}</a></p>`], { type: "text/html" });
+          parts["text/plain"] = new Blob([caption], { type: "text/plain" });
+        }
+        try { await navigator.clipboard.write([new ClipboardItem(parts)]); copied = true; }
+        catch { if (caption) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); copied = true; } }
+      }
+    } catch {}
+    if (copied && caption) { linkToast(`Picture copied. Paste it with ${paste}, then`, caption, paste); return; }
+    if (copied) { say(`Picture copied. Paste it with ${paste}`); return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    say(copied ? "Picture copied and downloaded" : "Picture downloaded");
+    say("Picture saved to your Downloads");
   }
 
   // ---------- the menu ----------
@@ -248,6 +284,10 @@
 .shapps .ci .cbolt{fill:#c0392f;stroke:#c0392f;stroke-width:1}
 #mktShareToast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:70;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;background:#2b2d31;color:#fff;font:600 13.5px/1.3 Inter,system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #mktShareToast.on{opacity:1;transform:translate(-50%,0)}
+#mktShareLink{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:71;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:10px;background:#2b2d31;color:#fff;font:600 13.5px/1.3 Inter,system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#mktShareLink.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#mktShareLink button{border:0;border-radius:7px;padding:7px 12px;background:#fff;color:#1f2023;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#mktShareLink button.x{background:transparent;color:#bbb;padding:7px 8px}
 .shbtn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
 .shbtn:hover{background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
 .shbtn svg{width:19px;height:19px}`;
