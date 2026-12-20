@@ -1,10 +1,19 @@
 name: Check worker
 
 # Tests the shared RSS reader, every real feed, and the deployed Worker.
+# Only pushes to main (20 Dec, before the repo goes private: private repos get 2,000 free
+# Actions minutes a month, and every branch push + its merge ran this twice). Branch work
+# runs the tests locally; run it by hand on a branch if needed. A newer push cancels an
+# older run still going.
 on:
   push:
+    branches: [main]
     paths: ["worker/**", "scripts/**", "test/**", "docs/index.html", ".github/workflows/check-worker.yml"]
   workflow_dispatch:
+
+concurrency:
+  group: check-worker-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
