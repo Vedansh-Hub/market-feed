@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", "tools/altdata/deep3.py", "tools/altdata/deep4.py", "tools/altdata/deep5.py", "tools/altdata/deep6.py", "tools/altdata/deep7.py", "tools/altdata/deep8.py", "tools/altdata/real-run.mjs", "tools/altdata/inspect-xlsx.mjs", "worker/altdata.js", ".github/workflows/altdata-probe.yml"]
+    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", "tools/altdata/deep3.py", "tools/altdata/deep4.py", "tools/altdata/deep5.py", "tools/altdata/deep6.py", "tools/altdata/deep7.py", "tools/altdata/deep8.py", "tools/altdata/deep9.py", "tools/altdata/real-run.mjs", "tools/altdata/inspect-xlsx.mjs", "worker/altdata.js", ".github/workflows/altdata-probe.yml"]
 permissions:
   contents: write
 jobs:
@@ -34,7 +34,7 @@ jobs:
         run: |
           sudo apt-get install -y poppler-utils >/dev/null 2>&1 || true
           pip install pandas openpyxl xlrd >/dev/null
-          python3 tools/altdata/deep8.py tools/altdata/out/raw
+          python3 tools/altdata/deep9.py tools/altdata/out/ie
       - name: From Cloudflare (plain Worker)
         if: false
         continue-on-error: true
