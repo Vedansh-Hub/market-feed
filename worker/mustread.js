@@ -23,7 +23,7 @@ const RATE_DAY_MAX = 400;   // cost guard: Opus scores a day at most (≈ $0.002
 // 3-5 key points for every starred piece (batch). Hand-picked feed sources skip the Haiku step.
 export const SIFT_MODEL = "claude-haiku-5-5";
 export const BULLET_MODEL = "claude-sonnet-5-5";
-const SIFT_DAY_MAX = 200;   // Haiku calls a day (≤40 titles each ≈ 8,000 titles; owner: "shouldn't have a 40 limit")
+const SIFT_DAY_MAX = 2000;  // Haiku calls a day (≤40 titles each ≈ 80,000 titles; owner: "limit not necessary, I will add 100s of sources"; only a runaway guard)
 const SIFT_SIZE = 40;       // titles per Haiku call
 const BULLET_DAY_MAX = 150; // Sonnet key-point sets a day
 const PREP_PER_RUN = 6;     // article pages opened a minute (paywall check, opening text) before the batch
@@ -821,8 +821,17 @@ export async function readsAnswer(db, params, env = {}) {
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, updated: await getMeta(db, "reads_last_rated") };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
-export async function readsStatus(db) {
+export async function readsStatus(db, params) {
   await readsSchema(db);
+  // ?q=words: look up pieces by title (any state), to explain why one was dropped or how it scored.
+  const q = (params && params.get && params.get("q") || "").trim().slice(0, 80);
+  if (q) {
+    const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);
+    if (words.length) {
+      const rows = await db.all("SELECT id, site, title, link, day, state, why, score, pay, ai, seen FROM reads WHERE " + words.map(() => "lower(title) LIKE ?").join(" AND ") + " ORDER BY rowid DESC LIMIT 10", ...words.map(w => "%" + w + "%"));
+      return { q, found: rows.map(r => ({ ...r, ai: r.ai ? JSON.parse(r.ai) : null })) };
+    }
+  }
   const n = (await db.all("SELECT state, COUNT(*) AS n FROM reads GROUP BY state")).reduce((o, r) => (o[r.state] = r.n, o), {});
   const shown = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND score >= 6"))[0].n;
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'reads_%' ORDER BY k")).map(r => [r.k, r.v]));
