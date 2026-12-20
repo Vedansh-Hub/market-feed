@@ -2,7 +2,7 @@
 // the timer (one feed a minute), the daily cost cap and the page's question. Node's built-in SQLite, no network.
 //   node test/check-reads.mjs
 import { DatabaseSync } from "node:sqlite";
-import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
+import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, SIFT_LENIENT, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -51,7 +51,7 @@ ok(rows.length === 3, "3 saved");
 ok(rows.find(x => x.title.startsWith("Letters")).state === "skip", "letters skipped");
 ok(rows.find(x => x.title === "Old piece").state === "skip" && rows.find(x => x.title === "Old piece").why === "old", "old piece skipped");
 const disc = rows.find(x => x.title.startsWith("Why does"));
-ok(disc.state === "new" && disc.day === "2026-12-19" && JSON.parse(disc.ai).fw === 700, "discom piece waiting, day + feed words");
+ok(disc.state === "siftl" && disc.day === "2026-12-19" && JSON.parse(disc.ai).fw === 700, "discom piece waiting for Haiku's lenient check, day + feed words");
 ok(await saveReads(db, "Zerodha Daily Brief", r, now) === 0, "same feed again adds nothing");
 ok(istDay(new Date("2026-12-19T20:00:00Z")) === "2026-12-20", "IST day after 18:30 UTC");
 
@@ -170,7 +170,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
     await readsTick(dbB, {}, tB, { feeds: READ_FEEDS, fetch: async (u, f) => f.page ? one : [] });
     await readsTick(dbB, {}, new Date(tB.getTime() + 30 * 60e3), { feeds: READ_FEEDS, fetch: async (u, f) => !f.page ? [] : [...one, { ...one[0], title: "A new piece later", link: "https://hbr.org/2026/12/b" }] });
     const st = Object.fromEntries(rawB.prepare("SELECT link, state FROM reads").all().map(x => [x.link.slice(-1), x.state]));
-    ok(st.a === "skip" && st.b === "new", "a page's first read is a baseline; later links count");
+    ok(st.a === "skip" && st.b === "siftl", "a page's first read is a baseline; later links count (lenient Haiku check)");
   }
   ok(new Set(READ_FEEDS.filter(f => !f.sift).map(f => f.site)).size === READ_FEEDS.filter(f => !f.sift).length, "source names unique (except FT's section feeds)");
   ok(skipTitle("Index Outlook: Stuck inside a range") && skipTitle("F&O Strategy: Consider strangle on DLF") && !skipTitle("IPOs in 2026: Bonanza, but for whom?"), "routine market columns left out");
@@ -271,6 +271,19 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
     ok(lg.requeued === 2 && q.q1 === "sift/" && q.q2 === "skip/feed", "one-off: set-aside first reads re-checked: " + JSON.stringify(q));
     ok(!(await readsTick(db, {}, new Date(t1.getTime() + 52 * 60e3), { feeds: [], fetch: async () => [] })).requeued, "one-off runs once");
     raw.exec("DELETE FROM reads WHERE id IN ('q1','q2')");
+  }
+  { // analysis feeds: Haiku's lenient prompt, with the feed's description
+    const now = new Date(t1.getTime() + 60 * 60e3).toISOString();
+    raw.exec(`INSERT INTO reads (id, site, title, link, descr, published, seen, day, state) VALUES
+      ('l1','ThePrint Opinion','Why India needs a new fiscal rule','https://theprint.in/opinion/x','A look at debt and deficits.','${now}','${now}','2026-12-20','siftl'),
+      ('l2','ThePrint Opinion','Quiz of the week','https://theprint.in/opinion/y','','${now}','${now}','2026-12-20','siftl')`);
+    const got = [];
+    const h2 = { messages: { create: async b => { got.push(b); return { content: [{ type: "text", text: '{"keep": [1]}' }] }; } } };
+    await siftPending(db, h2, { t: new Date(t1.getTime() + 75 * 60e3) });
+    const l = Object.fromEntries(raw.prepare("SELECT id, state FROM reads WHERE id IN ('l1','l2')").all().map(r => [r.id, r.state]));
+    ok(got.length === 1 && got[0].system[0].text === SIFT_LENIENT && got[0].messages[0].content.includes("A look at debt") && l.l1 === "new" && l.l2 === "skip",
+      "analysis feeds: lenient Haiku check with the description: " + JSON.stringify(l));
+    raw.exec("DELETE FROM reads WHERE id IN ('l1','l2')");
   }
   ok(readSift('{"keep":[1,3,9,"2"]}', 3).size === 3 && readSift("nope", 3) === null, "Haiku answer read (numbers within range)");
   ok(/little strict/.test(SIFT_SYSTEM) && /can't tell/.test(SIFT_SYSTEM), "Haiku: a bit strict, keeps when unsure");

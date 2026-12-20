@@ -271,7 +271,8 @@ const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quic
 export const skipTitle = title => SKIP.test(title);
 
 // Save a feed's pieces. Known ones are left alone (the first sighting decides the day).
-// sift = whole-site pieces: they wait for Haiku's title check (state "sift") before the usual "new".
+// sift = whole-site pieces: they wait for Haiku's title check (state "sift") before the usual "new";
+// sift "lenient" = analysis feeds/pages: Haiku's lenient check with the description (state "siftl").
 export async function saveReads(db, site, items, now = new Date(), baseline = false, sift = false) {
   await readsSchema(db);
   if (!items.length) return 0;
@@ -290,7 +291,7 @@ export async function saveReads(db, site, items, now = new Date(), baseline = fa
     const pt = it.published ? Date.parse(it.published) : NaN;
     const when = Number.isFinite(pt) && pt <= now.getTime() ? pt : now.getTime(); // no date or a future one = when we saw it
     const old = Number.isFinite(pt) && pt < oldest;
-    const state = baseline || old || it.why || skipTitle(it.title) ? "skip" : sift ? "sift" : "new";
+    const state = baseline || old || it.why || skipTitle(it.title) ? "skip" : sift === "lenient" ? "siftl" : sift ? "sift" : "new";
     if (state !== "skip") added++;
     const why = baseline ? "first" : old ? "old" : it.why || (state === "skip" ? "rule" : null);
     const ai = it.words >= 300 ? JSON.stringify({ fw: it.words }) : null; // words of the full text in the feed (Substack etc.)
@@ -485,6 +486,21 @@ DROP (be a little strict) when the title is clearly:
 KEEP everything else, and KEEP whenever you genuinely can't tell from the title (the next step reads the piece).
 
 Answer with only JSON: {"keep": [the numbers of the titles to keep]}`;
+// For the analysis sections, listing pages and Swarajya (owner, 20 Dec: "anything fed to Opus should be first filtered
+// by Haiku"). Tested on 276 pieces Opus had scored (test/ai-sift-feeds-test.mjs): with the description it dropped 54
+// (20% fewer Opus calls) and lost 0 of 122 starred; today's strict prompt would have lost 4.
+export const SIFT_LENIENT = `You sort pieces from the opinion, analysis and feature sections of Indian business and industry websites (and a few research blogs) for the "Insights" page of MKT FLASH, a site for Indian stock market investors. Insights shows pieces worth reading for what you LEARN: analysis, explainers, opinion and columns, interviews, data stories, features, deep looks at a company, sector, policy, the economy, technology, energy, infrastructure, mining or defence, and trend pieces.
+
+Most pieces from these sections belong on Insights. For each numbered piece decide KEEP or DROP.
+DROP only when it is OBVIOUSLY one of these:
+- a plain news report of the day with nothing to learn beyond the fact (results figures, an appointment, an order won);
+- market tips or updates: "stocks to buy", targets, share price moves, rates today, IPO subscription status;
+- personal finance how-tos, tax filing tips, product reviews, shopping;
+- lifestyle, entertainment, sport, travel, food, health tips, astrology, celebrity;
+- quizzes, puzzles, letters to the editor, event or webinar notices, podcasts with no topic.
+KEEP everything else, and KEEP whenever you can't tell (the next step reads the piece).
+
+Answer with only JSON: {"keep": [the numbers of the pieces to keep]}`;
 export function readSift(text, n) {
   const m = String(text).match(/\{[\s\S]*\}/);
   let x; try { x = JSON.parse(m?.[0] || ""); } catch { return null; }
@@ -495,27 +511,31 @@ export function readSift(text, n) {
 export async function siftPending(db, client, opts = {}) {
   const { t = new Date(), model = SIFT_MODEL, dayMax = SIFT_DAY_MAX, size = SIFT_SIZE } = opts;
   const key = `reads_sift_${istDay(t)}`;
-  const used = +(await getMeta(db, key)) || 0;
-  if (used >= dayMax) { await setMeta(db, "reads_sift_capped", t.toISOString()); return 0; }
-  const rows = await db.all("SELECT id, site, title, seen FROM reads WHERE state = 'sift' ORDER BY seen LIMIT ?", size);
-  if (!rows.length) return 0;
-  if (rows.length < 15 && Date.parse(rows[0].seen) > t.getTime() - 10 * 60e3) return 0;
-  let keep = null, err = "";
-  try {
-    const res = await client.messages.create({
-      model, max_tokens: 2000, output_config: { effort: "low" },
-      system: [{ type: "text", text: SIFT_SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: rows.map((r, i) => `${i + 1}. [${r.site}] ${r.title}`).join("\n") }],
-    });
-    keep = readSift(textOf(res), rows.length);
-    if (!keep) err = "unreadable sift answer";
-  } catch (e) { err = e.message; }
-  await setMeta(db, key, used + 1);
-  if (!keep) { await setMeta(db, "reads_sift_error", `${t.toISOString()} ${err.slice(0, 160)}`); return 0; }
-  await db.batch(rows.map((r, i) => keep.has(i + 1)
-    ? ["UPDATE reads SET state = 'new' WHERE id = ? AND state = 'sift'", [r.id]]
-    : ["UPDATE reads SET state = 'skip', why = 'sift' WHERE id = ? AND state = 'sift'", [r.id]]));
-  return rows.length;
+  let done = 0;
+  for (const [st, system, withDescr] of [["sift", SIFT_SYSTEM, false], ["siftl", SIFT_LENIENT, true]]) {
+    const used = +(await getMeta(db, key)) || 0;
+    if (used >= dayMax) { await setMeta(db, "reads_sift_capped", t.toISOString()); return done; }
+    const rows = await db.all("SELECT id, site, title, descr, seen FROM reads WHERE state = ? ORDER BY seen LIMIT ?", st, size);
+    if (!rows.length) continue;
+    if (rows.length < 15 && Date.parse(rows[0].seen) > t.getTime() - 10 * 60e3) continue;
+    let keep = null, err = "";
+    try {
+      const res = await client.messages.create({
+        model, max_tokens: 2000, output_config: { effort: "low" },
+        system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: rows.map((r, i) => `${i + 1}. [${r.site}] ${r.title}` + (withDescr && r.descr ? `\n   ${String(r.descr).replace(/\s+/g, " ").slice(0, 220)}` : "")).join("\n") }],
+      });
+      keep = readSift(textOf(res), rows.length);
+      if (!keep) err = "unreadable sift answer";
+    } catch (e) { err = e.message; }
+    await setMeta(db, key, used + 1);
+    if (!keep) { await setMeta(db, "reads_sift_error", `${t.toISOString()} ${err.slice(0, 160)}`); continue; }
+    await db.batch(rows.map((r, i) => keep.has(i + 1)
+      ? ["UPDATE reads SET state = 'new' WHERE id = ? AND state = ?", [r.id, st]]
+      : ["UPDATE reads SET state = 'skip', why = 'sift' WHERE id = ? AND state = ?", [r.id, st]]));
+    done += rows.length;
+  }
+  return done;
 }
 
 // 2a. Open the waiting pieces' articles (paywall, opening text, real title/date) → state "ready" for the batch.
@@ -715,6 +735,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   const { client = null, fetch: fetchIt = fetchFeed, feeds = READ_FEEDS } = opts;
   await readsSchema(db);
   const log = { at: t.toISOString() };
+  const lenient = env.READS_SIFT_FEEDS === "0" ? false : "lenient"; // analysis feeds through Haiku's lenient check
   if (+(await getMeta(db, "reads_v")) !== READS_V) {   // new prompt: score the last 3 days again, once
     const from = istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5));
     await db.batch([["UPDATE reads SET state = 'new', tries = 0 WHERE state IN ('done', 'fail') AND day >= ?", [from]]]);
@@ -740,7 +761,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       const first = f.page && !(await db.all("SELECT 1 FROM reads WHERE site = ? LIMIT 1", f.site)).length;
       let keep = items;
       if (f.sift && items.length) { const k = await feedKnown(db, t); keep = items.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
-      log.added = (log.added || 0) + await saveReads(db, f.site, keep, t, first, !!f.sift);
+      log.added = (log.added || 0) + await saveReads(db, f.site, keep, t, first, f.sift ? true : lenient);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} ok ${items.length}`);
     } catch (e) {
       log.error = e.message.slice(0, 120);
@@ -779,7 +800,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     try {
       const items = await searchSource(client, s, t, opts.searchModel || env.READS_SEARCH_MODEL || SEARCH_MODEL);
       log.searched = s.site; log.found = (log.found || 0) + items.length;
-      log.added = (log.added || 0) + await saveReads(db, s.site, items, t);
+      log.added = (log.added || 0) + await saveReads(db, s.site, items, t, false, lenient);
       await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} ok ${items.length} (AI search)`);
     } catch (e) { await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} FAIL ${e.message.slice(0, 120)}`).catch(() => {}); }
   }
@@ -834,7 +855,7 @@ export async function readsAnswer(db, params, env = {}) {
   const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai, bul, bst FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
     .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
       return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
-  const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'new', 'ready', 'batch')"))[0]?.n || 0;
+  const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, updated: await getMeta(db, "reads_last_rated") };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
