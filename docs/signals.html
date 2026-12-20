@@ -12,6 +12,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" id="themeColor" content="#ffffff">
+<script src="devgate.js" data-name="Signals"></script>
 <script>/* like /pib, /policy, /mustread: opens LIGHT unless flipped on this page */ try { document.documentElement.dataset.theme = localStorage.getItem("theme:signals") === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; }</script>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -361,10 +362,12 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     }
   }
   // Instant open: the last answer this device saw, then the fresh one quietly (same text = no redraw).
+  if (!window.MKTDevLocked) { // devgate.js: readers see "Under development" and nothing is fetched
   try { const c = store("signalsCopy"); if (c) { data = JSON.parse(c); lastJson = c; render(); } } catch { data = null; lastJson = ""; }
   load(!!data);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(true); });
   setInterval(() => { if (!document.hidden) load(true); }, 10 * 60e3);
+  }
   window.MKTFresh = { url: () => location.pathname };
 
   // "← Live feed" / the logo: back to the live page if it's the previous page in this tab (same as the Archive).

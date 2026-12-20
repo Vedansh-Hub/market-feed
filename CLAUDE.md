@@ -928,6 +928,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
+- **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
+  <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
+  fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
+  unlocked) see the real page + an amber "only you see this" pill. On /signals since 20 Dec. Publish = remove the tag.
 - **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** Share menu line
   after "Copy headline and link" (`data-sh="pic"`, `sharePicture`, `cardCanvas`, `cardFile`). Drawn on the device (canvas,
   1080 px wide, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze) outline pill,
