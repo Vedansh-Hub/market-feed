@@ -1,0 +1,1726 @@
+
+
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head id="ctl00_Head1"><title>
+
+</title><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- SlidesJS Required: Initialize SlidesJS with a jQuery doc ready -->
+    <!--[if lt IE 9]>
+		<script src="http://html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+	<![endif]-->
+    
+    <!--[if lte IE 6]>
+  		<link rel="stylesheet" type="text/css" media="screen, projection" href="https://universal-ie6-css.googlecode.com/files/ie6.0.3.css" />
+	<![endif]-->
+    <!--[if lte IE 8]>
+		<link rel="stylesheet" type="text/css" media="all" href="ie.css" />
+	<![endif]-->
+    
+    
+    
+
+
+    
+    
+    
+    
+    
+    <link rel="stylesheet" type="text/css" media="all" href="/css/style_tab.css" />
+     <link rel="stylesheet" href="/SpryAsset/SpryTabbedPanels.css" type="text/css" />
+    <meta id="ctl00_title" name="title" /><meta id="ctl00_Description" name="description" /><meta id="ctl00_Keywords" name="keywords" /><meta id="ctl00_language" name="language" />
+    <link rel="stylesheet" href="/App_Themes/SkyBlue/style-SkyBlue.css" type="text/css" />
+    <link rel="stylesheet" href="/App_Themes/SkyBlue/blue.css" type="text/css" />
+    <link rel="stylesheet" href="/App_Themes/SkyBlue/media-css-blue.css" type="text/css" />
+    <link rel="stylesheet" href="/App_Themes/SkyBlue/slicknav-blue.css" type="text/css" />
+    <link rel="stylesheet" href="/App_Themes/SkyBlue/jquery.datetimepicker-blue.css" type="text/css" />
+    <link rel="stylesheet" href="/css/jssor.css" type="text/css" />
+    
+    
+    
+     <script type="text/javascript" src="/JSNew/jquery-3.7.1.min.js"></script>
+    <script type="text/javascript" src="/js/html5shiv-printshiv.js"></script>
+   
+    
+    <script type="text/javascript" src="/js/jquery.slicknav.js"></script>
+    <script type="text/javascript" src="/js/jquery.jfontsize-1.0.js"></script>
+   
+    <script type="text/javascript" src="/SpryAsset/SpryTabbedPanels.js"></script>
+    <script type="text/javascript" src="/js/dropdown.js"></script>
+    
+
+    
+    <script type="text/javascript" src="/JSNew/boot5/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="/JSNew/boot5/script.js"></script>
+     <link href="/css/boot5/bootstrap.min.css" rel="stylesheet" type="text/css" /><link href="/css/boot5/custom.css" rel="stylesheet" type="text/css" /><link rel="stylesheet" type="text/css" href="/css/boot5/reset.min.css" /><link rel="stylesheet" type="text/css" href="/css/boot5/style.min.css" /><link rel="stylesheet" type="text/css" href="/css/boot5/ionicon.min.css" /><link rel="stylesheet" type="text/css" href="/css/boot5/custom-st.css" /><link rel="stylesheet" type="text/css" href="/css/boot5/responsive.css" />
+    
+
+
+
+    <script type="text/javascript">
+        $(function () {
+            $('#menu').slicknav();
+        });
+    </script>
+    <script type="text/javascript" src='/js/access.js'></script>
+    
+    <script type="text/javascript">
+        // initialise plugins
+        jQuery(function () {
+            dropdown('menu', 'hover', 1);
+        });
+    </script>
+    <!-- SlidesJS Required: Initialize SlidesJS with a jQuery doc ready -->
+    <script type="text/javascript">
+        $(function () {
+            $('#slides').slidesjs({
+                width: 940,
+                height: 528,
+                play: {
+                    active: true,
+                    auto: true,
+                    interval: 4000,
+                    swap: true
+                }
+            });
+        });
+    </script>
+    <script type="text/javascript">
+
+        $(function () {
+            $(".slider").jCarouselLite({
+                btnNext: ".next",
+                btnPrev: ".prev",
+                visible: 3,
+                scroll: 1,
+                auto: 1000,
+                speed: 1000,
+                pauseOnMouseOver: true,
+            });
+
+        });
+        $(document).ready(function () {
+            $('.slider').attr("style", "width:684px;float:left;left: 0;overflow: hidden; position: relative;visibility: visible;z-index: 2;margin-top:8px;");
+            $('.slider').trigger('pauseCarousel')
+        });
+
+
+
+
+    </script>
+    <script type="text/javascript">
+        function SetMyFocus(txt) {
+            document.getElementById(txt).focus();
+        }
+    </script>
+    <script type="text/javascript">
+        function EnableJavascript() {
+            alert("You must enable javascript to continue.");
+            return false;
+        }
+    </script>
+    
+    
+<link href="/App_Themes/SkyBlue/blue.css" type="text/css" rel="stylesheet" /><link href="/App_Themes/SkyBlue/jquery.datetimepicker-blue.css" type="text/css" rel="stylesheet" /><link href="/App_Themes/SkyBlue/media-css-blue.css" type="text/css" rel="stylesheet" /><link href="/App_Themes/SkyBlue/slicknav-blue.css" type="text/css" rel="stylesheet" /><link href="/App_Themes/SkyBlue/style-SkyBlue.css" type="text/css" rel="stylesheet" /><link href="/App_Themes/SkyBlue/style-SkyBlueBlue.css" type="text/css" rel="stylesheet" /></head>
+<body onload="ZoomText(); AddClick();">
+    <form name="aspnetForm" method="post" action="/CustomError.aspx?aspxerrorpath=/MonthlyReport/Published.aspx" id="aspnetForm">
+<div>
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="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" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['aspnetForm'];
+if (!theForm) {
+    theForm = document.aspnetForm;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<script src="/WebResource.axd?d=-cV7SCNE1m62iORhL6e4aDK8anJ89gXIDNg5U6zpy9058a9qmIDIbH2w3yJOO5gVF3DVc4W2rgh1Rvwpe8EkJkRpv8o1&amp;t=639202794265548063" type="text/javascript"></script>
+
+
+<script src="/ScriptResource.axd?d=-Q0a3sK4eDLFL116g5XWZFvK1yD27pBPhYlYovMkQpMri97HeWrdSeAse2ToCmZKWlL2mfFWh9bE3BjGJ1UFiZHzE-58mmKAJA6UCLaoDU9EBMc00jlDY03IjdU0b25eOOS0HYpSSWYpB2kHh-XAWjH7Fd81&amp;t=fffffffff7f39b88" type="text/javascript"></script>
+<script src="/ScriptResource.axd?d=QS20eHjox6vwG__3nVMB10vX9fNH2MVkNWHxsJAC4ogbZH64ZPkFbXPxfkTB25-ugQqldV2lGlxvodGv8tKH_aOVj8HHRmlPU4Vaf4KeGy1vmUxvTG6x2Acx6gJvYjWz6ABQavbQV9eoaMdDqtR_ZNEi_7bGefgwMRetXJ-rS54rkNae0&amp;t=fffffffff7f39b88" type="text/javascript"></script>
+<script src="/ScriptResource.axd?d=tX5jFuHUZzRzYBRHb0EmyUE2A-InlfrLx2pUCKYmFjm8cl6eb21Y_c8MWEwxS6sb2dk3N48IHK0CNyu1Oea8i8AWYC5jlFSdjihsWXDeZQgxi1YD0F5E8fSq_FvbZqUHMhjjtVNQWlRVV_MFzAxp9imgwwY1&amp;t=fffffffff7f39b88" type="text/javascript"></script>
+<div>
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="9C5A557F" />
+	<input type="hidden" name="__VIEWSTATEENCRYPTED" id="__VIEWSTATEENCRYPTED" value="" />
+	<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="Xbw1ldOJZbtuA9bwFKGIjlCZZpMtP4FTbKpMYw13ueCVWF/YMoW8ZOUp04bdvb6Axjlt7sepuLjEsIL2AAvJPqSQpJK3x50qBz23Zo9p+CCZVeGopF9tz2EYkDc9SqDNDeLSb0qPPmpsiy68m7uER3+TnWQL+6145fT7/3+Dzedk2AI9Irki8ju6eEyBoEMCIHrXWE/lIOkZeaJ+u0LYKm0PPMC20MdAh71pJnpO/PDJBC9B1yKmhCD5NoNb94Q6y5tfGDE63qx1NVNX5bVsGRekOf3n/UyGMp5IrcO8b3dwacj98sIluigxUVScm0R2iZh0j5nXUxocnLe9Ep+u7zaRXUKWcfQRgQ8Di1f/Yi8a23KguMSZjC2bgbYHRaSzFBhZQR8a9YyXrKW0Zfb41LYNuGV6ITC5hrbzhjneIe8kVmCM" />
+</div>
+        <script type="text/javascript">
+//<![CDATA[
+Sys.WebForms.PageRequestManager._initialize('ctl00$ScriptManager1', 'aspnetForm', ['tctl00$MainHead$UpdatePanel1',''], ['ctl00$MainHead$Timer2',''], [], 90, 'ctl00');
+//]]>
+</script>
+
+        <div class="some-class-name2">
+            
+
+<script type="text/javascript">
+
+    function ZoomTextOrig() {
+        document.cookie = "nrcc_zoom=0.8";
+        //document.body.style.zoom = 1;
+        document.body.style.fontSize = "0.8em";
+        $('').css({ 'font-size': '18px' });
+        $('.some-class-name2').css({ 'font-size': '95%' });
+        $('p').css({ 'font-size': '95%' });
+        $('a').css({ 'font-size': '95%' });
+
+    }
+
+    function ZoomOutText() {
+
+        document.cookie = "nrcc_zoom=0.7";
+        //document.body.style.zoom = 0.8;
+        document.body.style.fontSize = "0.7em";
+        $('.some-class-name2').css({ 'font-size': '90%' });
+        $('p').css({ 'font-size': '90%' });
+        $('a').css({ 'font-size': '90%' });
+
+    }
+    function ZoomInText() {
+        document.cookie = "nrcc_zoom=0.9";
+        //document.body.style.zoom = 1.2;
+        document.body.style.fontSize = "0.9em";
+        $('.some-class-name2').css({ 'font-size': '100%' });
+        $('p').css({ 'font-size': '100%' });
+        $('a').css({ 'font-size': '100%' });
+    }
+    function ZoomText() {
+        var myzoom = getCookie('nrcc_zoom');
+
+        if (myzoom == '0.7')
+            ZoomOutText();
+        else if (myzoom == '0.9')
+            ZoomInText();
+        else
+            ZoomTextOrig();
+
+    }
+
+    function getCookie(c_name) {
+        var c_value = document.cookie;
+        var c_start = c_value.indexOf(" " + c_name + "=");
+        if (c_start == -1) {
+            c_start = c_value.indexOf(c_name + "=");
+        }
+        if (c_start == -1) {
+            c_value = '';
+        }
+        else {
+            c_start = c_value.indexOf("=", c_start) + 1;
+            var c_end = c_value.indexOf(";", c_start);
+            if (c_end == -1) {
+                c_end = c_value.length;
+            }
+            c_value = unescape(c_value.substring(c_start, c_end));
+        }
+        return c_value;
+    }
+
+    $(document).ready(function () {
+        ZoomText();
+
+    });
+
+
+</script>
+
+<script>
+
+    $(document).ready(function () {
+        
+        $("li.MenuLi").hover(function () {
+            $("ul.menuSubUl li ul.menuSubUl").addClass("intro2");
+        });
+    });
+
+</script>
+<!--End Font size-->
+
+<script type="text/javascript">
+    //<![CDATA[
+    function Search() {
+
+        var emailPat = /^[^*|\".:>[\]{}`\\()';^!%#@\$]+$/;
+
+        var emailid = document.getElementById('ctl00_MainHead_txtSearch').value;
+        if (emailid == " Enter Your Text") {
+            emailid = "";
+        }
+        else {
+            emailid = document.getElementById('ctl00_MainHead_txtSearch').value;
+        }
+
+
+        var matchArray = emailid.match(emailPat);
+
+        if (emailid == "") {
+            alert("Enter text to search");
+            document.getElementById("ctl00_MainHead_txtSearch").focus();
+            return false;
+        }
+        else if (matchArray == null) {
+            alert("Please enter valid text, only enter alpha numbers.");
+            document.getElementById('ctl00_MainHead_txtSearch').focus();
+            return false;
+        }
+        else if (($('<div/>').text(emailid).html().indexOf("&lt;") >= 0) || ($('<div/>').text(emailid).html().indexOf("&amp;") >= 0)) {
+            alert("Please enter valid text, only enter alpha numbers.");
+            document.getElementById('ctl00_MainHead_txtSearch').focus();
+            return false;
+        }
+    return true;
+}
+
+
+
+function smalltext() {
+    ts('body', -1);
+
+}
+
+function Defaulttext() {
+    tsO('body', 0);
+
+}
+
+function largetext() {
+    ts('body', 1);
+
+}
+//]]>
+</script>
+
+<script type="text/javascript">
+    function ChangeAlert() {
+        confirm("Language will be Changed");
+    }
+</script>
+
+<script type="text/javascript">
+    function EnterEvent(e) {
+
+
+        if (e.keyCode == 13) {
+            if (Search()) {
+
+                document.getElementById('ctl00_MainHead_btnsearch').click();
+
+            }
+            return false;
+        }
+        return true;
+    }
+
+
+
+</script>
+
+<script type="text/javascript">
+    function WaterMark(txtName, event) {
+        var defaultText = " Enter Your Text";
+
+        if (txtName.value.length == 0) {
+            if (event.type == "blur") {
+                txtName.style.color = "Gray";
+                txtName.value = defaultText;
+            }
+        }
+        // Condition to check textbox value and event type
+        if (txtName.value == defaultText) {
+            if (event.type == "focus") {
+                txtName.style.color = "black";
+                txtName.value = "";
+            }
+        }
+    }
+    var min = 8;
+    var max = 18;
+    function increaseFontSize() {
+        var p = document.getElementsByTagName('p');
+        for (i = 0; i < p.length; i++) {
+            if (p[i].style.fontSize) {
+                var s = parseInt(p[i].style.fontSize.replace("px", ""));
+            } else {
+                var s = 12;
+            }
+            if (s != max) {
+                s += 1;
+            }
+            p[i].style.fontSize = s + "px"
+        }
+    }
+    function decreaseFontSize() {
+        var p = document.getElementsByTagName('p');
+        for (i = 0; i < p.length; i++) {
+            if (p[i].style.fontSize) {
+                var s = parseInt(p[i].style.fontSize.replace("px", ""));
+            } else {
+                var s = 12;
+            }
+            if (s != min) {
+                s -= 1;
+            }
+            p[i].style.fontSize = s + "px"
+        }
+    }
+</script>
+<script type="text/javascript">
+        function AddClick() {
+            $("a").click(function () {
+
+                //if (this.href == "javascript:__doPostBack('ctl00$MainHead$divskip','')")
+                //    return true;
+                 if (this.href == "javascript:__doPostBack('ctl00$MainHead$btnaccess','')")
+                    return true;
+                else if (this.href.substring(0, 24) == "javascript:__doPostBack(")
+                    return true;
+                else if (this.id == "recaptcha_reload_btn")
+                    return true;
+                else if (this.id == "recaptcha_switch_audio_btn")
+                    return true;
+                else if (this.id == "recaptcha_switch_img_btn")
+                    return true;
+                else if (this.href == "")
+                    return true;
+                else if (domain(location.href) !== domain(this.href)) {
+
+                    var r = confirm("You will be redirected on another website.");
+                    if (r == true) {
+                        this.target = "new";
+                    }
+                    else {
+                        return false;
+                    }
+
+                    return true;
+                }
+                else
+                    return true;
+            });
+        }
+
+        function domain(url) {
+            return url.replace('http://', '').replace('https://', '').split('/')[0];
+        };
+    </script>
+<style>
+    .black_overlay {
+        display: none;
+        position: absolute;
+        top: 0%;
+        left: 0%;
+        width: 100%;
+        height: 100%;
+        background-color: black;
+        z-index: 1001;
+        -moz-opacity: 0.8;
+        opacity: .80;
+        filter: alpha(opacity=80);
+    }
+
+    .white_content-old {
+        display: none;
+        position: absolute;
+        top: 107%;
+        left: -494%;
+        width: 539%;
+        height: 334%;
+        padding: 16px;
+        border: 1px solid grey;
+        background-color: white;
+        z-index: 1002;
+        overflow: auto;
+    }
+ .white_content {display: none;
+			position: absolute;
+			top: 30%;
+			right: 15%;
+			width: 600px;
+			padding: 16px;
+			border: 1px solid #e0e0e0;
+			border-radius: 12px;
+			background-color: #ffffffdb;
+			box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+			z-index: 1002;
+			box-sizing: border-box;
+			height: 150px;
+			backdrop-filter: blur(5px);
+		}
+
+
+		.white_content>div {
+			display: flex !important;
+			flex-direction: column !important;
+			width: 100%;
+		}
+
+
+		.white_content>div>a {
+			align-self: flex-end;
+			font-size: 0.75rem;
+			font-weight: 700;
+			color: #2b569a;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+			text-decoration: none;
+			margin-bottom: 12px;
+		}
+
+		.white_content>div>a:hover {
+			color: #1d3b6c;
+		}
+
+
+		.white_content .search_input {
+			display: flex !important;
+			align-items: center;
+			gap: 10px !important;
+			width: 100% !important;
+		}
+
+
+		.white_content input[type="text"] {
+			width: 100% !important;
+			height: 40px;
+			padding: 8px 12px !important;
+			border: 1px solid #d0d5dd !important;
+			border-radius: 8px !important;
+			font-size: 0.85rem;
+			outline: none;
+			box-sizing: border-box;
+		}
+
+		.white_content input[type="text"]:focus {
+			border-color: #2575fc !important;
+			box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.15);
+		}
+
+		.go_btn {
+			padding:4px 8px;
+			border-radius: 4px;color: #fff;
+			text-transform: uppercase;
+			background: linear-gradient(to right, #6a11cb, #2575fc);
+			text-decoration: none;
+			font-size: 12px;
+			font-weight: 900;
+			display: inline;
+			position: relative;
+			top: -1px;
+		}
+
+		.go-btn1:hover {
+			opacity: 0.92;
+		}
+
+		.go-btn1 {
+			filter: brightness(0.1) invert(1);background:none;
+		}
+		
+		/** new css for mobile nav 07102026***/
+               .cga-mobile-nav {width: 100%;position: relative;z-index: 99999;display: none;}
+              
+		.cga-mobile-nav,
+            .cga-mobile-nav * {
+                box-sizing: border-box;
+            }
+
+            .cga-mobile-nav {
+                width: 100%;
+
+                position: relative;
+                z-index: 99999;
+            }
+
+            .cga-mobile-navbar {
+                width: 100%;
+
+                background: #ffffff;
+
+                position: relative;
+            }
+
+            .cga-mobile-form {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+            }
+
+            .cga-mobile-check,
+            .cga-dropdown-check {
+                position: absolute;
+
+                width: 1px;
+                height: 1px;
+
+                margin: -1px;
+                padding: 0;
+
+                overflow: hidden;
+
+                clip: rect(0, 0, 0, 0);
+
+                white-space: nowrap;
+
+                border: 0;
+            }
+
+            .cga-mobile-header {
+                width: 100%;
+                height: 62px;
+
+                padding: 0 18px;
+
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+
+                background: #ffffff;
+
+                border-bottom: 1px solid #e5e5e5;
+
+                box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            }
+
+            .cga-mobile-title {
+                display: flex;
+                align-items: center;
+
+                min-width: 0;
+            }
+
+            .cga-mobile-title .cga-title-icon {
+                margin-right: 10px;
+
+                color: hsl(212deg 62.7% 46.07%);
+
+                font-size: 18px;
+                font-weight: 700;
+                line-height: 1;
+            }
+
+            .cga-mobile-title span {
+                color: #111111;
+
+                font-size: 18px;
+                font-weight: 700;
+
+                line-height: 1.2;
+            }
+
+            .cga-mobile-menu-btn,
+            .cga-mobile-close-btn {
+                width: 44px;
+                height: 44px;
+
+                flex: 0 0 44px;
+
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                cursor: pointer;
+
+                background: #f8f8f8;
+
+                border: 1px solid #dddddd;
+
+                border-radius: 6px;
+
+                transition: all 0.25s ease;
+            }
+
+            .cga-mobile-menu-btn:hover,
+            .cga-mobile-close-btn:hover {
+                background: #f1f1f1;
+            }
+
+            .cga-mobile-menu-btn {
+                flex-direction: column;
+
+                gap: 5px;
+            }
+
+            .cga-mobile-menu-btn span {
+                width: 22px;
+                height: 2px;
+
+                display: block;
+
+                background: #222222;
+
+                border-radius: 5px;
+            }
+
+            .cga-mobile-close-btn {
+                display: none;
+
+                position: relative;
+            }
+
+            .cga-mobile-close-btn span {
+                position: absolute;
+
+                width: 22px;
+                height: 2px;
+
+                display: block;
+
+                background: #222222;
+
+                border-radius: 5px;
+            }
+
+            .cga-mobile-close-btn span:first-child {
+                transform: rotate(45deg);
+            }
+
+            .cga-mobile-close-btn span:last-child {
+                transform: rotate(-45deg);
+            }
+
+            #cga-mobile-check:checked ~ .cga-mobile-header .cga-mobile-menu-btn {
+                display: none;
+            }
+
+            #cga-mobile-check:checked ~ .cga-mobile-header .cga-mobile-close-btn {
+                display: flex;
+            }
+
+            .cga-mobile-menu {
+                width: 100%;
+
+                display: none;
+
+                max-height: calc(100vh - 62px);
+                max-height: calc(100dvh - 62px);
+                overflow-y: auto;
+                overscroll-behavior-y: contain;
+                -webkit-overflow-scrolling: touch;
+
+                background: #ffffff;
+            }
+
+            #cga-mobile-check:checked ~ .cga-mobile-menu {
+                display: block;
+            }
+
+            .cga-mobile-link {
+                width: 100%;
+                min-height: 52px;
+
+                padding: 14px 18px;
+
+                display: flex;
+                align-items: center;
+
+                color: #222222;
+
+                background: #ffffff;
+
+                border-bottom: 1px solid #ededed;
+
+                font-family: inherit;
+
+                font-size: 15px;
+                font-weight: 600;
+
+                line-height: 1.4;
+
+                text-decoration: none;
+
+                cursor: pointer;
+
+                transition: all 0.2s ease;
+            }
+
+            .cga-mobile-link:hover {
+                color: hsl(212deg 62.7% 46.07%);
+
+                background: #fff8f3;
+
+                text-decoration: none;
+            }
+
+            .cga-mobile-dropdown {
+                width: 100%;
+
+                margin: 0;
+                padding: 0;
+
+                border-bottom: 1px solid #ededed;
+            }
+
+            .cga-dropdown-label {
+                width: 100%;
+                min-height: 52px;
+
+                padding: 11px 18px;
+
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+
+                cursor: pointer;
+
+                color: #222222;
+
+                background: #ffffff;
+
+                font-family: inherit;
+
+                font-size: 15px;
+                font-weight: 600;
+
+                line-height: 1.4;
+
+                transition: all 0.2s ease;
+            }
+
+            .cga-dropdown-label:hover {
+                color: hsl(212deg 62.7% 46.07%);
+
+                background: #fff8f3;
+            }
+
+            .cga-dropdown-icon {
+                width: 30px;
+                height: 30px;
+
+                flex: 0 0 30px;
+
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                margin-left: 15px;
+
+                color: #555555;
+
+                background: #ffffff;
+
+                border: 1px solid #d8d8d8;
+
+                border-radius: 50%;
+
+                font-size: 16px;
+
+                transition: all 0.2s ease;
+            }
+
+            .cga-plus-icon,
+            .cga-minus-icon {
+                display: inline-block;
+
+                font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+                font-size: 18px;
+                font-weight: 700;
+                line-height: 1;
+            }
+
+            .cga-minus-icon {
+                display: none;
+            }
+
+            .cga-dropdown-check:checked + .cga-dropdown-label {
+                color: hsl(212deg 62.7% 46.07%);
+
+                background: #fff8f3;
+            }
+
+            .cga-dropdown-check:checked + .cga-dropdown-label .cga-dropdown-icon {
+                color: #ffffff;
+                background: hsl(212deg 62.7% 46.07%);
+                border-color: hsl(212deg 100% 57.84%);
+            }
+
+            .cga-dropdown-check:checked + .cga-dropdown-label .cga-plus-icon {
+                display: none;
+            }
+
+            .cga-dropdown-check:checked + .cga-dropdown-label .cga-minus-icon {
+                display: inline-block;
+            }
+
+            .cga-mobile-submenu {
+                width: 100%;
+
+                display: none;
+
+                padding: 5px 0;
+
+                background: #f7f8fa;
+
+                border-top: 1px solid #e5e5e5;
+            }
+
+            .cga-dropdown-check:checked ~ .cga-mobile-submenu {
+                display: block;
+            }
+
+            .cga-mobile-submenu a {
+                position: relative;
+
+                width: 100%;
+                min-height: 45px;
+
+                padding: 10px 18px 10px 43px;
+
+                display: flex;
+                align-items: center;
+
+                color: #444444;
+
+                background: #f7f8fa;
+
+                border-bottom: 1px solid #e8e8e8;
+
+                font-family: inherit;
+
+                font-size: 14px;
+
+                line-height: 1.5;
+
+                text-decoration: none;
+
+                transition: all 0.2s ease;
+            }
+
+            .cga-mobile-submenu a::before {
+                content: "›";
+
+                position: absolute;
+
+                left: 20px;
+                top: 50%;
+
+                transform: translateY(-50%);
+
+                color: hsl(212deg 62.7% 46.07%);
+
+                font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+                font-size: 16px;
+                font-weight: 700;
+                line-height: 1;
+            }
+
+            .cga-mobile-submenu a:hover {
+                padding-left: 48px;
+
+                color: hsl(212deg 62.7% 46.07%);
+
+                background: #ffffff;
+
+                text-decoration: none;
+            }
+
+            @media (max-width: 991px) {
+                .cga-mobile-nav {
+                    display: block;
+                }
+            }
+
+            @media (max-width: 575px) {
+                .cga-mobile-menu {
+                    max-height: calc(100vh - 58px);
+                    max-height: calc(100dvh - 58px);
+                }
+
+                .cga-mobile-header {
+                    height: 58px;
+
+                    padding: 0 14px;
+                }
+
+                .cga-mobile-title .cga-title-icon {
+                    font-size: 17px;
+
+                    margin-right: 9px;
+                }
+
+                .cga-mobile-title span {
+                    font-size: 16px;
+                }
+
+                .cga-mobile-menu-btn,
+                .cga-mobile-close-btn {
+                    width: 42px;
+                    height: 42px;
+
+                    flex-basis: 42px;
+                }
+
+                .cga-mobile-link,
+                .cga-dropdown-label {
+                    min-height: 50px;
+
+                    padding: 12px 15px;
+
+                    font-size: 14px;
+                }
+
+                .cga-dropdown-icon {
+                    width: 28px;
+                    height: 28px;
+
+                    flex-basis: 28px;
+                }
+
+                .cga-mobile-submenu a {
+                    min-height: 44px;
+
+                    padding: 10px 15px 10px 40px;
+
+                    font-size: 13px;
+                }
+
+                .cga-mobile-submenu a:hover {
+                    padding-left: 45px;
+                }
+            }
+
+@media (max-width: 991px) {
+    .cga-mobile-menu {max-height: calc(100dvh - 62px);
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+}
+
+</style>
+
+
+
+
+
+<!-- Logo and Navigation 15-06-2022 -->
+
+<!-- Header Section -->
+	<header class="header">
+    <!--top header-->
+   <div class="header">
+    <div class="container">
+        
+        
+                    
+    </div>
+
+    <!--end of top-menu-->
+
+    <!--<div class="access-content">
+                <ul>
+                    <li>
+                        <a class="aplus" href="#" onclick="return ZoomOutText();" tabindex="7">
+                    <img src="/cga/images/A_min.jpg" id="ctl00_MainHead_jfontsize_m2" width="20" border="0" height="20" alt="ImageDecrease" title="Font Decrease" /></a>
+                    </li>
+                    <li><a class="aplus" href="#" onclick="return ZoomTextOrig();" tabindex="8">
+                    <img src="/cga/images/a.jpg" id="ctl00_MainHead_jfontsize_d2" width="20" border="0" height="20" alt="ImageNormal" title="Font Normal" /></a></li>
+                    <li>
+                        <a class="aplus" href="#" onclick="return ZoomInText();" tabindex="9">
+                    <img src="/cga/images/a_plus.jpg" id="ctl00_MainHead_jfontsize_p2" width="20" border="0" height="20" alt="ImageIncrease" title="Font Increase" /></a>
+                    </li>
+                   
+                       </li>
+                    <li>
+                        <img src="/cga/images/nav-line1.png" alt="" title=""></li>
+                    <li>
+                        <div id="ctl00_MainHead_divthem" class="text_selecttheme">
+                            Select Theme
+                        </div>
+                    </li>
+                </ul>
+               <script type="text/javascript">
+                   $('.some-class-name2').jfontsize({
+                       btnMinusClasseId: '#ctl00_Top_jfontsize_m2',
+                       btnDefaultClasseId: '#ctl00_Top_jfontsize_d2',
+                       btnPlusClasseId: '#ctl00_Top_jfontsize_p2',
+                       btnMinusMaxHits: 1,
+                       btnPlusMaxHits: 1,
+                       sizeChange: 2
+                   });
+			  </script>-->
+            </div>
+      <div class="container-fluid bg-grey dnone">
+          <div class="row">
+              <div class="col-md-6">&nbsp;</div>
+               <div class="col-md-6">
+ <div class="common-right clearfix">
+        <ul id="header-nav">
+		<li TabIndex="1"><a id="ctl00_MainHead_lnkSRA111" title="Screen Reader Access" href="javascript:__doPostBack(&#39;ctl00$MainHead$lnkSRA111&#39;,&#39;&#39;)" style="display:inline-block;width:135px;text-decoration: none;">Screen Reader Access</a></li>
+            <li TabIndex="2"><a href="#"><input type="image" name="ctl00$MainHead$ibBlue11" id="ctl00_MainHead_ibBlue11" src="/cga/images/blue.png" alt="Blue" style="height:20px;width:20px;border-width:0px;" /></a></li>
+                    <li TabIndex="3"><a href="#"><input type="image" name="ctl00$MainHead$ibRed111" id="ctl00_MainHead_ibRed111" src="/cga/images/red.png" alt="Red" style="height:20px;width:20px;border-width:0px;" /></a></li>
+                    <li TabIndex="4"><a href="#"><input type="image" name="ctl00$MainHead$ibGreen111" id="ctl00_MainHead_ibGreen111" src="/cga/images/yellow.png" alt="Green" style="height:20px;width:20px;border-width:0px;" /></a></li>
+            <li tabindex="5"><a href="#Skip"><img src="/cga/images/ico-skip.png" alt="Skip To Main Content" title="Skip To Main Content" /></a></li>
+            <li tabindex="6"><img src="/cga/images/ico-accessibility.png" alt="Accessibility" title="Accessibility Dropdown" />
+                <ul>
+                    <li><a href="#" title="Increase font size" tabindex="7" onclick="return ZoomInText();">A<sup>+</sup></a> </li>
+                    <li><a href="#" title="Reset font size"  tabindex="8" onclick="return ZoomTextOrig();">A<sup>&nbsp;</sup></a> </li>
+                    <li><a href="#" title="Decrease font size" tabindex="9" onclick="return ZoomOutText();">A<sup>-</sup></a> </li>
+                    <li>
+                        <input type="image" name="ctl00$MainHead$imgDefault111" id="ctl00_MainHead_imgDefault111" tabindex="10" src="/cga/images/aa.jpg" alt="DefaultImage" style="border-width:0px;" />
+                    </li>
+                    <li>
+                        <input type="image" name="ctl00$MainHead$ImageButton1111" id="ctl00_MainHead_ImageButton1111" tabindex="11" src="/cga/images/aa.jpg" alt="Standard View" style="height:20px;width:20px;border-width:0px;" />
+                    </li>
+
+                </ul>
+            </li>
+            <li tabindex="12"><img src="/cga/images/ico-skip.png" title="Social Media's" alt="Social Media's" />
+                <ul>
+                    <li><a href="https://www.facebook.com"  onclick="return OnAnchClick(); return disp_confirm();" title="Facebook" tabindex="13" target="_blank">
+                        <img src="/cga/images/ico-facebook.png" alt="Facebook"></a></li>
+                    <li><a href="https://twitter.com/" onclick="return OnAnchClick(); return disp_confirm()" title="Twitter"  tabindex="14" target="_blank">
+                        <img src="/cga/images/ico-twitter.png" alt="Twitter"></a></li>
+                    <li><a href="https://www.youtube.com/" onclick="return OnAnchClick(); return disp_confirm()" title="youtube"  tabindex="15" target="_blank">
+                        <img src="/cga/images/ico-youtube.png" alt="youtube"></a></li>
+                </ul>
+            </li>
+            
+            <li class="hindi">
+                </li>
+        </ul>
+    </div>
+                   </div>
+          </div>
+      </div>
+   
+    <!--end of access-content-->
+
+<!--end of header-top-->
+
+   <!-- end of top header-->
+
+
+
+		<div class="container-fluid nav-bg">
+
+
+                     <!--top header-->
+			<div class="row bg-grey">
+              <div class="col-md-6">&nbsp;</div>
+               <div class="col-md-6">
+                 <div class="common-right clearfix">
+        <ul id="header-nav">
+		
+            
+<li TabIndex="1"><a id="ctl00_MainHead_lnkSRA" title="Screen Reader Access" href="javascript:__doPostBack(&#39;ctl00$MainHead$lnkSRA&#39;,&#39;&#39;)" style="text-decoration: none;">Screen Reader Access</a></li>
+            <li TabIndex="2" ><a href="#"><input type="image" name="ctl00$MainHead$ibBlue" id="ctl00_MainHead_ibBlue" title="Blue Theme" src="/cga/images/blue.png" alt="Blue" style="height:20px;width:20px;border-width:0px;" /></a></li>
+                    <li TabIndex="3" ><a href="#"><input type="image" name="ctl00$MainHead$ibRed" id="ctl00_MainHead_ibRed" title="Red Theme" src="/cga/images/red.png" alt="Red" style="height:20px;width:20px;border-width:0px;" /></a></li>
+                    <li TabIndex="4" ><a href="#"><input type="image" name="ctl00$MainHead$ibGreen" id="ctl00_MainHead_ibGreen" title="Yellow Theme" src="/cga/images/yellow.png" alt="Green" style="height:20px;width:20px;border-width:0px;" /></a></li>
+            <li tabindex="5"><a href="#Skip"><img src="/cga/images/ico-skip.png" alt="Skip To Main Content" title="Skip To Main Content" /></a></li>
+            <li tabindex="6"><img src="/cga/images/ico-accessibility.png" alt="Accessibility" title="Accessibility Dropdown" />
+                <ul>
+                    <li><a href="#" title="Increase font size" tabindex="7" onclick="return ZoomInText();">A<sup>+</sup></a> </li>
+                    <li><a href="#" title="Reset font size"  tabindex="8" onclick="return ZoomTextOrig();">A<sup>&nbsp;</sup></a> </li>
+                    <li><a href="#" title="Decrease font size" tabindex="9" onclick="return ZoomOutText();">A<sup>-</sup></a> </li>
+                    <li class="dnone">
+                        <input type="image" name="ctl00$MainHead$imgDefault" id="ctl00_MainHead_imgDefault" tabindex="10" title="High Contrast View" src="/cga/images/aa.jpg" alt="DefaultImage" style="border-width:0px;" />
+                    </li>
+                    <li class="dnone">
+                        <input type="image" name="ctl00$MainHead$ImageButton1" id="ctl00_MainHead_ImageButton1" tabindex="11" title="Standard View" src="/cga/images/aa.jpg" alt="Standard View" style="height:20px;width:20px;border-width:0px;" />
+                    </li>
+
+                </ul>
+            </li>
+           
+           
+
+            <li class="hindi">
+                </li>
+        </ul>
+    </div>
+
+                    </div>
+          </div>
+                     <!-- End of top header-->
+
+
+
+
+
+
+			<section class="wrapper">
+				<div class="header-item-left brand">
+					<a href="#" class=""><img src="/cga/images/logo-cga.png"></a>
+				</div>
+				<!-- Navbar Section -->
+				<div class="header-item-center">
+					<div class="overlay"></div>
+					
+				</div>
+
+				<div class="header-item-right">
+				    <div class="row d-none11 d-sm-block">
+					<div class="right-up col-md-12">
+						<ul>    
+							<li><a href="/Sitemap.aspx">Sitemap</a></li>
+							<li class="d-none"><a href="/Page/Contact-Us-.aspx">&nbsp;&nbsp;Contact Us</a></li>
+							<li><a href="/feedback.aspx">&nbsp;&nbsp;Feedback</a></li>
+							<li class="hindi">
+                <input type="image" name="ctl00$MainHead$imgHinEng" id="ctl00_MainHead_imgHinEng" tabindex="20" src="/images/hindi.png" alt="Select Language" onclick="ChangeAlert();" style="border-width:0px;" /></li>
+					<li>
+    <a title="Site Search" onclick="document.getElementById('light').style.display='block';document.getElementById('fade').style.display='block'" id="toggleSearch" href="#">
+        <img tabindex="16" alt="Search" src="/cga/images/ico-site-search.png" />
+    </a>
+    <div id="light" class="white_content">
+        <div class="">
+            <a href="#" tabindex="17" onclick="document.getElementById('light').style.display='none';document.getElementById('fade').style.display='none'; return false; ">Close</a>
+			<div class="search_input d-flex">
+            <input name="ctl00$MainHead$txtSearch" type="text" value=" Enter Your Text" id="ctl00_MainHead_txtSearch" tabindex="18" onkeypress="return EnterEvent(event)" onblur="WaterMark(this, event);" onfocus="WaterMark(this, event);" style="color:Gray;" />
+        
+        <div class="go_btn">
+		     <input type="image" name="ctl00$MainHead$btnsearch" id="ctl00_MainHead_btnsearch" tabindex="19" title="Search" class="go-btn1" src="/cga/images/ico-site-search.png" alt="search" onclick="return Search();" style="border-width:0px;" />
+           </div>
+        </div>
+		</div>
+    </div>
+</li>
+
+							
+						</ul>
+					
+
+
+					</div>
+					<div class="right-down col-md-12 follower-search">
+						<div class="follower flag">
+						<div class="content">
+							 
+                                                         <img src="/images/g20.jpg" tabindex="22" alt="Indian National Flag" title="Indian National Flag" style="">
+							<img src="/images/azadi-ka-amrit-mahotsav.jpg" tabindex="22" alt="Indian National Flag" title="Indian National Flag" style="">
+							<img src="/images/flag.gif" tabindex="22" alt="Indian National Flag" title="Indian National Flag" style=" width: 23%;">
+                                                      
+                                         
+                           
+						</div>
+						</div>
+					</div>
+					</div>
+					
+				</div>
+
+                
+                 <!--Mobile nav start here-->
+						<section class="cga-mobile-nav">
+        <form class="cga-mobile-form">
+            <div class="cga-mobile-navbar">
+                <input type="checkbox" id="cga-mobile-check" class="cga-mobile-check" />
+
+                <header class="cga-mobile-header">
+                    <div class="cga-mobile-title">
+                        <span> Main Navigation </span>
+                    </div>
+
+                    <label for="cga-mobile-check" class="cga-mobile-menu-btn" title="Open Menu" aria-label="Open Menu">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </label>
+
+                    <button type="reset" class="cga-mobile-close-btn" title="Close Menu" aria-label="Close Menu">
+                        <span></span>
+                        <span></span>
+                    </button>
+                </header>
+
+                <nav class="cga-mobile-menu">
+                    <a href="/index.aspx" class="cga-mobile-link"> Home </a>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-about-us" class="cga-dropdown-check" />
+
+                        <label for="cga-about-us" class="cga-dropdown-label">
+                            <span> About Us </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/About-Us.aspx">About Us</a>
+                            <a href="/Page/Our-Mandate.aspx">Our Mandate</a>
+                            <a href="/Page/Vision-and-Mission.aspx">Vision and Mission</a>
+                            <a href="/Page/Organization-Chart.aspx">Organization Chart</a>
+                            <a href="/Page/Whos-who.aspx">Who's Who</a>
+
+                            <a href="/Page/Upahar-Sangrahalaya.aspx">Upahar Sangrahalaya</a>
+                        </div>
+                    </div>
+
+                    <a href="/index.aspx#account-section" class="cga-mobile-link"> Accounts </a>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-pfms" class="cga-dropdown-check" />
+
+                        <label for="cga-pfms" class="cga-dropdown-label">
+                            <span> PFMS </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/About-PFMS.aspx"> About PFMS </a>
+
+
+                            <a href="/Page/Government-Integrated-Financial-Management-System-GIFMIS.aspx">
+                                Government Integrated Financial Management System - GIFMIS
+                            </a>
+
+                            <a href="/Page/Bharatkosh.aspx"> Bharatkosh </a>
+
+                            <a href="/Page/Treasury-Single-Account-TSA-.aspx"> Treasury Single Account - TSA </a>
+
+                            <a href="/Page/eBill.aspx"> eBill </a>
+                        </div>
+                    </div>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-human-resource" class="cga-dropdown-check" />
+
+                        <label for="cga-human-resource" class="cga-dropdown-label">
+                            <span> Human Resource </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/HR-I-Section.aspx"> HR I Section </a>
+
+                            <a href="/Page/HR-II-and-HR-III-Sections.aspx"> HR II and HR III Sections </a>
+
+                            <a href="/Page/HR-IV-Section.aspx"> HR IV Section </a>
+
+                            <a href="/Page/ICAS-Directory.aspx"> ICAS Directory </a>
+
+                            <a href="/Page/Directory-of-Civil-Accounts-Organisation.aspx">
+                                Directory of Civil Accounts Organisation
+                            </a>
+
+                            <a href="/Page/Field-Accounting-Units.aspx"> Field Accounting Units </a>
+                        </div>
+                    </div>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-audit" class="cga-dropdown-check" />
+
+                        <label for="cga-audit" class="cga-dropdown-label">
+                            <span> Audit </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/Internal-Audit-Division.aspx"> Internal Audit Division </a>
+
+                            <a href="/Page/Manuals.aspx"> Manuals </a>
+
+                            <a href="/Page/Centre-of-Excellence-.aspx"> Centre of Excellence </a>
+
+                            <a href="/Page/Audit-Para-Monitoring-System-APMS.aspx">
+                                Audit Para Monitoring System - APMS
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-exam" class="cga-dropdown-check" />
+
+                        <label for="cga-exam" class="cga-dropdown-label">
+                            <span> Exam </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/Exams.aspx">
+                                Exam
+                            </a>
+                            <a href="/Page/Latest-Announcement-and-Circulars.aspx">
+                                Latest Announcement and Circulars
+                            </a>
+
+
+                        </div>
+                    </div>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-publication" class="cga-dropdown-check" />
+
+                        <label for="cga-publication" class="cga-dropdown-label">
+                            <span> Publication </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/Publication.aspx"> Publication </a>
+                            <a href="/Book/Published/list.aspx"> Books </a>
+
+                            <a href="/Forms/Published/GOIForms.aspx"> Forms </a>
+
+
+                        </div>
+                    </div>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-grievance-rti" class="cga-dropdown-check" />
+
+                        <label for="cga-grievance-rti" class="cga-dropdown-label">
+                            <span> Grievance and RTI </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/CPGRAMS.aspx"> CPGRAMS </a>
+
+                            <a href="/Page/Right-To-Information-Act.aspx"> Right To Information Act </a>
+
+                            <a href="/Page/CPIO-Appellate-Authority-List.aspx"> CPIO Appellate Authority List </a>
+
+                            <a href="/Page/Proactive-Disclosure.aspx"> Proactive Disclosure </a>
+                        </div>
+                    </div>
+
+                    <a href="/Tender/Published/list.aspx" class="cga-mobile-link"> Tender </a>
+
+                    <a href="/Circular/Published/list.aspx" class="cga-mobile-link"> Order &amp; Circulars </a>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-event-news" class="cga-dropdown-check" />
+
+                        <label for="cga-event-news" class="cga-dropdown-label">
+                            <span> Event and News </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <ul class="menuSubUl intro2">
+                                <a href="/Event/Latest-Launches-and-inauguration.aspx">Latest Launches
+                                    and inauguration</a>
+                                <a href="/Event/Civil-Accounts-Day.aspx">Civil Accounts Day</a>
+                                <a href="/Event/Workshop-and-Training.aspx">Workshop and Training</a>
+                                <a href="/Event/Vigilance-Awareness-Week.aspx">Vigilance Awareness
+                                    Week</a>
+                                <a href="#">Latest News</a>
+                            </ul>
+
+                        </div>
+                    </div>
+
+                    <div class="cga-mobile-dropdown">
+                        <input type="radio" name="cga-dropdown" id="cga-related-links" class="cga-dropdown-check" />
+
+                        <label for="cga-related-links" class="cga-dropdown-label">
+                            <span> Related Links </span>
+
+                            <span class="cga-dropdown-icon">
+                                <span class="cga-plus-icon" aria-hidden="true">+</span>
+
+                                <span class="cga-minus-icon" aria-hidden="true">−</span>
+                            </span>
+                        </label>
+
+                        <div class="cga-mobile-submenu">
+                            <a href="/Page/SPARROW.aspx"> SPARROW </a>
+                            <a href="/Page/GST-Related-Orders-and-Circulars.aspx">
+                                GST Related Orders and Circulars
+                            </a>
+                            <a href="/Page/TSA-Guidelines.aspx"> TSA Guidelines </a>
+
+
+
+                            <a href="/Page/eOffice.aspx"> eOffice </a>
+                        </div>
+                    </div>
+                    <a href="/Page/Contact-Us-.aspx" class="cga-mobile-link"> Contact Us </a>
+                </nav>
+            </div>
+        </form>
+    </section>
+  
+  <!--  Mobile nav End here-->
+				
+  
+
+				<div class="col-md-12">
+					<nav class="menu" id="">
+					<div class="nav row">
+					<div id="ctl00_MainHead_divTopMenu" class="container"><ul id='menu'><li class='MenuLi'><a href='/index.aspx' title="Home">Home</a><ul class='menuSubUl'></ul></li><li class='MenuLi'><a href ='/#'>About Us</a><ul class='menuSubUl'><li><a  href='/Page/About-Us.aspx' title="About Us">About Us</a><ul class='menuSubUl'><li><a  href='/Page/Our-Mandate.aspx' title="Our Mandate">Our Mandate</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Vision-and-Mission.aspx' title="Vision and Mission">Vision and Mission</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Organization-Chart.aspx' title="Organization Chart">Organization Chart</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Whos-who.aspx' title="Whos who">Whos who</a><ul class='menuSubUl'></ul></li></ul></li><li> <a id='msubabouthistory' target = 'blank'  title ="abouthistory" href='#' onclick='return OnAnchClick(); return disp_confirm()'>abouthistory</a><ul class='menuSubUl'></ul></li><li> <a id='msubAboutOthers' target = 'blank'  title ="AboutOthers" href='#' onclick='return OnAnchClick(); return disp_confirm()'>AboutOthers</a><ul class='menuSubUl'><li><a  href='/Page/Upahar-Sangrahalaya.aspx' title="Upahar Sangrahalaya">Upahar Sangrahalaya</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a  title="Accounts" href='/index.aspx#account-section'>Accounts</a><ul class='menuSubUl'><li> <a id='msubMonthly Accounts' target = 'blank'  title ="Monthly Accounts" href='index.aspx#account-section' onclick='return OnAnchClick(); return disp_confirm()'>Monthly Accounts</a><ul class='menuSubUl'></ul></li><li> <a id='msubFinance Accounts' target = 'blank'  title ="Finance Accounts" href='index.aspx' onclick='return OnAnchClick(); return disp_confirm()'>Finance Accounts</a><ul class='menuSubUl'></ul></li><li> <a id='msubAppropriation Accounts' target = 'blank'  title ="Appropriation Accounts" href='index.aspx' onclick='return OnAnchClick(); return disp_confirm()'>Appropriation Accounts</a><ul class='menuSubUl'></ul></li><li> <a id='msubAccounts at a Glance' target = 'blank'  title ="Accounts at a Glance" href='index.aspx' onclick='return OnAnchClick(); return disp_confirm()'>Accounts at a Glance</a><ul class='menuSubUl'></ul></li><li> <a id='msubGFSM Data' target = 'blank'  title ="GFSM Data" href='index.aspx' onclick='return OnAnchClick(); return disp_confirm()'>GFSM Data</a><ul class='menuSubUl'></ul></li></ul></li><li class='MenuLi'><a  href='/#'>PFMS</a><ul class='menuSubUl'><li><a  href='/Page/Government-Integrated-Financial-Management-System-GIFMIS.aspx' title="Government Integrated Financial Management System-GIFMIS">Government Integrated Financial Management System-GIFMIS</a><ul class='menuSubUl'><li><a  href='/Page/Bharatkosh.aspx' title="Bharatkosh">Bharatkosh</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Treasury-Single-Account-TSA-.aspx' title="Treasury Single Account TSA ">Treasury Single Account TSA </a><ul class='menuSubUl'></ul></li><li><a  href='/Page/eBill.aspx' title="eBill">eBill</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a  href='/#'>Human Resource</a><ul class='menuSubUl'><li><a  href='/Page/Human-Resources.aspx' title="Human Resources">Human Resources</a><ul class='menuSubUl'><li><a  href='/Page/HR-I-Section.aspx' title="HR I Section">HR I Section</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/HR-II-and-HR-III-Sections.aspx' title="HR II and HR III Sections">HR II and HR III Sections</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/HR-IV-Section.aspx' title="HR IV Section">HR IV Section</a><ul class='menuSubUl'></ul></li></ul></li><li> <a id='msubDirectories' target = 'blank'  title ="Directories" href='#' onclick='return OnAnchClick(); return disp_confirm()'>Directories</a><ul class='menuSubUl'><li><a  href='/Page/ICAS-Directory.aspx' title="ICAS Directory">ICAS Directory</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Directory-of-Civil-Accounts-Organisation.aspx' title="Directory of Civil Accounts Organisation">Directory of Civil Accounts Organisation</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Field-Accounting-Units.aspx' title="Field Accounting Units">Field Accounting Units</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a  href='/#'>Audit</a><ul class='menuSubUl'><li> <a id='msubAudit' target = 'blank'  title ="Audit" href='#' onclick='return OnAnchClick(); return disp_confirm()'>Audit</a><ul class='menuSubUl'><li><a  href='/Page/Internal-Audit-Division.aspx' title="Internal Audit Division">Internal Audit Division</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Manuals.aspx' title="Manuals">Manuals</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Centre-of-Excellence-.aspx' title="Centre of Excellence ">Centre of Excellence </a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Audit-Para-Monitoring-System-APMS.aspx' title="Audit Para Monitoring System APMS">Audit Para Monitoring System APMS</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a href='/Page/Exam.aspx' title="Exam">Exam</a><ul class='menuSubUl'><li><a  href='/Page/Exams.aspx' title="Exams">Exams</a><ul class='menuSubUl'><li><a  href='/Page/Latest-Announcement-and-Circulars.aspx' title="Latest Announcement and Circulars">Latest Announcement and Circulars</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a href='/Page/Publications.aspx' title="Publications">Publications</a><ul class='menuSubUl'><li><a  href='/Page/Publication.aspx' title="Publication">Publication</a><ul class='menuSubUl'></ul></li><li><a title="Books"  href='/Book/Published/list.aspx'>Books</a><ul class='menuSubUl'></ul></li><li><a title="Forms"  href='/Forms/Published/GOIForms.aspx'>Forms</a><ul class='menuSubUl'></ul></li></ul></li><li class='MenuLi'><a  href='/#'>Grievance and RTI</a><ul class='menuSubUl'><li> <a id='msubGrievence and RTI' target = 'blank'  title ="Grievence and RTI" href='#' onclick='return OnAnchClick(); return disp_confirm()'>Grievence and RTI</a><ul class='menuSubUl'><li><a  href='/Page/CPGRAMS.aspx' title="CPGRAMS">CPGRAMS</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Right-To-Information-Act.aspx' title="Right To Information Act">Right To Information Act</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/CPIO-Appellate-Authority-List.aspx' title="CPIO Appellate Authority List">CPIO Appellate Authority List</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/Proactive-Disclosure.aspx' title="Proactive Disclosure">Proactive Disclosure</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a title="Tender"  href='/Tender/Published/list.aspx'>Tender</a><ul class='menuSubUl'></ul></li><li class='MenuLi'><a  href='/Circular/Published/list.aspx'>Orders &amp; Circulars</a><ul class='menuSubUl'></ul></li><li class='MenuLi'><a title="Events &amp; News"  href='/all-events.aspx'>Events &amp; News</a><ul class='menuSubUl'><li> <a id='msubEvents' target = 'blank'  title ="Events" href='#' onclick='return OnAnchClick(); return disp_confirm()'>Events</a><ul class='menuSubUl'><li><a  href='/Event/Latest-Launches-and-inauguration.aspx' title="Latest Launches and inauguration">Latest Launches and inauguration</a><ul class='menuSubUl'></ul></li><li><a  href='/Event/Civil-Accounts-Day.aspx' title="Civil Accounts Day">Civil Accounts Day</a><ul class='menuSubUl'></ul></li><li><a  href='/Event/Workshop-and-Training.aspx' title="Workshop and Training">Workshop and Training</a><ul class='menuSubUl'></ul></li><li><a  href='/Event/Vigilance-Awareness-Week.aspx' title="Vigilance Awareness Week">Vigilance Awareness Week</a><ul class='menuSubUl'></ul></li></ul></li><li><a  href='/News/News.aspx' title="News">News</a><ul class='menuSubUl'><li> <a id='msubLatest News' target = 'blank'  title ="Latest News" href='#' onclick='return OnAnchClick(); return disp_confirm()'>Latest News</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a href='/Page/Related-Links-.aspx' title="Related Links ">Related Links </a><ul class='menuSubUl'><li> <a id='msubRelated Link' target = 'blank'  title ="Related Link" href='#' onclick='return OnAnchClick(); return disp_confirm()'>Related Link</a><ul class='menuSubUl'><li><a  href='/Page/SPARROW.aspx' title="SPARROW">SPARROW</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/TSA-Guidelines.aspx' title="TSA Guidelines">TSA Guidelines</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/GST-Related-Orders-and-Circulars.aspx' title="GST Related Orders and Circulars">GST Related Orders and Circulars</a><ul class='menuSubUl'></ul></li><li><a  href='/Page/eOffice.aspx' title="eOffice">eOffice</a><ul class='menuSubUl'></ul></li></ul></li></ul></li><li class='MenuLi'><a href='/Page/Contact-Us-.aspx' title="Contact Us ">Contact Us </a><ul class='menuSubUl'></ul></li></ul></div>
+				</div>
+						</nav>
+				</div>
+
+			</section>
+			
+		</div>
+	</header>
+	
+<!-- End of Logo and nav -->
+
+
+<div class="cl"></div>
+<div class="row" style="display:none!important;">
+    <div class="header-box">
+    <div class="logo">
+        <img class="emblem" src="/cga/images/logo-cga.png" tabindex="21" alt="National Emblem dfsdfddsf" title="National Emblem">
+        <div class="logo-text" style="display:none;">
+            <h1>
+                <span id="ctl00_MainHead_lblTitle1" style="font-size:28px;">CONTROLLER GENERAL OF ACCOUNTS</span></h1>
+            <span>
+                <span id="ctl00_MainHead_lbtTitle2">MINISTRY OF FINANCE , GOVERNMENT OF  INDIA</span></span>
+
+        </div>
+        <!--end of logo-text-->
+    </div>
+    <!--end of header-box-->
+    <div class="header-right">
+
+        <div class="search">
+            <p>
+                <span id="ctl00_MainHead_Timer2" style="visibility:hidden;display:none;"></span>
+                <div id="ctl00_MainHead_UpdatePanel1">
+	
+                        
+                    
+</div>
+            </p>
+            
+            
+        </div>
+        <div class="flag" style="float:right; padding-top:30px;">
+           
+            <img src="/cga/images/flag.gif" tabindex="22" alt="Indian National Flag" title="Indian National Flag">
+               
+        </div>
+
+        <!--end of search-->
+    </div>
+    <!--end of header-right-->
+    <div class="cl"></div>
+</div>
+</div>
+
+<!--end of container-->
+<div class="cl"></div>
+<!--end of header-->
+
+
+
+            <div id="Skip" class="mid">
+                
+                <div class="container inside-page">
+                    
+
+<div class="left-panel">
+    <div id="ctl00_InnerLeft_divAboutUs" class="whats-new-inner"></div>
+    
+    
+    <div class="cl"></div>
+   
+    <div id="ctl00_InnerLeft_divManagement" class="left-link"><a style='text-decoration:none;' href='/Page/IT-Development-And-System.aspx' title='IT Development & System'><h2><img src='/images/it-icon.png' alt='' title='IT Development & System'>IT Development & System</h2></a><div class='cl'></div><ul><li class='green'><img src='/images/financial-icon.png' alt='' title='financial  reports' /><a title='Financial  Reports' href='/Accountproc.aspx'>Financial  Reports</a></li><li class='red'><img src='/images/internal-icon.png' alt='' title='internal audit' /><a title="Internal Audit" href='/Page/Internal-Audit.aspx'>Internal Audit</a></li><li class='blue'><img src='/images/orders-icon.png' alt='' title='orders or circulars' /><a title="Orders or Circulars"  href='/Circular/Published/list.aspx'>Orders or Circulars</a></li><li class='green'><img src='/images/human.png' alt='' title='human resource' /><a title="Human Resource" href='/Page/Human-Resource.aspx'>Human Resource</a></li><li class='red'><img src='/images/tender-icon.png' alt='' title='tenders' /><a  title="Tenders"  href='/Tender/Published/list.aspx'><span>Tenders</span></a></li><li class='blue'><img src='/images/examin-icon.png' alt='' title='examination ' /><a title="Examination " href='/Page/Examination-.aspx'>Examination </a></li></ul></div>
+<div id="ctl00_InnerLeft_divDirectories" class="right-panel-link"><h3><img src='/images/directories.png' alt='Directories' title='Directories'>Directories</h3><ul class='directories'><li><a title="Civil Accounts Organization" href='/Page/Civil-Accounts-Organization.aspx'>Civil Accounts Organization</a></li><li><a title="ICAS Directory" href='/Page/ICAS-Directory.aspx'>ICAS Directory</a></li><li><a title="Field Accounting Units" href='//Field-Accounting-Units.aspx'>Field Accounting Units</a></li></ul><div class='cl'></div></div>
+    <!--end of left-link-->
+    <div class="media">
+        <a href="http://india.gov.in/" id="ctl00_InnerLeft_anchLogo" target="_blank" style="text-decoration:none" title="External website that opens in new window.">
+            <img src="/images/mygov.png" id="ctl00_InnerLeft_imgLogo" alt="india_gov.png" /></a>
+        
+<a title='Azadi Ka Amrit Mahotsav'  onclick="javascript:return confirm( 'External website that opens in new window. Click OK to continue.Click Cancel to stop');" target='_blank' href='https://rashtragaan.in/'>
+    <img height="95"  style="width:100%;cursor:pointer;margin-top:0px" alt="Azadi Ka Amrit Mahotsav" src="/writereaddata/BannerImg/azadi ka mahotsav anthem-01.jpg">
+    
+    </a>
+    </div>
+    <!--end of media-->
+</div>
+
+                    
+                    
+     <table>
+        <tr>
+            <td style="font-weight:bold;font-size:large;padding-top:20px;font-family:Times New Roman; text-align:center;">
+                Something Went Wrong Here....!
+            </td>
+        </tr>
+    </table>
+
+                </div>
+                <!--end of container-->
+            </div>
+            <!--end of mid-->
+
+            
+            <!--end of footer-->
+            
+            
+
+
+
+
+
+         <!--end of container-->
+
+<div class="footer dnone">
+    <div class="container">
+        <div id="ctl00_Footer_divFooter" class="foot-nav"><ul> <li><a href='/Page/Privacy-Policy.aspx' title='Privacy-Policy'>Privacy Policy</a></li> | <li><a href='/Page/GST-Corner.aspx' title='GST-Corner'>GST Corner</a></li> | <li><a href='/Page/Terms-of-Use.aspx' title='Terms-of-Use'>Terms of Use</a></li> | <li><a href='/Page/Former-CGAs.aspx' title='Former-CGAs'>Former CGAs</a></li> | <li><a href='/Page/COMMON-YOGA-PROTOCOL-CYP.aspx' title='COMMON-YOGA-PROTOCOL-CYP'>COMMON YOGA PROTOCOL CYP</a></li> | <li><a href='/Page/IT-Web-Manager.aspx' title='IT-Web-Manager'>IT Web Manager</a></li> | <li><a target='blank' onclick='return OnAnchClick(); return disp_confirm();' title='Feedback' href='https://cga.nic.in/feedback.aspx'>Feedback</a></li> | <li><a href='/Sitemap.aspx'  title='Sitemap'>Sitemap</a></li> </ul><div class='cl'></div>This website belongs to Controller General of Accounts, Ministry of Finance, Government of India. © 2016, All rights reserved, National Informatics Centre Services Inc.</div>
+    </div>
+</div>
+
+
+<footer>
+	<div class="container">
+		<div class="row">
+			
+			<div class="col-md-6 contact-us">
+				<h2>Contact Us</h2>
+				<div class="row">
+				    <div class="col-md-12"><h4>Office Of Controller General Of Accounts of India</h4></div>
+					<div class="col-md-12">
+						<i class="fa fa-location-arrow"></i> 
+						<p>Mahalekha Niyantrak Bhawan,
+						Ministry of Finance ,
+						GPO Complex, Block E, Aviation Colony,
+						INA Colony, New Delhi,
+						Delhi 110023</p>
+					</div>
+					<div class="col-md-12">
+					<div class="row">
+					
+						<div class="col-md-6 email"><p><i class="fa fa-phone"></i> 011- 24665415 </p></div>
+						<div class="col-md-6 email"></div>
+						</div>
+					
+						
+					</div>
+				</div>
+			</div>
+			
+			<div class="col-md-6">
+			<h2>Other Link</h2>
+			<div class="row">
+			<div class="col-md-6 other-link">
+			 
+			 <ul>
+				 <li><a href="https://cpao.nic.in/" target="_blank">Central Pension Accounting Office - CPAO</a></li>
+				 <li><a href="http://www.ingaf.gov.in/#/Index" target="_blank">Institute of Government Accounts and Finance - INGAF</a></li>
+				 <li><a href="https://pfms.nic.in/NewDefaultHome.aspx" target="_blank">Public Finance Management System - PFMS</a></li>
+				 <li><a href="https://doe.gov.in/" target="_blank">Department of Expenditure</a></li>
+				<li><a href="https://finmin.nic.in/" target="_blank">Ministry of Finance</a></li>
+				<li><a href="https://www.mygov.in/" target="_blank">My Gov</a></li>
+						
+						
+					</ul>
+			</div>
+			
+			<div class="col-md-6">
+			 
+			 <ul>
+						<li><a href="https://elekha.nic.in/" target="_blank">e-Lekha</a></li>
+						<li><a href="https://bharatkosh.gov.in/" target="_blank">NTRP</a></li>
+						<li><a href="https://apms.nic.in/" target="_blank">Audit Para Monitoring System - APMS</a></li>
+						<li><a href="https://www.iaos.cga.gov.in/login" target="_blank">Internal Audit Division - IAD</a></li>
+						<li><a href="https://prakalp.cga.gov.in/" target="_blank">Prakalp</a></li>
+                                                <li><a href="/Page/Privacy.aspx">Privacy Policy</a></li>
+                                                 <li><a href="/Page/IT-Web-Manager.aspx">Web Information Manager</a></li>
+						
+					</ul>
+			</div>
+			</div>
+			</div>
+			
+			
+		
+		</div>
+	</div>
+	
+	<div class="row">
+	<div class="footer-bottom">
+		<p>This website belongs to Controller General of Accounts of India, Ministry of Finance, Government of India, All rights reserved, National Informatics Centre Services Inc.</p>
+                <p>Hosted by <a href="https://www.nic.in/" target="_blank">National Informatics Centre( NIC )</a></p>
+	</div>
+	</div>
+
+</footer>
+
+
+
+
+<div class="cont-box">
+    <p><span id="ctl00_Footer_Spanfirst" class="cont">Visitor Count:<span id="ctl00_Footer_lblVisitorNo">47736315</span></span>
+        
+        <samp id="ctl00_Footer_SpanSecond" class="date">Last Updated Date:<span id="ctl00_Footer_lblDate">18 Dec 2026</span></samp>
+        
+    </p>
+</div>
+        </div>
+
+        <script>
+            $('#datetimepicker').datetimepicker({
+                dayOfWeekStart: 1,
+                lang: 'en',
+                disabledDates: ['1986/01/08', '1986/01/09', '1986/01/10'],
+                startDate: '1986/01/05'
+            });
+        </script>
+
+        <script type="text/javascript">
+            var TabbedPanels1 = new Spry.Widget.TabbedPanels("TabbedPanels1");
+        </script>
+        
+    
+
+<script type="text/javascript">
+//<![CDATA[
+Sys.Application.add_init(function() {
+    $create(Sys.UI._Timer, {"enabled":true,"interval":5000,"uniqueID":"ctl00$MainHead$Timer2"}, null, null, $get("ctl00_MainHead_Timer2"));
+});
+//]]>
+</script>
+</form>
+</body>
+</html>
