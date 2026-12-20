@@ -927,6 +927,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `download()` builds the RSS from D1 (`pibFeedXml`: Important releases first seen on their own day, last 36 h, time =
   first seen, description = summary/why) → normal hold/AI flow; also public at /pib/rss. Sources panel group
   "Government & regulators" (PIB, RBI, SEBI). /pib/status: important, summaries, briefs, pib_sum_error, pib_brief_error. var PIB_OFF="1" stops the reader. Test: check-pib.mjs. **Brief dot (owner, 19 Dec, code 85):** home page `pibDot()` (only on devices that opened /pib before: localStorage "pibOpened" set by pib.html, or an old "pibBriefSeen"; owner, 20 Dec: no dot for first-time visitors) asks GET /pib?brief=1 (newest day with a real brief, edge-cached 30 s) 7.5 s after opening, every 15 min, on return; blue `.rdot` on `#pibBtn` while that day > localStorage "pibBriefSeen"; tap = `pib?d=<day>#brief` (pib.html scrolls to `.brief`); pib.html sets pibBriefSeen when it shows a day's brief (storage event clears an open home page's dot). Briefs: one bullet per story with numbers, up to 14 (BRIEF_V remakes all; owner: "enough to catch up").
+  **Ministry marks (owner, 20 Dec, picked look C from project files pib-ministry-marks/):** ministries have no logos of their own
+  (nearly all use the national emblem), so each card badge = a small line icon per ministry (`ICONS`, `MARKS` regex rules on the
+  name, first match wins; unknown = Government slate) coloured by 7 topics (CSS --g-econ/ind/nrg/infra/farm/sec/ppl, plain hex per
+  theme; never red); the Ministries picker dots and search-result dots use the same topic colour (`hue`).
   Step 2 (owner liked, not built): market-relevant ones into the live feed as source "PIB" (seen-time like SEBI).
 - **Instant open for /pib and /mustread (19 Dec, owner):** each keeps ONE saved copy of its newest day's answer in localStorage
   ("pibCopy" / "readsCopy", {at: IST day saved, text}; every new answer overwrites it). Opening the newest day shows it at once

@@ -27,7 +27,10 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--card:light-dark(#ffffff,#1c2025);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
-  --red:light-dark(#b83a34,#e07a72);--mk:var(--red);--mkbg:light-dark(#fbeeed,#2a1a1a)}
+  --red:light-dark(#b83a34,#e07a72);--mk:var(--red);--mkbg:light-dark(#fbeeed,#2a1a1a);
+  /* Ministry topic colours (owner, 20 Dec, look C): plain hex per theme so color-mix() tints work everywhere */
+  --g-econ:#3a9b5b;--g-ind:#3b7dd8;--g-nrg:#c08a10;--g-infra:#1f9aa5;--g-farm:#8c6d4f;--g-sec:#7a5fc4;--g-ppl:#6b7a8f}
+:root[data-theme=dark]{--g-econ:#5fbf7f;--g-ind:#6ea2ea;--g-nrg:#e0b040;--g-infra:#4cc3cc;--g-farm:#b8946f;--g-sec:#a58ae6;--g-ppl:#98a5b6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -188,6 +191,7 @@ body.searching #list{columns:auto;max-width:860px}
 .sline .spin{display:inline-block;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--grey);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:4px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .badge.day{color:var(--ink);background:var(--chip);font-size:14px}
+.badge svg{width:19px;height:19px}
 .ch .open{all:unset;cursor:pointer;flex:none;font-size:12.5px;font-weight:600;color:var(--grey);padding:4px 8px;border-radius:12px;white-space:nowrap}
 .ch .open:hover{color:var(--ink);background:var(--chip)}
 .ch .open:focus-visible{outline:2px solid var(--ink)}
@@ -239,6 +243,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   #q,#minBtn{min-height:40px}
   .ch{padding:9px 12px;gap:9px}
   .badge{width:28px;height:28px;font-size:11px;border-radius:8px}
+  .badge svg{width:17px;height:17px}
   .card{margin-bottom:12px}
   .tools{margin:10px 12px 0}
   #list{padding:12px 12px 4px}
@@ -301,12 +306,74 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   if (!store("pibOpened")) store("pibOpened", "1");
   const num = n => n.toLocaleString("en-IN");
 
-  // Ministries: a short name ("Ministry of Finance" → "Finance"), a 1-2 letter badge and a calm colour of its own.
-  const HUES = ["#d4a017", "#3a9b5b", "#3b7dd8", "#d0587e", "#8a63d2", "#e07b39", "#1f9aa5", "#8c6d4f"];
-  const hue = m => { let h = 2166136261; for (const c of m) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return HUES[h % HUES.length]; };
+  // Ministries: a short name ("Ministry of Finance" → "Finance"), a small icon of its own and a calm colour per TOPIC
+  // (owner, 20 Dec, picked look C from the sheet in project files pib-ministry-marks/; replaced 2-letter badges in
+  // random colours). Ministries have no logos of their own (nearly all use the national emblem). Topic colours:
+  // Economy green, Industry & tech blue, Energy & mining amber, Transport teal, Farm & nature brown, Defence & foreign
+  // violet, Government & people slate (CSS --g-*). Never red: red = Important. First matching rule wins.
+  const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICONS = {
+    gov: '<path d="M3 21h18M4 10h16M12 3 3.5 8h17z"/><path d="M6.5 10v8M10.2 10v8M13.8 10v8M17.5 10v8"/>',
+    rupee: '<path d="M7 4h10M7 8.5h10M7 4h3.5a4.5 4.5 0 0 1 0 9H7l7.5 7"/>',
+    box: '<path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5 12 11.5l8.5-4M12 11.5v9"/>',
+    office: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10.5 21v-2.5h3V21"/>',
+    chart: '<path d="M4 20V11M10 20V5M16 20v-6M3 20.5h18"/>',
+    factory: '<path d="M3 21V10l5 3V10l5 3V10l5 3V4h3v17z"/><path d="M7 17h2M12 17h2"/>',
+    chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+    flask: '<path d="M9.5 3h5M10.5 3v6L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3l-5.3-9V3"/><path d="M7.5 14.5h9"/>',
+    rocket: '<path d="M12 2.5c3 2.8 4.2 6.5 4 10.5l-4 3-4-3c-.2-4 1-7.7 4-10.5z"/><circle cx="12" cy="9" r="1.6"/><path d="M8.5 15.5 6 20M15.5 15.5 18 20M12 16v4.5"/>',
+    atom: '<circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/>',
+    shield: '<path d="M12 3l7.5 3v5.5c0 4.8-3.2 8-7.5 9.5-4.3-1.5-7.5-4.7-7.5-9.5V6z"/>',
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.4 8.7 8.4 12s1.2 6.1 3.6 8.5"/>',
+    train: '<rect x="5.5" y="3" width="13" height="13" rx="3"/><path d="M5.5 10h13M9 13h.01M15 13h.01M8.5 16 6 21M15.5 16l2.5 5"/>',
+    road: '<path d="M8.5 3 4.5 21M15.5 3l4 18M12 4v2.5M12 10.5v3M12 17.5v3"/>',
+    ship: '<path d="M4 14h16l-2.5 5h-11z"/><path d="M7 14V9h10v5M12 9V4M10 6h4"/><path d="M3 21.5c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1"/>',
+    plane: '<path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7.5 4.5V16l-7.5-2.3V18l2.5 2v1.5L12 20.5l-4 1V20l2.5-2v-4.3L3 16v-2.5L10.5 9z"/>',
+    house: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/>',
+    bolt: '<path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5z"/>',
+    drop: '<path d="M12 3c4 4.8 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6.2 6-11z"/>',
+    cart: '<path d="M3 8h18l-2.5 8h-13z"/><circle cx="8" cy="19.5" r="1.5"/><circle cx="16" cy="19.5" r="1.5"/><path d="M8 8l2-3h4l2 3"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    wheat: '<path d="M12 21V8"/><path d="M12 9c0-3 1.8-5 5-5.5 0 3-1.8 5-5 5.5zM12 14c0-3 1.8-5 5-5.5 0 3-1.8 5-5 5.5zM12 9c0-3-1.8-5-5-5.5 0 3 1.8 5 5 5.5zM12 14c0-3-1.8-5-5-5.5 0 3 1.8 5 5 5.5z"/>',
+    fish: '<path d="M2.5 12c3-4.5 8-6 12.5-4 2 .9 3.5 2.3 4.5 4-1 1.7-2.5 3.1-4.5 4-4.5 2-9.5.5-12.5-4z"/><path d="M19.5 12 22 8.5v7z"/><circle cx="7.5" cy="11" r=".6"/>',
+    wave: '<path d="M3 8c1.5 0 1.5-1.5 3-1.5S7.5 8 9 8s1.5-1.5 3-1.5S13.5 8 15 8s1.5-1.5 3-1.5S19.5 8 21 8M3 13c1.5 0 1.5-1.5 3-1.5S7.5 13 9 13s1.5-1.5 3-1.5 1.5 1.5 3 1.5 1.5-1.5 3-1.5 1.5 1.5 3 1.5M3 18c1.5 0 1.5-1.5 3-1.5S7.5 18 9 18s1.5-1.5 3-1.5 1.5 1.5 3 1.5 1.5-1.5 3-1.5 1.5 1.5 3 1.5"/>',
+    leaf: '<path d="M5 19c0-8.5 6-14 14.5-14C19.5 13.5 13.5 19 5 19z"/><path d="M5 19l8.5-8.5"/>',
+    pulse: '<path d="M3 12h4l2.2-5 3.6 10 2.2-5h6"/>',
+    book: '<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.6.2 4.5 2.6 4.5 5.8"/>',
+    medal: '<circle cx="12" cy="15" r="5"/><path d="M8.5 11 6 3h4l2 5 2-5h4l-2.5 8"/>',
+    tv: '<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M8 3l4 3 4-3M9 21.5h6"/>',
+    bag: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V5h6v2.5M3.5 12.5h17"/>',
+    scale: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+    doc: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  };
+  const MARKS = [
+    [/backgrounder|special service|features/, "ppl", "doc"], [/pm speech/, "ppl", "mic"],
+    [/law and justice|lokpal|human rights/, "ppl", "scale"],
+    [/prime minister|president|cabinet|lok sabha|rajya sabha|parliamentary|personnel|upsc|election commission/, "ppl", "gov"],
+    [/security council|defence|home affairs/, "sec", "shield"], [/external affairs|overseas/, "sec", "globe"],
+    [/finance|disinvestment|financial reporting|ifsc|eac-pm/, "econ", "rupee"],
+    [/commerce|competition commission/, "econ", "box"], [/corporate affairs|company affairs/, "econ", "office"],
+    [/statistics|planning|niti/, "econ", "chart"],
+    [/pharmaceutical/, "ind", "flask"],
+    [/micro|agro & rural industries|heavy industries|steel|textiles|chemicals|fertilizers/, "ind", "factory"],
+    [/electronics|communications|telecom/, "ind", "chip"], [/atomic/, "nrg", "atom"], [/space/, "ind", "rocket"],
+    [/science|scientific|ocean/, "ind", "flask"],
+    [/railways/, "infra", "train"], [/\broad\b|surface transport/, "infra", "road"], [/\bports\b|shipping/, "infra", "ship"],
+    [/civil aviation/, "infra", "plane"], [/housing|urban/, "infra", "house"],
+    [/\bpower\b/, "nrg", "bolt"], [/petroleum/, "nrg", "drop"], [/coal|mines/, "nrg", "cart"], [/renewable/, "nrg", "sun"],
+    [/fisheries|animal/, "farm", "fish"], [/jal shakti|water/, "farm", "wave"], [/environment|forest/, "farm", "leaf"],
+    [/agricultur|farmer|cooperation|food processing|consumer affairs/, "farm", "wheat"],
+    [/ayush/, "ppl", "leaf"], [/health/, "ppl", "pulse"], [/education|skill/, "ppl", "book"], [/youth|sports/, "ppl", "medal"],
+    [/information & broadcasting|broadcasting/, "ppl", "tv"], [/tourism/, "ppl", "bag"],
+  ];
+  const markCache = new Map();
+  const mark = m => { if (!markCache.has(m)) { const n = String(m).toLowerCase().replace(/&amp;/g, "&"); const r = MARKS.find(([re]) => re.test(n));
+    markCache.set(m, r ? [r[1], r[2]] : ["ppl", /ministry|department/.test(n) ? "people" : "gov"]); } return markCache.get(m); };
+  const hue = m => `var(--g-${mark(m)[0]})`;
   const short = m => m.replace(/^(Ministry|Department) of (the )?/i, "").replace(/^Prime Minister's Office$/, "PM's Office");
-  const badge = m => { const w = short(m).replace(/[’'.,]/g, "").split(/[\s&/-]+/).filter(x => x && !/^(and|of|the|for)$/i.test(x));
-    return w.length > 1 ? (w[0][0] + w[1][0]).toUpperCase() : (w[0] || "PIB").slice(0, 2).toUpperCase(); };
+  const badge = m => SV(ICONS[mark(m)[1]]);
 
   // What's shown: a day (?d=YYYY-MM-DD in the link once, then the address is cleaned like the Archive's).
   const params = new URLSearchParams(location.search);
@@ -442,7 +509,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       html += `<p class="bnote">The day's brief will be written at 10 PM IST.</p>`;
     for (const [m, list] of groups) {
       const sh = short(m);
-      html += `<section class="card" style="--hue:${hue(m)}"><div class="ch"><span class="badge" aria-hidden="true">${esc(badge(m))}</span>` +
+      html += `<section class="card" style="--hue:${hue(m)}"><div class="ch"><span class="badge" aria-hidden="true">${badge(m)}</span>` +
         `<h2>${esc(sh)}${/^Department/i.test(m) ? "<small>Department</small>" : ""}</h2><span class="cnt">${list.length}</span></div>` +
         list.map(it => relHtml(it, saved)).join("") + `</section>`;
     }
