@@ -1178,6 +1178,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`xWidth`, smaller text, NOTHING dropped; past 3x it just gets taller), still 1440 px wide. Computers: picture copied +
   X's post box opens. Main menu has a grey note pointing X posters to the X button; plain Picture stays full length.
   Not built yet (round 4, placements to show the owner first): "Important today" digest card, this month's policy changes card.
+- **Admin-only features (owner, 20 Dec: "from now on we will be adding lots of features EXCLUSIVE FOR ADMINS"):** admin = a
+  device with the Console's master key (localStorage "adminKey"; never synced). docs/admin.js (loaded before share.js on the 8
+  share pages) = `MKTAdmin.is()`, `MKTAdmin.call(path, body)` (POST to the Worker with the key; the Worker's adminOk is the
+  real lock), `MKTAdmin.tag()` (amber "Admin" tag), class `adminonly` hidden unless html.isadmin. Build every new admin-only
+  feature on it; Worker side goes under /ai/* (aiAnswer checks the key, LIMIT_ADMIN).
+  **First one: suggested X post (Worker code 148):** Share → X on any card shows admins a "Suggested post" box (share.js
+  `askTweet`/`paintTweet`, `cardText` = the card's words) with Copy / Reject (Reject = a fresh one told what was rejected).
+  POST /ai/tweet {k, card, fresh, rejected} → worker/tweet.js: Sonnet 5.5 (var TWEET_MODEL), owner's brief: no hashtags,
+  succinct/punchy/insightful, adds to the picture instead of repeating it, 2 lines; saved per card 3 days (D1 x_tweet),
+  cap 200/day (var AI_TWEET_MAX, meta tweet_n_<day>); Console AI costs page "X posts". Computers: the X post box opens with
+  the suggestion typed in (picture on the clipboard). Real test 20 Dec (workflow "Important AI check", models = tweet-test):
+  11 live headlines, 188-229 chars, ~$0.0024 each, ~1 s. Test: test/check-tweet.mjs (in deploy-worker.yml).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line
