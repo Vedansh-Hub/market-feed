@@ -297,6 +297,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const isMk = it => it.ai && it.ai.r === 1;
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+  // Opened /pib at least once = the home page may show its brief dot from now on (owner, 20 Dec).
+  if (!store("pibOpened")) store("pibOpened", "1");
   const num = n => n.toLocaleString("en-IN");
 
   // Ministries: a short name ("Ministry of Finance" → "Finance"), a 1-2 letter badge and a calm colour of its own.

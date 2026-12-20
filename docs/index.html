@@ -3136,7 +3136,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // there (chat.html keeps "chatSeenId"). Shown only to readers who have opened the chat before.
   $("#policyBtn").addEventListener("click", e => { e.preventDefault(); openPage("policy"); });
   // PIB brief dot (owner, 19 Dec): blue dot while a day's brief (10 PM IST) is waiting; tap = that brief; it moves
-  // to the newest brief if skipped; /pib clears it ("pibBriefSeen") once that brief has been shown.
+  // to the newest brief if skipped; /pib clears it ("pibBriefSeen") once that brief has been shown. Only for
+  // devices that opened /pib before (localStorage "pibOpened", set by pib.html; owner, 20 Dec).
   $("#pibBtn").addEventListener("click", e => { e.preventDefault(); const d = pibBriefDay; $("#pibBtn .rdot").hidden = true; openPage(d ? `pib?d=${d}#brief` : "pib"); });
   $("#readsBtn").addEventListener("click", e => { e.preventDefault(); $("#readsBtn .rdot").hidden = true; openPage("mustread"); });
   $("#signalsBtn").addEventListener("click", e => { e.preventDefault(); openPage("signals"); });
@@ -3214,7 +3215,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   let pibBriefDay = "", pibChecked = 0;
   async function pibDot() {
-    if (document.hidden) return;
+    // Owner, 20 Dec: no dot for readers who never opened /pib (like the chat dot); pibBriefSeen = opened before this rule.
+    if (document.hidden || !(store("pibOpened") || store("pibBriefSeen"))) return;
     pibChecked = Date.now();
     try {
       const r = await fetch(LIVE_URL + "pib?brief=1", { cache: "no-store" });
