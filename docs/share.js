@@ -1,0 +1,327 @@
+// MKT Flash share cards (owner, 20 Dec; plan https://claude.ai/artifact/N2QQtF1kiheMNH4KUhWo4L).
+// One engine for every page: the Share menu (Picture | Picture + Link | Link, then "Send to") and the
+// picture itself, drawn on the reader's own device (canvas; no server, no AI, nothing on the headline path).
+// Every picture has the same frame as the headline card the owner picked (design "B v2"): red top line,
+// white banner with the MKT FLASH logo + one label pill, the card's own middle, footer "… · mktflash.in".
+// Owner's rules: HD with no compromise (1440 px wide PNG; only a card too tall for iPhones' ~16.7 M pixel
+// limit drops to 1080 / 720 wide), and long cards are NEVER cut: the picture just gets longer.
+// A page calls MKTShare.open(button, item):
+//   item = { title, link, copy?, copied?, chat?, waText?, card: () => spec }
+//   spec = { label?: {t, c, edge?, fill?}, blocks: [...], footL?, footR?, bg?, name? }
+// Blocks (drawn top to bottom inside the body): meta, title, tags, box, text, bullets, rows, list, verdict,
+// stats, big, chart, gap. Rich text = a string or an array of segments {t, w, c, i (italic), del, ins, serif}.
+(() => {
+  if (window.MKTShare) return;
+  const INTER = "Inter,system-ui,sans-serif", SERIF = "Newsreader,Georgia,serif";
+  const W = 360, P = 20, IN = W - 2 * P, MAXPX = 16e6; // iPhone canvases stop at ~16.7 M pixels
+  const RED = "#c0392f", INK = "#1d1f22", TXT = "#3d4046", GREY = "#8f949b", LINE = "#f0eeea";
+
+  // ---------- text ----------
+  const segsOf = t => Array.isArray(t) ? t : [{ t: String(t ?? "") }];
+  const fontOf = s => `${s.i ? "italic " : ""}${s.w || 400} ${s.s || 13}px ${s.serif ? SERIF : INTER}`;
+  function spacing(x, v) { if (x.letterSpacing !== undefined) x.letterSpacing = v; }
+  // Words (with their own fonts) → lines of runs that fit in max px. A word longer than a line stays whole.
+  function lay(x, segs, max, base) {
+    const lines = [[]]; let lw = 0;
+    for (const s0 of segsOf(segs)) {
+      const s = { ...base, ...s0 };
+      for (const w of String(s.t).replace(/\s+/g, " ").split(/( )/).filter(Boolean)) {
+        x.font = fontOf(s); spacing(x, s.ls || "0px");
+        const cur = lines[lines.length - 1];
+        if (w === " ") { if (cur.length) { const wd = x.measureText(" ").width; cur.push({ ...s, t: " ", x: lw, wd }); lw += wd; } continue; }
+        const wd = x.measureText(w).width;
+        if (lw + wd > max && cur.some(r => r.t !== " ")) {
+          while (cur.length && cur[cur.length - 1].t === " ") cur.pop();
+          lines.push([]); lw = 0;
+        }
+        lines[lines.length - 1].push({ ...s, t: w, x: lw, wd }); lw += wd;
+      }
+    }
+    while (lines.length > 1 && !lines[lines.length - 1].length) lines.pop();
+    return lines;
+  }
+  function drawLine(x, line, left, base) {
+    for (const r of line) {
+      x.font = fontOf(r); spacing(x, r.ls || "0px");
+      if (r.ins && r.t !== " ") { x.fillStyle = "#e3efdf"; x.fillRect(left + r.x - 1, base - (r.s || 13) * .85, r.wd + 2, (r.s || 13) * 1.2); }
+      x.fillStyle = r.c || TXT; x.fillText(r.t, left + r.x, base);
+      if (r.del && r.t !== " ") { x.fillStyle = r.c || TXT; x.fillRect(left + r.x, base - (r.s || 13) * .32, r.wd, 1); }
+    }
+    spacing(x, "0px");
+  }
+  // Rich text block: returns the new y. lh = line height; first baseline at y + lh * .75.
+  function para(x, d, segs, left, y, max, base, lh) {
+    const lines = lay(x, segs, max, base);
+    if (d) lines.forEach((l, i) => drawLine(x, l, left, y + lh * (i + .74)));
+    return y + lines.length * lh;
+  }
+  const rr = (x, X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+
+  // ---------- blocks: each draws (when d) and returns the new y ----------
+  const BLOCKS = {
+    gap: (x, d, b, y) => y + (b.h || 8),
+    meta(x, d, b, y) { // small grey caps line, optional coloured dot
+      const left = P + (b.dot ? 14 : 0);
+      if (d && b.dot) { x.fillStyle = b.dot; x.beginPath(); x.arc(P + 4, y + 7.5, 4, 0, 7); x.fill(); }
+      return para(x, d, String(b.t).toUpperCase(), left, y, IN - (left - P), { w: 700, s: 11.5, c: GREY, ls: ".4px" }, 16) + 8;
+    },
+    title(x, d, b, y) {
+      return b.serif ? para(x, d, b.t, P, y, IN, { w: 600, s: 25, c: b.c || INK, serif: true }, 30.5) + 12
+        : para(x, d, b.t, P, y, IN, { w: 800, s: 22, c: b.c || INK }, 27.5) + 12;
+    },
+    tags(x, d, b, y) {
+      if (!b.t?.length) return y;
+      x.font = `700 10px ${INTER}`; const rows = [[]]; let tx = 0;
+      for (const t0 of b.t) { const t = String(t0).toUpperCase(), tw = x.measureText(t).width + 16; if (tx && tx + tw > IN) { rows.push([]); tx = 0; } rows[rows.length - 1].push([t, tw]); tx += tw + 5; }
+      for (const row of rows) { let rx = P; if (d) for (const [t, tw] of row) { x.fillStyle = "#f1efeb"; rr(x, rx, y, tw, 20, 5); x.fill(); x.font = `700 10px ${INTER}`; x.fillStyle = "#2b2d31"; x.fillText(t, rx + 8, y + 13.5); rx += tw + 5; } y += 25; }
+      return y + 8;
+    },
+    box(x, d, b, y) { // tinted box with a small caps label (AI summary / AI note)
+      const lines = lay(x, b.t, IN - 26, { s: 13, c: TXT }), bh = 34 + lines.length * 21 + 6;
+      if (d) {
+        x.fillStyle = b.bg || "#f6f5f2"; rr(x, P, y, IN, bh, 10); x.fill();
+        x.font = `700 10.5px ${INTER}`; spacing(x, ".5px"); x.fillStyle = b.c || "#686c72"; x.fillText(b.label || "✦ AI SUMMARY", P + 13, y + 22); spacing(x, "0px");
+        lines.forEach((l, i) => drawLine(x, l, P + 13, y + 22 + 21 * (i + 1)));
+      }
+      return y + bh + 12;
+    },
+    text(x, d, b, y) {
+      const base = { s: b.s || 13, c: b.c || TXT, i: b.i, serif: b.serif, w: b.w };
+      return para(x, d, b.t, P, y, IN, base, b.lh || Math.round((b.s || 13) * 1.62)) + (b.after ?? 10);
+    },
+    bullets(x, d, b, y) {
+      for (const it of b.items) {
+        if (d) { x.fillStyle = b.dot || RED; x.beginPath(); x.arc(P + 5, y + 10, 3, 0, 7); x.fill(); }
+        y = para(x, d, it, P + 16, y, IN - 16, { s: 13, c: TXT }, 19.5) + 8;
+      }
+      return y + 4;
+    },
+    rows(x, d, b, y) { // label | value, thin line above each row
+      const kw = b.kw || 96;
+      for (const [k, v] of b.rows) {
+        if (d) { x.fillStyle = LINE; x.fillRect(P, y, IN, 1); }
+        const y1 = para(x, d, String(k).toUpperCase(), P, y + 7, kw - 8, { w: 700, s: 10.5, c: GREY, ls: ".3px" }, 18);
+        const y2 = para(x, d, v, P + kw, y + 7, IN - kw, { s: 12.5, c: TXT }, 18);
+        y = Math.max(y1, y2) + 7;
+      }
+      return y + 8;
+    },
+    list(x, d, b, y) { // time | headline + source (Important today)
+      const tw = 60;
+      for (const it of b.items) {
+        if (d) { x.fillStyle = LINE; x.fillRect(P, y, IN, 1); }
+        if (d) { x.font = `700 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(it.a || "", P, y + 8 + 14); }
+        let y2 = para(x, d, it.t, P + tw, y + 8, IN - tw, { w: 700, s: 13, c: it.c || b.c || RED }, 18.5);
+        if (it.sub) y2 = para(x, d, String(it.sub).toUpperCase(), P + tw, y2 + 2, IN - tw, { w: 700, s: 10, c: GREY, ls: ".3px" }, 14);
+        y = y2 + 8;
+      }
+      return y + 8;
+    },
+    verdict(x, d, b, y) {
+      if (d) { x.font = `800 30px ${INTER}`; spacing(x, "-.5px"); x.fillStyle = b.c || INK; x.fillText(b.big, P, y + 28); const w = x.measureText(b.big).width; spacing(x, "0px");
+        if (b.small) { x.font = `700 11.5px ${INTER}`; spacing(x, ".4px"); x.fillStyle = GREY; x.fillText(String(b.small).toUpperCase(), P + w + 10, y + 27); spacing(x, "0px"); } }
+      return y + 40;
+    },
+    stats(x, d, b, y) { // name … value, value coloured
+      for (const [k, v, c] of b.rows) {
+        if (d) { x.fillStyle = LINE; x.fillRect(P, y, IN, 1); x.font = `700 12.5px ${INTER}`; x.fillStyle = c || INK; const vw = x.measureText(v).width; x.fillText(v, P + IN - vw, y + 20); }
+        x.font = `700 12.5px ${INTER}`; const vw = x.measureText(v).width;
+        y = para(x, d, k, P, y + 6, IN - vw - 12, { s: 12.5, c: TXT }, 19) + 7;
+      }
+      if (b.note) y = para(x, d, b.note, P, y + 2, IN, { s: 11.5, c: "#686c72" }, 17);
+      return y + 12;
+    },
+    big(x, d, b, y) { // a large number + its change
+      y = para(x, d, b.v, P, y, IN, { w: 800, s: 30, c: INK, ls: "-.5px" }, 36);
+      if (b.sub) y = para(x, d, b.sub, P, y, IN, { w: 800, s: 15, c: b.c || INK }, 21);
+      return y + 10;
+    },
+    chart(x, d, b, y) { // last 12 values vs the year before; a = newest series, b = year before (same length)
+      const h = 130, left = P + 26, right = P + IN - 4, top = y + 8, bot = y + h - 18;
+      const vals = [...b.a, ...(b.b || [])].filter(v => v != null && isFinite(v));
+      if (!vals.length) return y;
+      let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo) { hi += 1; lo -= 1; }
+      const pad = (hi - lo) * .08; lo -= pad; hi += pad;
+      const n = b.a.length, X = i => left + (n === 1 ? 0 : i * (right - left) / (n - 1)), Y = v => bot - (v - lo) / (hi - lo) * (bot - top);
+      if (d) {
+        x.font = `400 9px ${INTER}`; x.fillStyle = GREY;
+        for (let k = 0; k < 3; k++) { const v = lo + (hi - lo) * (k + .5) / 3, yy = Y(v); x.fillStyle = LINE; x.fillRect(left, yy, right - left, 1); x.fillStyle = GREY; x.fillText(b.fmt ? b.fmt(v) : String(+v.toPrecision(3)), P, yy + 3); }
+        const line = (arr, c, wd) => { x.strokeStyle = c; x.lineWidth = wd; x.lineJoin = "round"; x.lineCap = "round"; x.beginPath(); let on = false;
+          arr.forEach((v, i) => { if (v == null || !isFinite(v)) { on = false; return; } on ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)); on = true; }); x.stroke(); };
+        if (b.b) line(b.b, "#c9c6c0", 2);
+        line(b.a, b.c || "#1b64be", 2.6);
+        const li = b.a.map((v, i) => v != null && isFinite(v) ? i : -1).filter(i => i >= 0).pop();
+        if (li != null) { x.fillStyle = b.c || "#1b64be"; x.beginPath(); x.arc(X(li), Y(b.a[li]), 3.5, 0, 7); x.fill(); }
+        x.font = `400 9px ${INTER}`; x.fillStyle = GREY; x.textAlign = "center";
+        (b.labels || []).forEach((l, i) => { if (l && (i % Math.ceil(n / 6) === 0 || i === n - 1)) x.fillText(l, X(i), bot + 14); });
+        x.textAlign = "left";
+        const ly = y + h + 14; x.font = `800 11px ${INTER}`; x.fillStyle = b.c || "#1b64be"; x.fillText("━", P, ly); x.font = `400 11px ${INTER}`; x.fillStyle = "#686c72";
+        x.fillText(b.la || "Last 12 months", P + 14, ly); const w1 = x.measureText(b.la || "Last 12 months").width;
+        if (b.b) { x.font = `800 11px ${INTER}`; x.fillStyle = "#c9c6c0"; x.fillText("━", P + 26 + w1, ly); x.font = `400 11px ${INTER}`; x.fillStyle = "#686c72"; x.fillText(b.lb || "Year before", P + 40 + w1, ly); }
+      }
+      return y + h + 28;
+    }
+  };
+
+  // ---------- the frame ----------
+  function paint(x, spec, d, H) {
+    let y = 4 + 56 + 18;
+    if (d) {
+      x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+      if (spec.bg) { x.fillStyle = spec.bg; x.fillRect(0, 61, W, H - 61 - 44); }
+      x.fillStyle = RED; x.fillRect(0, 0, W, 4);
+      // logo: MKT + red pill with the bolt + FLASH (copy of the page's .brand: change together)
+      x.font = `800 18px ${INTER}`; x.fillStyle = "#2b2d31"; x.fillText("MKT", P, 38); const lx = P + x.measureText("MKT").width + 5;
+      x.font = `800 14.4px ${INTER}`; const fw = x.measureText("FLASH").width + 1.5;
+      x.fillStyle = RED; rr(x, lx, 22, fw + 25, 22, 5); x.fill();
+      x.save(); x.translate(lx + 6, 26.5); x.scale(.76 * 9 / 26, 13 / 54); x.fillStyle = "#fff";
+      x.beginPath(); x.moveTo(24, 0); x.lineTo(0, 32); x.lineTo(12, 32); x.lineTo(8, 54); x.lineTo(34, 20); x.lineTo(20, 20); x.lineTo(26, 0); x.closePath(); x.fill(); x.restore();
+      x.font = `800 14.4px ${INTER}`; x.fillStyle = "#fff"; spacing(x, ".4px"); x.fillText("FLASH", lx + 18, 38.5); spacing(x, "0px");
+      const L = spec.label;
+      if (L?.t) { x.font = `800 10.5px ${INTER}`; spacing(x, "1px"); const lw = x.measureText(L.t).width + 18;
+        x.fillStyle = L.fill || "#fff"; rr(x, W - P - lw, 20, lw, 24, 12); x.fill(); x.strokeStyle = L.edge || L.c; x.lineWidth = 1.5; x.stroke();
+        x.fillStyle = L.c; x.fillText(L.t, W - P - lw + 9.5, 36); spacing(x, "0px"); }
+      x.fillStyle = "#ebe9e5"; x.fillRect(0, 60, W, 1);
+    }
+    for (const b of spec.blocks) if (b && BLOCKS[b.k]) y = BLOCKS[b.k](x, d, b, y);
+    y = Math.ceil(y + 6 + 44);
+    if (d) {
+      x.fillStyle = LINE; x.fillRect(0, H - 44, W, 1);
+      x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL || "Get headlines first", P, H - 18);
+      x.font = `800 12px ${INTER}`; x.fillStyle = RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
+    }
+    return y;
+  }
+  function canvas(spec) {
+    const c = document.createElement("canvas"); let x = c.getContext("2d"); x.textBaseline = "alphabetic";
+    const H = paint(x, spec, false, 0);
+    let S = 4; while (S > 1 && W * S * H * S > MAXPX) S--; // 1440 wide; only a very long card goes 1080 / 720
+    c.width = W * S; c.height = H * S; x = c.getContext("2d"); x.scale(S, S); x.textBaseline = "alphabetic";
+    paint(x, spec, true, H);
+    return c;
+  }
+  function file(spec) { // synchronous (toDataURL), so the share stays inside the tap
+    const url = canvas(spec).toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const name = "mktflash-" + (String(spec.name || "card").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "card") + ".png";
+    return new File([u8], name, { type: "image/png" });
+  }
+
+  // ---------- toast (a page can set MKTShare.toast to use its own) ----------
+  function ownToast(msg) {
+    let t = document.getElementById("mktShareToast");
+    if (!t) { t = document.createElement("div"); t.id = "mktShareToast"; t.setAttribute("role", "status"); document.body.append(t); }
+    t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600);
+  }
+  const say = msg => (api.toast || ownToast)(msg);
+
+  async function sharePicture(item, withLink) {
+    let f; try { f = file(item.card()); } catch (e) { console.error(e); say("Couldn't make the picture"); return; }
+    if (navigator.canShare?.({ files: [f] })) {
+      try { await navigator.share(withLink && item.link ? { files: [f], text: `Read more: ${item.link}` } : { files: [f] }); return; }
+      catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
+    }
+    let copied = false;
+    try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); copied = true; } } catch {}
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    say(copied ? "Picture copied and downloaded" : "Picture downloaded");
+  }
+
+  // ---------- the menu ----------
+  const CSS = `
+.shmenu{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16);font:14px/1.4 Inter,system-ui,sans-serif;text-align:left}
+.shmenu[hidden]{display:none}
+.shmenu button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.shmenu svg{width:19px;height:19px;flex:none}
+.sh2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sh2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:6px 2px;border-radius:10px;background:var(--chip,light-dark(#f1efeb,#262a30));font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap}
+.sh2 button:hover{background:light-dark(#e8e5df,#2a2f36)}
+.sh2 svg{width:18px;height:18px;color:var(--grey)}
+.shcap{margin:10px 8px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--grey)}
+.shapps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:2px 0 4px}
+.shapps button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border-radius:10px;font-size:12px;font-weight:500;color:var(--grey)}
+.shapps button:hover{background:var(--chip,light-dark(#f1efeb,#262a30))}
+.shapps .ci{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
+.shapps .ci svg{width:21px;height:21px}
+.shapps .ci.wa{background:light-dark(#e3f5ea,#1f3a2c);color:light-dark(#1a8a4a,#5ad48a)}
+.shapps .ci .cbolt{fill:#c0392f;stroke:#c0392f;stroke-width:1}
+#mktShareToast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,12px);z-index:70;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;background:#2b2d31;color:#fff;font:600 13.5px/1.3 Inter,system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#mktShareToast.on{opacity:1;transform:translate(-50%,0)}
+.shbtn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
+.shbtn:hover{background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
+.shbtn svg{width:19px;height:19px}`;
+  let menu = null, cur = null;
+  function ensure() {
+    if (menu) return menu;
+    menu = document.getElementById("shareMenu");
+    if (!menu) { menu = document.createElement("div"); menu.id = "shareMenu"; menu.className = "shmenu"; menu.setAttribute("role", "menu"); menu.hidden = true; document.body.append(menu); }
+    menu.addEventListener("click", async e => {
+      const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
+      const it = cur.item, k = b.dataset.sh; close();
+      const text = it.copy || [it.title, it.link].filter(Boolean).join("\n");
+      if (k === "copy") { try { await navigator.clipboard.writeText(text); say(it.copied || "Link copied"); } catch { say("Couldn't copy"); } }
+      else if (k === "pic" || k === "piclink") sharePicture(it, k === "piclink");
+      else if (k === "chat") (api.openPage || (u => location.assign(u)))("chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title));
+      else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent((it.waText || text) + "\n\nvia MKT Flash"), "_blank", "noopener");
+      else if (k === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
+      else if (k === "more") { try { await navigator.share({ title: it.title, text: it.link ? undefined : text, url: it.link || undefined }); } catch {} }
+    });
+    document.addEventListener("click", e => { if (cur && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
+    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
+    addEventListener("resize", () => close());
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+    return menu;
+  }
+  function close() { if (!menu || menu.hidden) return; menu.hidden = true; cur?.btn?.setAttribute("aria-expanded", "false"); cur = null; }
+  function open(btn, item) {
+    const m = ensure();
+    if (!m.hidden && cur?.btn === btn) return close();
+    close(); cur = { btn, item, y: scrollY };
+    try { document.fonts?.load(`800 22px ${INTER}`, (item.title || "") + "₹"); document.fonts?.load(`600 25px ${SERIF}`, item.title || "a"); document.fonts?.load(`italic 400 15px ${SERIF}`, "a"); } catch {} // ready before Picture is tapped
+    const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
+    m.innerHTML = `<div class="sh2">` +
+      `<button type="button" role="menuitem" data-sh="pic">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}Picture</button>` +
+      `<button type="button" role="menuitem" data-sh="piclink">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/><path d="M14.5 3.5h6v6M20.5 3.5 14 10" stroke-width="1.8"/>')}Picture + Link</button>` +
+      `<button type="button" role="menuitem" data-sh="copy">${ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>')}Link</button></div>` +
+      `<div class="shcap">SEND TO</div><div class="shapps">` + [
+      app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
+      app("x", "", ic('<path d="M4 4l16 16M20 4L4 20" stroke-width="1.8"/>'), "X"),
+      item.chat ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
+      navigator.share ? app("more", "", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', "More") : ""
+    ].join("") + `</div>`;
+    m.hidden = false;
+    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px";
+    m.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+    btn.setAttribute("aria-expanded", "true");
+  }
+  // The same share icon on every page (a page can use its own button instead).
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  const button = (attrs = "") => `<button type="button" class="shbtn" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false" ${attrs}>${ICON}</button>`;
+  // Headline / article card (live feed, Archive, Notebook): the design the owner picked.
+  const LEVELS = { hot: { t: "IMPORTANT", c: "#b83a34", edge: "#b83a34", fill: "#fff", box: "#f6f5f2" }, soft: { t: "NOTABLE", c: "#7a4a12", edge: "#a8681f", fill: "#f6e6cf", box: "#f8ecda" } };
+  function headlineSpec(h) { // h = {title, site, when, level ("hot"|"soft"|""), tags, ai (summary), desc}
+    const L = LEVELS[h.level];
+    return { name: h.title, label: L, blocks: [
+      { k: "meta", t: [h.site, h.when].filter(Boolean).join(" · ") },
+      { k: "title", t: h.title },
+      { k: "tags", t: (h.tags || []).slice(0, 4) },
+      h.ai ? { k: "box", t: h.ai, c: L ? L.c : "#686c72", bg: L ? L.box : "#f6f5f2" }
+        : h.desc ? { k: "text", t: h.desc, c: "#686c72" } : null
+    ] };
+  }
+  // A stored headline (Archive, Notebook: the raw fields the Worker sends) → the same card as the live feed.
+  function storedHeadline(it) {
+    const TZ = "Asia/Kolkata", d = new Date(it.published), ai = it.ai || {};
+    const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(d);
+    const when = isNaN(d) ? "" : it.dateOnly ? day : day + ", " + new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(d);
+    const level = ai.l === "major" ? "hot" : ai.l === "notable" ? "soft" : "";
+    const sum = level && ai.s && ai.sv >= 2 ? String(ai.s).replace(/\s+/g, " ").trim() : "";
+    const desc = !sum && it.summary && String(it.summary).trim() !== String(it.title).trim() ? String(it.summary).replace(/\s+/g, " ").trim() : "";
+    return headlineSpec({ title: it.title, site: it.site, when, level, tags: Array.isArray(ai.t) ? ai.t : it.tags || [], ai: sum, desc });
+  }
+  { const st = document.createElement("style"); st.textContent = CSS; document.head.append(st); } // the share icon is styled from the start
+  const api = window.MKTShare = { open, close, canvas, file, button, ICON, headlineSpec, storedHeadline, toast: null, openPage: null };
+})();

@@ -937,6 +937,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   y/y by month (6 months; blue faster / orange slower, never red; share series in points), tap a row = chart last 12
   months vs year before + AI note; phones: latest value under the name, table opens scrolled to the newest month.
   Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
+  **22 more series (20 Dec, owner: "too little data", picked "Add all that work"; Worker code 92):** slots :03 IEX day-ahead
+  (price ₹/kWh + volume MU, `iexPoints`; today's day, tomorrow's after 2 PM IST), :08 IBJA gold/silver 999 (13/18/22 IST, PM
+  rate wins), :23 also Vahan category + fuel donuts once a day (`vahanMix`, `*_snap` per kind → veh_2w/car/3w/goods, EV share),
+  :28 NSE fiidiiTradeReact (fii/dii ₹ cr, evenings), :38 RBI pressreleases_rss.xml every 2 h (`rbiPoints`: WSS extract = forex
+  reserves, bank credit, deposits + year-ago from the printed year change saved with `savePoints(..., keep=true)`, daily liquidity
+  = −net injection), :48 one PIB release a run from our `pib` table (`PIB_KINDS` title rules → Haiku `pibFigures`: cpi, wpi, iip,
+  exports, imports, rail_freight, coal + year-ago; ≤10/day). SERIES `mode`: "rate" = the figure is a yearly rate (shown as is,
+  coloured by points change), "flow" = month figure coloured by sign (no y/y). All `*_snap` series are hidden from /alt.
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
@@ -944,16 +952,27 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
   unlocked) see the real page + an amber "only you see this" pill. On /signals since 20 Dec. Publish = remove the tag.
-- **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** Share menu line
-  after "Copy headline and link" (`data-sh="pic"`, `sharePicture`, `cardCanvas`, `cardFile`). Drawn on the device (canvas,
-  1080 px wide, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze) outline pill,
-  SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box (red/bronze label) or the site's
-  description (≤320 chars), footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the
-  share sheet stays inside the tap; phones = share sheet with the picture + two buttons (owner, 20 Dec): "Picture" = the picture alone, "Picture + link" = picture + caption "Read more: <link>" (`sharePicture(it, withLink)`); no file
-  share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
-  **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` three buttons Picture |
-  Picture + Link | Link (copies headline + link) on top (icon over label), "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
-  tile's bubble + red bolt) / More (only where navigator.share exists). 300 px wide, ~180 px tall (was 6 rows).
+- **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** a headline card
+  drawn on the device (canvas, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze)
+  outline pill, SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box or the site's description,
+  footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the share sheet stays inside the
+  tap; phones = share sheet; no file share (laptops) = copied to clipboard where allowed + downloaded.
+  **Share menu = layout 2 (owner, 20 Dec):** Picture | Picture + Link (caption "Read more: <link>") | Link (copies title +
+  link), "SEND TO" row: WhatsApp / X / Chat (members, headlines only) / More (only where navigator.share exists).
+  **One share engine for the whole site (owner, 20 Dec; plan https://claude.ai/artifact/N2QQtF1kiheMNH4KUhWo4L,
+  samples project files share-picture/site-cards/):** docs/share.js = the menu (+ its CSS, injected at load) and the picture
+  engine. `MKTShare.open(button, {title, link, copy?, copied?, chat?, card: () => spec})`; spec = {label {t,c,edge?,fill?},
+  blocks [meta|title|tags|box|text|bullets|rows|list|verdict|stats|big|chart|gap], footL, footR, bg, name}; rich text = string
+  or segments {t,w,c,i,del,ins,serif}. `headlineSpec` (live feed: index.html `headlineCard`), `storedHeadline` (Archive,
+  Notebook raw items). Owner's rules: **HD, no compromise** = 1440 px wide PNG (scale 4; only a card over ~16 M pixels, the
+  iPhone canvas limit, drops to 1080/720 wide) and **nothing is ever cut** (long summaries / briefs = a longer picture).
+  Where: live feed headlines; Archive results; PIB releases (`shareRelease`, "PIB · IMPORTANT" pill) + the day's brief
+  (`shareBrief`, link pib?d=<day>#brief); Insights picks (`sharePick`, serif, warm paper, "INSIGHT ★★★"); Signals pulse
+  (`sharePulse`) + one signal with its 12-month chart (`shareSignal`, link signals#<id> opens that row); Policy entries
+  (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Notebook
+  saved headlines (never the reader's note; saved items now keep `ai` {l,s,sv} for the card). **Owner: NO share for chat
+  messages or private notes.** The menu closes on Esc, outside tap, or the page scrolling >40 px (not on inner chip rows).
+  Not built yet (round 4, placements to show the owner first): "Important today" digest card, this month's policy changes card.
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line
