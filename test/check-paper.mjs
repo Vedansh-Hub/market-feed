@@ -207,19 +207,30 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   const kept = (await db.all("SELECT COUNT(*) AS n FROM paper_story WHERE paper = 'mint' AND txt IS NOT NULL"))[0].n;
   ok(kept > 30, `6 Mint's whole text kept for the AI while reading (${kept})`);
   { const a0 = await paperAnswer(db, {}); ok(!JSON.stringify(a0).includes('"txt"') && a0.papers[0].stories.every(s => Object.values(s).every(v => typeof v !== "string" || v.length <= 700)), "6 the whole text is never in the answer"); }
-  const sumAsks = [], articles = [];
-  const client = { messages: { create: async body => {
-    const sys = body.system[0].text, text = body.messages[0].content;
-    if (!sys.includes("story card")) return { content: [{ type: "text", text: sys.includes("5-line") ? '["a","b","c","d","e"]' : "{}" }] };
-    sumAsks.push(text);
+  const sumAsks = [], articles = [], batches = new Map(); let direct = 0;
+  const answer = body => {
+    const text = body.messages[0].content; sumAsks.push(text);
     const ans = {};
     for (const x of text.matchAll(/^### (\d+)\nHeadline: (.*)$/gm)) ans[x[1]] = /Trail of flops/.test(x[2]) ? "SKIP" : `Summary of ${x[2]}: the key numbers, who is involved and what comes next for investors, written in plain words.`;
     return { content: [{ type: "text", text: JSON.stringify(ans) }] };
-  } } };
+  };
+  const client = {
+    messages: { create: async body => {
+      const sys = body.system[0].text;
+      if (!sys.includes("story card")) return { content: [{ type: "text", text: sys.includes("5-line") ? '["a","b","c","d","e"]' : "{}" }] };
+      direct++; return answer(body);
+    } },
+    batches: {
+      create: async reqs => { const id = "msgbatch_" + (batches.size + 1); batches.set(id, { reqs, polls: 0 }); return { id }; },
+      get: async id => { const b = batches.get(id); b.polls++; return b.polls < 2 ? { processing_status: "in_progress" } : { processing_status: "ended", results_url: "u:" + id }; },
+      results: async url => batches.get(url.slice(2)).reqs.map(r => JSON.stringify({ custom_id: r.custom_id, result: r.custom_id === "g1" && !batches.get(url.slice(2)).failedOnce++ ? { type: "errored" } : { type: "succeeded", message: answer(r.params) } })).join("\n"),
+    },
+  };
   const readArticle = async url => { articles.push(url); return articles.length % 4 === 0 ? "" : "ET article text. ".repeat(60); };
   for (let i = 0; i < 40; i++) await paperTick(db, {}, new Date(at("2026-12-18", "06:00").getTime() + i * 60e3), { fetchIt: m.fetchIt, client, readArticle });
   const a = await paperAnswer(db, {}), mint = a.papers[0].stories, et = a.papers[1].stories;
-  ok(sumAsks.length > 0 && sumAsks.every(t => (t.match(/^### \d+$/gm) || []).length <= 10), `6 summaries asked in groups of ≤10 (${sumAsks.length} calls)`);
+  ok(sumAsks.length > 0 && sumAsks.every(t => (t.match(/^### \d+$/gm) || []).length <= 10), `6 summaries asked in groups of ≤10 (${sumAsks.length} requests)`);
+  ok(direct === 0 && batches.size >= 1 && batches.size <= 6, `6 all through the half-price batch mode (${batches.size} batches, 0 direct calls)`);
   ok(mint.filter(s => s.s).length >= mint.length - 2 && mint.every(s => !s.s || s.s.startsWith("Summary of")), `6 Mint stories summarised (${mint.filter(s => s.s).length}/${mint.length})`);
   ok(!mint.find(s => /Trail of flops/.test(s.h))?.s, "6 SKIP = no summary, the card keeps the opening");
   ok((await db.all("SELECT COUNT(*) AS n FROM paper_story WHERE txt IS NOT NULL"))[0].n === 0, "6 whole texts wiped once summarised");
@@ -229,6 +240,11 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   const n = sumAsks.length;
   await paperTick(db, {}, at("2026-12-18", "07:00"), { fetchIt: m.fetchIt, client, readArticle });
   ok(sumAsks.length === n, "6 nothing asked again once done");
+  { // direct mode (PAPER_BATCH = "0") still works
+    await db.batch([["UPDATE paper_story SET s = NULL, txt = 'Some story text. ' || h WHERE paper = 'mint' AND id IN (SELECT id FROM paper_story WHERE paper = 'mint' LIMIT 3)", []]]);
+    await paperTick(db, { PAPER_BATCH: "0" }, at("2026-12-18", "07:01"), { fetchIt: m.fetchIt, client, readArticle });
+    ok(direct === 1 && (await db.all("SELECT COUNT(*) AS n FROM paper_story WHERE txt IS NOT NULL"))[0].n === 0, "6 PAPER_BATCH=0: one direct call");
+  }
   const stt = (await paperStatus(db)).summaries;
   ok(stt.length === 2 && stt.every(r => r.done > 0), "6 status counts summaries per paper: " + JSON.stringify(stt));
 }
