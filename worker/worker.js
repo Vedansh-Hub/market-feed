@@ -317,7 +317,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21a (Signals: MoSPI CPI limit 100)";
+const CODE = "2026-12-21b (Console: most-read, return rate, speed, feature use, countries)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -1215,9 +1215,11 @@ export default {
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     // Site analytics (20 Dec, worker/stats.js): side pages keep a sleeping connection (/live/ws?p=), the live feed
     // sends one GET /live/hit per open. Totals only; never the hub.
-    if (url.pathname === "/live/ws" || url.pathname === "/live/hit") {
+    if (url.pathname === "/live/ws" || url.pathname === "/live/hit" || url.pathname === "/live/ev") {
       if (!env.STATS) return refuse(404, "not here", origin);
-      const r = new Request("https://stats" + url.pathname.slice(5) + url.search, request);
+      // Country (two letters, from Cloudflare) is added here; the page can't set it.
+      const sp = new URLSearchParams(url.search); sp.delete("cc"); sp.set("cc", request.cf?.country || "");
+      const r = new Request("https://stats" + url.pathname.slice(5) + "?" + sp, request);
       r.headers.set("CF-Connecting-IP", ip);
       try { return stamp(await statsDO(env).fetch(r), origin); } catch { return refuse(503, "Not available right now.", origin); }
     }

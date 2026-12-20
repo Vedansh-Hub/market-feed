@@ -1291,6 +1291,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${c ? dayLvl(c) : ""}${hint && !impOnly && !c ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n || c ? `<span class="dn"><b class="dnn">${n}</b> <span class="dnw">headline${n === 1 ? "" : "s"}</span></span>` : ""}</h2>`;
   };
 
+  let searchCounted = false; // Console analytics: one count per search typed (fresh.js MKTStat)
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
   let sel = "All", topics = new Set(), topicSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
   let audio = null;
@@ -1805,6 +1806,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
     }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">No headlines match these filters.</p>` : SKEL)) + olderHtml();
+    if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
       const f = $("#feed");
@@ -2129,6 +2131,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   if (window.ResizeObserver) new ResizeObserver(dScroll).observe($("#feed"));
   placeBottom(); phoneRow.addEventListener("change", () => { openPicker(null, false); placeBottom(); placeMore(); renderFeed(); });
   function openSearch(on, focus) {
+    if (!on) searchCounted = false;
     $(".search .sbox").hidden = !on; $(".search .tiles:not(.tmore)").hidden = on;
     document.documentElement.classList.toggle("sopen", on);
     $("#searchBtn").setAttribute("aria-expanded", String(on));
@@ -2828,7 +2831,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#searchBtn").addEventListener("click", () => openSearch(true, true));
   $("#qClose").addEventListener("click", () => openSearch(false));
   $("#q").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); openSearch(false); } });
-  $("#q").addEventListener("input", e => { q = e.target.value; renderFeed(); });
+  $("#q").addEventListener("input", e => { q = e.target.value; if (q.trim().length >= 2 && !searchCounted) { searchCounted = true; window.MKTStat?.("search"); } if (!q) searchCounted = false; renderFeed(); });
   // Readers who've picked Important/Notable 2 times know the switch: their arrows stay still (owner, 19 Dec).
   // Device only (localStorage "impUses"), not synced.
   const IMP_KNOWN = 2;
@@ -2856,7 +2859,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     setTimeout(close, 12000);
   }
   setTimeout(impTip, 2500);
-  $("#imp").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; impOnly = +b.dataset.lv; store("impOnly", String(impOnly)); if (impOnly) noteImpUse(); paintLevel(); renderFeed(); });
+  $("#imp").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; if (+b.dataset.lv) window.MKTStat?.("imp" + b.dataset.lv); impOnly = +b.dataset.lv; store("impOnly", String(impOnly)); if (impOnly) noteImpUse(); paintLevel(); renderFeed(); });
 
   // Notifications (owner, 18 Dec): the bell opens a menu of what you want to hear about. Works while MKT Flash is
   // open in a tab (also in the background): "alerts" = new important headlines; "alertChat" = someone replied
@@ -2962,7 +2965,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const u = new URL(e.data.url), h = u.searchParams.get("h");
     if (h) openHeadline(h);
   });
-  { const h = new URLSearchParams(location.search).get("h"); if (h) { history.replaceState(null, "", location.pathname + location.hash); setTimeout(() => openHeadline(h), 600); } }
+  { const h = new URLSearchParams(location.search).get("h"); if (h) { window.MKTFromNotif = true; history.replaceState(null, "", location.pathname + location.hash); setTimeout(() => openHeadline(h), 600); } }
   async function wakeAlerts() {
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); await audio.resume(); } catch {}
     beep();
@@ -3258,6 +3261,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (window.scrollY < 50) scrollT = 0;
   }, { passive: true });
 
+  // Console analytics (owner, 20 Dec; fresh.js MKTStat): which headlines and sources get opened, shares, bookmarks. Totals only.
+  $("#feed").addEventListener("click", e => {
+    const a = e.target.closest(".item h3 a"), act = e.target.closest("[data-act]")?.dataset.act;
+    if (a) { const it = byId.get(a.closest(".item")?.dataset.id); if (it) window.MKTStat?.("read", { id: it.id, s: it.site, t: it.title }); }
+    else if (act === "share" || act === "save") window.MKTStat?.(act === "save" && e.target.closest('[aria-pressed="true"]') ? "unsave" : act);
+  }, true);
   $("#feed").addEventListener("click", async e => {
     const b = e.target.closest("[data-act]");
     if (!b) return;

@@ -259,6 +259,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   from the hub). Console: section "Visitors" (Now & today | Day by day: cards, 24-h chart of 10-min peaks, now by page,
   where from, pages today, devices, 90-day table); Overview card "On the site now" = whole site. Test: test/check-stats.mjs.
   Tested locally with wrangler dev + Playwright (counts end to end, 360/412/1280 + dark, no overflow).
+  **More analytics (owner, 20 Dec: "as much analytics as possible"; Worker code 122):** pages call `window.MKTStat(e, extra)`
+  (fresh.js) → GET /live/ev → Stats `ev()`; names allowed in `EVENTS` (read, share, save, unsave, search, imp1, imp2, out,
+  install). index.html hooks: headline link tap (capture listener on #feed → read {id, s site, t title} → table hl(day,id,
+  title,site,n), 35 days, + site:<name>), share/save buttons, #q typing (once per search, `searchCounted`), #imp level
+  buttons; fresh.js: links out on side pages ("out", out:<page>), appinstalled. Home hit now waits for the first headlines
+  (`window.MKTFirstAt` set in renderFeed, ≤30 s) and sends t = ms → spd:<bucket> (`SPEED`); ?h= opens set
+  `window.MKTFromNotif` → r=notif → ev:notif (Console shows "of N sent" from Pusher). Entry adds cc = request.cf.country
+  (page can't set it) → cty:<CC> per device-day; hr:<IST hour> per open. Return rate: report() per day = devs first seen
+  that day (cohort) seen again next day (back1) / within 7 days (back7, shown once 7 days passed). Console Visitors adds:
+  cards Came back + Speed, most-read headlines (top 20) + sources, What readers did, countries, speed buckets, opens by
+  hour, day table Back next day / Back in 7 days. Local e2e with MOCK_FEEDS stand-in RSS server: all counted.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"

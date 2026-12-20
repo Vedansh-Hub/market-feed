@@ -72,5 +72,31 @@ ok(db.prepare("SELECT COUNT(*) AS n FROM samples").get().n >= 1, "samples surviv
 S.prune(next + 40 * 864e5);
 ok(db.prepare("SELECT COUNT(*) AS n FROM samples WHERE t < ?").get(next + 39 * 864e5).n === 0 && db.prepare("SELECT COUNT(*) AS n FROM seen").get().n === 0, "old samples and device fingerprints pruned");
 
+// ---- events, most-read, speed, countries, hours, return rate ----
+const db2 = new DatabaseSync(":memory:");
+const st2 = { ...state, storage: { sql: { exec: (q, ...p) => { const st = db2.prepare(q); const rows = /^\s*SELECT|RETURNING/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } } };
+const S2 = new Stats(st2, {});
+const t0 = Date.parse("2026-12-20T04:00:00Z"); // 09:30 IST
+await S2.hit(q({ p: "home", d: D1, m: "p", t: "1200", cc: "IN" }), t0);
+await S2.hit(q({ p: "home", d: D2, m: "c", t: "7000", cc: "us", r: "notif" }), t0);
+await S2.hit(q({ p: "home", d: D3, m: "c", t: "abc", cc: "" }), t0 + 3600e3);
+for (let i = 0; i < 3; i++) S2.ev(q({ e: "read", p: "home", id: "h1", t: "RBI cuts rate", s: "Livemint" }), t0);
+S2.ev(q({ e: "read", p: "home", id: "h2", t: "Sensex up", s: "ET" }), t0);
+S2.ev(q({ e: "share", p: "home" }), t0); S2.ev(q({ e: "out", p: "pib" }), t0);
+S2.ev(q({ e: "hack", p: "home" }), t0); S2.ev(q({ e: "share", p: "home", o: "1" }), t0);
+let R = S2.report(t0 + 4000e3), U = R.today;
+ok(R.top[0].id === "h1" && R.top[0].n === 3 && R.top[0].site === "Livemint" && R.top.length === 2, "most-read headlines today, with source");
+ok(U["site:Livemint"] === 3 && U["site:ET"] === 1, "most-read sources");
+ok(U["ev:share"] === 1 && U["ev:out"] === 1 && U["out:pib"] === 1 && !U["ev:hack"], "feature use: allowed names only, owner left out");
+ok(U["spd:1500"] === 1 && U["spd:8000"] === 1 && Object.keys(U).filter(k => k.startsWith("spd:")).length === 2, "speed buckets (bad value ignored)");
+ok(U["cty:IN"] === 1 && U["cty:US"] === 1 && U["cty:??"] === 1, "countries per device, unknown kept as ??");
+ok(U["hr:9"] === 2 && U["hr:10"] === 1, "opens by IST hour");
+ok(U["ev:notif"] === 1, "opens from a phone notification");
+await S2.hit(q({ p: "home", d: D1, m: "p" }), t0 + 864e5);      // D1 back next day
+await S2.hit(q({ p: "pib", d: D2, m: "c" }), t0 + 3 * 864e5);   // D2 back on day 3
+R = S2.report(t0 + 9 * 864e5);
+const d20 = R.days.find(d => d.day === "2026-12-20");
+ok(d20.cohort === 3 && d20.back1 === 1 && d20.back7 === 2 && d20.b7done, "return rate: 3 new, 1 back next day, 2 within 7 days");
+
 console.log(bad ? `\n${bad} FAILED` : "\nAll stats checks passed");
 process.exit(bad ? 1 : 0);

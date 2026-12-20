@@ -46,11 +46,31 @@
       if (!/^[0-9a-f]{32}$/.test(dev)) { dev = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("mktDev", dev); }
       owner = !!localStorage.getItem("adminKey");
     } catch {}
-    let ref = "";
-    try { const r = document.referrer && new URL(document.referrer); if (r && r.origin !== location.origin) ref = r.protocol.startsWith("http") ? r.origin : document.referrer.slice(0, 80); } catch {}
+    let ref = window.MKTFromNotif ? "notif" : "";
+    if (!ref) try { const r = document.referrer && new URL(document.referrer); if (r && r.origin !== location.origin) ref = r.protocol.startsWith("http") ? r.origin : document.referrer.slice(0, 80); } catch {}
     const q = new URLSearchParams({ p: page, d: dev, m: matchMedia("(pointer: coarse)").matches ? "p" : "c",
       a: matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "1" : "0", r: ref, o: owner ? "1" : "0" });
-    if (page === "home") { setTimeout(() => fetch(api + "live/hit?" + q, { cache: "no-store", keepalive: true }).catch(() => {}), 4000); return; }
+    // Things readers do (owner, 20 Dec: "as much analytics as possible"), counted as totals: window.MKTStat(name, extra).
+    // Pages call it for headline taps, shares, bookmarks, searches, the Important/Notable switch; links out to articles
+    // and app installs are seen here. Nothing is sent from the owner's devices.
+    const send = path => fetch(api + path, { cache: "no-store", keepalive: true }).catch(() => {});
+    window.MKTStat = (e, extra = {}) => { if (owner) return; const x = new URLSearchParams({ e, p: page, d: dev }); for (const [k, v] of Object.entries(extra)) x.set(k, String(v ?? "").slice(0, 220)); send("live/ev?" + x); };
+    addEventListener("appinstalled", () => window.MKTStat("install"));
+    if (page !== "home") document.addEventListener("click", e => {
+      const a = e.target.closest("a[href]");
+      if (a && /^https?:/.test(a.href) && new URL(a.href).origin !== location.origin && !/mktflash\.in|x\.com\/(intent|Vedansh)/.test(a.href)) window.MKTStat("out");
+    }, true);
+    if (page === "home") {
+      // One note per open, once the first headlines are on screen (never before them), with how long that took.
+      let waited = 0;
+      const go = () => {
+        if (!window.MKTFirstAt && (waited += 1000) < 30000) return setTimeout(go, 1000);
+        if (window.MKTFirstAt) q.set("t", String(Math.round(window.MKTFirstAt)));
+        send("live/hit?" + q);
+      };
+      setTimeout(go, 4000);
+      return;
+    }
     let ws = null, tries = 0, first = true, timer = 0;
     const open = () => {
       clearTimeout(timer);

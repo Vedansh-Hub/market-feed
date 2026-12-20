@@ -46,6 +46,12 @@ export function refName(r) {
   return "Other sites";
 }
 
+// Things readers do (GET /ev?e=…): only these names are counted.
+export const EVENTS = ["read", "share", "save", "unsave", "search", "imp1", "imp2", "out", "install"];
+// Time from opening the live feed to the first headlines on screen, in buckets (ms upper bounds).
+export const SPEED = [500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 20000, 60000];
+const istHour = t => new Date(t + IST).getUTCHours();
+
 async function fingerprint(d) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-stats:" + d));
   return [...new Uint8Array(b).slice(0, 8)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -61,6 +67,7 @@ export class Stats {
     this.sql.exec("CREATE TABLE IF NOT EXISTS daily (day TEXT, k TEXT, n INTEGER, PRIMARY KEY (day, k))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS seen (day TEXT, d TEXT, PRIMARY KEY (day, d))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS devs (d TEXT PRIMARY KEY, first TEXT, last TEXT)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS hl (day TEXT, id TEXT, title TEXT, site TEXT, n INTEGER, PRIMARY KEY (day, id))");
   }
   rows(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
   add(day, k, n = 1) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n", day, k, n); }
@@ -91,6 +98,10 @@ export class Stats {
     const day = istDay(now);
     this.add(day, "opens");
     this.add(day, "open:" + p);
+    this.add(day, "hr:" + istHour(now));
+    const t = +q.get("t");
+    if (p === "home" && t > 0 && t < 600e3) this.add(day, "spd:" + (SPEED.find(b => t <= b) || "more"));
+    if (q.get("r") === "notif") this.add(day, "ev:notif");
     const d = q.get("d") || "";
     if (!/^[0-9a-f]{16,64}$/.test(d)) return true;
     const fp = await fingerprint(d);
@@ -99,10 +110,27 @@ export class Stats {
     this.add(day, "devices");
     this.add(day, q.get("m") === "p" ? "phone" : "computer");
     if (q.get("a") === "1") this.add(day, "app");
+    const cc = (q.get("cc") || "").toUpperCase();
+    this.add(day, "cty:" + (/^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1" ? cc : "??"));
     const ref = refName(q.get("r"));
     this.add(day, "ref:" + (ref || "Direct"));
     const first = this.rows("INSERT INTO devs (d, first, last) VALUES (?, ?, ?) ON CONFLICT(d) DO UPDATE SET last = excluded.last RETURNING first", fp, day, day)[0]?.first;
     if (first === day) this.add(day, "new");
+    return true;
+  }
+
+  // Something a reader did (EVENTS). "read" also counts the headline and its source.
+  ev(q, now = Date.now()) {
+    const e = q.get("e"), p = q.get("p");
+    if (!EVENTS.includes(e) || !STATS_PAGES.includes(p) || q.get("o") === "1") return false;
+    const day = istDay(now);
+    this.add(day, "ev:" + e);
+    if (e === "out") this.add(day, "out:" + p);
+    if (e === "read") {
+      const id = String(q.get("id") || "").slice(0, 120), title = String(q.get("t") || "").slice(0, 220), site = String(q.get("s") || "").slice(0, 40);
+      if (site) this.add(day, "site:" + site);
+      if (id && title) this.sql.exec("INSERT INTO hl (day, id, title, site, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, id) DO UPDATE SET n = n + 1", day, id, title, site);
+    }
     return true;
   }
 
@@ -125,6 +153,7 @@ export class Stats {
     this.sql.exec("DELETE FROM seen WHERE day < ?", dayBefore(day, SEEN_DAYS));
     this.sql.exec("DELETE FROM devs WHERE last < ?", dayBefore(day, DEV_DAYS));
     this.sql.exec("DELETE FROM daily WHERE day < ?", dayBefore(day, 800));
+    this.sql.exec("DELETE FROM hl WHERE day < ?", dayBefore(day, 35));
   }
 
   // Everything the Console's "Visitors" section shows, in one answer.
@@ -142,8 +171,17 @@ export class Stats {
     const daysRows = this.rows("SELECT day, k, n FROM daily WHERE day >= ? AND k IN ('devices','new','opens','peak','app','phone') ORDER BY day DESC", dayBefore(day, 89));
     const days = new Map();
     for (const r of daysRows) { if (!days.has(r.day)) days.set(r.day, { day: r.day }); days.get(r.day)[r.k] = r.n; }
+    // Return rate: of the devices first seen on a day, how many came back the next day / within 7 days.
+    for (const d of days.values()) {
+      if (d.day >= day || d.day < dayBefore(day, SEEN_DAYS - 8)) continue;
+      const r = this.rows(`SELECT COUNT(*) AS n, SUM(EXISTS (SELECT 1 FROM seen s WHERE s.d = v.d AND s.day = ?)) AS b1,
+        SUM(EXISTS (SELECT 1 FROM seen s WHERE s.d = v.d AND s.day > ? AND s.day <= ?)) AS b7 FROM devs v WHERE v.first = ?`,
+        dayBefore(d.day, -1), d.day, dayBefore(d.day, -7), d.day)[0] || {};
+      if (r.n) { d.back1 = r.b1 || 0; d.back7 = r.b7 || 0; d.cohort = r.n; d.b7done = d.day <= dayBefore(day, 7); }
+    }
+    const top = this.rows("SELECT id, title, site, n FROM hl WHERE day = ? ORDER BY n DESC, rowid LIMIT 20", day);
     const first = this.rows("SELECT MIN(day) AS d FROM daily")[0]?.d || null;
-    return { at: now, day, live: this.live(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], since: first };
+    return { at: now, day, live: this.live(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first };
   }
 
   async fetch(request) {
@@ -161,6 +199,7 @@ export class Stats {
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     if (url.pathname === "/hit") { await this.hit(url.searchParams); return new Response(null, { status: 204 }); }
+    if (url.pathname === "/ev") { this.ev(url.searchParams); return new Response(null, { status: 204 }); }
     if (url.pathname === "/sample" && request.method === "POST") {
       let b = {}; try { b = await request.json(); } catch {}
       return Response.json(this.sample(b.home ?? null));
