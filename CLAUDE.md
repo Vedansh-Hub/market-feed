@@ -296,6 +296,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   that day (cohort) seen again next day (back1) / within 7 days (back7, shown once 7 days passed). Console Visitors adds:
   cards Came back + Speed, most-read headlines (top 20) + sources, What readers did, countries, speed buckets, opens by
   hour, day table Back next day / Back in 7 days. Local e2e with MOCK_FEEDS stand-in RSS server: all counted.
+- **People count = the whole site (owner, 20 Dec, Worker code 140: "how many people are on MKT Flash, never how many are
+  on the live feed"; owner wants it big):** the badge shows live-feed sockets + side pages open now (Stats `live()` sum,
+  GET stats/others). The minute cron asks Stats first and calls hub `/tick?others=N`; the hub keeps `this.others` and
+  sends {type:"viewers", n: home + others} (`shownViewers()`); side pages therefore update once a minute, the live feed
+  at once. `viewers()` and /tick's answer stay live-feed only, so the Console/analytics split is unchanged.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"

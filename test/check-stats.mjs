@@ -31,6 +31,10 @@ ok(istDay(Date.parse("2026-12-19T19:00:00Z")) === "2026-12-20", "IST day starts 
 sock("pib", now - 10e3); sock("pib", now - 400e3, now - 30e3); sock("pib", now - 400e3, now - 200e3); sock("mustread", now - 5e3); sock("mustread", now - 5e3, null, 3);
 const live = S.live(now);
 ok(live.pib === 2 && live.mustread === 1 && live.policy === 0 && !("home" in live), "live: fresh or recently pinged sockets count; silent 3+ min or closed don't; home not here");
+const realNow = Date.now; Date.now = () => now;
+const others = await (await S.fetch(new Request("https://stats/others"))).json();
+Date.now = realNow;
+ok(others.n === 3, "/others: all side pages open now, added to the live feed's people count (whole site)");
 
 // ---- hits ----
 await S.hit(q({ p: "home", d: D1, m: "p", a: "0", r: "https://t.co" }), now);

@@ -205,6 +205,9 @@ export class Stats {
       return Response.json(this.sample(b.home ?? null));
     }
     if (url.pathname === "/report") return Response.json(this.report());
+    // Side pages open right now, all together: the hub adds it to the live feed's people count (owner, 20 Dec:
+    // the number is "people on MKT Flash", not "people on the live feed").
+    if (url.pathname === "/others") return Response.json({ n: Object.values(this.live()).reduce((a, b) => a + b, 0) });
     return new Response("not here", { status: 404 });
   }
   // Pages only ever send "ping" (answered automatically). Anything else = close.
