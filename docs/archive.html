@@ -96,7 +96,8 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .item h3 a{color:inherit;text-decoration:none}
 .item h3 a:hover{text-decoration:underline}
 .item p{margin:5px 0 0;color:var(--grey);line-height:1.6;font-size:14px;overflow-wrap:anywhere}
-.meta{margin-top:6px;font-size:13px;color:var(--grey)}
+.meta{margin-top:6px;font-size:13px;color:var(--grey);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meta .shbtn{margin:-8px -6px -8px 0}
 .meta b{color:var(--ink);font-weight:600}
 mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
 .more{display:block;margin:18px auto 28px;min-height:42px;padding:8px 22px;border:1px solid var(--line);border-radius:21px;background:var(--panel);font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
@@ -220,8 +221,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return head + `<article class="item"><time class="t" datetime="${esc(it.published)}">${it.dateOnly ? "—" : esc(fTime.format(d))}</time><div>` +
       `<h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>` +
       (it.summary ? `<p>${hl(it.summary)}</p>` : "") +
-      `<div class="meta"><b>${esc(it.site)}</b>${secs.length ? " · " + esc(secs.join(" · ")) : ""}</div></div></article>`;
+      `<div class="meta"><span><b>${esc(it.site)}</b>${secs.length ? " · " + esc(secs.join(" · ")) : ""}</span>${shareBtn(it)}</div></div></article>`;
   }
+  // Share (owner, 20 Dec): the same menu and picture card as the live feed (docs/share.js).
+  const shareItems = new Map();
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
+  function shareBtn(it) { const k = String(it.id || it.link); shareItems.set(k, it); return `<button type="button" class="shbtn" data-share="${esc(k)}" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button>`; }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-share]"); if (!b || !window.MKTShare) return;
+    const it = shareItems.get(b.dataset.share); if (!it) return;
+    MKTShare.open(b, { title: it.title, link: it.link, copied: "Headline and link copied", card: () => MKTShare.storedHeadline(it) });
+  });
 
   // The summary line: how many headlines, for what, in which period.
   function renderSum() {
@@ -362,6 +372,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
 </script>
 <script src="theme.js" defer></script>
+<script src="share.js" defer></script>
 <script src="fresh.js" defer></script>
 </body>
 </html>

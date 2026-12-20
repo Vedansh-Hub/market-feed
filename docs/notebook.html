@@ -99,7 +99,8 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .item h3 a{color:inherit;text-decoration:none}
 .item h3 a:hover{text-decoration:underline}
 .item p{margin:5px 0 0;color:var(--grey);line-height:1.6;font-size:14px;overflow-wrap:anywhere}
-.meta{margin-top:6px;font-size:13px;color:var(--grey);font-variant-numeric:tabular-nums}
+.meta{margin-top:6px;font-size:13px;color:var(--grey);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meta .shbtn{margin:-8px 0}
 .meta b{color:var(--ink);font-weight:600}
 .rm{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink)}
 .rm:hover{background:var(--chip)}
@@ -255,6 +256,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   padding:10px 12px 10px 16px;border-radius:12px;background:var(--ink);color:var(--panel);font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .toast[hidden]{display:none}
 .toast button{all:unset;cursor:pointer;font-weight:700;padding:4px 8px;border-radius:6px}
+.toast button[hidden]{display:none} /* all:unset above beat [hidden]: "Undo" showed on every toast */
 .toast button:focus-visible{outline:2px solid var(--panel)}
 .note{padding:18px 20px 30px;text-align:center;color:var(--grey);font-size:12.5px}
 @media(max-width:600px){
@@ -339,6 +341,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   const safeUrl = u => /^https?:\/\//i.test(u) ? u : "#";
   const fWhen = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
   const fDate = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
   const load = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
   const save = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); return true; } catch { return false; } };
   const ICON = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/></svg>';
@@ -470,7 +473,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       return `<article class="item" data-id="${esc(it.id)}"><div>
         <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
         ${it.summary ? `<p>${hl(it.summary)}</p>` : ""}
-        <div class="meta"><b>${hl(it.site)}</b>${when ? " · " + esc(when) : ""}</div>
+        <div class="meta"><span><b>${hl(it.site)}</b>${when ? " · " + esc(when) : ""}</span><button type="button" class="shbtn" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
         <div class="nslot">${note}</div>
         ${lrow}
       </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
@@ -660,6 +663,11 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const art = e.target.closest(".item");
     if (a) {
       const act = a.dataset.act, id = art?.dataset.id;
+      if (act === "share") { // the headline card only, never your note (owner, 20 Dec)
+        const it = load().find(x => x.id === id);
+        if (it && it.link && window.MKTShare) { MKTShare.toast = m => toast(m); MKTShare.open(a, { title: it.title, link: it.link, copied: "Headline and link copied", card: () => MKTShare.storedHeadline(it) }); }
+        return;
+      }
       if (act === "edit") openEditor(art);
       else if (act === "nsave") closeEditor(true);
       else if (act === "ncancel") closeEditor(false);
@@ -747,6 +755,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 <script src="sync.js" defer></script>
 <script src="syncpanel.js" defer></script>
 <script src="theme.js" defer></script>
+<script src="share.js" defer></script>
 <script src="fresh.js" defer></script>
 </body>
 </html>

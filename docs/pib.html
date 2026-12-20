@@ -164,6 +164,10 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .brief{column-span:all;margin:0 0 14px;scroll-margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:13px 16px 12px;box-shadow:inset 3px 0 var(--mk)}
 .brief h2{margin:0 0 6px;font-size:14.5px;font-weight:700;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .brief h2 small{font-size:12px;font-weight:500;color:var(--grey)}
+.brief{position:relative}.brief h2{padding-right:34px}
+.brief .bshare{all:unset;cursor:pointer;position:absolute;top:8px;right:8px;width:30px;height:30px;display:grid;place-items:center;border-radius:15px;color:var(--grey)}
+.brief .bshare:hover{background:var(--chip);color:var(--ink)}
+.brief .bshare svg{width:17px;height:17px}
 .brief ul{margin:0;padding-left:18px}
 .brief li{font-size:14px;line-height:1.55;margin:3px 0;color:light-dark(#3b3e43,#c8cbcf)}
 .brief li::marker{color:var(--mk)}
@@ -335,6 +339,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!w.length) return esc(text);
     return String(text).split(new RegExp(`(${w.join("|")})`, "gi")).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join("");
   }
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
   const bookmark = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`;
 
 
@@ -343,6 +348,34 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Feed tags (same names as the live feed); a tap searches every day for that tag ("#name" in the box).
   const tagKey = t => "#" + t.toLowerCase().replace(/ /g, "_");
   const tagsHtml = it => (it.ai.t || []).map(t => `<button type="button" class="tchip" data-tag="${esc(tagKey(t))}" title="Every release tagged ${esc(t)}">${esc(t)}</button>`).join("");
+  // ---------- Share (owner, 20 Dec): the same menu + picture card as the live feed (docs/share.js) ----------
+  const fCard = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  const fBriefDay = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "short", year: "numeric" });
+  const PIB_FOOT = { footL: "Government releases, sorted daily", footR: "mktflash.in/pib" };
+  function shareRelease(btn, it) {
+    MKTShare.toast = toast;
+    const mk = isMk(it), day = it.day || data?.day;
+    MKTShare.open(btn, { title: it.title, link: link(it.id), copied: "Release and link copied", card: () => ({ name: it.title, ...PIB_FOOT,
+      label: mk ? { t: "PIB · IMPORTANT", c: "#b83a34" } : { t: "PIB", c: "#2b2d31" },
+      blocks: [
+        { k: "meta", t: [it.ministry, day ? fCard.format(noon(day)) : ""].filter(Boolean).join(" · ") },
+        { k: "title", t: it.title, c: mk ? "#b83a34" : undefined },
+        { k: "tags", t: mk ? (it.ai.t || []).slice(0, 4) : [] },
+        mk && it.ai.s ? { k: "box", t: it.ai.s, c: "#b83a34" } : mk && it.ai.w ? { k: "text", t: it.ai.w, c: "#686c72" } : null
+      ] }) });
+  }
+  function shareBrief(btn, d) {
+    MKTShare.toast = toast;
+    const url = `https://mktflash.in/pib?d=${d.day}#brief`, when = fBriefDay.format(noon(d.day));
+    const bullet = x => { const m = /^([^:]{2,48}):\s+(.*)$/s.exec(String(x)); return m ? [{ t: m[1] + ": ", w: 700, c: "#1d1f22" }, { t: m[2] }] : String(x); };
+    MKTShare.open(btn, { title: `PIB daily brief · ${when}`, link: url, copied: "Brief link copied", card: () => ({ name: "pib-brief-" + d.day,
+      footL: "Daily PIB brief", footR: "mktflash.in/pib", label: { t: "PIB BRIEF", c: "#2b2d31" },
+      blocks: [
+        { k: "meta", t: `${when} · from ${d.brief.n} important release${d.brief.n === 1 ? "" : "s"}` },
+        { k: "title", t: "What the government announced" },
+        { k: "bullets", items: d.brief.b.map(bullet), dot: "#b83a34" }
+      ] }) });
+  }
   function relHtml(it, saved, withMin) {
     const s = saved.get(nbId(it));
     const mt = withMin ? `<span class="mtag" style="--hue:${hue(it.ministry)}" title="${esc(it.ministry)}"><i></i>${hl(short(it.ministry))}</span>` : "";
@@ -350,7 +383,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `<h3${isCaps(it.title) ? ' class="caps"' : ""}><a href="${esc(link(it.id))}" target="_blank" rel="noopener" title="${esc(it.title)}">${hl(it.title)}</a></h3>` +
       (mt || isMk(it) || s ? `<div class="meta">${mt}${isMk(it) ? tagsHtml(it) : ""}${s ? `<span class="saved-dot">Saved</span>` : ""}</div>` : "") +
       (isMk(it) && it.ai.s ? `<p class="sum"><i>AI summary</i>${hl(it.ai.s)}</p>` : isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
-      `</div><div class="acts"><button type="button" data-act="save" aria-pressed="${!!s}" title="${s ? "Saved in Notebook: tap to remove" : "Save to Notebook"}" aria-label="Save to Notebook">${bookmark}</button></div></article>`;
+      `</div><div class="acts"><button type="button" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button><button type="button" data-act="save" aria-pressed="${!!s}" title="${s ? "Saved in Notebook: tap to remove" : "Save to Notebook"}" aria-label="Save to Notebook">${bookmark}</button></div></article>`;
   }
 
   // Ministries of the day, PMO first, then busiest first.
@@ -400,7 +433,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       html += `<div class="ask"><button type="button" id="askAi">${asking ? "Checking…" : "Ask AI for Important"}</button></div>`;
     // The day's brief (AI, made at 10 PM IST) on top while nothing narrows the day.
     if (data.brief?.b?.length && !ministry && !w.length)
-      html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small></h2>` +
+      html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small><button type="button" class="bshare" data-share-brief title="Share the brief" aria-label="Share the brief" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></h2>` +
         `<ul>${data.brief.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
     // Today, before the brief exists (owner, 19 Dec): say when it comes.
     else if (aiOn && data.day === fKey.format(new Date()) && !ministry && !w.length)
@@ -596,9 +629,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (tg) { $("#q").value = tg.dataset.tag; q = tg.dataset.tag; scope = "all"; ministry = ""; searchAll(); scrollTo({ top: 0 }); return; }
     const o = e.target.closest("[data-open]");
     if (o) { scope = "day"; ministry = ""; load(o.dataset.open).then(() => scrollTo({ top: 0 })); return; }
+    const sb = e.target.closest("[data-share-brief]");
+    if (sb) { if (window.MKTShare && data?.brief?.b?.length) shareBrief(sb, data); return; }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const id = +b.closest(".rel").dataset.id, it = (searching() && found.items.find(x => x.id === id)) || data.items.find(x => x.id === id); if (!it) return;
     const act = b.dataset.act, list = nbLoad(), i = list.findIndex(x => x.id === nbId(it));
+    if (act === "share") { if (window.MKTShare) shareRelease(b, it); return; }
     if (act === "save") {
       if (i >= 0) { list.splice(i, 1); if (nbSave(list)) toast("Removed from Notebook"); }
       else { list.unshift(nbItem(it)); if (nbSave(list)) toast("Saved to Notebook", true); }
@@ -635,6 +671,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 }
 </script>
 <script src="theme.js" defer></script>
+<script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
 <script src="sitefoot.js" data-note="<b>Not investment advice.</b> These are the Government of India’s public press releases from the Press Information Bureau, with links to the full texts on pib.gov.in. Important marks, tags, summaries and briefs are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>

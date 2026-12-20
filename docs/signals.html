@@ -64,6 +64,11 @@ h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 4px}
 /* The pulse: AI verdict + strongest + weakest */
 .pulse{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-bottom:18px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pc.main{position:relative}.pc.main .t{padding-right:34px}
+.pshare{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:16px;color:var(--grey);flex:none}
+.pshare:hover{background:var(--line);color:var(--ink)}.pshare svg{width:17px;height:17px}
+.pc.main .pshare{position:absolute;top:8px;right:8px}
+.dr{display:flex;align-items:center;gap:8px}
 .pc .t{font-size:12px;font-weight:600;color:var(--grey);display:flex;align-items:center;gap:6px}
 .pc .v{font-size:24px;font-weight:750;letter-spacing:-.01em;margin:2px 0 2px}
 .pc .s{font-size:13.5px;color:var(--grey)}
@@ -189,6 +194,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   const fTime = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
   const num = (v, dp) => v == null ? "–" : v.toLocaleString("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const COLS = 6; // months shown on the board
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
   const HOW = {
     power: "Electricity supplied across India in a day (million units), from CEA's 2-minute grid data. Monthly figure = average day.",
     power_peak: "The day's highest all-India demand met, in gigawatts. Monthly figure = the month's highest.",
@@ -202,7 +208,9 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     ewb_value: "Value of goods moved under e-way bills in the month, ₹ lakh crore.",
     gst: "Gross GST collected in the month (domestic + imports), ₹ lakh crore, before refunds.",
   };
-  let data = null, lastJson = "", open = null;
+  let data = null, lastJson = "", open = null, lastInfo = [], jumpTo = false;
+  // A shared link to one signal (signals#ewb) opens that row (owner, 20 Dec: links land on the exact card).
+  { const h = decodeURIComponent(location.hash.slice(1)); if (/^[a-z_]{2,24}$/.test(h) && !/^(sources)$/.test(h)) { open = h; jumpTo = true; history.replaceState(null, "", location.pathname); } }
 
   // Month values per series: monthly series as they are; daily ones rolled up (avg / max) per month.
   function months(s) {
@@ -244,12 +252,13 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
       return { s, mm, m, cm, chg: cm ? change(s, mm, cm) : null, value: s.kind === "m" ? mm.get(m) : lastP[1], when: s.kind === "m" ? mLong(m) : dLong(lastP[0]), first: s.points[0][0] };
     });
 
+    lastInfo = info;
     // Pulse cards: AI verdict + strongest / weakest latest change (share series left out: points ≠ %).
     const ranked = info.filter(x => x.chg != null && !x.s.share).sort((a, b) => b.chg - a.chg);
     const p = data.pulse, best = ranked[0], worst = ranked[ranked.length - 1];
     const vCls = p && /Soft|Weak/.test(p.verdict) ? "soft" : p && /Mixed|Steady/.test(p.verdict) ? "mid" : "";
     $("#pulse").innerHTML =
-      `<div class="pc main"><div class="t">✦ Economy pulse</div>${p ? `<div class="v ${vCls}">${esc(p.verdict)}</div><div class="s">${esc(p.line)}</div><div class="spark-ai">Written by AI from the numbers below · ${esc(fTime.format(new Date(p.at)))}</div>` : `<div class="v mid">–</div><div class="s">The first pulse is written once the numbers are in.</div>`}</div>` +
+      `<div class="pc main"><button type="button" class="pshare" data-share-pulse title="Share the pulse" aria-label="Share the pulse" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button><div class="t">✦ Economy pulse</div>${p ? `<div class="v ${vCls}">${esc(p.verdict)}</div><div class="s">${esc(p.line)}</div><div class="spark-ai">Written by AI from the numbers below · ${esc(fTime.format(new Date(p.at)))}</div>` : `<div class="v mid">–</div><div class="s">The first pulse is written once the numbers are in.</div>`}</div>` +
       (best ? `<div class="pc"><div class="t">Strongest</div><div class="v" style="color:var(--up)">${esc(fmtChg(best.s, best.chg))}</div><div class="s">${esc(best.s.name)} · ${esc(mLong(best.cm))}</div></div>` : "") +
       (worst && worst !== best ? `<div class="pc"><div class="t">Weakest</div><div class="v" style="color:${worst.chg < 0 ? "var(--dn)" : "var(--up)"}">${esc(fmtChg(worst.s, worst.chg))}</div><div class="s">${esc(worst.s.name)} · ${esc(mLong(worst.cm))}</div></div>` : "");
 
@@ -276,6 +285,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     const up = data.updated ? `Numbers updated ${fTime.format(new Date(data.updated))}` : "";
     $("#when").textContent = up;
     wireChart();
+    if (jumpTo && $("tr.det")) { jumpTo = false; $("tr.sig[aria-expanded=true]")?.scrollIntoView({ block: "start" }); }
   }
 
   // Detail: last 12 months vs the same months a year before (dashed grey); a daily series without a year of history
@@ -294,7 +304,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     }
     chartData = { s, pts, prev, labels };
     return `<div class="dtop"><div><h3>${esc(s.name)}</h3><div class="meta">${esc(s.unit)} · source: ${esc(s.src)}${x.chg != null ? ` · ${esc(mLong(x.cm))}: ${esc(fmtChg(s, x.chg))} vs a year before` : ""}</div></div>` +
-      `<div class="legend">${mode === "m" ? `<span><i></i>Last 12 months</span><span><i class="l"></i>Year before</span>` : `<span><i></i>${s.kind === "d" ? "Daily, since we started collecting" : "By month"}</span>`}</div></div>` +
+      `<div class="dr"><div class="legend">${mode === "m" ? `<span><i></i>Last 12 months</span><span><i class="l"></i>Year before</span>` : `<span><i></i>${s.kind === "d" ? "Daily, since we started collecting" : "By month"}</span>`}</div><button type="button" class="pshare" data-share-sig="${esc(s.id)}" title="Share this signal" aria-label="Share this signal" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div></div>` +
       `<div class="chart" id="chart">${chartSvg(chartData)}<div class="tip" id="tip" hidden></div></div>` +
       (note ? `<div class="ai"><i>✦ AI · WHAT IT MEANS</i>${esc(note)}</div>` : "") +
       `<div class="how">${esc(HOW[s.id] || "")}</div>`;
@@ -339,7 +349,35 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); });
   }
 
+  // ---------- Share (owner, 20 Dec): the same menu as the live feed; pictures drawn by docs/share.js ----------
+  const fDayLong = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
+  const SIG_FOOT = { footL: "Free government data, one board", footR: "mktflash.in/signals", label: { t: "SIGNALS", c: "#1b64be" } };
+  const chgColor = c => c == null ? "#8f949b" : c >= 0 ? "#1b64be" : "#b4531c";
+  function sharePulse(btn) {
+    const p = data?.pulse; if (!p) return;
+    MKTShare.open(btn, { title: `Economy pulse: ${p.verdict}`, link: "https://mktflash.in/signals", copy: `India's economy pulse: ${p.verdict}. ${p.line}\nhttps://mktflash.in/signals`, copied: "Pulse and link copied",
+      card: () => ({ name: "economy-pulse", ...SIG_FOOT, blocks: [
+        { k: "meta", t: `India's economy on the ground · ${fDayLong.format(new Date(p.at || Date.now()))}` },
+        { k: "verdict", big: p.verdict, small: "Overall", c: /Soft|Weak/.test(p.verdict) ? "#b4531c" : /Mixed|Steady/.test(p.verdict) ? "#1d1f22" : "#1b64be" },
+        { k: "text", t: p.line },
+        { k: "stats", rows: lastInfo.filter(x => x.chg != null).map(x => [`${x.s.name} · ${mLong(x.cm)}`, fmtChg(x.s, x.chg), chgColor(x.chg)]), note: "Change from the same period a year before." }
+      ] }) });
+  }
+  function shareSignal(btn, id) {
+    const x = lastInfo.find(i => i.s.id === id); if (!x || !chartData || chartData.s.id !== id) return;
+    const s = x.s, note = data.pulse?.notes?.[s.id], { pts, prev, labels } = chartData, url = `https://mktflash.in/signals#${s.id}`;
+    MKTShare.open(btn, { title: `${s.name}: ${num(x.value, s.dp)} ${s.unit}`, link: url, copy: `${s.name}: ${num(x.value, s.dp)} ${s.unit} (${x.when})${x.chg != null ? `, ${fmtChg(s, x.chg)} from a year before` : ""}\n${url}`, copied: "Signal and link copied",
+      card: () => ({ name: s.id, ...SIG_FOOT, blocks: [
+        { k: "meta", t: `${s.name} · ${x.when}` },
+        { k: "big", v: `${num(x.value, s.dp)} ${s.unit}`, sub: x.chg != null ? `${fmtChg(s, x.chg)} from ${mLong(prevYear(x.cm))}` : "", c: chgColor(x.chg) },
+        { k: "chart", a: pts, b: prev, labels: labels.map(l => l.replace(/ 20\d\d$/, "")), c: "#1b64be", la: prev ? "Last 12 months" : s.kind === "d" ? "Daily" : "By month", fmt: v => num(v, s.dp > 1 ? 1 : s.dp) },
+        note ? { k: "box", label: "✦ AI NOTE", t: note, c: "#1b64be", bg: "#eef4fc" } : null,
+        { k: "text", t: `${HOW[s.id] || ""} Source: ${s.src}.`, s: 11.5, c: "#8f949b" }
+      ] }) });
+  }
   document.addEventListener("click", e => {
+    const sp = e.target.closest("[data-share-pulse]"); if (sp) { if (window.MKTShare) sharePulse(sp); return; }
+    const ss = e.target.closest("[data-share-sig]"); if (ss) { if (window.MKTShare) shareSignal(ss, ss.dataset.shareSig); return; }
     const tr = e.target.closest("tr.sig"); if (!tr) return;
     open = open === tr.dataset.id ? null : tr.dataset.id; render();
   });
@@ -381,6 +419,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 }
 </script>
 <script src="theme.js" defer></script>
+<script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
 <script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures from government sources (CEA, PPAC, Vahan, GSTN) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
