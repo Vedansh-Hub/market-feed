@@ -1122,7 +1122,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
-  unlocked) see the real page + an amber "only you see this" pill. On /signals since 20 Dec. Publish = remove the tag.
+  unlocked) see the real page + an amber "only you see this" pill. Was on /signals 20 Dec; Signals PUBLIC since 20 Dec ~17:45 UTC (owner). Publish = remove the tag.
 - **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** a headline card
   drawn on the device (canvas, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze)
   outline pill, SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box or the site's description,
