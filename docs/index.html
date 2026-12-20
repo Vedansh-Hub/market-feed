@@ -1923,9 +1923,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Sources: one chip per site with its count; several can be chosen.
   // Sources, grouped; every known source is listed, even with no stories now.
   const SOURCE_GROUPS = [
-    ["Indian business news", ["CNBC-TV18", "Economic Times", "Livemint", "Business Standard", "Hindu BusinessLine", "The Hindu", "Business Today", "Times of India", "NDTV Profit", "ET Now", "ThePrint"]],
+    ["Indian business news", ["CNBC-TV18", "Economic Times", "Livemint", "Business Standard", "Hindu BusinessLine", "The Hindu", "Business Today", "Times of India", "NDTV Profit", "ET Now", "ThePrint", "Financial Express", "Indian Express"]],
     ["Industry news", ["ETEnergyWorld", "ETBFSI", "ETInfra", "ETRealty", "ETRetail", "ETTelecom", "ETPharma", "Mercom India", "PV Magazine India", "Inc42", "MediaNama", "Renewable Watch", "Powerline", "Defense News", "ETGovernment", "T&D India", "Indian Infrastructure"]],
-    ["Commodities & mining", ["Mining Technology", "India Mining Review"]],
+    ["Commodities & mining", ["Mining Technology", "Mining.com", "India Mining Review"]],
     ["Government & regulators", ["PIB", "RBI", "SEBI"]],
     ["Global", ["CNBC (US)", "Financial Times"]],
   ];
@@ -1934,7 +1934,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const initials = name => name.replace(/\(.*?\)/g, "").split(/[\s-]+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
   // Each source's own icon (19 Dec, owner: Sources panel only, never the feed). Small PNGs in docs/logos/, fetched
   // once by the "Fetch source icons" workflow (tools/icon-sites.json); a missing one falls back to the initials.
-  const SITE_LOGOS = { "CNBC-TV18": "cnbctv18", "Economic Times": "et", "Livemint": "livemint", "Business Standard": "bs",
+  const SITE_LOGOS = { "Mining.com": "miningcom", "Financial Express": "fe", "Indian Express": "ie", "CNBC-TV18": "cnbctv18", "Economic Times": "et", "Livemint": "livemint", "Business Standard": "bs",
     "Hindu BusinessLine": "hbl", "The Hindu": "thehindu", "Business Today": "businesstoday", "Times of India": "toi",
     "NDTV Profit": "ndtvprofit", "ET Now": "etnow", "ThePrint": "theprint", "ETEnergyWorld": "etenergy", "ETBFSI": "etbfsi",
     "ETInfra": "etinfra", "ETRealty": "etrealty", "ETRetail": "etretail", "ETTelecom": "ettelecom", "ETPharma": "etpharma",

@@ -1,32 +1,19 @@
-// One-off (20 Dec, "Newspaper feature"): how does ET's e-paper load its stories? Reads the public landing page,
-// lists the scripts and any API-looking addresses in it and in its scripts. Writes tools/paper/et-probe.txt.
-import { writeFileSync } from "node:fs";
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// One-off (20 Dec): can ET's free article pages be read (for AI summaries on /paper)? Writes tools/paper/et-articles.txt.
+import fs from "node:fs";
+import { articleText } from "../../worker/rate.js";
+const html = fs.readFileSync("tools/paper/et-print-2026-12-20.html", "utf8");
+const links = [...new Set([...html.matchAll(/https:\/\/economictimes\.indiatimes\.com\/[^"]*articleshow\/\d+\.cms/g)].map(m => m[0]))].slice(0, 8);
 const out = [];
-const log = (...a) => { out.push(a.join(" ")); console.log(...a); };
-const get = async u => { const r = await fetch(u, { headers: { "User-Agent": UA, Accept: "text/html,application/json,*/*" } }); return [r.status, await r.text(), r.headers.get("content-type")]; };
-const pages = ["https://epaper.indiatimes.com/timesepaper/publication-the-economic-times,city-mumbai.cms",
-  "https://epaper.indiatimes.com/", "https://embed-epaper.indiatimes.com/publication-et,city-mumbai",
-  "https://epaper.economictimes.com/", "https://economictimes.indiatimes.com/epaper"];
-const seenJs = new Set();
-const apis = new Set();
-const grab = (txt, where) => {
-  for (const m of txt.matchAll(/https?:\/\/[a-z0-9.-]*(?:indiatimes|economictimes|timesgroup|toiimg|epaper)[a-z0-9.-]*\/[^\s"'`<>)\\]{0,160}/gi)) apis.add(m[0]);
-  for (const m of txt.matchAll(/["'`](\/[a-z0-9_\-/]*(?:api|json|getpage|edition|story|article|page)[a-z0-9_\-/.?=&{}$]*)["'`]/gi)) apis.add(where + " :: " + m[1]);
-};
-for (const u of pages) {
-  try {
-    const [s, t, ct] = await get(u);
-    log("\n=== PAGE", u, s, ct, t.length, "chars");
-    log(t.slice(0, 1500).replace(/\s+/g, " "));
-    grab(t, u);
-    for (const m of t.matchAll(/<script[^>]*src="([^"]+)"/gi)) {
-      const src = new URL(m[1], u).href; log("script", src);
-      if (seenJs.has(src) || seenJs.size > 25) continue; seenJs.add(src);
-      try { const [s2, js] = await get(src); log("  js", s2, js.length); grab(js, src); } catch (e) { log("  js fail", e.message); }
-    }
-  } catch (e) { log("=== PAGE", u, "FAIL", e.message); }
+for (const ua of ["Mozilla/5.0 (compatible; MKTFlash/1.0; +https://mktflash.in)", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"]) {
+  out.push("UA " + ua);
+  for (const l of links) {
+    try {
+      const r = await fetch(l, { headers: { "User-Agent": ua }, redirect: "follow", signal: AbortSignal.timeout(10e3) });
+      const h = await r.text(), t = articleText(h);
+      out.push(`${r.status} html ${h.length} text ${t.length} paywall ${/isAccessibleForFree"\s*:\s*"?false/i.test(h)} | ${r.url.slice(0, 120)}\n   ${t.slice(0, 200)}`);
+    } catch (e) { out.push("ERR " + e.message + " " + l); }
+    await new Promise(r => setTimeout(r, 1500));
+  }
 }
-log("\n=== API-looking addresses");
-for (const a of [...apis].sort()) log(a);
-writeFileSync("tools/paper/et-probe.txt", out.join("\n"));
+fs.writeFileSync("tools/paper/et-articles.txt", out.join("\n"));
+console.log(out.join("\n"));

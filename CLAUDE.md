@@ -247,11 +247,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
 - **Console rework (20 Dec, owner picked look "A · calm cards" from 3 looks, project files console-mockup/redesign/sheet.png; page-only):**
-  menu = five folding groups (`SECTIONS` [group, name, [[view, page name]…]]; folds in localStorage "conFold"): Today (Dashboard =
+  menu = five groups (`SECTIONS` [group, name, [[view, page name]…]]; menu look "A · quiet list", owner picked from 4 looks in
+  console-mockup/redesign/menu-options.png: small grey group names, a thin icon per page (`PIC`, `pico`), soft highlight +
+  red icon on the open page, nothing folds): Today (Dashboard =
   view "summary") · Audience (Visitors, Day by day) · Content & AI (Feeds & AI desk = "stats", Importance guide) · Community (Join
   requests, Members, Reports, Chat room, Closed, Banned, Log) · System (Force update). New page = one more entry in its group.
   The in-page tab row is gone (`subnav()` returns ""). Phones (≤760 px): `#bnav` bottom bar with the 5 groups (goes back to the
-  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`). Jump to: "/" key, the sidebar box
+  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`) + a "Menu" button next to Refresh in the title row (owner, 20 Dec: in the header it squeezed the logo)
+  (owner, 20 Dec: "can't see full console on mobile") = `#jump` with an empty box, which lists EVERY page grouped like the left menu; ✕ (`#jumpX`) beside its search box closes it.
+  Header is sticky; the left menu sticks under it (`--hh`, `setHh`) with its own scroll to the very bottom (owner: it used to stop short). Jump to: "/" key, the sidebar box
   or the phone search button → `#jump` (any page + Lock / Live feed / Chat page; ↑↓ Enter Esc). Dashboard (`summaryHtml`): h1 =
   greeting, period switch Today / 7 days / 30 days ("conRange"; changes the visitor cards only: devices = week/month uniques, new +
   opens = sums with "vs the N days before" once enough days exist), "NEEDS YOU" pills (requests, reports, failing feeds, stale feed,
@@ -398,6 +402,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
   the Worker (every read 403). Then (code 65, owner from probe 8, test/candidate-feeds-8.json): ET Now (fast,
   ~58/day), BusinessLine stock-markets + agri-business, BS finance, PV Magazine India, MediaNama = 49 feeds, 27 sources. NSE Online_announcements RSS works (title = company name only; needs AI headline).
+  **Mining.com, Indian Express, Financial Express (owner, 20 Dec, Worker code 125):** checked from Cloudflare itself. Feeds may
+  carry `ua` (CHECK_UA "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)": Mining.com refused the old reader name, code 64, but takes
+  this honest one); FE has feeds "disabled", so its Google news sitemap is read (`sitemap` = section pattern, `parseSitemapFeed`,
+  no summary). Groups: FE + IE in "Indian business news", Mining.com in "Commodities & mining"; logos miningcom/fe/ie.
   og-image.png redone 19 Dec ("49 feeds · 27 sources"): source test/og-image.html, render it 1200×630 with Playwright.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
@@ -970,7 +978,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Slim header (owner, 20 Dec, picked draft A of 4):** one line "Insights" eyebrow + serif title + `#when` (date · picks · from
   N sources link); ONE toolbar `.bar` (2 px ink line on top): day segment `#days` (newest 4 days, PC only) + `#dayBtn` ("Earlier" on PC,
   "Today · 5" on phones) opening `#dayMenu` (popover; bottom sheet ≤600 px), star segment `#filt [data-f]`, `#srcBtn` (icon only on
-  phones). Stars show only the earned ones (no dim empty stars).
+  phones). Stars show only the earned ones (no dim empty stars). Each star filter shows its pick count (owner, 20 Dec; switched-on sources only); ≤340 px the day button drops its chevron so "Today" fits.
   **Logos (owner, 20 Dec: "logos quality should be high"):** `LOGO` site → docs/logos/hd/<slug>.png (192 px, white tile `.ini.lg`)
   in the Sources panel, the top pick's box and each pick's meta line; missing/broken file = initials. Fetched by the "Fetch Insights
   logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
@@ -996,17 +1004,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   FT (owner, 20 Dec: "good stories sit on FT's home page"; its pages block us): 7 FT section feeds (?format=rss: home, world,
   companies, markets, technology, climate-capital, India) as READ_FEEDS with `sift: true` = off-feed check + Haiku like the pages,
   one name "Financial Times" (code 98).
-  **Google News for blocked sites + automatic fallback (owner, 20 Dec, Worker code 123: "a good fallback for all websites that
-  might not work in future: Google News first, then AI web search").** Google News' public search RSS (`gnewsUrl("site:host[/path]")`,
-  when:2d, Indian edition; `parseGnews` cuts " - Site", drops tag pages/"Page 26" listings) = READ_FEEDS with `gnews: true, sift: true`:
-  Mining.com, Moneycontrol, Financial Express, Indian Express (business), ETAuto (page group "Through Google News"). Links stay
-  Google's redirect links (they open the article for readers); the article is NEVER opened (`isGnews`: prepRow = title only,
-  prepPoints = no key points); a title already stored is not added again (`newTitles`) + the live-feed check. Fallback (`fallback`):
-  any feed or sweep page failing (error or 0 links) for 1 h (meta `reads_fail_<url>` = since) is read through Google News instead
-  (`gnQuery`: section path for sweep pages, whole host for feeds; one read per query per 30 min, status `reads_gn_<query>`), pieces
-  filed under the failing source; a good read clears it. Google News failing/empty too → the 13:07 UTC AI web search covers that
-  site (`searchFallbacks`, ≤5 sites a day, strict Haiku sift, status `reads_search_<site>`). Probe list test/candidate-gnews.json.
-  Logos: miningcom/moneycontrol/fe/ie/etauto; Swarajya redone (its web-app icon was a wolf; now Google's favicon "#S").
+  **Fallback for sources that stop working (owner, 20 Dec: "Google News first, then AI web search"; Worker codes 123-125).**
+  Any feed or sweep page failing (error or 0 links) for 1 h (meta `reads_fail_<url>` = since; a good read clears it) gets a
+  news-list read (`fallback`, one per query per 30 min, status `reads_gn_<query>`, pieces filed under the failing source, title
+  dedupe `newTitles` + live-feed check), else the 13:07 UTC AI web search (`searchFallbacks`, ≤5 sites/day, strict sift, status
+  `reads_search_<site>`). News list = `FALLBACK` / var READS_FALLBACK: "google" (Google News RSS `gnewsUrl`/`parseGnews`: works from
+  GitHub but answers Cloudflare 503 "Sorry", checked 20 Dec), "bing" (Bing News RSS `bingUrl`/`parseBing`, real link from url=,
+  works from Cloudflare, but its terms say personal non-commercial use and results are "best match", hours old), "none" = AI
+  search only (DEFAULT; owner picked it 20 Dec). Google News links (news.google.com) are never opened (`isGnews`). Swarajya's logo
+  redone (its web-app icon was a wolf; now "#S"). /reads/status?probe=1 = fixed list of news-list addresses tried FROM Cloudflare.
+  The 5 Google News sources added at code 123 were removed at 125: Mining.com, Indian Express, Financial Express went into
+  the LIVE feed (below); Moneycontrol + ETAuto block Cloudflare everywhere (feeds, sitemaps): owner picked AI web search only
+  (no Bing), so they are SEARCH_SOURCES (Insights only, page group "Found by AI search"). Owner's rule: AI search never feeds the live feed.
   Paywalled / short pieces (owner, 20 Dec, code 99): key points from the FREE PREVIEW
   only (feed description + public opening, ≥250 chars; NEVER anything behind the paywall: owner asked, refused) → bst "prev",
   answer `bp: 1`, page label "Key points · from the free preview". Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
@@ -1083,7 +1092,20 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
   saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N; both always shown: green check = in, red cross = no paper that day), date chip with a border, section chips (jump),
   deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
-  open at the publisher; buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
+  open at the publisher. **AI summaries (owner, 20 Dec: "instead of first few lines, why not add ai summary"; "Haiku for everything
+  here, costs high, importance low"; Worker code 125):** Mint's whole story text (`cleanStory` → t) is kept in paper_story.txt
+  ONLY until Haiku summarises it (wiped after, never served); ET = its free economictimes.com article (rate.js `fetchArticle`,
+  honest UA; GitHub probe 8/8 readable, tools/paper/et-articles.txt); older rows: `prepText` re-reads ≤6 texts a minute (last 14
+  days, not while an edition is being read; 2 failed tries = sst give-up, card keeps the opening). `summarise`: ≤10 stories per
+  Haiku request (`SUM_SYSTEM`, 55-80 words, JSON; SKIP/"the article…" = ""), ≤400/day (meta paper_sum_<day>); answer field `s`; card
+  shows "✦ AI summary" + s in place of the opening, standfirst clamped to 2 lines (`.k.ks`). /paper/status `summaries` per paper.
+  **Batch mode (owner, 20 Dec: "paper comes once in the morning, process everything in batch", code 128):** `submitSums` at minute
+  %10 = 6 sends everything ready as ONE Message Batch (requests of ≤10 stories, rows get sb = "<batch>|g<n>|<i>", meta
+  paper_batches), `pollSums` every 2 min applies ended ones (failed request = back to waiting; >26 h = re-queued). Var
+  PAPER_BATCH="0" = direct calls. PAPER_SUM="0" = off. Estimate given: ~100 stories/day ≈ $1/month at batch price.
+  (owner, 20 Dec: feedback must be obvious: big ✓ SAVE / ✕ SKIP labels on the side that stays on screen,
+  full by 50 px, card tinted green/brown while dragging, then a big centred badge `#did` "Saved to Notebook" / "Skipped" /
+  "Opened in Mint" for ~1 s; card class `snap` (not `back`: header link class); buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
   item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
   days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:

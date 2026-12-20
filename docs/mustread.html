@@ -77,6 +77,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .seg .n{opacity:.65;font-variant-numeric:tabular-nums}
 .seg .s{color:var(--star);letter-spacing:1px}
 .seg .on .s{color:inherit}
+.seg .s+.p{margin-left:-3px}
 .tbtn2{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--chipline);border-radius:10px;background:var(--card);font-size:13px;color:var(--body);white-space:nowrap;flex:none}
 .tbtn2:hover{border-color:var(--grey)}
 .tbtn2:focus-visible{outline:2px solid var(--ink)}
@@ -94,9 +95,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   /* the day button IS the chosen day here: same filled look as the chosen star filter (owner, 20 Dec) */
   #dayBtn{background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}}
 @media(max-width:600px){#dayMenu{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:70vh;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-  .srcbtn #srcLbl{display:none}.seg button{padding:6px 10px}
+  .srcbtn #srcLbl{display:none}.seg button{padding:6px 10px}.filt button{padding:6px 8px;gap:4px}
   #dayBtn{flex:0 1 auto;min-width:0}#dayLbl{overflow:hidden;text-overflow:ellipsis;min-width:0}#dayLbl .dn{display:none}}
-@media(max-width:400px){.seg button{padding:6px 7px}.bar .tbtn2{padding:6px 9px;gap:4px}.bar{gap:6px}}
+@media(max-width:400px){.seg button{padding:6px 7px}.filt button{padding:6px 6px;gap:3px}.filt .s{letter-spacing:0}.filt .s+.p{margin-left:-2px}.bar .tbtn2{padding:6px 9px;gap:4px}.bar{gap:6px}}
+@media(max-width:340px){.filt button{padding:6px 5px;font-size:12px}.bar{gap:5px}.bar .tbtn2{padding:6px 7px}#dayBtn .cv{display:none}}
 
 
 /* Stars */
@@ -228,7 +230,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
       <span class="fill"></span>
       <div class="seg filt" id="filt" role="group" aria-label="Filter by stars">
         <button type="button" data-f="1">All</button>
-        <button type="button" data-f="2" aria-label="Two stars and up"><span class="s">★★</span>+</button>
+        <button type="button" data-f="2" aria-label="Two stars and up"><span class="s">★★</span><span class="p">+</span></button>
         <button type="button" data-f="3" aria-label="Three stars only"><span class="s">★★★</span></button>
       </div>
       <button type="button" class="tbtn2 srcbtn" id="srcBtn" aria-haspopup="dialog" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="srcLbl"><span class="w">Sources</span></span></button>
@@ -313,8 +315,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     ["Tech, science and ideas", "", ["MIT Technology Review", "Rest of World", "SemiAnalysis", "TechCrunch", "ScienceAlert", "Interesting Engineering", "Popular Science", "Vox", "McKinsey Insights", "Noahpinion", "HBR", "Mint Lounge"]],
     // Owner, 20 Dec: read everything. Their home and section pages; the AI keeps only what is worth reading.
     ["Whole sites, read in full", "", ["Business Today", "Livemint", "Business Standard", "Economic Times", "ET Now", "NDTV Profit", "CNBC-TV18", "BusinessLine", "The Hindu Business", "Times of India Business", "ThePrint", "Inc42", "MediaNama", "Mercom India", "PV Magazine India", "Renewable Watch", "Powerline", "Indian Infrastructure", "T&D India", "India Mining Review", "ETEnergyWorld", "ETBFSI", "ETInfra", "ETGovernment", "Defense News", "Financial Times", "CNBC"]],
-    // Owner, 20 Dec: sites that block our reader are read through Google News' list of their stories (title only).
-    ["Through Google News", "their sites block our reader", ["Mining.com", "Moneycontrol", "Financial Express", "Indian Express", "ETAuto"]],
+    // Owner, 20 Dec: sites that block our reader everywhere; a daily AI web search lists their new pieces.
+    ["Found by AI search", "once a day", ["Moneycontrol", "ETAuto"]],
   ];
   const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read", "Financial Times"]);
   // Key points (owner, 20 Dec): shown only on devices where the Console is unlocked until the owner says so.
@@ -360,7 +362,14 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     $("#srcLbl").innerHTML = off.size ? `<span class="w">Sources </span>${ALL_SRC.length - off.size}/${ALL_SRC.length}` : `<span class="w">Sources</span>`;
     $("#srcBtn").classList.toggle("on", off.size > 0);
     if (!$("#srcPanel").hidden) paintSources();
-    for (const b of document.querySelectorAll("#filt [data-f]")) { const on = +b.dataset.f === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+    // Count per star filter (owner, 20 Dec): picks the filter would show, from the sources switched on.
+    const fCount = f => data.items.filter(i => i.stars >= f && shownSrc(i)).length;
+    for (const b of document.querySelectorAll("#filt [data-f]")) {
+      const on = +b.dataset.f === filter, c = fCount(+b.dataset.f);
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+      let el = b.querySelector(".n"); if (!el) { el = document.createElement("span"); el.className = "n"; b.append(el); }
+      el.textContent = c;
+    }
     const list = data.items.filter(i => i.stars >= filter && shownSrc(i)), mine = saved();
     if (!list.length && off.size && data.items.some(i => i.stars >= filter)) {
       $("#list").innerHTML = `<div class="empty"><p class="serif">Nothing from your chosen sources</p><div>${ALL_SRC.length - off.size} of ${ALL_SRC.length} sources are switched on.</div><button type="button" class="chip" id="srcReset">Show all sources</button></div>`;

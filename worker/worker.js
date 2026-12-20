@@ -10,7 +10,7 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
-import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
+import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
 import { altTick, altAnswer, altStatus } from "./altdata.js";
@@ -28,6 +28,8 @@ export const SECTIONS = ["Latest", "Markets", "Economy", "Commodities", "Forex",
 // latest/markets feed): they are read every 5 seconds. Government sites
 // (RBI, SEBI) publish a few items a day and may block frequent readers.
 // The others mostly add section labels to the same stories: every 20 seconds.
+// An honest automated name some sites accept where they refuse the generic reader name (same as Insights / PIB).
+const CHECK_UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)";
 export const FEEDS = [
   { site: "CNBC-TV18", section: "Latest",   url: "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/latest.xml", fast: true },
   { site: "CNBC-TV18", section: "Markets",  url: "https://www.cnbctv18.com/commonfeeds/v1/cne/rss/market.xml", fast: true },
@@ -107,6 +109,14 @@ export const FEEDS = [
   // (code 63) and removed: its bot shield (403 "Access Denied") blocks GitHub AND Cloudflare. Tried again (code 79,
   // owner) after GitHub read it fine once; the Worker got 403 again (and so did GitHub minutes later): removed, code 80.
   { site: "Mining Technology", section: "Commodities", url: "https://www.mining-technology.com/feed/" },
+  // 20 Dec (owner: "these belong to the live feed"): checked from Cloudflare itself (/reads/status?probe=1). Mining.com's
+  // feed answers our honest checker name (it refused the old reader name, code 64); Indian Express' business feed;
+  // Financial Express has no feeds ("disabled") but its Google news sitemap lists every story with its time (`sitemap`:
+  // only these sections; brand/marketing pages left out).
+  { site: "Mining.com", section: "Commodities", url: "https://www.mining.com/feed/", ua: CHECK_UA },
+  { site: "Indian Express", section: "Business", url: "https://indianexpress.com/section/business/feed/", ua: CHECK_UA },
+  { site: "Financial Express", section: "Business", url: "https://www.financialexpress.com/news-sitemap.xml", ua: CHECK_UA,
+    sitemap: /financialexpress\.com\/(market|money|policy|business\/(?!brandwagon)[a-z-]+)\// },
 
   { site: "RBI",  section: "Regulators", url: "https://www.rbi.org.in/pressreleases_rss.xml" },
   { site: "RBI",  section: "Regulators", url: "https://www.rbi.org.in/notifications_rss.xml" },
@@ -252,6 +262,7 @@ export function timeFromSeen(it) {
 
 // Reads one RSS feed. `feed` is an entry of FEEDS (site and section).
 export function parseFeed(xml, feed, limit = Infinity) {
+  if (feed.sitemap) return parseSitemapFeed(xml, feed, limit);
   const items = [];
   for (let r, pos = 0; items.length < limit && (r = find(xml, "item", pos)); pos = r[2]) {
     const it = xml.slice(r[0], r[1]);
@@ -271,6 +282,22 @@ export function parseFeed(xml, feed, limit = Infinity) {
     };
     if (dateOnly) item.dateOnly = true;
     if (feed.fast) item.fast = true; // from a breaking feed (the page shows BREAKING while it's new)
+    items.push(item);
+  }
+  return items;
+}
+
+// A Google news sitemap (<url><loc>, <news:title>, <news:publication_date>) read like a feed; `feed.sitemap` = the
+// pattern a story's address must match (its sections). No summary in a sitemap.
+function parseSitemapFeed(xml, feed, limit = Infinity) {
+  const items = [];
+  for (let r, pos = 0; items.length < limit && (r = find(xml, "url", pos)); pos = r[2]) {
+    const it = xml.slice(r[0], r[1]);
+    const link = plain(tag(it, "loc")), title = plain(tag(it, "news:title"));
+    if (!title || !link || !(feed.sitemap instanceof RegExp ? feed.sitemap.test(link) : true)) continue;
+    const { date } = parseDate(tag(it, "news:publication_date"));
+    const item = { id: link, title, link, summary: "", published: date ? date.toISOString() : null, site: feed.site, sources: [feed.section] };
+    if (feed.fast) item.fast = true;
     items.push(item);
   }
   return items;
@@ -317,7 +344,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21c (Insights: Google News for blocked sites + automatic fallback, Swarajya sitemap)";
+const CODE = "2026-12-21h (Paper: summaries through the half-price batch mode)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -325,7 +352,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 123; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 128; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -352,7 +379,7 @@ async function download(f, prev, env) {
     const bytes = new TextEncoder().encode(await pibFeedXml(d1(env.ARCHIVE))).buffer;
     return { bytes, hash: new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).join(","), etag: null, modified: null };
   }
-  const headers = { "User-Agent": "Mozilla/5.0 (personal RSS reader)" };
+  const headers = { "User-Agent": f.ua || "Mozilla/5.0 (personal RSS reader)" };
   if (prev?.etag) headers["If-None-Match"] = prev.etag;
   if (prev?.modified) headers["If-Modified-Since"] = prev.modified;
   // "no-store": no cache in between (Cloudflare's included) may hand us an older copy.
@@ -1435,7 +1462,7 @@ export default {
     // Today's paper (20 Dec): Mint's Mumbai edition from 05:00 IST, read slowly (≤50 requests a minute), then two small
     // Haiku calls (on our feed first? + 5-line brief), then the last 14 days once. Var PAPER_OFF = "1" stops it; PAPER_AI = "0" = no AI.
     if (env.ARCHIVE && env.PAPER_OFF !== "1")
-      ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+      ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null, readArticle: fetchArticle })
         .then(l => console.log("paper:", JSON.stringify(l))).catch(e => console.log("paper failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.

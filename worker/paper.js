@@ -26,6 +26,11 @@ const GIVE_UP_IST = 720;      // …until noon (no paper that day, e.g. a holida
 const RETRY_MIN = 10;         // minutes between tries while it isn't out yet
 const BACK_DAYS = 14;         // earlier editions read once (owner: "earlier days")
 const OPEN_CHARS = 420;       // the opening shown on a card (never the whole story)
+const TEXT_CHARS = 9000;      // how much of a story Haiku reads for its summary
+const TEXT_PER_TICK = 6;      // story texts fetched a minute at most (Mint story / ET article), one at a time
+const SUM_PER_CALL = 10;      // stories per Haiku call
+const SUM_DAY_MAX = 400;      // summaries a day at most (~100 new stories a day + the 14-day catch-up)
+const SST_GIVEUP = 2;         // tries to get a story's text before giving up
 
 export const PAPERS = Object.freeze({
   mint: Object.freeze({ name: "Mint", city: "mumbai", page: (day, n) => `https://epaper.livemint.com/edition/mumbai?date=${day}&page=${n || 1}` }),
@@ -64,8 +69,17 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS paper_story_day ON paper_story (day, paper)",
   "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
 ];
+// AI summaries (owner, 20 Dec: "instead of first few lines, why not add ai summary", Haiku): txt = the story's whole
+// text, kept ONLY until Haiku has summarised it (never served, wiped after), s = the summary ("" = none possible),
+// sst = failed tries to get the text (SST_GIVEUP = stop: the card keeps the paper's opening / standfirst).
+const ADD_COLS = ["txt TEXT", "s TEXT", "sst INTEGER NOT NULL DEFAULT 0", "sb TEXT"]; // sb = "<batch id>|<request>|<n>" while in a batch
 let schemaDone = false;
-export async function paperSchema(db) { if (schemaDone) return; for (const s of SCHEMA) await db.run(s); schemaDone = true; }
+export async function paperSchema(db) {
+  if (schemaDone) return;
+  for (const s of SCHEMA) await db.run(s);
+  for (const c of ADD_COLS) { try { await db.run(`ALTER TABLE paper_story ADD COLUMN ${c}`); } catch {} } // already there
+  schemaDone = true;
+}
 export function paperSchemaReset() { schemaDone = false; } // tests: a second, empty database
 
 export const istDay = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(t);
@@ -118,13 +132,14 @@ export function cleanStory(s, rect) {
   if (em) { o = o.slice(em.index + em[0].length); o = o.replace(/^(?:(?:New|Navi)\s)?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s(?=[A-Z]\s?[a-z])/, ""); }
   o = o.replace(/^([A-Z])\s([a-z])/, "$1$2");
   if (o.toLowerCase().startsWith(h.toLowerCase())) o = o.slice(h.length).trim(); // "Urban India's changes Urban India's changes …"
+  const t = o.slice(0, TEXT_CHARS); // the whole story, for the AI summary only (never shown)
   // Mint often puts the story's first paragraph in the "kicker": then it isn't a standfirst, the opening shows it.
   if (k && o.slice(0, 400).includes(k.replace(/…$/, "").slice(0, 50))) k = "";
   if (o.length > OPEN_CHARS) { o = o.slice(0, OPEN_CHARS); const end = Math.max(o.lastIndexOf(". "), o.lastIndexOf("? ")); o = end > 200 ? o.slice(0, end + 1) : o.replace(/\s+\S*$/, "") + "…"; }
   const W = rect.PageWidth || 1, H = rect.PageHeight || 1;
   const a = Math.round(Math.max(0, (rect.rect_right - rect.rect_left) * (rect.rect_bottom - rect.rect_top)) / (W * H) * 1000) / 10;
   const web = /^https:\/\/(www\.)?livemint\.com\//.test(s.LinkedUrl || "") ? s.LinkedUrl : null;
-  return { id, h: h.slice(0, 300), k: k || null, by: strip(s.Byline).slice(0, 120) || null, o: o || null, w: words, a, top: Math.round((rect.rect_top || 0) / H * 100), web };
+  return { id, h: h.slice(0, 300), k: k || null, by: strip(s.Byline).slice(0, 120) || null, o: o || null, w: words, a, top: Math.round((rect.rect_top || 0) / H * 100), web, t };
 }
 
 // ET's Print Edition page → [{sec, n, stories: [{id, h, k, l, size}]}] for `day`, or null when the page shows another day.
@@ -215,8 +230,8 @@ async function readMint(db, day, t, fetchIt, budget) {
         budget.n--;
         const c = s && cleanStory(Array.isArray(s) ? s[0] || {} : s, r);
         if (c) {
-          await db.batch([["INSERT OR IGNORE INTO paper_story (paper, id, day, p, sec, h, k, by, o, w, a, top, web) VALUES ('mint', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [c.id, day, pg.n, pg.sec, c.h, c.k, c.by, c.o, c.w, c.a, c.top, c.web]]]);
+          await db.batch([["INSERT OR IGNORE INTO paper_story (paper, id, day, p, sec, h, k, by, o, w, a, top, web, txt) VALUES ('mint', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [c.id, day, pg.n, pg.sec, c.h, c.k, c.by, c.o, c.w, c.a, c.top, c.web, c.t || null]]]);
           have.add(c.id); saved++;
         }
       }
@@ -331,11 +346,112 @@ export async function makeBrief(db, client, paper, day, model = MODEL) {
   return b.length;
 }
 
+// ---- AI summaries (Haiku) ----
+export const SUM_SYSTEM = `You write the short summary shown on a story card in "Today's paper" on MKT FLASH, read by Indian stock market investors. The card already shows the headline and the paper's standfirst.
+For each numbered story write a real summary in 3 or 4 sentences, about 55 to 80 words: the key facts the headline does not already say (main numbers, who, what comes next), the background a reader needs, and what it means for investors if the story supports it. For an opinion or feature piece, give its main argument and evidence.
+Rules: plain words, your own wording. Do not repeat the headline or retell the opening paragraph. Only facts from the story; no advice. Never describe the story or article itself ("the article says", "the author argues", "this piece"); write only about the subject.
+If a story's text is missing, is a paywall/error page, or is a different story from its headline, answer "SKIP" for it.
+Answer with only JSON: {"1":"summary…","2":"SKIP",…}`;
+
+// Gets the whole text of up to TEXT_PER_TICK stories that have none yet (newest day first, last BACK_DAYS days):
+// Mint = its e-paper story again (read before this feature), ET = the free economictimes.com article.
+async function prepText(db, today, fetchIt, readArticle) {
+  const rows = await db.all("SELECT paper, id, day, web FROM paper_story WHERE s IS NULL AND txt IS NULL AND sst < ? AND day >= ? ORDER BY day DESC, paper, a DESC LIMIT ?",
+    SST_GIVEUP, addDays(today, -BACK_DAYS), TEXT_PER_TICK);
+  let got = 0, miss = 0;
+  for (const r of rows) {
+    let t = "";
+    try {
+      if (r.paper === "mint") {
+        const j = await fetchIt(`https://epaper.livemint.com/be-api/Home/getstorydetail?Storyid=${encodeURIComponent(r.id)}&ref=lm`, "json");
+        t = cleanStory(Array.isArray(j) ? j[0] || {} : j || {}, { Storyid: r.id })?.t || "";
+      } else if (r.web) t = (await readArticle(r.web)) || "";
+    } catch (e) { if (e.status === 403 || e.status === 429) break; }
+    if (t.length >= 500) { got++; await db.batch([["UPDATE paper_story SET txt = ? WHERE paper = ? AND id = ?", [t.slice(0, TEXT_CHARS), r.paper, r.id]]]); }
+    else { miss++; await db.batch([["UPDATE paper_story SET sst = sst + 1 WHERE paper = ? AND id = ?", [r.paper, r.id]]]); }
+  }
+  return rows.length ? `${got} texts, ${miss} unreadable` : null;
+}
+// Summaries go to Haiku through the Message Batches API (owner, 20 Dec: "the paper comes once in the morning, process
+// everything in batch"): half price, answers within minutes. Every 10 minutes (minute % 10 = 6) everything that has its
+// text is sent as ONE batch of requests of ≤SUM_PER_CALL stories each; every 2 minutes open batches are checked and
+// finished ones applied. A request that failed goes back to waiting; a batch open >26 h is given up and re-queued.
+// Var PAPER_BATCH = "0" = one direct call a minute instead (full price, faster).
+const sumParams = (rows, model) => ({ model, max_tokens: 3000, output_config: { effort: "low" }, system: [{ type: "text", text: SUM_SYSTEM }],
+  messages: [{ role: "user", content: rows.map((r, i) => `### ${i + 1}\nHeadline: ${r.h}${r.k ? "\nStandfirst: " + r.k : ""}\nText: ${r.txt}`).join("\n\n") }] });
+function sumSets(rows, text) { // → [statements, how many got a summary]; null = unreadable answer
+  const ans = text == null ? null : jsonIn(text, "{", "}");
+  if (!ans) return null;
+  let n = 0;
+  const st = rows.map((r, i) => {
+    let v = String(ans[String(i + 1)] ?? "").replace(/\s+/g, " ").trim();
+    if (/^SKIP\b/i.test(v) || v.length < 60 || /\b(the|this) (article|piece|story|author)\b/i.test(v)) v = ""; else n++;
+    return ["UPDATE paper_story SET s = ?, txt = NULL, sb = NULL WHERE paper = ? AND id = ?", [v.slice(0, 700), r.paper, r.id]];
+  });
+  return [st, n];
+}
+const readyRows = (db, n) => db.all("SELECT paper, id, h, k, txt FROM paper_story WHERE s IS NULL AND txt IS NOT NULL AND sb IS NULL ORDER BY day DESC, paper, a DESC LIMIT ?", n);
+// Direct mode (PAPER_BATCH = "0"): one call of up to SUM_PER_CALL stories.
+export async function summarise(db, client, today, model = MODEL) {
+  const used = +(await getMeta(db, "paper_sum_" + today)) || 0;
+  if (used >= SUM_DAY_MAX) return null;
+  const rows = await readyRows(db, Math.min(SUM_PER_CALL, SUM_DAY_MAX - used));
+  if (!rows.length) return null;
+  const r = sumSets(rows, textOf(await client.messages.create(sumParams(rows, model))));
+  if (!r) throw new Error("unreadable summaries");
+  await db.batch([...r[0], ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["paper_sum_" + today, String(used + rows.length)]]]);
+  return `${r[1]} of ${rows.length} summarised`;
+}
+const openSumBatches = async db => { try { return JSON.parse(await getMeta(db, "paper_batches")) || []; } catch { return []; } };
+export async function submitSums(db, client, today, t, model = MODEL) {
+  const used = +(await getMeta(db, "paper_sum_" + today)) || 0;
+  if (used >= SUM_DAY_MAX) return null;
+  const rows = await readyRows(db, SUM_DAY_MAX - used);
+  if (!rows.length) return null;
+  const groups = [];
+  for (let i = 0; i < rows.length; i += SUM_PER_CALL) groups.push(rows.slice(i, i + SUM_PER_CALL));
+  const b = await client.batches.create(groups.map((g, gi) => ({ custom_id: "g" + gi, params: sumParams(g, model) })));
+  const list = await openSumBatches(db);
+  list.push({ id: b.id, at: t.toISOString(), n: rows.length });
+  await db.batch([
+    ...groups.flatMap((g, gi) => g.map((r, i) => ["UPDATE paper_story SET sb = ? WHERE paper = ? AND id = ?", [`${b.id}|g${gi}|${i}`, r.paper, r.id]])),
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["paper_batches", JSON.stringify(list)]],
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["paper_sum_" + today, String(used + rows.length)]],
+  ]);
+  return `${rows.length} stories sent in ${groups.length} requests (batch ${b.id})`;
+}
+export async function pollSums(db, client, t) {
+  const list = await openSumBatches(db);
+  if (!list.length) return null;
+  const keep = []; let done = 0, back = 0;
+  for (const bt of list) {
+    const info = await client.batches.get(bt.id);
+    const stale = Date.parse(bt.at) < t.getTime() - 26 * 3600e3;
+    if (info.processing_status !== "ended" && !stale) { keep.push(bt); continue; }
+    const got = new Map();
+    if (info.processing_status === "ended" && info.results_url)
+      for (const line of (await client.batches.results(info.results_url)).split("\n")) { if (!line.trim()) continue; try { const x = JSON.parse(line); got.set(x.custom_id, x.result); } catch {} }
+    const rows = await db.all("SELECT paper, id, h, k, sb FROM paper_story WHERE sb LIKE ?", bt.id + "|%");
+    const byReq = new Map();
+    for (const r of rows) { const [, g, i] = r.sb.split("|"); (byReq.get(g) || byReq.set(g, []).get(g))[+i] = r; }
+    const st = [];
+    for (const [g, rs] of byReq) {
+      const res = got.get(g), msg = res?.type === "succeeded" ? res.message : null;
+      const r = msg ? sumSets(rs.map(x => x || { paper: "", id: "" }), textOf(msg)) : null;
+      if (r) { st.push(...r[0]); done += r[1]; }
+      else { back += rs.filter(Boolean).length; st.push(...rs.filter(Boolean).map(x => ["UPDATE paper_story SET sb = NULL WHERE paper = ? AND id = ?", [x.paper, x.id]])); }
+    }
+    if (st.length) await db.batch(st);
+  }
+  await setMeta(db, "paper_batches", JSON.stringify(keep));
+  return `${done} summarised${back ? `, ${back} back to waiting` : ""}, ${keep.length} batches open`;
+}
+
 // The minute timer. Today's edition from 05:00 IST (every RETRY_MIN while not out, given up at noon), then the AI
 // steps, then the earlier editions once (newest first, one at a time). ET: one quiet check an hour (05-12 IST)
 // of whether Cloudflare may read its viewer; built once it answers.
 export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
-  const { client = null, fetchIt = get } = opts;
+  const { client = null, fetchIt = get, readArticle = null } = opts;
   await paperSchema(db);
   const log = {}, im = istMinute(t), today = istDay(t);
   const budget = { n: PER_TICK, until: Date.now() + TICK_MS };
@@ -388,6 +504,17 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
       else log.brief = await makeBrief(db, client, due.paper, due.day, env.PAPER_MODEL || MODEL);
     } else if (due) await db.batch([["UPDATE paper_ed SET matched = 1, brief = COALESCE(brief, '[]') WHERE paper = ? AND day = ?", [due.paper, due.day]]]);
   } catch (e) { log.aiError = e.message.slice(0, 160); await setMeta(db, "paper_ai_err", `${t.toISOString()} ${log.aiError}`).catch(() => {}); }
+  // Summaries: fetch a few stories' text, then one Haiku call. Not while an edition is being read (its own minute budget).
+  if (client && env.PAPER_SUM !== "0") try {
+    const reading = (await db.all("SELECT 1 FROM paper_ed WHERE state = 'pages' LIMIT 1")).length;
+    if (!reading && !log.mint) { const p = await prepText(db, today, fetchIt, readArticle || (async () => "")); if (p) log.text = p; }
+    const model = env.PAPER_MODEL || MODEL;
+    if (env.PAPER_BATCH === "0" || !client.batches) { const r = await summarise(db, client, today, model); if (r) log.sum = r; }
+    else {
+      if (im % 2 === 0) { const r = await pollSums(db, client, t); if (r) log.sumPoll = r; }
+      if (im % 10 === 6) { const r = await submitSums(db, client, today, t, model); if (r) log.sumSent = r; }
+    }
+  } catch (e) { log.sumError = e.message.slice(0, 160); await setMeta(db, "paper_sum_err", `${t.toISOString()} ${log.sumError}`).catch(() => {}); }
   return log;
 }
 
@@ -400,9 +527,9 @@ export async function paperAnswer(db, params = {}) {
   if (day) for (const ed of (await db.all("SELECT * FROM paper_ed WHERE day = ? AND state = 'done'", day)).sort((a, b) => Object.keys(PAPERS).indexOf(a.paper) - Object.keys(PAPERS).indexOf(b.paper))) {
     const P = PAPERS[ed.paper]; if (!P) continue;
     const pages = JSON.parse(ed.pages || "[]");
-    const stories = (await db.all("SELECT id, p, sec, h, k, by, o, w, a, top, web, f, dup FROM paper_story WHERE paper = ? AND day = ?", ed.paper, day)).map(s => ({
+    const stories = (await db.all("SELECT id, p, sec, h, k, by, o, w, a, top, web, f, dup, s FROM paper_story WHERE paper = ? AND day = ?", ed.paper, day)).map(s => ({
       id: s.id, p: s.p, sec: sectionName(s.sec), h: s.h, k: s.k || undefined, by: s.by || undefined, o: s.o || undefined, w: s.w, a: s.a, top: s.top,
-      l: ed.paper === "et" ? s.web || P.page(day) : P.page(day, s.p), web: ed.paper === "et" ? undefined : s.web || undefined, f: s.f ? JSON.parse(s.f) : undefined, dup: s.dup || undefined }));
+      l: ed.paper === "et" ? s.web || P.page(day) : P.page(day, s.p), web: ed.paper === "et" ? undefined : s.web || undefined, f: s.f ? JSON.parse(s.f) : undefined, dup: s.dup || undefined, s: s.s || undefined }));
     // Deck order: the paper's own page order (sections as printed), biggest story first within a page; on
     // Saturdays Mint prints its Lounge magazine first: the news pages go ahead of it (readers here are investors).
     const LOUNGE = new Set(["Lounge", "How to Lounge", "Think", "Taste", "Style", "Cover story", "Pause", "Culture", "Business Lounge", "Leisure"]);
@@ -417,5 +544,6 @@ export async function paperStatus(db) {
   const eds = await db.all("SELECT paper, day, state, n, done_at, matched, brief IS NOT NULL AS brief FROM paper_ed ORDER BY day DESC LIMIT 20");
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'paper_%'")).map(r => [r.k, r.v]));
   const onFeed = (await db.all("SELECT day, COUNT(*) AS n FROM paper_story WHERE f IS NOT NULL GROUP BY day ORDER BY day DESC LIMIT 5")).map(r => [r.day, r.n]);
-  return { editions: eds, onFeed, ...m };
+  const sums = (await db.all("SELECT paper, SUM(s <> '') AS done, SUM(s = '') AS skipped, SUM(s IS NULL AND txt IS NOT NULL AND sb IS NULL) AS queued, SUM(sb IS NOT NULL) AS inBatch, SUM(s IS NULL AND sst >= ?) AS unreadable, SUM(s IS NULL AND txt IS NULL AND sst < ?) AS waiting FROM paper_story GROUP BY paper", SST_GIVEUP, SST_GIVEUP));
+  return { editions: eds, onFeed, summaries: sums, ...m };
 }
