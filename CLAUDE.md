@@ -1094,7 +1094,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   days, not while an edition is being read; 2 failed tries = sst give-up, card keeps the opening). `summarise`: ≤10 stories per
   Haiku call (`SUM_SYSTEM`, 55-80 words, JSON; SKIP/"the article…" = ""), ≤400/day (meta paper_sum_<day>); answer field `s`; card
   shows "✦ AI summary" + s in place of the opening, standfirst clamped to 2 lines (`.k.ks`). /paper/status `summaries` per paper.
-  Var PAPER_SUM="0" = off. Estimate given: ~100 stories/day ≈ $1-2/month (owner chose no Batch API complexity: saving <$1).
+  Var PAPER_SUM="0" = off. Estimate given: ~100 stories/day ≈ $1-2/month (direct calls, not the Batch API: it would save <$1/month and delay summaries).
   (owner, 20 Dec: feedback must be obvious: big ✓ SAVE / ✕ SKIP labels on the side that stays on screen,
   full by 50 px, card tinted green/brown while dragging, then a big centred badge `#did` "Saved to Notebook" / "Skipped" /
   "Opened in Mint" for ~1 s; card class `snap` (not `back`: header link class); buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
