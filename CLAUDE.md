@@ -905,6 +905,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `searchSource`), ~2 cents. Routine BL Portfolio columns (Index Outlook, F&O Strategy…) are skip rules. NDTV Profit Opinion dropped
   (no opinion list, no feed). Dead/unsuitable from the probe: BS premium (lifestyle), TOI editorials (2014), Inc42 Datalab (2022),
   ET sector-site opinion feeds (empty), MediaNama analysis 403, Moneycontrol opinion RSS 503.
+  **Sources list on the page (owner, 20 Dec):** "Sources" chip at the end of the star filters (`#srcBtn`) opens `#srcPanel`
+  (card on PC, bottom sheet ≤600 px; also the "41 sources" link in "How picks are made", and /mustread#sources): `GROUPS` in
+  mustread.html (4 groups) with today's pick count per source and a lock for paywalled sites; unticking hides that source's
+  picks (localStorage "readsOff", device only). check-reads #11: page list = READ_FEEDS + SEARCH_SOURCES (add new sources there).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` LAST on PC (after Insights); phones: Signals took Notebook's

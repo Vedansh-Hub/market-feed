@@ -206,6 +206,16 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok((await searchSource(sc, { site: "Swarajya", domain: "swarajyamag.com" }, t)).length === 0 && sent.tools[0].allowed_domains[0] === "swarajyamag.com" && sent.tools[0].max_uses === 2, "search is limited to the site, 2 searches");
 }
 
+// 11. The page's Sources list names exactly the Worker's sources (docs/mustread.html GROUPS).
+{
+  const { readFileSync } = await import("node:fs");
+  const { SEARCH_SOURCES } = await import("../worker/mustread.js");
+  const html = readFileSync(new URL("../docs/mustread.html", import.meta.url), "utf8");
+  const block = html.slice(html.indexOf("const GROUPS = ["), html.indexOf("const LOCKED"));
+  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|)$/.test(x));
+  const worker = [...READ_FEEDS.map(f => f.site), ...SEARCH_SOURCES.map(s => s.site)];
+  ok(page.length === worker.length && worker.every(w => page.includes(w)), "page Sources list = Worker sources: " + worker.filter(w => !page.includes(w)).concat(page.filter(p => !worker.includes(p))).join(", "));
+}
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);
 
