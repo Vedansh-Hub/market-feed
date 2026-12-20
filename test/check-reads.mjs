@@ -2,7 +2,7 @@
 // the timer (one feed a minute), the daily cost cap and the page's question. Node's built-in SQLite, no network.
 //   node test/check-reads.mjs
 import { DatabaseSync } from "node:sqlite";
-import { parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
+import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -58,10 +58,10 @@ ok(istDay(new Date("2026-12-19T20:00:00Z")) === "2026-12-20", "IST day after 18:
 // 4. Schedule: minute of day mod 30 picks the feeds (i and i+30); 40 sources → minutes 10-29 read one.
 const asked = [];
 const fakeFetch = async url => { asked.push(url); return []; };
-await readsTick(db, {}, new Date("2026-12-19T00:00:00Z"), { fetch: fakeFetch });
-await readsTick(db, {}, new Date("2026-12-19T00:21:00Z"), { fetch: fakeFetch });
-await readsTick(db, {}, new Date("2026-12-19T00:25:00Z"), { fetch: fakeFetch });
-await readsTick(db, {}, new Date("2026-12-19T00:30:00Z"), { fetch: fakeFetch });
+await readsTick(db, {}, new Date("2026-12-19T00:00:00Z"), { fetch: fakeFetch, sweep: [] });
+await readsTick(db, {}, new Date("2026-12-19T00:21:00Z"), { fetch: fakeFetch, sweep: [] });
+await readsTick(db, {}, new Date("2026-12-19T00:25:00Z"), { fetch: fakeFetch, sweep: [] });
+await readsTick(db, {}, new Date("2026-12-19T00:30:00Z"), { fetch: fakeFetch, sweep: [] });
 ok(asked.length === 6 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEEDS[30].url && asked[2] === READ_FEEDS[21].url && asked[3] === READ_FEEDS[25].url && asked[4] === READ_FEEDS[0].url, "slots: " + asked.join(" "));
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
@@ -180,7 +180,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const t = new Date("2026-12-19T18:01:00Z"); // minute 1081 → slot 1: sources 1 and 31
   const asked = [];
   const feeds = READ_FEEDS.slice(0, 32);
-  const log = await readsTick(db, {}, t, { feeds, fetch: async (url, f) => { asked.push(f.site); return []; } });
+  const log = await readsTick(db, {}, t, { feeds, sweep: [], fetch: async (url, f) => { asked.push(f.site); return []; } });
   ok(asked.length === 2 && asked[0] === feeds[1].site && asked[1] === feeds[31].site, "two sources in one minute when there are more than 30");
 
   const now = t.toISOString();
@@ -206,14 +206,121 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok((await searchSource(sc, { site: "Swarajya", domain: "swarajyamag.com" }, t)).length === 0 && sent.tools[0].allowed_domains[0] === "swarajyamag.com" && sent.tools[0].max_uses === 2, "search is limited to the site, 2 searches");
 }
 
+
+// 12. The chain (owner, 20 Dec): whole-site pages → off-feed only → Haiku sifts → Opus in a batch → Sonnet key points.
+{
+  const html = `<a href="/latest/economy/story/why-indias-capex-cycle-is-turning-508123-2026-12-20">Why India’s capex cycle is finally turning around</a>
+    <a href="/latest/economy/story/why-indias-capex-cycle-is-turning-508123-2026-12-20">dup</a>
+    <a href="https://www.businesstoday.in/sports/cricket/story/india-win-the-third-test-match-at-home-508999-2026-12-20">India win the third test match at home in style</a>
+    <a href="/photos/gallery/top-ten-richest-indians-of-the-year-2026">Top ten richest Indians of the year 2026 in pictures</a>
+    <a href="/markets/live-updates/sensex-nifty-today-live-20-dec">Sensex Nifty today live updates and more of it</a>
+    <a href="https://other.com/a-b-c-d">An article on some other website entirely</a>
+    <a href="/about">About us</a><a href="/latest/corporate/story/tata-wins-a-big-order-508124">Tata wins a big order</a>
+    <a href="/latest/corporate/story/tata-steel-wins-a-big-order-from-railways-508125-2026-12-20">Tata Steel wins a big order from the railways today</a>`;
+  const sw = parseSweep(html, "https://www.businesstoday.in/");
+  ok(sw.length === 2 && sw[0].title.startsWith("Why India") && sw[1].link.endsWith("508125-2026-12-20"), "sweep: same-site story links only, no sport/photos/live, no short text: " + sw.map(x => x.title).join(" | "));
+  ok(parseSweep(`<a href="https://economictimes.indiatimes.com/news/economy/policy/how-gst-cuts-changed-buying-habits/articleshow/12345678.cms"><h3>How GST cuts changed buying habits across India</h3></a>`, "https://economictimes.indiatimes.com/").length === 1, "sweep: ET-style address (story name not last) read");
+  ok(SWEEP_SITES.length === 28 && allSources().length === new Set(allSources()).size, `28 whole sites, ${allSources().length} distinct sources`);
+
+  readsSchemaReset(); feedCacheReset();
+  const raw = new DatabaseSync(":memory:"), db = nodeDb(raw);
+  raw.exec("CREATE TABLE items (id TEXT PRIMARY KEY, published TEXT NOT NULL, json TEXT NOT NULL, text TEXT NOT NULL)");
+  const page = { site: "Business Today", url: "https://www.businesstoday.in/", sweep: true };
+  const t1 = new Date("2026-12-20T06:00:00Z");
+  let links = sw;
+  const fetchIt = async () => links;
+  await readsTick(db, {}, t1, { feeds: [], sweep: [page], fetch: fetchIt });
+  ok(raw.prepare("SELECT COUNT(*) n FROM reads WHERE state = 'skip' AND why = 'first'").get().n === 2, "a page's first read is a baseline");
+  raw.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run("x", "2026-12-20T05:00:00.000Z", JSON.stringify({ link: "https://www.businesstoday.in/markets/story/rbi-policy-what-changes-for-you-508200-2026-12-20", title: "RBI policy: what changes for you" }));
+  links = [...sw,
+    { title: "RBI policy: what changes for borrowers and savers now", link: "https://www.businesstoday.in/markets/story/rbi-policy-what-changes-for-you-508200-2026-12-20", published: null, descr: "", words: 0, page: true },
+    { title: "The quiet shift in India’s power demand and what it means", link: "https://www.businesstoday.in/latest/economy/story/the-quiet-shift-in-power-demand-508300-2026-12-20", published: null, descr: "", words: 0, page: true },
+    { title: "Sensex ends 300 points higher as banks gain on Friday", link: "https://www.businesstoday.in/markets/story/sensex-ends-higher-banks-gain-508301-2026-12-20", published: null, descr: "", words: 0, page: true }];
+  await readsTick(db, {}, new Date(t1.getTime() + 30 * 60e3), { feeds: [], sweep: [page], fetch: fetchIt });
+  const st = Object.fromEntries(raw.prepare("SELECT link, state, why FROM reads").all().map(r => [r.link.split("-").slice(-4)[0], r.state + "/" + (r.why || "")]));
+  ok(st["508200"] === "skip/feed", "an article the live feed already gave us is never rated: " + st["508200"]);
+  ok(st["508300"] === "sift/" && st["508301"] === "sift/", "new off-feed links wait for Haiku");
+
+  // Haiku: waits for 15 titles or 10 minutes; keeps what it says, the rest are dropped.
+  const sent = [];
+  const haiku = { messages: { create: async b => { sent.push(b); return { content: [{ type: "text", text: '{"keep": [1]}' }] }; } } };
+  ok(await siftPending(db, haiku, { t: new Date(t1.getTime() + 31 * 60e3) }) === 0 && !sent.length, "Haiku waits while only a few fresh titles wait");
+  ok(await siftPending(db, haiku, { t: new Date(t1.getTime() + 45 * 60e3) }) === 2 && sent[0].model === "claude-haiku-5-5", "after 10 minutes the waiting titles go to Haiku");
+  ok(sent[0].messages[0].content.includes("1. [Business Today] The quiet shift") && sent[0].system[0].text === SIFT_SYSTEM, "titles numbered with their site");
+  const st2 = Object.fromEntries(raw.prepare("SELECT link, state, why FROM reads").all().map(r => [r.link.split("-").slice(-4)[0], r.state + "/" + (r.why || "")]));
+  ok(st2["508300"] === "new/" && st2["508301"] === "skip/sift", "kept → waiting for Opus, the rest dropped");
+  ok(readSift('{"keep":[1,3,9,"2"]}', 3).size === 3 && readSift("nope", 3) === null, "Haiku answer read (numbers within range)");
+  ok(/little strict/.test(SIFT_SYSTEM) && /can't tell/.test(SIFT_SYSTEM), "Haiku: a bit strict, keeps when unsure");
+  const capped = await siftPending(db, haiku, { t: new Date(t1.getTime() + 46 * 60e3), dayMax: 1 });
+  ok(capped === 0 && (await readsStatus(db)).reads_sift_capped, "Haiku daily cap");
+
+  // Opus in a batch: open the article, then every 10 minutes one batch; answers applied when it ends.
+  await saveReads(db, "Finshots", [{ title: "How UPI quietly changed retail lending", link: "https://finshots.in/upi-lending", published: "2026-12-20T05:00:00Z", descr: "UPI and loans.", words: 900 }], t1);
+  const t2 = new Date("2026-12-20T07:04:00Z");
+  ok(await prepPending(db, { t: t2, check: async () => ({ pay: "free", text: "Opening.", words: 1150, title: "The quiet shift in India’s power demand", published: "2026-12-20T04:00:00Z" }) }) === 2, "articles opened → ready");
+  let made = [], polls = 0, status = "in_progress";
+  const answers = { "The quiet shift": 8.1, "How UPI": 5.2 };
+  const opus = {
+    messages: { create: async () => { throw new Error("no direct calls in batch mode"); } },
+    batches: {
+      create: async reqs => { made.push(reqs); return { id: "msgbatch_1", processing_status: "in_progress" }; },
+      get: async () => { polls++; return { processing_status: status, results_url: "https://api.example/results" }; },
+      results: async () => made[0].map(r => JSON.stringify({ custom_id: r.custom_id, result: { type: "succeeded", message: { stop_reason: "end_turn",
+        content: [{ type: "text", text: JSON.stringify({ score: Object.entries(answers).find(([k]) => r.params.messages[0].content.includes("Title: " + k))[1], why: "Demand is shifting.", topic: "Power" }) }] } } })).join("\n"),
+    },
+  };
+  ok(await submitScores(db, opus, { t: t2 }) === 2 && made[0].length === 2, "one batch with both ready pieces");
+  const p0 = made[0][0].params;
+  ok(p0.model === "claude-opus-5-5" && p0.system[0].cache_control?.type === "ephemeral" && made[0].every(r => /^s_[0-9a-f]{16}$/.test(r.custom_id)), "Opus, cached instructions, ids");
+  ok(raw.prepare("SELECT COUNT(*) n FROM reads WHERE state = 'batch'").get().n === 2, "pieces marked as in the batch");
+  ok((await pollBatches(db, opus, { t: t2 })).open === 1, "batch still running → kept open");
+  status = "ended";
+  const pr = await pollBatches(db, opus, { t: new Date(t2.getTime() + 20 * 60e3) });
+  ok(pr.applied === 2 && pr.open === 0, "ended batch applied and closed");
+  const ans = await readsAnswer(db, new URLSearchParams("d=2026-12-20"), {});
+  ok(ans.items.length === 1 && ans.items[0].stars === 3 && ans.items[0].m === 5 && ans.items[0].title.startsWith("The quiet shift"), "the 8.1 piece shows with 3 stars, the 5.2 one is hidden");
+  ok(ans.sources === allSources().length, "answer counts every source once");
+
+  // A failed request goes back to waiting; the cap counts batch requests.
+  await saveReads(db, "Finshots", [{ title: "Why gold loans are booming", link: "https://finshots.in/gold", published: "2026-12-20T06:00:00Z", descr: "", words: 0 }], t2);
+  await prepPending(db, { t: t2, check: async () => ({ pay: "free", text: "", words: null }) });
+  made = []; status = "ended";
+  const failing = { ...opus, batches: { ...opus.batches, results: async () => made[0].map(r => JSON.stringify({ custom_id: r.custom_id, result: { type: "errored", error: { type: "overloaded_error" } } })).join("\n") } };
+  await submitScores(db, failing, { t: t2 });
+  await pollBatches(db, failing, { t: t2 });
+  ok(raw.prepare("SELECT state, tries FROM reads WHERE title = 'Why gold loans are booming'").get().state === "ready", "an errored request goes back to waiting");
+  ok(await submitScores(db, failing, { t: t2, dayMax: 3 }) === 0, "daily Opus cap counts the batch requests (3 used)");
+
+  // Key points: every starred piece (owner: "bullet points for all"), Sonnet in a batch; paywalled = none.
+  ok(await prepPoints(db, { t: t2, text: async () => "Real article text. ".repeat(80) }) === 1, "starred piece's whole text fetched");
+  raw.exec("UPDATE reads SET state = 'done', score = 6.4, pay = 'paid' WHERE title = 'Why gold loans are booming'");
+  await prepPoints(db, { t: t2, text: async () => { throw new Error("paywalled pieces are never fetched"); } });
+  ok(raw.prepare("SELECT bst FROM reads WHERE title = 'Why gold loans are booming'").get().bst === "none", "paywalled starred piece: no key points");
+  made = []; status = "ended";
+  const sonnet = { messages: opus.messages, batches: {
+    create: async reqs => { made.push(reqs); return { id: "msgbatch_2" }; },
+    get: async () => ({ processing_status: "ended", results_url: "u" }),
+    results: async () => made[0].map(r => JSON.stringify({ custom_id: r.custom_id, result: { type: "succeeded", message: { content: [{ type: "text", text: '{"points": ["Peak power demand rose 9% this year, led by cooling.", "Solar now covers most daytime growth.", "Evening peaks need storage."]}' }] } } })).join("\n") } };
+  ok(await submitPoints(db, sonnet, { t: t2 }) === 1 && made[0][0].params.model === "claude-sonnet-5-5" && made[0][0].params.messages[0].content.includes("Real article text."), "Sonnet batch with the article text");
+  await pollBatches(db, sonnet, { t: t2 });
+  const a2 = await readsAnswer(db, new URLSearchParams("d=2026-12-20"), {});
+  const lead = a2.items.find(i => i.title.startsWith("The quiet shift"));
+  ok(lead.b?.length === 3 && !a2.items.find(i => i.title.startsWith("Why gold")).b, "key points in the answer; none for the paywalled one");
+  ok(raw.prepare("SELECT full FROM reads WHERE title LIKE 'The quiet shift%'").get().full === null, "article text dropped once used");
+  ok(readPoints('{"points": ["a", "A clear point with enough words."]}').length === 1 && readPoints("x") === null, "key points answer read");
+  ok(/3 to 5 bullet points/.test(BULLETS_SYSTEM) && /only what the article says/.test(BULLETS_SYSTEM), "key points: 3-5, facts from the article only");
+  const stt = await readsStatus(db);
+  ok(stt.points.done === 1 && stt.points.none === 1, "status counts key points");
+}
+
 // 11. The page's Sources list names exactly the Worker's sources (docs/mustread.html GROUPS).
 {
   const { readFileSync } = await import("node:fs");
   const { SEARCH_SOURCES } = await import("../worker/mustread.js");
   const html = readFileSync(new URL("../docs/mustread.html", import.meta.url), "utf8");
   const block = html.slice(html.indexOf("const GROUPS = ["), html.indexOf("const LOCKED"));
-  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|)$/.test(x));
-  const worker = [...READ_FEEDS.map(f => f.site), ...SEARCH_SOURCES.map(s => s.site)];
+  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|)$/.test(x));
+  const worker = allSources();
   ok(page.length === worker.length && worker.every(w => page.includes(w)), "page Sources list = Worker sources: " + worker.filter(w => !page.includes(w)).concat(page.filter(p => !worker.includes(p))).join(", "));
 }
 console.log(`${n - fails}/${n} must-read checks passed`);

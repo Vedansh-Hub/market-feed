@@ -113,7 +113,21 @@ const day = () => new Date().toISOString().slice(0, 10);
 // slower after each restart. Speed comes first (owner's rule 1), so this one call is made directly.
 // Retries twice on overload / rate limits / server errors, 20 s limit per try.
 export function apiClient(key, base = "https://api.anthropic.com") {
-  return { messages: { create: async (body, opt = {}) => {
+  const root = base.replace(/\/$/, "");
+  const hdr = { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" };
+  const call = async (url, init = {}) => {
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30e3), headers: hdr });
+    if (!res.ok) { const e = new Error((await res.text()).slice(0, 200)); e.status = res.status; throw e; }
+    return res;
+  };
+  return {
+  // Message Batches (Insights, 20 Dec): half price, answered within minutes to hours. Results = JSON lines by custom_id.
+  batches: {
+    create: async requests => (await call(root + "/v1/messages/batches", { method: "POST", body: JSON.stringify({ requests }) })).json(),
+    get: async id => (await call(root + "/v1/messages/batches/" + encodeURIComponent(id))).json(),
+    results: async url => (await call(url)).text(),
+  },
+  messages: { create: async (body, opt = {}) => {
     for (let attempt = 0; ; attempt++) {
       const res = await fetch(base.replace(/\/$/, "") + "/v1/messages", {
         method: "POST", signal: AbortSignal.timeout(opt.timeout || 20e3),

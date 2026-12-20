@@ -918,6 +918,25 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
   ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
+  **The chain (owner, 20 Dec, Worker code 97): "read everything" + batch mode + key points for every starred piece.**
+  `SWEEP_SITES` = home/section pages of all 28 live-feed sites (each page every 30 min, slot = page index mod 30 after the
+  feeds; `parseSweep`: same-site links, text 30-220 chars, a path part with 3+ hyphens, `SWEEP_SKIP` photo/video/live/sport/
+  lifestyle paths); a page's FIRST read = baseline (meta `reads_page_<site>|<path>`, also its status line); links the live feed
+  already gave us (D1 `items`, last 4 days: link / 6+ digit story number / title, `feedKnown`, cached 5 min) = skip "feed".
+  The rest → state `sift` → Haiku (`SIFT_SYSTEM`, a bit strict, keeps when unsure; ≤40 titles a call when 15 wait or 10 min
+  passed; 200 calls/day) → `new` (dropped = skip "sift"). Then for ALL sources: `prepPending` opens the article (6/min) →
+  `ready` (opening text in `txt`) → at minute %10 = 4 `submitScores` sends ONE Message Batch to Opus (half price; ≤100,
+  cap 400/day; state `batch`, why = batch id; meta `reads_batches` lists open batches) → `pollBatches` every 2 min applies
+  ended batches (errored = back to ready, 3 tries; open >26 h = given up). Key points: `prepPoints` fetches the whole text
+  of every starred piece of the last 3 days (paid or <800 chars = bst "none") → at minute %10 = 9 `submitPoints` batch to
+  SONNET (`BULLETS_SYSTEM`, 3-5 points from the article only; 150/day) → `bul` (JSON) → /reads items `b`. Page shows them
+  ("Key points", also on the share picture) ONLY on devices with adminKey (`KP_ON`) until the owner says so. Columns added
+  on load: txt, bst (null/ready/b:<batch>/done/none/fail), full, bul. Vars: READS_BATCH="0" = old one-by-one scoring,
+  READS_POINTS="0" off, READS_SIFT_MODEL / READS_SIFT_MAX / READS_POINTS_MODEL / READS_POINTS_MAX. apiClient (rate.js) has
+  `batches.create/get/results`. Sources panel group "Whole sites, read in full" (names in allSources(); Mining Technology is
+  both a feed and a sweep site, one row). /reads/status: points, skipped24h by reason, sweepKept, reads_page_* per page.
+  Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
+  (restored 20 Dec from 1059752): check it after any logo refetch.
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` on PC between PIB and Insights (owner, 20 Dec 08:28: swapped, Insights last); phones: Signals took Notebook's
   place as the FIRST slot of the bottom bar, and Notebook moved up as a round icon after Search + Archive in the filter

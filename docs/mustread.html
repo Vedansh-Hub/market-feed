@@ -138,6 +138,13 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 .pick .tp .st{font-size:15px}
 .pick h3{margin:8px 0 0;font-weight:600;font-size:clamp(21px,2.1vw,27px);line-height:1.2}
 .pick .why{margin:9px 0 0;font-size:15px;line-height:1.55;color:var(--grey)}
+/* Key points (20 Dec): 3-5 bullets by AI from the whole article; shown only on the owner's devices for now */
+.kp{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:7px}
+.kp li{position:relative;padding-left:16px;font-size:14.5px;line-height:1.5;color:var(--body)}
+.kp li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#8a5a1c}
+.lead .kp{margin-top:16px;gap:9px}.lead .kp li{font-size:16px}
+.kph{margin:14px 0 0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--num)}
+.kph + .kp{margin-top:6px}
 .meta{display:flex;align-items:center;gap:9px;margin-top:13px;font-size:13px;color:var(--grey);flex-wrap:wrap}
 .meta .ini{width:26px;height:26px;border-radius:6px;font-size:9px}
 .meta .nm{font-weight:600;color:var(--ink)}
@@ -270,7 +277,14 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     "Vox":"vox","McKinsey Insights":"mckinsey","Noahpinion":"noahpinion","CNBC-TV18 Opinion":"cnbctv18","ThePrint Opinion":"theprint",
     "The Hindu Lead":"thehindu","The Hindu Data":"thehindu","FT Opinion":"ft","FT Big Read":"ft","Inc42 Features":"inc42",
     "Defense News Commentary":"defensenews","RBI Speeches":"rbi","HBR":"hbr","MiningVisuals":"miningvisuals",
-    "Ramp Economics Lab":"ramp","Swarajya":"swarajya"};
+    "Ramp Economics Lab":"ramp","Swarajya":"swarajya",
+    // Whole sites (20 Dec): the HD logo where there is one, else the 128 px one of the live feed's Sources panel.
+    "Business Today":"../businesstoday","Livemint":"livemint","Business Standard":"bs","ET Now":"../etnow","NDTV Profit":"../ndtvprofit",
+    "CNBC":"../cnbc","Economic Times":"et","BusinessLine":"hbl","The Hindu Business":"thehindu","CNBC-TV18":"cnbctv18",
+    "Times of India Business":"../toi","ThePrint":"theprint","Inc42":"inc42","MediaNama":"../medianama","Mercom India":"../mercom",
+    "PV Magazine India":"../pvmag","Renewable Watch":"../renewablewatch","Powerline":"../powerline","Indian Infrastructure":"../indianinfra",
+    "T&D India":"../tndindia","India Mining Review":"../indiaminingreview","ETEnergyWorld":"../etenergy","ETBFSI":"../etbfsi",
+    "ETInfra":"../etinfra","ETGovernment":"../etgov","Defense News":"defensenews","Financial Times":"ft"};
   const logo = s => LOGO[s]
     ? `<span class="ini lg" aria-hidden="true" data-i="${esc(ini(s))}"><img src="logos/hd/${LOGO[s]}.png" alt="" decoding="async"></span>`
     : `<span class="ini${ini(s).length > 3 ? " l4" : ""}" aria-hidden="true">${esc(ini(s))}</span>`;
@@ -293,8 +307,13 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     ["Explainers and data", "", ["ET Prime", "BusinessLine Explainer", "BusinessLine Data", "BusinessLine Portfolio", "The Hindu Data", "The Core", "Finshots", "Zerodha Daily Brief", "Inc42 Features", "RBI Speeches", "Ramp Economics Lab"]],
     ["Energy, mining, defence", "", ["Mining Technology", "MiningVisuals", "Carbon Brief", "JMK Research", "Alpha Defense", "Defense News Commentary", "Swarajya"]],
     ["Tech, science and ideas", "", ["MIT Technology Review", "Rest of World", "SemiAnalysis", "TechCrunch", "ScienceAlert", "Interesting Engineering", "Popular Science", "Vox", "McKinsey Insights", "Noahpinion", "HBR", "Mint Lounge"]],
+    // Owner, 20 Dec: read everything. Their home and section pages; the AI keeps only what is worth reading.
+    ["Whole sites, read in full", "", ["Business Today", "Livemint", "Business Standard", "Economic Times", "ET Now", "NDTV Profit", "CNBC-TV18", "BusinessLine", "The Hindu Business", "Times of India Business", "ThePrint", "Inc42", "MediaNama", "Mercom India", "PV Magazine India", "Renewable Watch", "Powerline", "Indian Infrastructure", "T&D India", "India Mining Review", "ETEnergyWorld", "ETBFSI", "ETInfra", "ETGovernment", "Defense News", "Financial Times", "CNBC"]],
   ];
-  const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read"]);
+  const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read", "Financial Times"]);
+  // Key points (owner, 20 Dec): shown only on devices where the Console is unlocked until the owner says so.
+  const KP_ON = (() => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } })();
+  const kp = it => KP_ON && it.b?.length ? `<div class="kph">Key points</div><ul class="kp">${it.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
   const ALL_SRC = GROUPS.flatMap(g => g[2]);
   let off = new Set((() => { try { const v = JSON.parse(store("readsOff") || "[]"); return Array.isArray(v) ? v.filter(x => ALL_SRC.includes(x)) : []; } catch { return []; } })());
   const shownSrc = it => !off.has(it.site);
@@ -355,10 +374,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     $("#list").innerHTML =
       `<article class="lead" data-id="${esc(lead.id)}"><div class="big serif" aria-hidden="true">01</div><div><div class="head"><div class="topic">${lead.t ? esc(lead.t) + " · " : ""}Top pick</div></div>` +
       `<span class="st" role="img" aria-label="${starsLabel(lead.stars)}">${stars(lead.stars)}</span>` +
-      `<h2 class="serif"><a href="${esc(safeUrl(lead.link))}" target="_blank" rel="noopener">${esc(lead.title)}</a></h2>${lead.w ? `<p class="why serif">${esc(lead.w)}</p>` : ""}</div>${meta(lead, true)}</article>` +
+      `<h2 class="serif"><a href="${esc(safeUrl(lead.link))}" target="_blank" rel="noopener">${esc(lead.title)}</a></h2>${lead.w ? `<p class="why serif">${esc(lead.w)}</p>` : ""}${kp(lead)}</div>${meta(lead, true)}</article>` +
       (rest.length ? `<div class="grid">${rest.map((it, i) => `<article class="pick" data-id="${esc(it.id)}"><div class="no serif" aria-hidden="true">${two(i + 2)}</div><div>` +
         `<div class="tp"><span class="st" role="img" aria-label="${starsLabel(it.stars)}">${stars(it.stars)}</span>${it.t ? `<span class="topic">${esc(it.t)}</span>` : ""}</div>` +
-        `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>${it.w ? `<p class="why">${esc(it.w)}</p>` : ""}${meta(it, false)}</div></article>`).join("")}</div>` : "");
+        `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>${it.w ? `<p class="why">${esc(it.w)}</p>` : ""}${kp(it)}${meta(it, false)}</div></article>`).join("")}</div>` : "");
   }
   // Share (owner, 20 Dec): the same menu as the live feed; the picture keeps this page's magazine look (docs/share.js).
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
@@ -372,8 +391,9 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
       blocks: [
         { k: "meta", t: [it.site, it.t, data?.day ? fCardDay.format(noon(it.day || data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },
         { k: "title", t: it.title, serif: true },
-        it.w ? { k: "text", t: it.w, serif: true, i: true, s: 15, lh: 24, c: "#4a4540" } : null
-      ] }) });
+        it.w ? { k: "text", t: it.w, serif: true, i: true, s: 15, lh: 24, c: "#4a4540" } : null,
+        KP_ON && it.b?.length ? { k: "bullets", items: it.b, dot: "#8a5a1c" } : null
+      ].filter(Boolean) }) });
   }
   const saveBtn = (it, mine) => { const on = mine.has(nbId(it)); return `<button type="button" class="save" data-save="${esc(it.id)}" aria-pressed="${on}" aria-label="${on ? "Remove from Notebook" : "Save to Notebook"}" title="${on ? "Saved to Notebook" : "Save to Notebook"}">${MARK}</button>`; };
 

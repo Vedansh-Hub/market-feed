@@ -18,7 +18,16 @@ const UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"; // honest automated na
 const TIMEOUT = 10e3;
 export const READS_MODEL = "claude-opus-5-5";
 const RATE_PER_RUN = 4;     // pieces checked + rated per minute (≈ 40 new pieces a day; a backlog clears in minutes)
-const RATE_DAY_MAX = 300;   // cost guard: ratings a day at most (≈ $0.004 each with Opus)
+const RATE_DAY_MAX = 400;   // cost guard: Opus scores a day at most (≈ $0.002 each at batch price; was 300 before the site sweep)
+// The chain (owner, 20 Dec): whole-site pages → Haiku sifts titles → Opus scores (batch, half price) → Sonnet writes
+// 3-5 key points for every starred piece (batch). Hand-picked feed sources skip the Haiku step.
+export const SIFT_MODEL = "claude-haiku-5-5";
+export const BULLET_MODEL = "claude-sonnet-5-5";
+const SIFT_DAY_MAX = 200;   // Haiku calls a day (≤40 titles each ≈ 8,000 titles; owner: "shouldn't have a 40 limit")
+const SIFT_SIZE = 40;       // titles per Haiku call
+const BULLET_DAY_MAX = 150; // Sonnet key-point sets a day
+const PREP_PER_RUN = 6;     // article pages opened a minute (paywall check, opening text) before the batch
+const BATCH_MAX = 100;      // requests per batch
 const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored but never rated
 // Raise READS_V when READS_SYSTEM changes: pieces of the last 3 days are scored again once (owner, 19 Dec:
 // the first prompt was far too strict, 8 of 58 passed).
@@ -80,6 +89,46 @@ const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
 // analysis pieces (owner's shortlist, 19 Dec). ~2 cents a day.
 export const SEARCH_SOURCES = Object.freeze([Object.freeze({ site: "Swarajya", domain: "swarajyamag.com", hourUtc: 13 })]);
 
+// Whole-site sweep (owner, 20 Dec: "read everything ... we don't leave anything"): the home and section pages of
+// every live-feed site. Article links the live feed already gave us are dropped (the archive's `items`), the rest
+// go through Haiku (title: analysis or plain news?) before Opus. Each page is read every 30 minutes; a site's first
+// read is only a baseline. Probe: test/offfeed-result.md on branch claude/reads-probe-4 (from GitHub; some pages
+// that showed no links there may read differently from Cloudflare: /reads/status shows each page's count).
+export const SWEEP_SITES = Object.freeze([
+  { site: "Business Today", pages: ["https://www.businesstoday.in/", "https://www.businesstoday.in/latest/economy", "https://www.businesstoday.in/latest/corporate", "https://www.businesstoday.in/opinion", "https://www.businesstoday.in/magazine"] },
+  { site: "Livemint", pages: ["https://www.livemint.com/", "https://www.livemint.com/economy", "https://www.livemint.com/companies", "https://www.livemint.com/industry"] },
+  { site: "Business Standard", pages: ["https://www.business-standard.com/", "https://www.business-standard.com/economy", "https://www.business-standard.com/companies", "https://www.business-standard.com/industry"] },
+  { site: "ET Now", pages: ["https://www.etnownews.com/", "https://www.etnownews.com/economy", "https://www.etnownews.com/companies"] },
+  { site: "NDTV Profit", pages: ["https://www.ndtvprofit.com/", "https://www.ndtvprofit.com/economy-finance", "https://www.ndtvprofit.com/business"] },
+  { site: "CNBC", pages: ["https://www.cnbc.com/world/"] },
+  { site: "Economic Times", pages: ["https://economictimes.indiatimes.com/", "https://economictimes.indiatimes.com/news/economy", "https://economictimes.indiatimes.com/industry"] },
+  { site: "BusinessLine", pages: ["https://www.thehindubusinessline.com/", "https://www.thehindubusinessline.com/economy/", "https://www.thehindubusinessline.com/companies/"] },
+  { site: "The Hindu Business", pages: ["https://www.thehindu.com/business/", "https://www.thehindu.com/business/Industry/", "https://www.thehindu.com/business/Economy/"] },
+  { site: "CNBC-TV18", pages: ["https://www.cnbctv18.com/", "https://www.cnbctv18.com/business/", "https://www.cnbctv18.com/economy/"] },
+  { site: "Times of India Business", pages: ["https://timesofindia.indiatimes.com/business", "https://timesofindia.indiatimes.com/blogs/business/"] },
+  { site: "ThePrint", pages: ["https://theprint.in/category/economy/", "https://theprint.in/category/defence/"] },
+  { site: "Inc42", pages: ["https://inc42.com/", "https://inc42.com/features/"] },
+  { site: "MediaNama", pages: ["https://www.medianama.com/"] },
+  { site: "Mercom India", pages: ["https://www.mercomindia.com/"] },
+  { site: "PV Magazine India", pages: ["https://www.pv-magazine-india.com/"] },
+  { site: "Renewable Watch", pages: ["https://renewablewatch.in/", "https://renewablewatch.in/category/interviews/"] },
+  { site: "Powerline", pages: ["https://powerline.net.in/"] },
+  { site: "Indian Infrastructure", pages: ["https://indianinfrastructure.com/", "https://indianinfrastructure.com/category/interviews/"] },
+  { site: "T&D India", pages: ["https://www.tndindia.com/"] },
+  { site: "India Mining Review", pages: ["https://www.indiaminingreview.com/"] },
+  { site: "Mining Technology", pages: ["https://www.mining-technology.com/"] }, // its features feed is a source too: same name, one row on the page
+  { site: "ETEnergyWorld", pages: ["https://energy.economictimes.indiatimes.com/"] },
+  { site: "ETBFSI", pages: ["https://bfsi.economictimes.indiatimes.com/"] },
+  { site: "ETInfra", pages: ["https://infra.economictimes.indiatimes.com/"] },
+  { site: "ETGovernment", pages: ["https://government.economictimes.indiatimes.com/"] },
+  { site: "Defense News", pages: ["https://www.defensenews.com/"] },
+  { site: "Financial Times", pages: ["https://www.ft.com/world/asia-pacific/india"], pay: "paid" },
+].map(x => Object.freeze({ ...x, pages: Object.freeze(x.pages) })));
+// One entry per page (each read every 30 minutes, after the feeds' own slots).
+const SWEEP_PAGES = SWEEP_SITES.flatMap(s => s.pages.map(url => Object.freeze({ site: s.site, url, sweep: true })));
+for (const s of SWEEP_SITES) { if (s.pay) PAY_OF[s.site] = s.pay; PAGE_SITES.add(s.site); }
+export const allSources = () => [...new Set([...READ_FEEDS.map(f => f.site), ...SEARCH_SOURCES.map(s => s.site), ...SWEEP_SITES.map(s => s.site)])];
+
 const SCHEMA = [
   // id = hash of the link. day = India day it belongs to (its publish day, or the day we first saw it if later).
   // state: new (waiting for the check + rating) · done · skip (clean-up rule / too old) · fail (3 failed tries).
@@ -90,7 +139,17 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
 ];
 let schemaDone = false;
-export async function readsSchema(db) { if (schemaDone) return; for (const s of SCHEMA) await db.run(s); schemaDone = true; }
+// Added 20 Dec (the chain): txt = the article's opening (kept for the Opus batch), bst = key-points state
+// (null = not asked · ready · b:<batch id> · done · none · fail), full = article text waiting for Sonnet, bul = key points (JSON).
+const COLUMNS = ["txt TEXT", "bst TEXT", "full TEXT", "bul TEXT"];
+export async function readsSchema(db) {
+  if (schemaDone) return;
+  for (const s of SCHEMA) await db.run(s);
+  const have = new Set((await db.all("PRAGMA table_info(reads)")).map(r => r.name));
+  for (const c of COLUMNS) if (!have.has(c.split(" ")[0])) await db.run(`ALTER TABLE reads ADD COLUMN ${c}`);
+  await db.run("CREATE INDEX IF NOT EXISTS reads_bst ON reads (bst)");
+  schemaDone = true;
+}
 export function readsSchemaReset() { schemaDone = false; } // tests: a second, empty database
 
 const getMeta = async (db, k) => (await db.all("SELECT v FROM meta WHERE k = ?", k))[0]?.v ?? null;
@@ -151,6 +210,48 @@ export function parsePage(html, base, rule) {
   return out;
 }
 
+// A whole-site page (home / section) → article links on the same site: link text 30-220 characters and an
+// address that reads like a story (a part with 3+ hyphens). Photo/video/live/sport/lifestyle sections are left out.
+const SWEEP_SKIP = /\/(photos?|photo-?gallery|gallery|videos?|video-news|web-?stories|webstories|visual-?stories|shorts|podcasts?|live|live-?blog|liveblog|live-?updates|sports?|cricket|football|entertainment|bollywood|movies?|tv|celebrity|lifestyle|fashion|beauty|travel|food|recipes?|astrology|horoscope|religion|relationships?|parenting|health-?fitness|wellness|education|jobs?|careers?|games?|quiz|puzzles?|tags?|topics?|author|authors|profile|newsletters?|subscribe|events?|awards?|brand-?(post|connect|stories)|spotlight|sponsored|partner-?content|press-?release)(\/|$)|live-?updates?|-live-|\/amp\/|[?&]utm_/i;
+export function parseSweep(html, base) {
+  let host; try { host = new URL(base).host.replace(/^www\./, "").split(".").slice(-2).join("."); } catch { return []; }
+  const out = [], seen = new Set();
+  for (const m of String(html).matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let u; try { u = new URL(unent(m[1]), base); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || !u.host.replace(/^www\./, "").endsWith(host)) continue;
+    const link = u.origin + u.pathname;
+    if (SWEEP_SKIP.test(u.pathname)) continue;
+    const longest = u.pathname.split("/").reduce((a, b) => b.length > a.length ? b : a, "");
+    if ((longest.match(/-/g) || []).length < 3) continue;
+    const title = clean(m[2]);
+    if (title.length < 30 || title.length > 220) continue;
+    const k = link.replace(/\/$/, "").toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({ title: title.slice(0, 300), link: link.slice(0, 600), published: null, descr: "", words: 0, page: true });
+    if (out.length >= 80) break;
+  }
+  return out;
+}
+// Did the live feed already give us this article? Links (and long story numbers, and titles) of the last 4 days of
+// the archive's `items` table, loaded at most every 5 minutes, only when there's something new to check.
+const linkKey = u => { try { const x = new URL(u); return (x.host.replace(/^www\./, "") + x.pathname).replace(/\/+$/, "").replace(/\.(cms|ece|html?)$/, "").toLowerCase(); } catch { return ""; } };
+const numOf = u => (/(\d{6,})/.exec(u) || [])[1] || "";
+const titleKey = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 60);
+let feedCache = { at: 0, links: null, nums: null, titles: null };
+export function feedCacheReset() { feedCache = { at: 0, links: null, nums: null, titles: null }; }
+export async function feedKnown(db, t = new Date()) {
+  if (feedCache.links && t.getTime() - feedCache.at < 5 * 60e3) return feedCache;
+  const links = new Set(), nums = new Set(), titles = new Set();
+  try {
+    const rows = await db.all("SELECT json_extract(json, '$.link') AS l, json_extract(json, '$.title') AS ti FROM items WHERE published >= ?", new Date(t.getTime() - 4 * 864e5).toISOString());
+    for (const r of rows) { if (r.l) { links.add(linkKey(r.l)); const n = numOf(r.l); if (n) nums.add(n); } if (r.ti) titles.add(titleKey(r.ti)); }
+  } catch {} // no archive table (tests, a fresh database): nothing is known
+  feedCache = { at: t.getTime(), links, nums, titles };
+  return feedCache;
+}
+export const inFeed = (k, it) => k.links.has(linkKey(it.link)) || (numOf(it.link) && k.nums.has(numOf(it.link))) || k.titles.has(titleKey(it.title));
+
 // A stable id from the link (tracking bits removed): two 32-bit FNV-1a hashes = 16 hex characters.
 export function readId(link) {
   let u = link; try { const x = new URL(link); for (const k of [...x.searchParams.keys()]) if (/^(utm_|ref$|source$|from$)/i.test(k)) x.searchParams.delete(k); x.hash = ""; u = x.toString(); } catch {}
@@ -165,7 +266,8 @@ const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quic
 export const skipTitle = title => SKIP.test(title);
 
 // Save a feed's pieces. Known ones are left alone (the first sighting decides the day).
-export async function saveReads(db, site, items, now = new Date(), baseline = false) {
+// sift = whole-site pieces: they wait for Haiku's title check (state "sift") before the usual "new".
+export async function saveReads(db, site, items, now = new Date(), baseline = false, sift = false) {
   await readsSchema(db);
   if (!items.length) return 0;
   const withId = items.slice(0, 120).map(it => ({ ...it, id: readId(it.link) }));
@@ -183,9 +285,9 @@ export async function saveReads(db, site, items, now = new Date(), baseline = fa
     const pt = it.published ? Date.parse(it.published) : NaN;
     const when = Number.isFinite(pt) && pt <= now.getTime() ? pt : now.getTime(); // no date or a future one = when we saw it
     const old = Number.isFinite(pt) && pt < oldest;
-    const state = baseline || old || skipTitle(it.title) ? "skip" : "new";
-    if (state === "new") added++;
-    const why = baseline ? "first" : old ? "old" : state === "skip" ? "rule" : null;
+    const state = baseline || old || it.why || skipTitle(it.title) ? "skip" : sift ? "sift" : "new";
+    if (state !== "skip") added++;
+    const why = baseline ? "first" : old ? "old" : it.why || (state === "skip" ? "rule" : null);
     const ai = it.words >= 300 ? JSON.stringify({ fw: it.words }) : null; // words of the full text in the feed (Substack etc.)
     return ["INSERT INTO reads (id, site, title, link, descr, published, seen, day, state, why, ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [it.id, site, it.title, it.link, it.descr || "", new Date(when).toISOString(), iso, istDay(new Date(when)), state, why, ai]];
@@ -200,9 +302,24 @@ async function get(url) {
 export async function fetchFeed(url, f = {}) {
   const r = await get(url);
   if (!r.ok) { const e = new Error(`answered ${r.status}`); e.status = r.status; throw e; }
-  return f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
+  return f.sweep ? parseSweep(r.text, url) : f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
 }
 
+// The article's text: JSON-LD articleBody, else its paragraphs (≥40 characters each).
+export function bodyOf(html) {
+  let body = "";
+  for (const m of String(html).matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) { try { body += JSON.parse(`"${m[1]}"`) + " "; } catch {} }
+  if (body.length < 400) {
+    const ps = [];
+    for (const m of String(html).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) { const t = clean(m[1]); if (t.length >= 40) ps.push(t); }
+    body = ps.join(" ");
+  }
+  return clean(body);
+}
+// For the key points: the whole text (≤12,000 characters ≈ 2,500 words). "" when the page can't be read.
+export async function fetchArticleText(link) {
+  try { const r = await get(link); return r.ok ? bodyOf(r.text).slice(0, 12000) : ""; } catch { return ""; }
+}
 // ---- the paywall check (the article's own page, opened once) -------------------------------------------------
 // → { pay: "free" | "paid" | null, text (the article's opening, ≤1,500 chars), words (null if unknown) }
 export function articleCheck(status, html) {
@@ -211,14 +328,7 @@ export function articleCheck(status, html) {
   const og = (html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)/i) || html.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["']/i) || [])[1];
   const pd = (html.match(/<meta\b[^>]*property=["']article:published_time["'][^>]*content=["']([^"']+)/i) || html.match(/"datePublished"\s*:\s*"([^"]+)"/) || [])[1];
   const pt = pd ? Date.parse(pd) : NaN;
-  let body = "";
-  for (const m of html.matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) { try { body += JSON.parse(`"${m[1]}"`) + " "; } catch {} }
-  if (body.length < 400) {
-    const ps = [];
-    for (const m of html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) { const t = clean(m[1]); if (t.length >= 40) ps.push(t); }
-    body = ps.join(" ");
-  }
-  body = clean(body);
+  const body = bodyOf(html);
   const free = html.match(/"isAccessibleForFree"\s*:\s*"?(true|false)"?/i);
   const lockWords = /subscribe to (read|continue)|subscribers? only|subscriber-only|premium (article|story|content)|to continue reading|already a subscriber|unlock this (article|story)|this (article|story) is for (paid )?subscribers/i.test(html);
   let pay = null;
@@ -268,18 +378,23 @@ export function readScore(text) {
   if (score < 6) return { score };
   return { score, w: String(x.why || "").trim().slice(0, 220), t: String(x.topic || "").trim().slice(0, 30) };
 }
-export async function scoreOne(client, piece, shownToday = [], model = READS_MODEL) {
+export function scoreParams(piece, shownToday = [], model = READS_MODEL) {
   const lines = [`Source: ${piece.site}`, `Title: ${piece.title}`];
   if (piece.descr) lines.push(`Description: ${piece.descr}`);
   if (piece.text) lines.push(`Opening of the article: ${piece.text.slice(0, 1200)}`);
   if (shownToday.length) lines.push("", "Already shown today:", ...shownToday.slice(0, 30).map(t => `- ${t}`));
-  const res = await client.messages.create({
+  return {
     model, max_tokens: 1500, output_config: { effort: "low" },
+    // The fixed instructions are cached (owner, 20 Dec: "caching"): repeat calls pay ~1/10 for that part.
     system: [{ type: "text", text: READS_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: lines.join("\n") }],
-  });
+  };
+}
+const textOf = res => (res?.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+export async function scoreOne(client, piece, shownToday = [], model = READS_MODEL) {
+  const res = await client.messages.create(scoreParams(piece, shownToday, model));
   if (res.stop_reason === "refusal") return { score: 0 };
-  return readScore(res.content.filter(b => b.type === "text").map(b => b.text).join(""));
+  return readScore(textOf(res));
 }
 
 // Stars from the score. cut = "6,7,8" (var READS_CUT): lowest score for 1, 2, 3 stars.
@@ -288,6 +403,26 @@ export function cuts(env = {}) {
   return c.length === 3 && c.every(Number.isFinite) ? c : [6, 7, 8];
 }
 export const starsOf = (score, c = [6, 7, 8]) => score == null ? 0 : score >= c[2] ? 3 : score >= c[1] ? 2 : score >= c[0] ? 1 : 0;
+
+// Open the article once: paywall mark, opening text, and for page/search pieces the article's own title and date.
+// → the check's answer, or null when the piece was dropped here (too old, or its real title is a clean-up rule).
+async function prepRow(db, r, t, check) {
+    const art = await check(r.link);
+    if (!art.pay && PAY_OF[r.site]) art.pay = PAY_OF[r.site];
+    const pt = art.published ? Date.parse(art.published) : NaN;
+    if (Number.isFinite(pt) && pt < t.getTime() - MAX_AGE_DAYS * 864e5) {
+      await db.batch([["UPDATE reads SET state = 'skip', why = 'old' WHERE id = ?", [r.id]]]);
+      return null;
+    }
+    if (PAGE_SITES.has(r.site) || SEARCH_SOURCES.some(s => s.site === r.site)) { // found on a page: the article's own title and date
+      if (art.title) r.title = art.title.replace(/\s+[|–—-]\s+(Mint|Livemint|HBR|Harvard Business Review|Moneycontrol|MiningVisuals|Swarajya|Business Today|Business Standard|BusinessToday|ET Now|NDTV Profit|CNBC|CNBC-TV18|The Economic Times|Economic Times|ETEnergyWorld|ETBFSI|ETInfra|ETGovernment|The Hindu|BusinessLine|Times of India|ThePrint|Inc42( Media)?|MEDIANAMA|Mercom India|pv magazine India|Renewable Watch|Powerline|Indian Infrastructure|T&D India|India Mining Review|Mining Technology|Defense News|Financial Times)\s*$/i, "");
+      const sets = [["UPDATE reads SET title = ? WHERE id = ?", [r.title, r.id]]];
+      if (Number.isFinite(pt) && pt <= t.getTime()) sets.push(["UPDATE reads SET published = ?, day = ? WHERE id = ?", [new Date(pt).toISOString(), istDay(new Date(pt)), r.id]]);
+      await db.batch(sets);
+      if (skipTitle(r.title)) { await db.batch([["UPDATE reads SET state = 'skip', why = 'rule' WHERE id = ?", [r.id]]]); return null; }
+    }
+    return art;
+}
 
 // Rate up to `n` waiting pieces, newest first. Never throws.
 export async function ratePending(db, client, opts = {}) {
@@ -301,20 +436,8 @@ export async function ratePending(db, client, opts = {}) {
   for (const r of rows) {
     if (tried >= n) break;
     if (used >= dayMax) { await setMeta(db, "reads_capped", t.toISOString()); break; }
-    const art = await check(r.link);
-    if (!art.pay && PAY_OF[r.site]) art.pay = PAY_OF[r.site];
-    const pt = art.published ? Date.parse(art.published) : NaN;
-    if (Number.isFinite(pt) && pt < t.getTime() - MAX_AGE_DAYS * 864e5) {
-      await db.batch([["UPDATE reads SET state = 'skip', why = 'old' WHERE id = ?", [r.id]]]);
-      continue;
-    }
-    if (PAGE_SITES.has(r.site) || SEARCH_SOURCES.some(s => s.site === r.site)) { // found on a page: the article's own title and date
-      if (art.title) r.title = art.title.replace(/\s+[|–—-]\s+(Mint|Livemint|HBR|Harvard Business Review|Moneycontrol|MiningVisuals|Swarajya)\s*$/i, "");
-      const sets = [["UPDATE reads SET title = ? WHERE id = ?", [r.title, r.id]]];
-      if (Number.isFinite(pt) && pt <= t.getTime()) sets.push(["UPDATE reads SET published = ?, day = ? WHERE id = ?", [new Date(pt).toISOString(), istDay(new Date(pt)), r.id]]);
-      await db.batch(sets);
-      if (skipTitle(r.title)) { await db.batch([["UPDATE reads SET state = 'skip', why = 'rule' WHERE id = ?", [r.id]]]); continue; }
-    }
+    const art = await prepRow(db, r, t, check);
+    if (!art) continue;
     tried++;
     const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
     const shown = (await db.all("SELECT title FROM reads WHERE state = 'done' AND score >= ? AND seen >= ? ORDER BY score DESC LIMIT 30", c[0], since)).map(x => x.title);
@@ -336,6 +459,215 @@ export async function ratePending(db, client, opts = {}) {
   }
   await setMeta(db, key, used);
   if (done) await setMeta(db, "reads_last_rated", t.toISOString());
+  return done;
+}
+
+// ---- the chain (owner, 20 Dec): Haiku sifts → Opus scores in a batch → Sonnet key points in a batch ------------------
+// Batch mode = Anthropic's Message Batches: a pile of requests sent at once, answered within minutes to a few hours
+// (at most 24 h) at HALF the normal price. Insights isn't about speed, so the scoring and key points use it.
+// Var READS_BATCH="0" = the old way (scored one by one in the minute job, full price).
+
+// 1. Haiku: titles of whole-site pieces → keep (may be analysis) or drop (plain news). A bit strict; unsure = keep.
+export const SIFT_SYSTEM = `You sort article titles from Indian business and industry websites for the "Insights" page of MKT FLASH, a site for Indian stock market investors. Insights shows pieces worth reading for what you LEARN: analysis, explainers, opinion and columns, interviews with experts or business leaders, data stories, features and investigations, deep looks at a company, sector, policy, the economy, technology, energy, infrastructure, mining or defence, and trend pieces.
+
+For each numbered title decide KEEP or DROP.
+DROP (be a little strict) when the title is clearly:
+- plain news of the day: who said or did what, results figures, an order won, a launch, an appointment, a deal or fund-raise announced, a court or regulator order, an accident or crime;
+- market updates and tips: share price moves, "stocks to buy", targets, IPO subscription status, gold/fuel rates today, NFO alerts;
+- personal finance how-tos, tax filing tips, product reviews, shopping;
+- lifestyle, entertainment, sport, travel, food, health tips, astrology, celebrity;
+- politics with no economic or business angle; local city news; weather.
+KEEP everything else, and KEEP whenever you genuinely can't tell from the title (the next step reads the piece).
+
+Answer with only JSON: {"keep": [the numbers of the titles to keep]}`;
+export function readSift(text, n) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  let x; try { x = JSON.parse(m?.[0] || ""); } catch { return null; }
+  if (!Array.isArray(x?.keep)) return null;
+  return new Set(x.keep.map(Number).filter(k => Number.isInteger(k) && k >= 1 && k <= n));
+}
+// One Haiku call for up to 40 waiting titles, when 15+ wait or the oldest has waited 10 minutes. Never throws.
+export async function siftPending(db, client, opts = {}) {
+  const { t = new Date(), model = SIFT_MODEL, dayMax = SIFT_DAY_MAX, size = SIFT_SIZE } = opts;
+  const key = `reads_sift_${istDay(t)}`;
+  const used = +(await getMeta(db, key)) || 0;
+  if (used >= dayMax) { await setMeta(db, "reads_sift_capped", t.toISOString()); return 0; }
+  const rows = await db.all("SELECT id, site, title, seen FROM reads WHERE state = 'sift' ORDER BY seen LIMIT ?", size);
+  if (!rows.length) return 0;
+  if (rows.length < 15 && Date.parse(rows[0].seen) > t.getTime() - 10 * 60e3) return 0;
+  let keep = null, err = "";
+  try {
+    const res = await client.messages.create({
+      model, max_tokens: 2000, output_config: { effort: "low" },
+      system: [{ type: "text", text: SIFT_SYSTEM, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: rows.map((r, i) => `${i + 1}. [${r.site}] ${r.title}`).join("\n") }],
+    });
+    keep = readSift(textOf(res), rows.length);
+    if (!keep) err = "unreadable sift answer";
+  } catch (e) { err = e.message; }
+  await setMeta(db, key, used + 1);
+  if (!keep) { await setMeta(db, "reads_sift_error", `${t.toISOString()} ${err.slice(0, 160)}`); return 0; }
+  await db.batch(rows.map((r, i) => keep.has(i + 1)
+    ? ["UPDATE reads SET state = 'new' WHERE id = ? AND state = 'sift'", [r.id]]
+    : ["UPDATE reads SET state = 'skip', why = 'sift' WHERE id = ? AND state = 'sift'", [r.id]]));
+  return rows.length;
+}
+
+// 2a. Open the waiting pieces' articles (paywall, opening text, real title/date) → state "ready" for the batch.
+export async function prepPending(db, opts = {}) {
+  const { t = new Date(), check = checkArticle, n = PREP_PER_RUN } = opts;
+  const rows = await db.all("SELECT id, site, title, link, descr, ai FROM reads WHERE state = 'new' ORDER BY published DESC LIMIT ?", n);
+  let ready = 0;
+  for (const r of rows) {
+    const art = await prepRow(db, r, t, check);
+    if (!art) continue;
+    const old = r.ai ? JSON.parse(r.ai) : {};
+    const ai = { ...old, ...(art.words ? { aw: art.words } : {}) };
+    await db.batch([["UPDATE reads SET state = 'ready', pay = ?, txt = ?, ai = ? WHERE id = ?", [art.pay, art.text || "", JSON.stringify(ai), r.id]]]);
+    ready++;
+  }
+  return ready;
+}
+// Open batches: meta "reads_batches" = [{ id, k: "s" (scores) | "b" (key points), at, n }].
+const openBatches = async db => { try { return JSON.parse(await getMeta(db, "reads_batches") || "[]"); } catch { return []; } };
+// 2b. Every 10 minutes: the ready pieces (newest first, within the day's cap) go to Opus as one batch.
+export async function submitScores(db, client, opts = {}) {
+  const { t = new Date(), model = READS_MODEL, c = [6, 7, 8], dayMax = RATE_DAY_MAX } = opts;
+  const key = `reads_ai_${istDay(t)}`;
+  const used = +(await getMeta(db, key)) || 0, room = Math.min(BATCH_MAX, dayMax - used);
+  if (room <= 0) { await setMeta(db, "reads_capped", t.toISOString()); return 0; }
+  const rows = await db.all("SELECT id, site, title, descr, txt FROM reads WHERE state = 'ready' ORDER BY published DESC LIMIT ?", room);
+  if (!rows.length) return 0;
+  const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
+  const shown = (await db.all("SELECT title FROM reads WHERE state = 'done' AND score >= ? AND seen >= ? ORDER BY score DESC LIMIT 30", c[0], since)).map(x => x.title);
+  let b;
+  try {
+    b = await client.batches.create(rows.map(r => ({ custom_id: "s_" + r.id, params: scoreParams({ ...r, text: r.txt }, shown.filter(x => x !== r.title), model) })));
+  } catch (e) { await setMeta(db, "reads_ai_error", `${t.toISOString()} batch: ${e.message.slice(0, 150)}`); return 0; }
+  const list = await openBatches(db);
+  list.push({ id: b.id, k: "s", at: t.toISOString(), n: rows.length });
+  await db.batch([
+    ...rows.map(r => ["UPDATE reads SET state = 'batch', why = ? WHERE id = ?", [b.id, r.id]]),
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["reads_batches", JSON.stringify(list)]],
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [key, String(used + rows.length)]],
+  ]);
+  return rows.length;
+}
+
+// 3. Key points (owner, 20 Dec: "bullet points for all" starred pieces): Sonnet reads the whole article.
+export const BULLETS_SYSTEM = `You write the key points of an article for the "Insights" page of MKT FLASH, read by Indian investors.
+From the article text, write 3 to 5 bullet points with its most important insights: the core argument, the key numbers or findings, what it means, and what to watch next. Each point is one plain sentence of at most 28 words. Use only what the article says (never add outside facts or your own opinion). No hype. Never write "the article", "the author" or "the piece".
+Answer with only JSON: {"points": ["...", "..."]}. If the text is not a real article (a paywall notice, a cookie or login page, a list of links, a video page), answer {"points": []}.`;
+export function readPoints(text) {
+  const m = String(text).match(/\{[\s\S]*\}/);
+  let x; try { x = JSON.parse(m?.[0] || ""); } catch { return null; }
+  if (!Array.isArray(x?.points)) return null;
+  return x.points.map(p => clean(p).slice(0, 260)).filter(p => p.length >= 12).slice(0, 5);
+}
+export function pointsParams(piece, model = BULLET_MODEL) {
+  return {
+    model, max_tokens: 1500, output_config: { effort: "low" },
+    system: [{ type: "text", text: BULLETS_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
+    messages: [{ role: "user", content: `Source: ${piece.site}\nTitle: ${piece.title}\n\nArticle text:\n${piece.full}` }],
+  };
+}
+// 3a. Starred pieces of the last 3 days without key points: fetch the whole text (paywalled / unreadable = none).
+export async function prepPoints(db, opts = {}) {
+  const { t = new Date(), c = [6, 7, 8], n = 3, text = fetchArticleText } = opts;
+  const from = istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5));
+  const rows = await db.all("SELECT id, link, pay FROM reads WHERE state = 'done' AND score >= ? AND bst IS NULL AND day >= ? ORDER BY score DESC, published DESC LIMIT ?", c[0], from, n);
+  for (const r of rows) {
+    const full = r.pay === "paid" ? "" : await text(r.link);
+    await db.batch([full.length >= 800
+      ? ["UPDATE reads SET bst = 'ready', full = ? WHERE id = ?", [full, r.id]]
+      : ["UPDATE reads SET bst = 'none' WHERE id = ?", [r.id]]]);
+  }
+  return rows.length;
+}
+// 3b. Every 10 minutes (5 minutes after the scores): the ready ones go to Sonnet as one batch.
+export async function submitPoints(db, client, opts = {}) {
+  const { t = new Date(), model = BULLET_MODEL, dayMax = BULLET_DAY_MAX } = opts;
+  const key = `reads_pts_${istDay(t)}`;
+  const used = +(await getMeta(db, key)) || 0, room = Math.min(BATCH_MAX, dayMax - used);
+  if (room <= 0) { await setMeta(db, "reads_pts_capped", t.toISOString()); return 0; }
+  const rows = await db.all("SELECT id, site, title, full FROM reads WHERE bst = 'ready' ORDER BY score DESC LIMIT ?", room);
+  if (!rows.length) return 0;
+  let b;
+  try { b = await client.batches.create(rows.map(r => ({ custom_id: "b_" + r.id, params: pointsParams(r, model) }))); }
+  catch (e) { await setMeta(db, "reads_pts_error", `${t.toISOString()} batch: ${e.message.slice(0, 150)}`); return 0; }
+  const list = await openBatches(db);
+  list.push({ id: b.id, k: "b", at: t.toISOString(), n: rows.length });
+  await db.batch([
+    ...rows.map(r => ["UPDATE reads SET bst = ? WHERE id = ?", ["b:" + b.id, r.id]]),
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["reads_batches", JSON.stringify(list)]],
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [key, String(used + rows.length)]],
+  ]);
+  return rows.length;
+}
+
+// 4. Every 2 minutes: ask about open batches; a finished one's answers are applied (the stars show up then).
+// A request that failed goes back to waiting (3 tries); a batch still open after 26 h is given up and re-queued.
+export async function pollBatches(db, client, opts = {}) {
+  const { t = new Date(), c = [6, 7, 8] } = opts;
+  const list = await openBatches(db);
+  if (!list.length) return { open: 0, applied: 0 };
+  const keep = [];
+  let applied = 0;
+  for (const bt of list) {
+    let info;
+    try { info = await client.batches.get(bt.id); } catch (e) { await setMeta(db, "reads_ai_error", `${t.toISOString()} batch get: ${e.message.slice(0, 140)}`); keep.push(bt); continue; }
+    const stale = Date.parse(bt.at) < t.getTime() - 26 * 3600e3;
+    if (info.processing_status !== "ended" && !stale) { keep.push(bt); continue; }
+    const got = new Map();
+    if (info.processing_status === "ended" && info.results_url) {
+      let text = "";
+      try { text = await client.batches.results(info.results_url); } catch (e) { keep.push(bt); await setMeta(db, "reads_ai_error", `${t.toISOString()} batch results: ${e.message.slice(0, 140)}`); continue; }
+      for (const line of text.split("\n")) { if (!line.trim()) continue; try { const x = JSON.parse(line); got.set(x.custom_id, x.result); } catch {} }
+    }
+    applied += await (bt.k === "b" ? applyPoints(db, bt.id, got, t) : applyScores(db, bt.id, got, t, c));
+    await setMeta(db, "reads_last_batch", `${t.toISOString()} ${bt.k} ${bt.n} ${info.processing_status}`);
+  }
+  await setMeta(db, "reads_batches", JSON.stringify(keep));
+  return { open: keep.length, applied };
+}
+async function applyScores(db, batchId, got, t, c) {
+  const rows = await db.all("SELECT id, ai FROM reads WHERE state = 'batch' AND why = ?", batchId);
+  const sets = [];
+  let done = 0, shownId = null, err = "";
+  for (const r of rows) {
+    const res = got.get("s_" + r.id);
+    const msg = res?.type === "succeeded" ? res.message : null;
+    const sc = msg ? (msg.stop_reason === "refusal" ? { score: 0 } : readScore(textOf(msg))) : null;
+    if (!sc) {
+      err = res?.type === "errored" ? JSON.stringify(res.error).slice(0, 140) : res ? (res.type === "succeeded" ? "unreadable answer" : res.type) : "missing from the batch";
+      sets.push(["UPDATE reads SET why = NULL, tries = tries + 1, state = CASE WHEN tries + 1 >= 3 THEN 'fail' ELSE 'ready' END WHERE id = ?", [r.id]]);
+      continue;
+    }
+    const old = r.ai ? JSON.parse(r.ai) : {};
+    const w = old.aw || old.fw;
+    const ai = { ...(sc.w ? { w: sc.w } : {}), ...(sc.t ? { t: sc.t } : {}), ...(w ? { m: Math.max(1, Math.round(w / 230)) } : {}) };
+    sets.push(["UPDATE reads SET state = 'done', why = NULL, score = ?, ai = ?, txt = NULL WHERE id = ?", [sc.score, JSON.stringify(ai), r.id]]);
+    done++;
+    if (sc.score >= c[0]) shownId = r.id;
+  }
+  if (sets.length) await db.batch(sets);
+  if (err) await setMeta(db, "reads_ai_error", `${t.toISOString()} ${err}`);
+  if (done) await setMeta(db, "reads_last_rated", t.toISOString());
+  if (shownId) await setMeta(db, "reads_last_shown", `${t.toISOString()}|${shownId}`);
+  return done;
+}
+async function applyPoints(db, batchId, got, t) {
+  const rows = await db.all("SELECT id FROM reads WHERE bst = ?", "b:" + batchId);
+  const sets = [];
+  let done = 0;
+  for (const r of rows) {
+    const res = got.get("b_" + r.id);
+    const msg = res?.type === "succeeded" ? res.message : null;
+    const pts = msg && msg.stop_reason !== "refusal" ? readPoints(textOf(msg)) : null;
+    if (pts) { sets.push(["UPDATE reads SET bst = ?, bul = ?, full = NULL WHERE id = ?", [pts.length ? "done" : "none", JSON.stringify(pts), r.id]]); done++; }
+    else sets.push(["UPDATE reads SET bst = 'fail', full = NULL WHERE id = ?", [r.id]]);
+  }
+  if (sets.length) await db.batch(sets);
   return done;
 }
 
@@ -397,6 +729,31 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
     }
   }
+  // Whole-site pages (each every 30 minutes, 2-3 a minute): links the live feed already gave us are kept as "feed"
+  // (never rated); the rest wait for Haiku. A page's first read is a baseline (everything on it then is old news).
+  for (const f of (opts.sweep || SWEEP_PAGES).filter((_, i) => i % SLOTS === slot)) {
+    const pk = `reads_page_${f.site}|${f.url.replace(/^https?:\/\/(www\.)?/, "")}`;
+    try {
+      const items = (await fetchIt(f.url, f)).map(it => ({ ...it, id: readId(it.link) }));
+      const first = !(await getMeta(db, pk));
+      let fresh = items;
+      if (!first && items.length) {
+        const known = new Set();
+        for (let i = 0; i < items.length; i += 90) {
+          const part = items.slice(i, i + 90);
+          for (const r of await db.all(`SELECT id FROM reads WHERE id IN (${part.map(() => "?").join(",")})`, ...part.map(x => x.id))) known.add(r.id);
+        }
+        fresh = items.filter(it => !known.has(it.id));
+        if (fresh.length) { const k = await feedKnown(db, t); fresh = fresh.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
+      }
+      const added = await saveReads(db, f.site, fresh, t, first, true);
+      log.swept = (log.swept || 0) + items.length; log.sifting = (log.sifting || 0) + added;
+      await setMeta(db, pk, `${t.toISOString()} ok ${items.length}${first ? " (first read)" : ` new ${added}, in feed ${fresh.filter(x => x.why === "feed").length}`}`);
+    } catch (e) {
+      log.error = e.message.slice(0, 120);
+      await setMeta(db, pk, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
+    }
+  }
   if (client && t.getUTCMinutes() === 7) for (const s of opts.searchSources || SEARCH_SOURCES) {
     if (t.getUTCHours() !== s.hourUtc) continue;
     try {
@@ -406,8 +763,23 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} ok ${items.length} (AI search)`);
     } catch (e) { await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} FAIL ${e.message.slice(0, 120)}`).catch(() => {}); }
   }
-  if (client) try {
-    log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c: cuts(env), check: opts.check || checkArticle, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX });
+  if (!client) return log;
+  const c = cuts(env), check = opts.check || checkArticle, m = t.getUTCMinutes();
+  try { log.sifted = await siftPending(db, client, { t, model: env.READS_SIFT_MODEL || SIFT_MODEL, dayMax: +env.READS_SIFT_MAX || SIFT_DAY_MAX }); }
+  catch (e) { log.siftError = e.message.slice(0, 160); }
+  if (env.READS_BATCH === "0" || !client.batches) { // the old way: one by one, full price
+    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX }); }
+    catch (e) { log.aiError = e.message.slice(0, 160); }
+    return log;
+  }
+  try {
+    log.prepped = await prepPending(db, { t, check });
+    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX });
+    if (env.READS_POINTS !== "0") {
+      log.points = await prepPoints(db, { t, c, text: opts.text || fetchArticleText });
+      if (m % 10 === 9) log.pointsBatched = await submitPoints(db, client, { t, model: env.READS_POINTS_MODEL || BULLET_MODEL, dayMax: +env.READS_POINTS_MAX || BULLET_DAY_MAX });
+    }
+    if (m % 2 === 0) log.polled = await pollBatches(db, client, { t, c });
   } catch (e) { log.aiError = e.message.slice(0, 160); }
   return log;
 }
@@ -424,10 +796,11 @@ export async function readsAnswer(db, params, env = {}) {
     .map(r => [r.day, r.n, r.top || 0]);
   const want = params.get("d");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());
-  const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
-    .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null }; });
-  const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'new'"))[0]?.n || 0;
-  return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: READ_FEEDS.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
+  const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai, bul FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
+    .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
+      return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}) }; });
+  const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'new', 'ready', 'batch')"))[0]?.n || 0;
+  return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, updated: await getMeta(db, "reads_last_rated") };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
 export async function readsStatus(db) {
@@ -436,5 +809,8 @@ export async function readsStatus(db) {
   const shown = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND score >= 6"))[0].n;
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'reads_%' ORDER BY k")).map(r => [r.k, r.v]));
   const recent = (await db.all("SELECT score, site, title FROM reads WHERE state = 'done' ORDER BY rowid DESC LIMIT 40")).map(r => [r.score, r.site, r.title.slice(0, 90)]);
-  return { ...n, shown, ...m, recent };
+  const points = (await db.all("SELECT CASE WHEN bst LIKE 'b:%' THEN 'batch' ELSE bst END AS s, COUNT(*) AS n FROM reads WHERE bst IS NOT NULL GROUP BY s")).reduce((o, r) => (o[r.s] = r.n, o), {});
+  const why = (await db.all("SELECT why, COUNT(*) AS n FROM reads WHERE state = 'skip' AND seen >= ? GROUP BY why", new Date(Date.now() - 864e5).toISOString())).reduce((o, r) => (o[r.why || "-"] = r.n, o), {});
+  const kept = (await db.all("SELECT site, title FROM reads WHERE why IS NOT 'feed' AND site IN (" + SWEEP_SITES.map(() => "?").join(",") + ") AND state IN ('new', 'ready', 'batch', 'done') ORDER BY rowid DESC LIMIT 15", ...SWEEP_SITES.map(x => x.site))).map(r => [r.site, r.title.slice(0, 90)]);
+  return { ...n, shown, points, skipped24h: why, ...m, recent, sweepKept: kept };
 }
