@@ -885,7 +885,7 @@ export async function readsAnswer(db, params, env = {}) {
     .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
       return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
-  return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, updated: await getMeta(db, "reads_last_rated") };
+  return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, feeds: READ_FEEDS.length + SWEEP_SITES.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
 export async function readsStatus(db, params) {

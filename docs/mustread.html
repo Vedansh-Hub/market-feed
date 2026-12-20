@@ -234,7 +234,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     <div id="dayMenu" role="menu" hidden></div>
     <div id="list" aria-live="polite"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:40%"></div></div>
     <section class="note" aria-label="About Insights">
-      <div><h4>How picks are made</h4><p>AI reads each new piece from <a class="srcl" data-src href="#sources">42 sources</a> and scores it out of 10 for how interesting, eye-opening and forward-looking it is. 8+ earns ★★★, 7+ ★★, 6+ ★. The rest are left out.</p></div>
+      <div><h4>How picks are made</h4><p>AI reads each new piece from <a class="srcl" data-src href="#sources"><span id="nFeeds">76</span> sources</a> and scores it out of 10 for how interesting, eye-opening and forward-looking it is. 8+ earns ★★★, 7+ ★★, 6+ ★. The rest are left out.</p></div>
       <div><h4>Free or paywalled</h4><p>Each article is checked on its own site. Paywalled pieces stay in when they’re worth it, marked with a lock.</p></div>
       <div><h4>Every day is kept</h4><p>Use the dates above to go back. Save any piece to your Notebook to read later.</p></div>
     </section>
@@ -341,7 +341,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     $("#title").textContent = isToday ? "Worth your time today" : d === yest() ? "Worth your time yesterday" : "Worth your time";
     const n = data.items.length, top = data.items.filter(i => i.stars === 3).length;
     const upd = isToday && data.updated ? ` · updated ${fTime.format(new Date(data.updated.split("|")[0]))}` : "";
-    $("#when").innerHTML = `${esc(fLong.format(noon(d)))} · ${n ? `${n} pick${n === 1 ? "" : "s"}${isToday ? " so far" : ""}${top ? ` · ${top} ★★★` : ""}` : "no picks yet"}${upd} · from <a data-src href="#sources">${ALL_SRC.length} sources</a>`;
+    if (data.feeds && $("#nFeeds")) $("#nFeeds").textContent = data.feeds;
+    $("#when").innerHTML = `${esc(fLong.format(noon(d)))} · ${n ? `${n} pick${n === 1 ? "" : "s"}${isToday ? " so far" : ""}${top ? ` · ${top} ★★★` : ""}` : "no picks yet"}${upd} · from <a data-src href="#sources">${data.feeds || ALL_SRC.length} sources</a>`;
     // Days: the newest 4 in the toolbar (laptops), all of the last 30 in the day menu ("Earlier" / phones' "Today ▾").
     const days = data.days.slice(0, 30);
     if (!days.some(x => x[0] === todayKey())) days.unshift([todayKey(), 0, 0]);
