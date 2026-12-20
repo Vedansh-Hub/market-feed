@@ -147,6 +147,12 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   td.c{min-width:54px}
   td.sp{display:none}th.sp{display:none}
 }
+/* Frozen month header (owner, 20 Dec): a copy of the table's header row pinned to the top of the screen while the
+   board scrolls under it (position:sticky can't work inside the sideways-scrolling box). */
+#fhead{position:fixed;top:0;z-index:20;overflow:hidden;display:none;border-bottom:1px solid var(--line);background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+#fhead.on{display:block}
+#fhead table{width:auto;table-layout:fixed}
+#fhead th{border-bottom:0}
 </style>
 </head>
 <body>
@@ -339,7 +345,33 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     const up = data.updated ? `Numbers updated ${fTime.format(new Date(data.updated))}` : "";
     $("#when").textContent = up;
     wireChart();
+    fhBuild();
     if (jumpTo && $("tr.det")) { jumpTo = false; $("tr.sig[aria-expanded=true]")?.scrollIntoView({ block: "start" }); }
+  }
+
+  // ---- Frozen month header -------------------------------------------------------------------------------
+  let fh = null;
+  function fhBuild() {
+    const sb = $("#board .scroll"), th = sb && sb.querySelector("thead");
+    if (!th) { if (fh) fh.classList.remove("on"); return; }
+    if (!fh) { fh = document.createElement("div"); fh.id = "fhead"; fh.setAttribute("aria-hidden", "true"); document.body.appendChild(fh);
+      addEventListener("scroll", fhPlace, { passive: true }); addEventListener("resize", () => fhBuild()); }
+    const cells = [...th.querySelectorAll("th")].filter(c => c.getBoundingClientRect().width > 0); // phones hide "Latest"
+    const ws = cells.map(c => c.getBoundingClientRect().width);
+    fh.innerHTML = `<table style="width:${ws.reduce((a, b) => a + b, 0)}px"><colgroup>${cells.map(c => `<col style="width:${c.getBoundingClientRect().width}px">`).join("")}</colgroup><thead><tr>${cells.map(c => c.outerHTML.replace("<th", '<th style="display:table-cell"')).join("")}</tr></thead></table>`;
+    sb.removeEventListener("scroll", fhPlace); sb.addEventListener("scroll", fhPlace, { passive: true });
+    fhPlace();
+  }
+  function fhPlace() {
+    const sb = $("#board .scroll"), th = sb && sb.querySelector("thead");
+    if (!fh || !th) return;
+    const r = sb.getBoundingClientRect(), h = th.getBoundingClientRect().height;
+    const on = r.top < 0 && r.bottom > h + 40;
+    fh.classList.toggle("on", on);
+    if (!on) return;
+    fh.style.left = r.left + 1 + "px"; fh.style.width = sb.clientWidth + "px";
+    const t = fh.firstElementChild; t.style.transform = `translateX(${-sb.scrollLeft}px)`;
+    const n = t.querySelector("th.n"); if (n) { n.style.position = "relative"; n.style.transform = `translateX(${sb.scrollLeft}px)`; }
   }
 
   // Detail: last 12 months vs the same months a year before (dashed grey); a daily series without a year of history
