@@ -148,7 +148,7 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   await paperTick(db, {}, at("2026-12-18", "06:02"), { fetchIt: m.fetchIt, fetchEt: m.fetchEt, client });
   ok(asked.length === calls, "4 AI runs once per edition");
   const stt = await paperStatus(db);
-  ok(m.calls.filter(u => u === "ET").length === 1 && /403/.test(stt.paper_et || ""), "4 ET checked once an hour (at :07), answer kept for status");
+  ok(m.calls.filter(u => u === "ET").length === 2 && /403/.test(stt.paper_et || ""), "4 ET checked once after a deploy + once an hour (at :07), answer kept for status");
   ok(stt.editions.length >= 1 && stt.onFeed.length === 1, "4 status lists editions and matches");
 }
 console.log(fails ? `${fails} FAILED` : "all paper checks passed");

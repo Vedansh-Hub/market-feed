@@ -31,6 +31,7 @@ export const PAPERS = Object.freeze({
   mint: Object.freeze({ name: "Mint", city: "mumbai", page: (day, n) => `https://epaper.livemint.com/edition/mumbai?date=${day}&page=${n || 1}` }),
 });
 export const BS_LINK = "https://epaper.business-standard.com/bs_new/index.php?rt=landing/landingpage";
+const ET_PROBE = "2026-12-20a";
 const ET_VIEWER = "https://embed-epaper.indiatimes.com/publication-et,city-mumbai";
 
 // Mint's page "sections" → names a reader knows. Unknown ones are shown title-cased.
@@ -292,10 +293,14 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
     } else if (due) await db.batch([["UPDATE paper_ed SET matched = 1, brief = COALESCE(brief, '[]') WHERE paper = ? AND day = ?", [due.paper, due.day]]]);
   } catch (e) { log.aiError = e.message.slice(0, 160); await setMeta(db, "paper_ai_err", `${t.toISOString()} ${log.aiError}`).catch(() => {}); }
   // ET: may Cloudflare read its viewer? Once an hour 05-12 IST (one request), the answer kept for /paper/status.
-  if (im >= START_IST && im < GIVE_UP_IST && im % 60 === 7) try {
-    const r = await (opts.fetchEt || (u => fetch(u, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: AbortSignal.timeout(12e3) })))(ET_VIEWER);
-    const txt = (await r.text()).slice(0, 4000);
+  // Also once right after a deploy that changes ET_PROBE (owner, 20 Dec: "just open the website"): viewer page kept whole-ish.
+  const etNow = (await getMeta(db, "paper_et_probe")) !== ET_PROBE;
+  if (etNow || (im >= START_IST && im < GIVE_UP_IST && im % 60 === 7)) try {
+    if (etNow) await setMeta(db, "paper_et_probe", ET_PROBE);
+    const r = await (opts.fetchEt || (u => fetch(u, { headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,*/*;q=0.8", "Accept-Language": "en-IN,en;q=0.9" }, signal: AbortSignal.timeout(12e3) })))(ET_VIEWER);
+    const txt = (await r.text()).slice(0, 60000);
     await setMeta(db, "paper_et", `${t.toISOString()} ${r.status} ${txt.replace(/\s+/g, " ").slice(0, 300)}`);
+    if (r.status === 200) await setMeta(db, "paper_et_page", [...txt.matchAll(/<script[^>]*src="([^"]+)"/gi)].map(m => m[1]).join(" ") + " ||| " + txt.replace(/\s+/g, " ").slice(0, 3000));
     log.et = r.status;
   } catch (e) { await setMeta(db, "paper_et", `${t.toISOString()} fail ${e.message.slice(0, 120)}`).catch(() => {}); }
   return log;
