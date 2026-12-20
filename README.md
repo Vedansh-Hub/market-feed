@@ -1,7 +1,7 @@
 # MKT Flash (Market Flash)
 
-A live, flash-style news feed for Indian markets. Headlines from 50 feeds
-across 28 sources, newest first, with exact times in IST.
+A live, flash-style news feed for Indian markets. Headlines from 61 feeds
+across 38 sources, newest first, with exact times in IST.
 
 **New to the project?** Read the beginner's guide:
 [guide/Market-Flash-How-It-Works.pdf](guide/Market-Flash-How-It-Works.pdf).
@@ -15,8 +15,10 @@ across 28 sources, newest first, with exact times in IST.
   Hindu BusinessLine, The Hindu, Business Today, Times of India, CNBC (US),
   Financial Times (India page), NDTV Profit, RBI and SEBI, plus industry news
   from ET's sector sites (EnergyWorld, BFSI, Infra, Realty, Retail,
-  Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy), Mining Technology, ET Now, PV Magazine India and MediaNama (49 RSS feeds), plus
-  the government's important PIB press releases (50 feeds, 28 sources; each source's logo in the Sources picker)
+  Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy), Mining Technology, ET Now, PV Magazine India and MediaNama, industry trade sites (Renewable Watch, Powerline,
+  T&D India, Indian Infrastructure, India Mining Review, ETGovernment, Defense News), Mining.com,
+  Indian Express and Financial Express (its news sitemap), plus the government's important PIB press
+  releases (61 feeds, 38 sources; each source's logo in the Sources picker)
 - Each site's breaking feed is read every 5 seconds and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
@@ -79,6 +81,15 @@ across 28 sources, newest first, with exact times in IST.
   tags, short summaries and a daily brief (last 7 days automatically, older days on request); important ones
   go into the live feed as source "PIB"
 
+**More pages**
+- **Today's paper** (mktflash.in/paper): the morning's Mint (Mumbai) and Economic Times as a swipe deck
+  (right = save, left = skip, up = open), Claude Haiku summaries, a 5-line brief, "already on MKT Flash" marks
+- **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
+  filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points
+- **Signals** (mktflash.in/signals, still under review): the economy's pulse from free government data
+  (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI) with a daily AI verdict
+- **Share as picture** on every page: a high-quality card of the headline / release / pick / chart, never cut
+
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
   — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all
@@ -123,7 +134,8 @@ across 28 sources, newest first, with exact times in IST.
 1. A free word check (worker/group.js) looks for earlier headlines from other sites (24 h) sharing uncommon words.
 2. If there are any, **Claude Haiku** decides whether it is the same event; a repeat folds under the earliest
    headline ("+N sources") and stops there (no rating, no summary, no alert sound).
-3. **Claude Opus** rates it Important (red), Notable (bronze) or normal (worker/rate.js); **Claude Haiku** picks its tags (worker/tags.js).
+3. **Claude Haiku** screens it and picks its tags (worker/tags.js); clearly routine ones (~half) stop there. The rest
+   go to **Claude Opus**, which rates them Important (red), Notable (bronze) or normal (worker/rate.js).
 4. Red ones get a 3-5 sentence summary by **Claude Sonnet** from the article; bronze ones 2-3 sentences by **Claude Haiku**.
 
 The AI runs in its own Cloudflare Durable Object ("Rater"), so the feed hub never waits on it beyond the 30 s limit; if the
@@ -156,7 +168,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -180,6 +192,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v18 | Chat like WhatsApp: any-emoji reactions floating on the bubble, emoji picker, typing indicator, edit own message, star, share, swipe to reply, @mentions, pin, admin daily poll, chat search, slow mode, welcome card, 30 days of history; one Share menu on headlines (Copy / Share in chat / WhatsApp / X); **Notifications** menu on the bell (Important headlines, replies and mentions in chat; MKT Flash's own sound only, no pop-ups); tidier admin page (one-line rows, ⋯ menu, search); **Notebook notes**: notes on saved headlines, your own notes as coloured Keep-style cards (pin, colours), labels, search, Saved headlines / Notes tabs, edits sync |
 | v19 | **The AI desk**: Important (red) and Notable (bronze) judged by Claude Opus against the owner's definition (keyword rules deleted), switch All · Important N · Notable N; **AI summaries** under red (Sonnet, 3-5 sentences) and bronze (Haiku, 2-3) headlines; **tags by Haiku** (the 70 kept + 38 specific ones, most specific first); **same story shown once**: Haiku folds repeats from other sites under the first headline ("+N sources"), repeats never rated; **shown once final**: a new headline is held (max 30 s) until all AI work is done; owner's teach flags on admin devices + an importance guide Opus rewrites weekly; ~$60-80/month estimated |
 | v20 | **Phone notifications** (Web Push: Important / Notable / chat replies in the notification panel, AI summary attached); **Govt. Policy Tracker** page (/policy, monthly); **PIB** press releases page (/pib: by ministry, AI-marked important ones, summaries, daily brief, search over every day; important ones into the live feed); **15 more sources, 18 more feeds** (ET Now, 7 ET industry sites, Mercom, PV Magazine, Inc42, MediaNama, ThePrint, Mining Technology, PIB; more BusinessLine and BS feeds: 50 feeds, 28 sources) with source logos; new top: labelled icon row, filters beside the icons on computers, pinned date bars, focus hint; light/dark per side page |
+| v21 | **Today's paper** (Mint + ET swipe deck with AI summaries); **Insights** (best analysis of the day: Haiku filter, Opus stars in half-price batches, Sonnet key points); **Signals** (economy pulse from government data, behind the under-development gate); **Share as picture** everywhere; AI cost cuts (Haiku screen before Opus, 60 web searches/day); 10 more sources (61 feeds, 38 sources); Console: new layout, Visitors, AI costs; update dot + Force update on every page; two icon groups, Categories pill; Worker code 136 |
 
 ## Adding or removing a feed
 

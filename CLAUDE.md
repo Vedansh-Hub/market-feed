@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-49 RSS feeds ──▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+61 feeds ─────▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -1278,7 +1278,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
   (frozen sample, 16 Dec), and check with Playwright at 360/412/1280 px.
 - This container cannot reach the news sites, workers.dev or github.io.
   Use GitHub Actions instead (trigger with `gh api ... /dispatches`):
-  **Check worker** (runs on push: page, tags, reader, all 49 real feeds,
+  **Check worker** (runs on push: page, tags, reader, all 61 real feeds,
   deployed Worker), **Probe feeds** (candidate feed lists in `test/`),
   **Worker timing**, **Page startup** (real browser on the live site),
   **Safari check** (WebKit as iPhone 13, iPhone SE, desktop Safari against the
@@ -1309,7 +1309,7 @@ slug + base_version from get_artifact), so the link always shows the latest.
 
 ## Saved versions
 
-Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes), `v19` (18 Dec night: the AI desk: Opus Important/Notable, Sonnet/Haiku summaries, Haiku tags + same-story grouping, hold until final, teach flags + weekly guide; Worker code 52), `v20` (19 Dec evening: phone notifications, Govt. Policy Tracker /policy, PIB /pib with AI, 50 feeds / 28 sources + source logos, labelled icon row + pinned date bars, light/dark per page; Worker code 78) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
+Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes), `v19` (18 Dec night: the AI desk: Opus Important/Notable, Sonnet/Haiku summaries, Haiku tags + same-story grouping, hold until final, teach flags + weekly guide; Worker code 52), `v20` (19 Dec evening: phone notifications, Govt. Policy Tracker /policy, PIB /pib with AI, 50 feeds / 28 sources + source logos, labelled icon row + pinned date bars, light/dark per page; Worker code 78), `v21` (20 Dec evening: Today's paper, Insights, Signals (gated), Share as picture, Haiku screen before Opus, 61 feeds / 38 sources, Console Visitors + AI costs, update dot + Force update on every page; Worker code 136) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
 This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 Owner's rule (16 Dec): never move/replace an old version; save a new vN when a

@@ -140,7 +140,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <div class="box" style="background:#fff">
     <p style="margin:0 0 2mm"><b>Who this is for:</b> you, the owner. It assumes school-level computing and explains everything else from the ground up. Words in <b>bold</b> the first time are explained there and again in the glossary (chapter 15).</p>
     <p style="margin:0 0 2mm"><b>How to read it:</b> chapters 1–3 are the foundations. Chapter 4 is the big picture. Chapters 5–10 go part by part. Chapters 11–14 cover the code map, testing, limits and the project's history. Chapter 16 has exercises to try yourself.</p>
-    <p style="margin:0"><b>Version:</b> written for MKT Flash <b>version 20</b> (19 December 2026, Worker code 78). Live at <span class="mono">mktflash.in</span>.</p>
+    <p style="margin:0"><b>Version:</b> written for MKT Flash <b>version 21</b> (20 December 2026, Worker code 136). Live at <span class="mono">mktflash.in</span>.</p>
   </div>
 </section>
 
@@ -172,28 +172,27 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 
 <!-- ============ 1 ============ -->
 <h1><span class="num">1</span>What Market Flash does</h1>
-<p class="lead">Market Flash is a website (and an app you can install on your phone) that shows Indian market news headlines from 12 news sources, newest first, usually within seconds of the news site publishing them.</p>
-<p>It reads <b>31 news feeds</b> from these sources:</p>
+<p class="lead">Market Flash is a website (and an app you can install on your phone) that shows Indian market news headlines from 38 sources, newest first, usually within seconds of the news site publishing them, with Claude AI marking what matters.</p>
+<p>It reads <b>61 news feeds</b> from these sources (the Sources picker groups them the same way):</p>
 <table>
 <tr><th>Group</th><th>Sources</th></tr>
-<tr><td>Indian business news</td><td>CNBC-TV18, Economic Times, Livemint, Business Standard, Hindu BusinessLine, NDTV Profit, Business Today</td></tr>
-<tr><td>General news (business sections)</td><td>The Hindu, Times of India</td></tr>
-<tr><td>Global</td><td>CNBC (US)</td></tr>
-<tr><td>Regulators</td><td>RBI (press releases and notifications), SEBI</td></tr>
+<tr><td>Indian business news</td><td>CNBC-TV18, Economic Times, ET Now, Livemint, Business Standard, Hindu BusinessLine, NDTV Profit, Business Today, Financial Express, Indian Express</td></tr>
+<tr><td>General news (business sections)</td><td>The Hindu, Times of India, ThePrint</td></tr>
+<tr><td>Industry news</td><td>ET's sector sites (EnergyWorld, BFSI, Infra, Realty, Retail, Telecom, Pharma, Government), Mercom India, PV Magazine India, Renewable Watch, Powerline, T&amp;D India, Indian Infrastructure, Inc42, MediaNama, Defense News</td></tr>
+<tr><td>Commodities &amp; mining</td><td>Mining Technology, Mining.com, India Mining Review</td></tr>
+<tr><td>Global</td><td>CNBC (US), Financial Times (India page)</td></tr>
+<tr><td>Government &amp; regulators</td><td>RBI, SEBI, PIB (government press releases)</td></tr>
 </table>
-<p>On top of showing headlines, the page does a lot of work for you:</p>
+<p>On top of showing headlines, the site does a lot of work for you:</p>
 <ul>
-<li><b>Sections</b> (Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators) and <b>69 topic tags</b> in 7 colour groups (RBI, IPO, CRUDE OIL, FII / FPI…), read from the headline.</li>
-<li><b>Important only</b>: a points score that marks market-wide news in red (RBI/SEBI actions, data releases, big index moves, FII flows, trade deals, tariffs).</li>
-<li><b>Merged stories</b>: when five sites report the same news, you see it once with "+4 more".</li>
-<li><b>Alerts</b> (a sound for important news), <b>search with highlighting</b>, <b>source and topic pickers</b>, <b>four text sizes</b>, <b>light/dark theme</b>.</li>
-<li><b>Market status</b> ("Indian markets open/closed", with NSE holidays) and an IST clock.</li>
-<li><b>While you were away</b>: a summary of what arrived while the tab was hidden.</li>
-<li><b>⚡ speed labels</b>: how many seconds after publication each headline reached you.</li>
+<li><b>Important and Notable</b>: Claude Opus judges every new headline against your definition; Important in red, Notable in bronze, with AI summaries and up to 4 topic tags (section 7.9).</li>
+<li><b>Same story once</b>: when five sites report the same news, you see it once with "+4 sources".</li>
+<li><b>Notifications</b> on the phone (Important / Notable / chat replies), <b>search with highlighting</b>, <b>source and category pickers</b>, <b>four text sizes</b>, <b>light/dark theme</b>, <b>Share as picture</b>.</li>
+<li><b>Market status</b> (open/closed, with NSE holidays) and an IST clock; <b>While you were away</b> and <b>Arrived late</b> so you never lose your place; <b>⚡ speed labels</b>.</li>
 <li><b>Installable app</b>: an icon on the phone home screen, full screen, opens even offline.</li>
-<li><b>Archive</b>: a year of headlines with fast search, month and day buttons and a date range.</li>
-<li><b>Notebook</b>: bookmark headlines; <b>sync</b> keeps them (and your settings and reading place) the same on all your devices with one private code, no login.</li>
-<li><b>Chat</b>: one invite-only room; anyone reads, approved readers post.</li>
+<li><b>Archive</b>: a year of headlines with fast search. <b>Notebook</b> with notes, kept the same on all devices by <b>sync</b> (one private code, no login). <b>Chat</b>: one invite-only room.</li>
+<li><b>More pages</b>: <b>Today's paper</b> (Mint and ET as a swipe deck), <b>Insights</b> (the day's best analysis, scored by AI), <b>PIB</b> (government press releases), <b>Policy</b> (your monthly policy tracker) and <b>Signals</b> (the economy's pulse from government data, still under review).</li>
+<li>For you only: the <b>Console</b> at mktflash.in/console (join requests, visitors, AI desk, AI costs, Force update).</li>
 </ul>
 <div class="box why">
   <h4>speed is the core idea</h4>
@@ -283,7 +282,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <!-- news sites -->
   <rect x="10" y="30" width="150" height="200" rx="10" fill="#f6f7f9" stroke="#cfd4da"/>
   <text x="85" y="55" text-anchor="middle" font-weight="700" font-size="13">News sites</text>
-  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">28 sources · 50 feeds</text>
+  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">38 sources · 61 feeds</text>
   <g font-size="10.5"><text x="28" y="102">CNBC-TV18</text><text x="28" y="120">Economic Times</text><text x="28" y="138">Livemint</text><text x="28" y="156">Business Standard</text><text x="28" y="174">NDTV Profit …</text><text x="28" y="196" fill="#c0392f" font-weight="700">RBI · SEBI</text></g>
   <!-- worker -->
   <rect x="245" y="50" width="175" height="160" rx="10" fill="#fff4ec" stroke="#f0a868" stroke-width="1.5"/>
@@ -381,14 +380,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <p>On 16 Dec you sent screenshots: RBI headlines were pinned at the top showing 16:00 when it was still morning, with "⚡ 0s". The cause: RBI writes <code>Wed, 16 Dec 2026 10:30:00</code> with no time zone. A computer reading a time without a zone assumes UTC (London time), so 10:30 became 10:30 UTC = 16:00 IST, 5½ hours in the future. The fix (in <code>parseDate</code>): a time with no zone is Indian time, so subtract 5 h 30 min. Four tests were added so it can never come back, and the saved history was corrected ("27 times corrected").</p>
 </div>
 <h2>6.2 How sources were chosen</h2>
-<p>Every candidate feed is <b>probed</b> first: a GitHub robot downloads it and reports whether it works, how fresh it is and whether dates can be read (<code>test/probe-feeds.mjs</code>). Skipped sources and why: Moneycontrol (stale), Financial Express (403), Zee Business (404), NSE announcements (3 items), CNBC-TV18 web stories (slideshows), PIB as an RSS feed (Hindi only, no dates; since 19 December MKT Flash reads PIB's English releases page instead, section 7.11), Mining.com and ETAuto/Firstpost (they block Cloudflare's servers).</p>
+<p>Every candidate feed is <b>probed</b> first: a GitHub robot downloads it and reports whether it works, how fresh it is and whether dates can be read (<code>test/probe-feeds.mjs</code>). Skipped sources and why: Moneycontrol (stale), Financial Express (403), Zee Business (404), NSE announcements (3 items), CNBC-TV18 web stories (slideshows), PIB as an RSS feed (Hindi only, no dates; since 19 December MKT Flash reads PIB's English releases page instead, section 7.11), ETAuto/Firstpost and Moneycontrol (they block Cloudflare's servers).</p>
 <p><b>19 December: 15 more sources.</b> You picked from probe lists of candidate feeds: ET Now (fast), ET's industry sites (EnergyWorld, BFSI, Infra, Realty, Retail, Telecom, Pharma), Mercom India and PV Magazine India (solar), Inc42 (startups), MediaNama, ThePrint Economy, Mining Technology, more BusinessLine and Business Standard feeds, and PIB. That makes <b>50 feeds from 28 sources</b>. A lesson from that day: a feed can pass the GitHub probe and still refuse Cloudflare, so after adding one, check <code>/stats</code> for failed reads. Each source now shows its own small logo in the Sources picker (fetched once by a workflow, kept in <code>docs/logos/</code>; initials when there is none); the feed itself stays without logos, to keep it calm.</p>
 
+<p><b>20 December: 10 more sources (61 feeds, 38 sources).</b> Industry trade sites: Renewable Watch, Powerline, T&amp;D India, Indian Infrastructure, India Mining Review, ETGovernment and Defense News. Then Mining.com, Indian Express (business) and Financial Express, after checking from Cloudflare itself (not just from GitHub). Two tricks made them work: a feed may carry its own honest reader name (<code>ua</code>), because Mining.com refused the old one but accepts "MKTFlashCheck"; and Financial Express has switched its RSS feeds off, so the Worker reads its <b>Google news sitemap</b> instead (a list of its newest articles made for Google News, with exact times, but no summaries). Moneycontrol and ETAuto block Cloudflare everywhere, so they only appear on Insights, found by AI web search (section 7.13). Your rule: AI web search never feeds the live feed.</p>
 <!-- ============ 7 ============ -->
 <h1><span class="num">7</span>The backend: the Cloudflare Worker</h1>
 <p class="lead">The Worker is one JavaScript file, <code>worker/worker.js</code> (about 350 lines). Cloudflare runs it on its servers. Each time your page sends a request, Cloudflare runs the Worker's <code>fetch</code> function, which must produce an answer.</p>
 <h2>7.1 The feed list: the single source of truth</h2>
-<p>At the top of the file is <code>FEEDS</code>, the list of all 50 feeds (49 RSS feeds plus PIB, which is built from MKT Flash's own PIB database, section 7.11). Each entry looks like:</p>
+<p>At the top of the file is <code>FEEDS</code>, the list of all 61 feeds (60 news feeds plus PIB, which is built from MKT Flash's own PIB database, section 7.11). Each entry looks like:</p>
 <pre>{ site: <span class="s">"Livemint"</span>, section: <span class="s">"Markets"</span>, url: <span class="s">"https://www.livemint.com/rss/markets"</span>, fast: <span class="k">true</span> },</pre>
 <p><code>fast: true</code> marks the 11 feeds where breaking stories appear first (each site's "latest" or "markets" feed). They're read every <b>5 seconds</b>; the rest every <b>20 seconds</b>. The history script reads this same list, so adding a source means editing one place.</p>
 <h2>7.2 What happens on every request</h2>
@@ -467,6 +467,42 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 
 <h2>7.12 The Govt. Policy Tracker page (19 December)</h2>
 <p>Your monthly "Govt. Policy Tracker" (made in a separate Claude project with the policy-tracker skill) now has its own page, <b>mktflash.in/policy</b> (the government-building icon). Each month you upload the new file; it is saved as <code>policy/YYYY-MM.md</code> (named by the month it covers), <code>node policy/build.mjs</code> turns it into <code>docs/policy.json</code>, and a check (<code>test/check-policy.mjs</code>) makes sure no row went missing. The page has four views: <b>All policies</b> (every heading folds; on a computer a list with a detail card on the right), <b>What's new this month</b> (word-level changes since last month), <b>Upcoming</b> and an <b>Index</b>. Status and Order are menus of our own, sections have calm colours, and the line under the title says which month it covers and when it was updated, so it stays right by itself every month. No server or AI is involved: it is a plain page built from your file.</p>
+
+
+<h2>7.13 Insights: analysis worth reading (19–20 December)</h2>
+<p><b>mktflash.in/mustread</b> (readers see the name <b>Insights</b>, the coffee-cup icon) is the slow counterpart of the live feed: not news, but long reads that teach something. The code is <code>worker/mustread.js</code>; it runs from the Worker's minute timer and stores everything in the archive database (table <code>reads</code>).</p>
+<ol class="steps">
+<li><b>Reading everything.</b> 41 analysis feeds (ET Prime, BusinessLine Explainer/Data/Portfolio, FT Opinion and Big Read, The Hindu Data, ThePrint Opinion, RBI speeches and more), 4 listing pages (HBR, MiningVisuals, Ramp Economics Lab, Mint Lounge), Swarajya from its news sitemap, plus the home and section pages of all the live feed's sites ("read in full"). Each is read every 30 minutes, one slot per minute, so it never bursts.</li>
+<li><b>A cheap first filter, Claude Haiku.</b> Links the live feed already showed are skipped. The rest go to Haiku in groups of up to 40 titles: "could this be worth a reader's time?" It drops the obvious (round-ups, podcasts, shopping lists) and keeps anything unsure. Tested: 20% fewer expensive calls, and not one of 122 starred pieces lost.</li>
+<li><b>The judge, Claude Opus, at half price.</b> The article's opening is fetched, then every few minutes all waiting pieces go to Opus as one <b>Message Batch</b> (Anthropic's half-price way of asking many questions at once; answers come back within minutes to hours). Opus scores 0–10 against your ten qualities (interesting, knowledge-rich, eye-opening, forward-looking, catches a trend, original data, contrarian with evidence, connects the dots, expert voice, clarity). 8+ = ★★★, 7 = ★★, 6 = ★; below 6 is hidden.</li>
+<li><b>Key points, Claude Sonnet.</b> Every starred piece of the last 3 days gets 3–5 key points written from the article itself (another half-price batch). For paywalled pieces only the free preview is used, labelled "from the free preview"; never anything behind the paywall.</li>
+<li><b>Backup readers.</b> A source that fails for an hour is looked up by AI web search once a day (your pick, over Bing/Google News). Moneycontrol and ETAuto are read only this way.</li>
+</ol>
+<p>The page is a magazine (warm paper, serif headlines, the day's top pick big): filters All / ★★+ / ★★★ with counts, days, a Sources list where readers can switch sources off, bookmarks into the Notebook (Insights tab), and share pictures. A piece is filed on the day <i>we found it</i>; an older publish date shows as a "Published 17 Dec" tag. Cost estimate: about $20 a month. Status: <code>api.mktflash.in/reads/status</code>.</p>
+
+<h2>7.14 Signals: the economy's pulse (20 December)</h2>
+<p><b>mktflash.in/signals</b> (pulse-line icon) puts free government "alternative data" on one board, so you can see how the real economy is moving before the official GDP figure. Code: <code>worker/altdata.js</code>, table <code>alt</code> in the archive database. Each source has its own minute of the hour, so they never pile up:</p>
+<ul>
+<li><b>Daily</b>: power demand and solar (CEA), power exchange prices and volume (IEX), vehicle registrations with two-wheelers, cars, EV share (Vahan), gold and silver rates (IBJA), foreign and domestic fund flows (NSE).</li>
+<li><b>Weekly / monthly</b>: e-way bills and GST collections (gst.gov.in Excel files, read by our own small spreadsheet reader), fuel use (PPAC PDFs, read by Claude Haiku), forex reserves, bank credit, deposits, money supply and liquidity (RBI's weekly release), CPI, WPI, IIP, services index, GDP and renewable capacity (MoSPI's open data), exports, imports, rail freight, coal, core industries and unemployment (PIB releases, figures picked out by Haiku), PMI (read by Haiku from our own archive's headlines).</li>
+<li><b>The daily pulse</b>: after 8 AM, if any number changed, Claude Sonnet writes one verdict (Strong / Firm / Steady / Mixed / Soft / Weak), one line, and a note per signal.</li>
+</ul>
+<p>The page shows a table of year-on-year changes over 6 months (blue = faster, orange = slower; never red, which means Important); tap a row for a 12-month chart against the year before. Past months were filled once from history files, including the figures you copied by hand. Sources that turned out to be blocked or behind a captcha are listed in the notes so nobody retries them. It is still <b>behind the "Under development" gate</b>: readers see a card, your Console devices see the real page (section 9.10). Cost: about $1 a month.</p>
+
+<h2>7.15 Today's paper (20 December)</h2>
+<p><b>mktflash.in/paper</b> shows the morning's newspapers as a deck of cards you swipe through (your pick "Q" from 19 drawn looks). Code: <code>worker/paper.js</code>, tables <code>paper_ed</code> and <code>paper_story</code>.</p>
+<ul>
+<li><b>Mint (Mumbai edition)</b>: from 5 AM the timer reads Mint's public e-paper, one request at a time like a normal reader, page by page. Advert pages, teasers and repeats are dropped.</li>
+<li><b>Economic Times</b>: ET's e-paper files need a paid login (we never use yours), so its public "Print Edition" page is read instead: every printed headline with its standfirst and a link to the free article.</li>
+<li><b>Claude Haiku</b> writes a short <b>AI summary</b> of each story (only the new facts, numbers and what changes; the whole text is kept only until it is summarised, then wiped), at half price in one morning batch. It also writes a 5-line brief, spots stories that were already on MKT Flash ("On MKT Flash at 6:42 PM yesterday"), and stories printed by both papers (shown once, "Also in ET").</li>
+</ul>
+<p>Swipe right = save to the Notebook, left = skip, up = open at the publisher; big SAVE / SKIP labels and a badge show what happened. A reading ring counts read / saved / notes and your streak of finished days. Public since 20 December. Cost: about $1 a month.</p>
+
+<h2>7.16 Share as picture (20 December)</h2>
+<p>Share on any headline now offers <b>Picture</b>, <b>Picture + Link</b> and <b>Link</b>, then WhatsApp, X, Chat and More. The picture is drawn on the reader's own device (no server, no cost) by <code>docs/share.js</code>: a clean light card with the logo, IMPORTANT/NOTABLE, the site and time, the headline, tags and the AI summary, and "mktflash.in" at the bottom. Your rules: <b>high quality</b> (1,440 pixels wide) and <b>nothing is ever cut</b> (a long summary makes a taller picture). The same engine shares Archive results, Notebook saves, PIB releases and briefs, Insights picks, Signals (with the chart) and Policy entries. X crops tall pictures, so the X button fits the card to X's 4:5 shape with smaller text instead. Chat messages and private notes have no share, on purpose.</p>
+
+<h2>7.17 AI costs in the Console (20 December)</h2>
+<p>Every AI answer from Anthropic says exactly how many tokens (pieces of words) it used. Since Worker code 135 the Worker writes those numbers into the archive database (table <code>ai_use</code>, <code>worker/aicost.js</code>) per day, per page (Live feed, PIB, Insights, Signals, Paper) and per model, and works out the dollars from the list prices (half for batches). Console → Content &amp; AI → <b>AI costs</b> shows today, yesterday, 7 days, this month and "this month at this pace", by page, by model and day by day. It is our own count from the real answers, so it should match the Anthropic bill closely; counting started on 20 December.</p>
 
 <!-- ============ 8 ============ -->
 <h2>7.7 The live viewer count</h2>
@@ -588,6 +624,15 @@ beat.onmessage = poll;      <span class="c">// every tick: ask the Cloudflare Wo
 
 <h2>9.9 The new top of the page (19 December)</h2>
 <p>To make room for new pages, the search box became one of a row of <b>labelled icons</b>: Search, Archive, Notebook, Chat, Policy, PIB (tap Search and the row turns into the search box; ✕ closes and clears it). On computers wider than 1000 px the Categories / Topics / Sources filters sit on the left of that same row, as small soft pills; on tablets the filters join the top bar as one block; phones keep their own row. Each day now starts with a <b>date bar</b> ("Today", the date, and how many headlines) that stays pinned at the top while you scroll, until the next day's bar slides over it. While "All" is chosen, a quiet hint suggests switching to Important or Notable for a focused feed. Every side page (Archive, Notebook, Chat, Policy, PIB) got its own light/dark switch, and each remembers its own choice (a page you never flipped follows the home page; Policy and PIB open light).</p>
+
+<p><b>20 December: two icon groups.</b> The Categories dropdown (sections) is gone and the old Topics pill is now called <b>Categories</b>. On computers the icons are in two groups: Search, Archive, Notebook, Paper in the middle; Chat, Policy, PIB, Signals, Insights on the right. On phones Search, Archive, Notebook and Paper sit between the Categories and Sources pills, and a bar at the bottom holds Signals, Policy, Chat, PIB and Insights (it slides away while you scroll down).</p>
+
+<h2>9.10 Updates on every page, Force update and the "Under development" gate (19–20 December)</h2>
+<ul>
+<li><b>The blue update dot on every page.</b> When the site is published, a small file <code>versions.json</code> (a "notice board", ~300 bytes) lists a fingerprint of each page. Every page (via <code>docs/fresh.js</code>) checks it a few seconds after opening, every 15 minutes and when you come back to the tab; if its own page changed, a refresh button with a blue dot appears. Tapping it reloads at the same place. It never reloads by itself.</li>
+<li><b>Force update</b> (Console → System). For an urgent fix: pick a page or "All pages", tap twice, and every open copy of that page reloads itself within a minute, each after a random wait of up to 30 seconds (so a thousand readers don't all hit the site in the same second) and never while someone is typing.</li>
+<li><b>The "Under development" gate</b> (<code>docs/devgate.js</code>). Your idea: publish a new page and still review it before readers see it. A page with the gate shows readers only an "Under development" card and loads nothing; on devices where your Console is unlocked you see the real page with an amber "only you see this" pill. Making it public = removing one line. Signals is behind it now; Paper went public on 20 December.</li>
+</ul>
 
 <!-- ============ 10 ============ -->
 <h1><span class="num">10</span>The installable app (PWA)</h1>
@@ -734,7 +779,7 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <tr><td>History size</td><td>800 headlines, ~650 KB</td><td>Downloaded once when the page opens.</td></tr>
 <tr><td>Phone data use</td><td>~5–15 MB/day if left open all day</td><td>Mostly the tiny "same" answers plus their HTTP labels; well within your 40–50 MB/day limit.</td></tr>
 <tr><td>Headlines per day (all sources)</td><td>~800–1,000</td><td>About 3% are "important".</td></tr>
-<tr><td>Monthly cost</td><td><b>~$60–80 all in</b> (~₹5,000–7,000)</td><td>Cloudflare Workers Paid ($5) plus the AI desk, estimated from tests at ~800 headlines a day (not a bill). The parts add up to about $45–50; the rest is headroom for busy news days and test runs. The parts: Opus rating ~$30–35 (less now that repeats skip it), importance guide in each rating ~$6, Haiku tags ~$4, red summaries ~$2.6, bronze ~$1, repeat checks ~$1, weekly guide rewrites ~$1.</td></tr>
+<tr><td>Monthly cost</td><td><b>~$90–110 all in</b> (~₹7,500–9,000), estimate</td><td>Cloudflare Workers Paid ($5) plus the AI: the live feed's AI desk ~$45–65 after the 20 Dec cuts (Haiku screen halves the Opus calls, web searches capped at 60 a day), Insights ~$20, Today's paper ~$1, Signals ~$1, PIB a few dollars. Estimates from tests, not a bill: since 20 Dec the Console's <b>AI costs</b> page shows the real figure every day (section 7.17).</td></tr>
 <tr><td>AI daily caps</td><td>2,500 ratings · 1,500 repeat checks · 3,000 tag calls · 80 red + 400 bronze summaries</td><td>A runaway day can't cost more than a few dollars.</td></tr>
 </table>
 
@@ -827,10 +872,7 @@ item.site                              <span class="c">// reading a property →
 <tr><td><b>v18</b></td><td>Chat extras (section 7.8): the bell becomes a Notifications menu (Important headlines / Replies and mentions in chat), a sound for replies and @mentions (no pop-ups), an emoji button, a number, blue dot and amber dot on the chat button, one Share menu on every headline (Copy, Share in chat, WhatsApp, X), @mentions with suggestions, pinning any message from the chat, and an admin daily poll ("Nifty today?"), any-emoji reactions, a full emoji picker, typing indicator, edit, star, swipe to reply and a ↓ button, chat search, slow mode and a welcome card. Reactions now float on the edge of the bubble, and the chat keeps 30 days of messages (was 7). The admin page has compact one-line rows with a ⋯ menu and a search, so it scales to many members. The <b>Notebook</b> got notes: your own note under a saved headline (a small yellow sticky note), notes of your own in a Notes tab as coloured cards (colour picker, pin to top), coloured labels, search and filters, two tabs (Saved headlines | Notes), and sync now carries edits too.</td></tr>
 <tr><td><b>v19</b></td><td>The AI desk (section 7.9). <b>Important</b> (red) and <b>Notable</b> (bronze) are judged by Claude Opus against your definition, with an importance guide Opus rewrites weekly and your own flags as examples; the keyword score is gone. The switch reads All · Important · Notable with today's counts. <b>AI summaries</b> under red (Sonnet, 3–5 sentences) and bronze (Haiku, 2–3) headlines. <b>Tags by Haiku</b>: your 70 plus 38 specific ones, most specific first. <b>Same story, shown once</b>: Haiku spots repeats from other sites and folds them under the first headline ("+N sources"), even hours later; repeats are never rated. <b>Shown once final</b>: a new headline waits (max 30 s) until all of this is done, so it never changes after you've read it. The sync panel always explains what the code is.</td></tr>
 <tr><td><b>v20</b></td><td><b>Phone notifications</b> (section 7.10): Important, Notable and chat replies in the phone's notification panel, with the AI summary. The <b>PIB page</b> with AI-marked important releases, summaries, a daily brief and search over every day; important ones also reach the live feed (7.11). The <b>Govt. Policy Tracker</b> page, updated monthly from your file (7.12). <b>15 more sources</b> (50 feeds, 28 sources) with logos in the Sources picker (6.2). A new top: labelled icons, filters beside them on computers, pinned date bars, a focus hint, and light/dark on every page (9.9). Worker code 78.</td></tr>
-<tr><td><b>after v20</b></td><td>20 Dec, cost cuts on the AI desk (your picks): web searches for summaries capped at 60 a day (was 200); Claude Haiku screens every new headline before Claude Opus, and picks its tags in the same call, so about half the headlines never reach Opus (section 7.9). Worker code 100.</td></tr>
-<tr><td><b>after v20</b></td><td>20 Dec, <b>Visitors</b> in the Console (section 7.8): how many people are on each page right now, a 24-hour chart, devices per day (new and returning), page opens, where visitors came from, phone vs computer, 7- and 30-day totals. Worker code 120.</td></tr>
-<tr><td><b>after v20</b></td><td>20 Dec, more <b>Visitors</b> numbers: most-read headlines and sources, what readers did, countries, opens by hour, speed on readers' screens, return rate (section 7.8). Worker code 122.</td></tr>
-<tr><td><b>after v20</b></td><td>20 Dec, <b>new Console layout</b> (look A "calm cards"): five folding menu groups, a Today dashboard with "Needs you", trend lines and a period switch, Jump to (/), bottom bar on phones. Page only.</td></tr>
+<tr><td><b>v21</b></td><td>20 Dec. <b>Today's paper</b> (7.15): Mint and ET as a swipe deck with AI summaries. <b>Insights</b> (7.13): the day's best analysis from 70+ feeds and whole sites, filtered by Haiku, scored by Opus at half price, with key points. <b>Signals</b> (7.14): the economy's pulse from free government data (behind the "Under development" gate). <b>Share as picture</b> everywhere (7.16). <b>AI cost cuts</b>: Haiku screens every headline before Opus (half the Opus calls), web searches capped at 60 a day (7.9). <b>10 more sources</b>: 61 feeds, 38 sources (6.2). Console: new layout, <b>Visitors</b> on every page, <b>AI costs</b> per day, page and model (7.8, 7.17). Update dot on every page, Force update, the gate (9.10). New icon groups, Categories pill (9.9). Worker code 136.</td></tr>
 </table>
 <h2>16.2 Decisions you made that shaped the product</h2>
 <ul>

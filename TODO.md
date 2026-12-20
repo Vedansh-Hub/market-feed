@@ -2,8 +2,8 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
-them); the list was renumbered on 18 Dec 2026. Last updated 19 Dec 2026 (evening).
-Background on everything is in CLAUDE.md; latest saved version: **v20** (19 Dec evening); next will be v21.
+them); the list was renumbered on 18 Dec 2026. Last updated 20 Dec 2026 (evening).
+Background on everything is in CLAUDE.md; latest saved version: **v21** (20 Dec evening); next will be v22.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -17,7 +17,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v20** (19 Dec 
 - ~~**2.4** Bookmarks~~ ✅ live 18 Dec as the Notebook, with sync across devices
 - **2.5** Market calendar
 - **2.6** Trending now
-- **2.7** Share as image
+- ~~**2.7** Share as image~~ ✅ 20 Dec: Share as picture on every page (Picture / Picture + Link / Link, X-sized pictures)
 - ~~**2.8** Invite-only chat~~ ✅ live 18 Dec (mktflash.in/chat, admin at /admin, chat button on the main page, messenger look)
 - ~~**2.9** Important headlines rebuilt with AI~~ ✅ live 18 Dec night: Claude Opus rates Important (red) / Notable (bronze), keyword rules deleted, owner's teach flags + weekly self-written importance guide; Sonnet/Haiku summaries; Haiku tags (108 + COMMODITY - X); Haiku same-story grouping before the rating; each headline held until final (max 30 s). ~$60-80/month estimated.
 - **2.10** More AI extras: briefs, archive Q&A (cap its cost) (why-it-matters = the summaries and finer tags are done, see 2.9)
@@ -51,7 +51,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v20** (19 Dec 
   Until then: Cloudflare dashboard → mktflash.in → Analytics & Logs → Traffic → "Unique visitors" (rough:
   counts internet addresses, not people; includes UptimeRobot and GitHub checks).
 - **4.9** (owner) Check the second UptimeRobot monitor points at https://api.mktflash.in/health
-- **4.10** Move page hosting from GitHub Pages to Cloudflare Pages (some Indian internet providers block GitHub Pages: the owner's laptop on one provider couldn't open mktflash.in on 18 Dec while api.mktflash.in worked). Test address first (mktflash.pages.dev, open it on the blocked connection), then the owner adds mktflash.in as a custom domain in the Cloudflare dashboard; undo = put back the 4 GitHub A records.
+- **4.10** (IN PROGRESS 20 Dec, "Migration to Cloudflare" thread) Move page hosting from GitHub Pages to Cloudflare Pages (some Indian internet providers block GitHub Pages: the owner's laptop on one provider couldn't open mktflash.in on 18 Dec while api.mktflash.in worked). Test address first (mktflash.pages.dev, open it on the blocked connection), then the owner adds mktflash.in as a custom domain in the Cloudflare dashboard; undo = put back the 4 GitHub A records.
 
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
 - ~~**4.12** Delete worker/opus-1000.js~~ ✅ removed 19 Dec (Worker code 68)
