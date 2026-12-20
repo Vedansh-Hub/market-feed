@@ -217,15 +217,24 @@
 
   async function sharePicture(item, withLink) {
     let f; try { f = file(item.card()); } catch (e) { console.error(e); say("Couldn't make the picture"); return; }
-    if (navigator.canShare?.({ files: [f] })) {
+    // Computers (mouse, no touch): the system share box (Windows) can't paste as a picture, so the
+    // picture goes on the clipboard AS AN IMAGE (owner, 20 Dec). Phones keep the share sheet.
+    const desktop = matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
+    if (!desktop && navigator.canShare?.({ files: [f] })) {
       try { await navigator.share(withLink && item.link ? { files: [f], text: `Read more: ${item.link}` } : { files: [f] }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
+    const paste = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘V" : "Ctrl+V";
     let copied = false;
-    try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); copied = true; } } catch {}
+    try {
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); copied = true;
+      }
+    } catch {}
+    if (copied) { say(withLink && item.link ? `Picture copied. Paste it with ${paste}, then use Link for the link` : `Picture copied. Paste it with ${paste}`); return; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    say(copied ? "Picture copied and downloaded" : "Picture downloaded");
+    say("Picture saved to your Downloads");
   }
 
   // ---------- the menu ----------
