@@ -928,6 +928,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
+- **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** Share menu line
+  after "Copy headline and link" (`data-sh="pic"`, `sharePicture`, `cardCanvas`, `cardFile`). Drawn on the device (canvas,
+  1080 px wide, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze) outline pill,
+  SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box (red/bronze label) or the site's
+  description (≤320 chars), footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the
+  share sheet stays inside the tap; phones = share sheet with the picture + "headline, link, via MKT Flash" text; no file
+  share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line

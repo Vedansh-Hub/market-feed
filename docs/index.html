@@ -3258,9 +3258,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const m = $("#shareMenu");
     if (!m.hidden && shareFor?.it === it) return shareClose();
     shareFor = { it, btn };
+    try { document.fonts?.load("800 22px Inter", it.title + "₹"); } catch {} // ready before "Share as picture" is tapped
     const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     m.innerHTML = [
       `<button type="button" role="menuitem" data-sh="copy">${ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>')}Copy headline and link</button>`,
+      `<button type="button" role="menuitem" data-sh="pic">${ic('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}Share as picture</button>`,
       chatMember() ? `<button type="button" role="menuitem" data-sh="chat">${ICON_TALK}Share in chat</button>` : "",
       `<button type="button" role="menuitem" data-sh="wa">${ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>')}WhatsApp</button>`,
       `<button type="button" role="menuitem" data-sh="x">${ic('<path d="M4 4l16 16M20 4L4 20" stroke-width="1.8"/>')}Post on X</button>`,
@@ -3304,12 +3306,96 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     finally { teaching = false; }
   }
 
+  // ---------- Share as picture (owner, 20 Dec; design "B v2" picked from drafts in project files share-picture/) ----------
+  // Draws the headline as a clean card on the reader's own device (canvas, no server, nothing on the
+  // headline path): white top banner with the logo + IMPORTANT/NOTABLE label, headline, tags, the AI
+  // summary (or the site's description), footer "mktflash.in". No bookmark / share / flag icons.
+  // Everything runs synchronously inside the tap so phones still allow the share sheet.
+  function cardCanvas(it) {
+    const W = 360, S = 3, P = 20, F = "Inter,system-ui,sans-serif";
+    const lvl = it.hot ? ["IMPORTANT", "#b83a34", "#b83a34"] : it.soft ? ["NOTABLE", "#8a5a22", "#b0793a"] : null;
+    const ai = (it.hot || it.soft) && aiSumOf(it) ? String(aiSumOf(it).s).replace(/\s+/g, " ").trim() : "";
+    let desc = !ai && it.summary && !repeatsHeadline(it.title, it.summary) ? String(it.summary).replace(/\s+/g, " ").trim() : "";
+    if (desc.length > 320) desc = desc.slice(0, 320).replace(/\s+\S*$/, "") + "…";
+    const tags = showTags(it).slice(0, 4);
+    const when = it.dateOnly ? new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(it.date)
+      : new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(it.date) + ", " +
+        new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(it.date);
+    const meta = (it.site + " · " + when).toUpperCase();
+    const c = document.createElement("canvas"), x = c.getContext("2d");
+    const font = (w, s) => (x.font = `${w} ${s}px ${F}`);
+    const wrap = (text, w, s, max) => { // words → lines that fit in max px
+      font(w, s); const out = []; let line = "";
+      for (const word of String(text).split(/\s+/).filter(Boolean)) {
+        const t = line ? line + " " + word : word;
+        if (x.measureText(t).width <= max || !line) line = t; else { out.push(line); line = word; }
+      }
+      if (line) out.push(line); return out;
+    };
+    const IN = W - 2 * P;
+    const hLines = wrap(it.title, 800, 22, IN), sumLines = ai ? wrap(ai, 400, 13, IN - 26) : [], dLines = desc ? wrap(desc, 400, 13, IN) : [];
+    // tag rows
+    font(700, 10); const tagRows = [[]]; let tx = 0;
+    for (const t of tags) { const tw = x.measureText(t.toUpperCase()).width + 16; if (tx && tx + tw > IN) { tagRows.push([]); tx = 0; } tagRows[tagRows.length - 1].push([t.toUpperCase(), tw]); tx += tw + 5; }
+    const tagH = tags.length ? tagRows.length * 25 + 8 : 0;
+    const head = 4 + 56, bodyTop = head + 18;
+    let H = bodyTop + 18 + 8 + hLines.length * 27.5 + 10 + tagH + (ai ? 34 + sumLines.length * 21 + 6 + 4 : dLines.length ? dLines.length * 21 + 8 : 0) + 50;
+    H = Math.ceil(H);
+    c.width = W * S; c.height = H * S; x.scale(S, S); x.textBaseline = "alphabetic";
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#c0392f"; x.fillRect(0, 0, W, 4);
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+    // logo: MKT + red pill with bolt + FLASH
+    font(800, 18); x.fillStyle = "#2b2d31"; x.fillText("MKT", P, 38); let lx = P + x.measureText("MKT").width + 5;
+    font(800, 14.4); const fw = x.measureText("FLASH").width + 1.5;
+    x.fillStyle = "#c0392f"; rr(lx, 22, fw + 25, 22, 5); x.fill();
+    x.save(); x.translate(lx + 6, 26.5); x.scale(.76 * 9 / 26, 13 / 54); x.fillStyle = "#fff";
+    x.beginPath(); x.moveTo(24, 0); x.lineTo(0, 32); x.lineTo(12, 32); x.lineTo(8, 54); x.lineTo(34, 20); x.lineTo(20, 20); x.lineTo(26, 0); x.closePath(); x.fill(); x.restore();
+    font(800, 14.4); x.fillStyle = "#fff"; x.letterSpacing !== undefined && (x.letterSpacing = ".4px"); x.fillText("FLASH", lx + 18, 38.5); x.letterSpacing !== undefined && (x.letterSpacing = "0px");
+    if (lvl) { font(800, 10.5); if (x.letterSpacing !== undefined) x.letterSpacing = "1px"; const lw = x.measureText(lvl[0]).width + 18;
+      x.strokeStyle = lvl[2]; x.lineWidth = 1.5; rr(W - P - lw, 20, lw, 24, 12); x.stroke(); x.fillStyle = lvl[1]; x.fillText(lvl[0], W - P - lw + 9.5, 36); if (x.letterSpacing !== undefined) x.letterSpacing = "0px"; }
+    x.fillStyle = "#ebe9e5"; x.fillRect(0, head, W, 1);
+    let y = bodyTop + 10;
+    font(700, 11.5); if (x.letterSpacing !== undefined) x.letterSpacing = ".4px"; x.fillStyle = "#8f949b"; x.fillText(meta, P, y); if (x.letterSpacing !== undefined) x.letterSpacing = "0px";
+    y += 16;
+    font(800, 22); x.fillStyle = "#1d1f22"; for (const l of hLines) { y += 27.5; x.fillText(l, P, y - 6); }
+    y += 10;
+    if (tags.length) { for (const row of tagRows) { let rx = P; for (const [t, tw] of row) { x.fillStyle = "#f1efeb"; rr(rx, y, tw, 20, 5); x.fill(); font(700, 10); x.fillStyle = "#2b2d31"; x.fillText(t, rx + 8, y + 13.5); rx += tw + 5; } y += 25; } y += 8; }
+    if (ai) { const bh = 34 + sumLines.length * 21 + 6; x.fillStyle = "#f6f5f2"; rr(P, y, IN, bh, 10); x.fill();
+      font(700, 10.5); if (x.letterSpacing !== undefined) x.letterSpacing = ".5px"; x.fillStyle = lvl ? lvl[1] : "#686c72"; x.fillText("✦ AI SUMMARY", P + 13, y + 22); if (x.letterSpacing !== undefined) x.letterSpacing = "0px";
+      font(400, 13); x.fillStyle = "#3d4046"; let sy = y + 22; for (const l of sumLines) { sy += 21; x.fillText(l, P + 13, sy); } y += bh + 12; }
+    else if (dLines.length) { font(400, 13); x.fillStyle = "#686c72"; for (const l of dLines) { y += 21; x.fillText(l, P, y - 4); } y += 8; }
+    font(400, 11.5); x.fillStyle = "#8f949b"; x.fillText("Get headlines first", P, H - 20);
+    font(800, 12); x.fillStyle = "#c0392f"; const mw = x.measureText("mktflash.in").width; x.fillText("mktflash.in", W - P - mw, H - 20);
+    return c;
+  }
+  function cardFile(it) { // synchronous (toDataURL), so the share stays inside the tap
+    const url = cardCanvas(it).toDataURL("image/png"), bin = atob(url.split(",")[1]), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const name = "mktflash-" + (String(it.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "headline") + ".png";
+    return new File([u8], name, { type: "image/png" });
+  }
+  async function sharePicture(it) {
+    let file; try { file = cardFile(it); } catch { toast("Couldn't make the picture"); return; }
+    const text = `${it.title}\n${it.link}\n\nvia MKT Flash`;
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return; }
+      catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
+    }
+    let copied = false;
+    try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); copied = true; } } catch {}
+    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast(copied ? "Picture copied and downloaded" : "Picture downloaded");
+  }
+
   function shareClose() { const m = $("#shareMenu"); if (m.hidden) return; m.hidden = true; shareFor?.btn?.setAttribute("aria-expanded", "false"); shareFor = null; }
   $("#shareMenu").addEventListener("click", async e => {
     const b = e.target.closest("[data-sh]"); if (!b || !shareFor) return;
     const it = shareFor.it, k = b.dataset.sh; shareClose();
     const text = `${it.title}\n${it.link}`;
     if (k === "copy") { try { await navigator.clipboard.writeText(text); toast("Headline and link copied"); } catch { toast("Couldn't copy"); } }
+    else if (k === "pic") sharePicture(it);
     else if (k === "chat") openPage("chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title));
     else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(text + "\n\nvia MKT Flash"), "_blank", "noopener");
     else if (k === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + "&url=" + encodeURIComponent(it.link), "_blank", "noopener");
