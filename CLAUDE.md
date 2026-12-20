@@ -1057,7 +1057,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Top section = owner's pick "H · ticker row" (20 Dec, drafts in project files alt-data/top-redesign/; code 141):** the
   pulse now has `head` (AI headline, h1) + a longer `line` (dek); the old verdict / Strongest / Weakest cards are gone; a row of
   six key numbers (`TICK`: GDP, inflation, factory output, vehicle sales, bank credit, imports; rate rows show level + "was X%",
-  others y/y; tap = that row opens). `PULSE_V` in altdata.js: raise it when the prompt changes = rewritten at the next :53.
+  others y/y; colour = good (blue) or bad (orange) for the economy, `TICK` third value; tap = that row opens). `PULSE_V` in altdata.js: raise it when the prompt changes = rewritten at the next :53.
   Heartbeat on the Signals eyebrow icon (owner picked draft A: the line draws itself, `ebBeat`; reduced-motion = still).
   Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
   **22 more series (20 Dec, owner: "too little data", picked "Add all that work"; Worker code 92):** slots :03 IEX day-ahead

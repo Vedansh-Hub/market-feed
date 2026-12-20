@@ -264,7 +264,8 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   // or out) = no year-ago comparison: the month's own figure, coloured by its sign.
   const isPts = s => s.share || s.mode === "rate";
   // The six key numbers at the top (owner's pick H, 20 Dec): [series id, short label].
-  const TICK = [["gdp", "GDP growth"], ["cpi", "Inflation"], ["iip", "Factory output"], ["vehicles", "Vehicle sales"], ["bank_credit", "Bank credit"], ["imports", "Imports"]];
+  // Colour = good or bad for the economy (blue / orange, as in draft H): third value = which way is good.
+  const TICK = [["gdp", "GDP", 1], ["cpi", "Inflation", -1], ["iip", "Factory output", 1], ["vehicles", "Vehicles", 1], ["bank_credit", "Bank credit", 1], ["imports", "Imports", -1]];
   const change = (s, mm, m) => { const a = mm.get(m), b = mm.get(prevYear(m)); return s.mode === "flow" || a == null || b == null ? null : isPts(s) ? a - b : (a / b - 1) * 100; };
   const fmtChg = (s, c) => c == null ? "" : `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}${isPts(s) ? " pts" : "%"}`;
   const signed = (v, dp) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), dp)}`;
@@ -312,14 +313,14 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
       ab.innerHTML = `<span>✦ <span class="lg">Written </span>by AI<span class="lg"> from the numbers below</span> · ${esc(fTime.format(new Date(p.at)))}</span><button type="button" class="pshare" data-share-pulse title="Share the pulse" aria-label="Share the pulse" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button>`;
     }
     const QN = { "03": "Jan-Mar", "06": "Apr-Jun", "09": "Jul-Sep", "12": "Oct-Dec" };
-    $("#pulse").innerHTML = TICK.map(([id, label]) => {
+    $("#pulse").innerHTML = TICK.map(([id, label, good]) => {
       const x = info.find(i => i.s.id === id); if (!x) return "";
       const s = x.s, m = x.cm || x.m; if (!m) return "";
       const v = x.mm.get(m), c = x.cm ? x.chg : null, per = s.q ? QN[m.slice(5)] || mName(m) : mName(m);
       if (v == null) return "";
       const main = s.mode === "rate" ? `${num(v, 1)}%` : fmtChg(s, c);
-      const sub = s.mode === "rate" && x.cm ? `${per} · was ${num(x.mm.get(prevYear(m)), 1)}%` : per;
-      const cls = c == null ? "" : c >= 0 ? "up" : "dn";
+      const sub = s.mode === "rate" && x.cm ? `a year ago ${num(x.mm.get(prevYear(m)), 1)}%` : per;
+      const cls = c == null ? "" : c * good >= 0 ? "up" : "dn";
       return `<button type="button" class="tk" data-tk="${esc(id)}" title="${esc(s.name)}${s.mode === "rate" && x.cm ? `: ${num(v, 1)}% in ${esc(per)}, ${num(x.mm.get(prevYear(m)), 1)}% a year before` : ""}. Tap to open its row"><span class="tl">${esc(label)}</span><span class="tv ${cls}">${esc(main)}</span><span class="tp">${esc(sub)}</span></button>`;
     }).join("");
 
