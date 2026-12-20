@@ -253,8 +253,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   view "summary") · Audience (Visitors, Day by day) · Content & AI (Feeds & AI desk = "stats", Importance guide) · Community (Join
   requests, Members, Reports, Chat room, Closed, Banned, Log) · System (Force update). New page = one more entry in its group.
   The in-page tab row is gone (`subnav()` returns ""). Phones (≤760 px): `#bnav` bottom bar with the 5 groups (goes back to the
-  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`) + a "Menu" button in the header
-  (owner, 20 Dec: "can't see full console on mobile") = `#jump` with an empty box, which lists EVERY page grouped like the left menu.
+  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`) + a "Menu" button next to Refresh in the title row (owner, 20 Dec: in the header it squeezed the logo)
+  (owner, 20 Dec: "can't see full console on mobile") = `#jump` with an empty box, which lists EVERY page grouped like the left menu; ✕ (`#jumpX`) beside its search box closes it.
   Header is sticky; the left menu sticks under it (`--hh`, `setHh`) with its own scroll to the very bottom (owner: it used to stop short). Jump to: "/" key, the sidebar box
   or the phone search button → `#jump` (any page + Lock / Live feed / Chat page; ↑↓ Enter Esc). Dashboard (`summaryHtml`): h1 =
   greeting, period switch Today / 7 days / 30 days ("conRange"; changes the visitor cards only: devices = week/month uniques, new +
