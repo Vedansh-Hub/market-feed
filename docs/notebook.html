@@ -119,7 +119,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .none[hidden]{display:none}
 mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 /* New note (18 Dec, owner: "a notebook should take your own notes too"): a note not tied to any headline. */
-/* Two tabs (owner, 18 Dec: headlines in one tab, notes in another; no "All"). */
+/* Tabs (owner, 18 Dec: no "All"; 20 Dec: Headlines, Notes, PIB, Policy, Insights). */
 .tabs{display:inline-flex;gap:4px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:22px;background:var(--bg)}
 .tabs button{font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:4px 16px;border:0;border-radius:18px;background:none;color:var(--grey);cursor:pointer;white-space:nowrap}
 .tabs button span{font-weight:500;margin-left:6px;opacity:.75}
@@ -127,6 +127,10 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 .tabs button span.lw{font-weight:inherit;margin:0;opacity:1}
 .tabs button span.sw{display:none}
 @media (max-width:420px){.tabs button span.lw{display:none}.tabs button span.sw{display:inline}.tabs button{padding:4px 12px}}
+/* Five tabs on phones (20 Dec): one full-width row, tighter; scrolls sideways inside itself only if a count gets long. */
+@media (max-width:520px){.tabs{display:flex;width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:1 0 auto;padding:4px 7px;font-size:13px}.tabs button span{margin-left:4px}}
+@media (max-width:420px){.tabs button[aria-selected=false] span:not(.lw){display:none}} /* phones: only the open tab shows its count */
+@media (max-width:340px){.tabs button{padding:4px 5px;font-size:12.5px}.tabs button span{margin-left:3px}}
 .tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .newbtn[hidden]{display:none}
 .newbtn{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:6px 16px 6px 12px;border:1px solid var(--ink);border-radius:19px;background:var(--ink);color:var(--panel);cursor:pointer}
@@ -287,11 +291,13 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   </header>
   <section class="hero">
     <h1>Notebook</h1>
-    <p class="when">Saved headlines, PIB releases and your own notes</p>
+    <p class="when">Saved headlines, PIB releases, policies, Insights and your own notes</p>
     <div class="tabs" role="tablist" aria-label="Notebook">
       <button type="button" role="tab" id="tabH" data-tab="h" aria-selected="true"><span class="lw">Saved headlines</span><span class="lw sw">Headlines</span><span id="nH"></span></button>
       <button type="button" role="tab" id="tabN" data-tab="n" aria-selected="false">Notes<span id="nN"></span></button>
       <button type="button" role="tab" id="tabP" data-tab="p" aria-selected="false">PIB<span id="nP"></span></button>
+      <button type="button" role="tab" id="tabO" data-tab="o" aria-selected="false">Policy<span id="nO"></span></button>
+      <button type="button" role="tab" id="tabI" data-tab="i" aria-selected="false">Insights<span id="nI"></span></button>
     </div>
     <p class="count" id="count" hidden></p>
   </section>
@@ -316,6 +322,18 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       <h2>No PIB releases saved yet</h2>
       <p>Tap the bookmark on any release on the PIB page to keep it here. Add your own note and labels to it here, like any saved headline.</p>
       <a class="home" href="pib">Open PIB releases</a>
+    </div>
+    <div class="empty" id="emptyO" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6z"/></svg>
+      <h2>No policies saved yet</h2>
+      <p>Tap "Save to Notebook" on any entry of the Govt. Policy Tracker to keep it here. You can edit it, pin it and add labels, like a note.</p>
+      <a class="home" href="policy">Open the Policy Tracker</a>
+    </div>
+    <div class="empty" id="emptyI" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v2M10 2v2M14 2v2"/></svg>
+      <h2>No Insights saved yet</h2>
+      <p>Tap the bookmark on any pick on the Insights page to keep it here to read later. Add your own note and labels to it here.</p>
+      <a class="home" href="mustread">Open Insights</a>
     </div>
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg>
@@ -364,6 +382,14 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   const isNote = it => it.kind === "note";
   // PIB releases saved from /pib (19 Dec, owner: their own Notebook section; id "pib:<PRID>", label = ministry).
   const isPib = it => String(it.id).startsWith("pib:");
+  // Policy Tracker entries (saved by /policy as notes with src "policy:<row>") and Insights picks (id "read:<id>")
+  // get their own tabs too (20 Dec, owner). A policy entry stays a note card: edit, pin, colour as before.
+  const isPolicy = it => isNote(it) && String(it.src || "").startsWith("policy:");
+  const isRead = it => String(it.id).startsWith("read:");
+  // Which tab an item lives in: h headlines, n notes, p PIB, o policy, i Insights.
+  const tabOf = it => isPolicy(it) ? "o" : isNote(it) ? "n" : isPib(it) ? "p" : isRead(it) ? "i" : "h";
+  // Label every item of a tab already carries (the tab says it): not offered as a filter chip there.
+  const TAB_LABEL = { o: ["policy"], i: ["insights", "must read"], p: [] };
   const labelsOf = it => Array.isArray(it.labels) ? it.labels : [];
   const lkey = l => String(l).toLowerCase();
   const cleanLabel = l => String(l || "").replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, LABEL_MAX);
@@ -376,9 +402,10 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 
   // Search + filters (18 Dec, owner): every word must appear in the headline, summary, source, note or labels.
   let q = "", src = "", lab = "";
-  let tab = (() => { try { const t = localStorage.getItem("nbTab"); return t === "n" || t === "p" ? t : "h"; } catch { return "h"; } })();
-  if (location.hash === "#pib") { tab = "p"; history.replaceState(null, "", location.pathname + location.search); }
-  const inTab = it => tab === "n" ? isNote(it) : tab === "p" ? isPib(it) : !isNote(it) && !isPib(it);
+  let tab = (() => { try { const t = localStorage.getItem("nbTab"); return "hnpoi".includes(t) && t ? t : "h"; } catch { return "h"; } })();
+  { const h = { "#pib": "p", "#policy": "o", "#insights": "i" }[location.hash]; if (h) { tab = h; history.replaceState(null, "", location.pathname + location.search); } }
+  const inTab = it => tabOf(it) === tab;
+  const cards = () => tab === "n" || tab === "o"; // note cards (grid, pins) on Notes and Policy
   let editing = null, stale = false; // an open editor: redraws wait until it closes (nothing typed is lost)
   let picking = null, pickDraft = "", pickFocus = false; // the label picker open under one item
   const words = () => q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -409,28 +436,31 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     if (picking && !list.some(x => x.id === picking)) picking = null;
     if (list.length < 2) { q = ""; src = ""; lab = ""; $("#nbq").value = ""; }
     const shown = list.filter(matches), filtered = shown.length !== list.length;
-    const nMine = all.filter(isNote).length, nPib = all.filter(isPib).length, nHead = all.length - nMine - nPib;
-    $("#nH").textContent = nHead ? nHead.toLocaleString("en-IN") : "";
-    $("#nN").textContent = nMine ? nMine.toLocaleString("en-IN") : "";
-    $("#nP").textContent = nPib ? nPib.toLocaleString("en-IN") : "";
-    $("#tabP").setAttribute("aria-selected", tab === "p");
-    $("#tabH").setAttribute("aria-selected", tab === "h"); $("#tabN").setAttribute("aria-selected", tab === "n");
+    const per = { h: 0, n: 0, p: 0, o: 0, i: 0 };
+    for (const it of all) per[tabOf(it)]++;
+    for (const k in per) {
+      const K = k.toUpperCase();
+      $("#n" + K).textContent = per[k] ? per[k].toLocaleString("en-IN") : "";
+      $("#tab" + K).setAttribute("aria-selected", tab === k);
+    }
     $("#takeNote").hidden = $("#fab").hidden = tab !== "n" || !list.length;
     document.body.classList.toggle("hasfab", tab === "n" && list.length > 0);
-    $("#list").classList.toggle("grid", tab === "n");
+    $("#list").classList.toggle("grid", cards());
     $("#empty").hidden = tab !== "h" || list.length > 0;
     $("#emptyP").hidden = tab !== "p" || list.length > 0;
     $("#emptyN").hidden = tab !== "n" || list.length > 0;
+    $("#emptyO").hidden = tab !== "o" || list.length > 0;
+    $("#emptyI").hidden = tab !== "i" || list.length > 0;
     $("#list").hidden = $("#count").hidden = !list.length;
     $("#note").hidden = !all.length;
     $("#tools").hidden = list.length < 2;
-    $("#nbq").placeholder = tab === "n" ? "Search your notes" : tab === "p" ? "Search saved PIB releases" : "Search saved headlines";
+    $("#nbq").placeholder = ({ n: "Search your notes", p: "Search saved PIB releases", o: "Search saved policies", i: "Search saved Insights" })[tab] || "Search saved headlines";
     $("#count").innerHTML = filtered ? `<b>${shown.length.toLocaleString("en-IN")}</b> of ${list.length.toLocaleString("en-IN")} shown` : "";
     $("#count").hidden ||= !filtered;
     // Chips: your labels, then (headlines) each source, most saved first. Tap again = off. Hidden when there's nothing to choose.
     const bySite = new Map();
-    if (tab === "h") for (const it of list) bySite.set(it.site, (bySite.get(it.site) || 0) + 1);
-    const labels = allLabels(list);
+    if (tab === "h" || tab === "i") for (const it of list) bySite.set(it.site, (bySite.get(it.site) || 0) + 1);
+    const labels = allLabels(list).filter(l => !(TAB_LABEL[tab] || []).includes(lkey(l.name)));
     const pickLabels = allLabels(all); // the picker offers every label you use, in either tab
     const chips = [];
     for (const l of labels) chips.push(`<button type="button" class="lf" style="--lc:${lhue(l.name)}" data-chip="label" data-l="${esc(lkey(l.name))}" aria-pressed="${lab === lkey(l.name)}">${esc(l.name)}<span>${l.n}</span></button>`);
@@ -444,8 +474,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     $("#none").hidden = !list.length || shown.length > 0;
     $("#none").innerHTML = `Nothing in your Notebook matches${q ? ` “${esc(q)}”` : " this filter"}. <button type="button" class="addnt" data-act="clear" style="border-style:solid">Show all</button>`;
     // Notes tab: pinned notes first (newest first inside each group), with small headings when both kinds exist.
-    const ordered = tab === "n" ? [...shown.filter(x => x.pinned), ...shown.filter(x => !x.pinned)] : shown;
-    const nPinned = tab === "n" ? shown.filter(x => x.pinned).length : 0;
+    const ordered = cards() ? [...shown.filter(x => x.pinned), ...shown.filter(x => !x.pinned)] : shown;
+    const nPinned = cards() ? shown.filter(x => x.pinned).length : 0;
     $("#list").innerHTML = ordered.map((it, i) => {
       const nd = new Date(it.noteAt);
       const chipsHtml = labelsOf(it).map(l => `<button type="button" class="lchip" style="--lc:${lhue(l)}" data-act="labf" data-l="${esc(lkey(l))}" title="Show everything labelled ${esc(l)}">${hl(l)}</button>`).join("");

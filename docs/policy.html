@@ -775,8 +775,7 @@ html.ixopen{overflow:hidden}
       list.unshift({ id: "note:" + rid(), kind: "note", text: noteText(key), savedAt: now, noteAt: now, labels: ["Policy"], color: "blue", src: "policy:" + key });
       if (!nbSave(list)) { toast("Couldn't save: this browser's storage is full or blocked"); return; }
       saved.add(key);
-      try { localStorage.setItem("nbTab", "n"); } catch {} // the Notebook then opens on its Notes tab, where this is
-      toast(`Saved to your Notebook <a href="notebook">Open →</a>`);
+      toast(`Saved to your Notebook <a href="notebook#policy">Open →</a>`); // opens its Policy tab
     }
     for (const b of document.querySelectorAll(".tbtn.nb")) if (b.dataset.nb === key) { b.setAttribute("aria-pressed", saved.has(key)); b.querySelector("span").textContent = saved.has(key) ? "In your Notebook" : "Save to Notebook"; }
     window.MKTSync?.now?.();

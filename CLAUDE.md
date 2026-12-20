@@ -550,6 +550,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   while an editor is open. sync.js now also sends EDITED bookmarks (scan compares the whole item, apply replaces it);
   join keeps the copy with a note when both devices have the same headline. Test: /tmp-style local Playwright with
   routes to worker/sync.js on node:sqlite (102 checks incl. two-device note/label sync); not in the repo.
+  **Five tabs (owner, 20 Dec):** Headlines | Notes | PIB | Policy | Insights (`tabOf`): Policy = notes with src "policy:…"
+  (still note cards: edit/pin/colour), Insights = id "read:…"; links notebook#pib / #policy / #insights open that tab;
+  the tab's own label (Policy / Insights) isn't offered as a chip there; phones: one full-width row, count only on the open tab.
   **Two tabs (owner, same evening: "no need for All"):** "Saved headlines" | "Notes" (`tab`, localStorage "nbTab");
   each tab has its own list, search and chips (labels, + sources on Headlines; tap a chip again = off; no All/Notes
   chips); "New note" shows only on the Notes tab. **Text size follows the feed's Aa setting** (localStorage "view",
