@@ -242,7 +242,7 @@ h1{margin:12px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;
   const todayKey = () => fKey.format(new Date());
   const yest = () => fKey.format(new Date(Date.now() - 864e5));
   const two = n => String(n).padStart(2, "0");
-  const stars = n => "★".repeat(n) + (n < 3 ? `<i>${"★".repeat(3 - n)}</i>` : "");
+  const stars = n => "★".repeat(n); // owner, 20 Dec: only the stars earned (no dim empty ones)
   const starsLabel = n => `${n} of 3 stars`;
   // Source initials: "Project Syndicate" → PS, "Finshots" → F, "JMK Research" → JMK.
   const ini = s => /^[A-Z]{2,4}\b/.test(s) ? s.match(/^[A-Z]{2,4}/)[0] : s.split(/\s+/).filter(w => !/^(the|of|and)$/i.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase();
