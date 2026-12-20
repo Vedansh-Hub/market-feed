@@ -11,6 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
+import { costReport, meterCalls } from "./aicost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
 import { altTick, altAnswer, altStatus } from "./altdata.js";
@@ -344,7 +345,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21n (Signals: past months for the daily rows)";
+const CODE = "2026-12-21o (Console: AI cost meter per page per day)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -352,7 +353,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 134; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 135; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1113,7 +1114,7 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/console") {
     const part = async f => { try { return await f(); } catch (e) { return { error: e.message }; } };
     const db = env.ARCHIVE ? d1(env.ARCHIVE) : null;
-    const [feed, ai, push, pib, reads, teach, visitors] = await Promise.all([
+    const [feed, ai, push, pib, reads, teach, visitors, cost] = await Promise.all([
       part(async () => (await hub(env).fetch("https://hub/console", { headers: { "X-Hub-Seq": String(CODE_SEQ) } })).json()),
       part(async () => env.RATER ? (await rater(env).fetch("https://rater/status")).json() : null),
       part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
@@ -1124,10 +1125,11 @@ async function aiAnswer(request, env, url) {
         const g = await currentGuide(env.ARCHIVE);
         return { marks: m?.n || 0, lastMark: m?.last || null, major: m?.major || 0, notable: m?.notable || 0, guideV: g?.v || 0, guideAt: g?.at || null }; }),
       part(async () => env.STATS ? (await statsDO(env).fetch("https://stats/report")).json() : null),
+      part(async () => env.ARCHIVE ? costReport(env.ARCHIVE, 35) : null),
     ]);
     // Live feed readers come from the hub (it holds their connections); the other pages from Stats.
     if (visitors && !visitors.error && visitors.live) visitors.live.home = feed && !feed.error ? feed.viewers ?? null : null;
-    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors });
+    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost });
   }
   // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
   // POST {"action":"rewrite"} = the model rewrites it now (takes up to a minute or two).
@@ -1276,7 +1278,7 @@ export default {
       const d = url.searchParams.get("d") || "";
       if (!env.ARCHIVE || !env.ANTHROPIC_API_KEY || env.PIB_AI === "0" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return refuse(503, "Not available right now.", origin);
       try {
-        const out = await judgeDay(d1(env.ARCHIVE), apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL), d, env.PIB_MODEL || undefined);
+        const out = await judgeDay(d1(env.ARCHIVE), apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "PIB" }), d, env.PIB_MODEL || undefined);
         ctx.waitUntil(caches.default.delete(`https://edge-cache.mktflash.in/pib?d=${encodeURIComponent(d)}`).catch(() => {}));
         return stamp(json(JSON.stringify(out)), origin);
       } catch (e) { console.log("pib judge failed:", e.message); return refuse(503, "Not available right now.", origin); }
@@ -1302,7 +1304,11 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try {
         const db = d1(env.ARCHIVE);
-        if (url.pathname === "/reads/status") return stamp(json(JSON.stringify(await readsStatus(db, url.searchParams))), origin);
+        if (url.pathname === "/reads/status") {
+          const st = await readsStatus(db, url.searchParams);
+          try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
+          return stamp(json(JSON.stringify(st)), origin);
+        }
         const key = `https://edge-cache.mktflash.in/reads?${url.searchParams.has("last") ? "last=1" : "d=" + encodeURIComponent(url.searchParams.get("d") || "")}`;
         const hit = await caches.default.match(key).catch(() => null);
         if (hit) return stamp(json(await hit.text()), origin);
@@ -1446,23 +1452,23 @@ export default {
     // backfill. Switch off with the var PIB_OFF = "1". The AI (Haiku: Important + tags, summaries, daily brief) is ON
     // since 19 Dec (owner: "build 1 to 5"); var PIB_AI = "0" switches it off.
     if (env.ARCHIVE && env.PIB_OFF !== "1")
-      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "PIB" }) : null })
         .then(l => console.log("pib:", JSON.stringify(l))).catch(e => console.log("pib failed:", e.message)));
     // Must read (19 Dec): one of the 22 feeds a minute (each every 30 min), then up to 2 new pieces checked for a
     // paywall and scored by Claude Opus. Var READS_OFF = "1" stops it; READS_AI = "0" = collect only.
     if (env.ARCHIVE && env.READS_OFF !== "1")
-      ctx.waitUntil(readsTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.READS_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+      ctx.waitUntil(readsTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.READS_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Insights" }) : null })
         .then(l => console.log("reads:", JSON.stringify(l))).catch(e => console.log("reads failed:", e.message)));
     // Alt data (20 Dec): one source per minute slot (:03 IEX power prices, :08 IBJA gold/silver, :13 power, :23 vehicles
     // + mix, :18 MoSPI (CPI/WPI/IIP/ISP/GDP/renewables, one a run), :28 NSE FPI/DII flows, :33 GST/e-way file, :38 RBI weekly extract, :43 fuel PDF read by Haiku, :48 one PIB
     // release's monthly figure read by Haiku, :53 the daily pulse by Sonnet). Var ALT_OFF = "1" stops it; ALT_AI = "0" = no AI (no fuel, no pulse).
     if (env.ARCHIVE && env.ALT_OFF !== "1" && [3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58].includes(minute))
-      ctx.waitUntil(altTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ALT_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+      ctx.waitUntil(altTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ALT_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Signals" }) : null })
         .then(l => console.log("alt:", JSON.stringify(l))).catch(e => console.log("alt failed:", e.message)));
     // Today's paper (20 Dec): Mint's Mumbai edition from 05:00 IST, read slowly (≤50 requests a minute), then two small
     // Haiku calls (on our feed first? + 5-line brief), then the last 14 days once. Var PAPER_OFF = "1" stops it; PAPER_AI = "0" = no AI.
     if (env.ARCHIVE && env.PAPER_OFF !== "1")
-      ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null, readArticle: fetchArticle })
+      ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Paper" }) : null, readArticle: fetchArticle })
         .then(l => console.log("paper:", JSON.stringify(l))).catch(e => console.log("paper failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.

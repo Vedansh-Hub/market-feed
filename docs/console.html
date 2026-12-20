@@ -343,12 +343,12 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // each with its pages (menu look A "quiet list": nothing folds). Phones: the groups in a bar at the bottom + the group's pages as chips.
   // New page = one more [view, name] in its group (and its view in load()/render()).
   const IC = {today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>', audience: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', content: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>', community: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', system: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
-  const PIC = {summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'};
+  const PIC = {summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
   const pico = v => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[v] || ""}</svg>`;
   const SECTIONS = [
     ["today", "Today", [["summary", "Dashboard"]]],
     ["audience", "Audience", [["visitors", "Visitors"], ["vdays", "Day by day"]]],
-    ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["guide", "Importance guide"]]],
+    ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["cost", "AI costs"], ["guide", "Importance guide"]]],
     ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
     ["system", "System", [["force", "Force update"]]],
   ];
@@ -520,6 +520,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const sys = [
       H(f ? (fails.length || stale ? "r" : "g") : "a", "Feeds", f ? `${okFeeds} of ${f.feeds} OK · newest headline ${minsAgo(f.newestSeenMinAgo)}` : "not available", "stats"),
       H(ai ? (ai.lastError ? "a" : "g") : "a", "AI desk", ai ? `${num(u.n || 0)} rated · ${num((u.s || 0) + (u.ns || 0))} summaries · ${ai.lastError ? "last error: " + esc(errText(ai.lastError)).slice(0, 60) : "no errors"}` : "not available", "stats"),
+      H(c.cost && !c.cost.error ? "g" : "a", "AI costs", c.cost && !c.cost.error ? `${usd((c.cost.rows || []).filter(r => r.day === c.cost.today).reduce((a, r) => a + r.usd, 0))} today so far` : "not available", "cost"),
       H(p ? (p.lastError ? "a" : "g") : "a", "Phone alerts", p ? `${num(p.today?.sent || 0)} sent · ${num(p.today?.gone || 0)} phones gone` : "not available", "stats"),
       H(pib ? "g" : "a", "PIB", pib ? `${num(pib.releases)} releases · ${num(pib.important)} Important` : "not available", "stats"),
       H(rd ? "g" : "a", "Insights", rd ? `${num(rd.shown)} picks shown · ${num(rd.new || 0)} waiting` : "not available", "stats"),
@@ -641,6 +642,49 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       <div class="vscroll"><table class="vt"><tr><th>Day</th><th>Devices</th><th>New</th><th>Opens</th><th>Busiest</th><th>Phones</th><th>App</th><th>Back next day</th><th>Back in 7 days</th></tr>${rows || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
       <p class="vnote">Busiest = the most open pages at any one minute that day. Back next day / in 7 days = of the devices that visited for the first time that day, how many came back (7-day figure shown once 7 days have passed).</p></div>`;
   }
+  // ---------- AI costs (owner, 20 Dec: "all AI costs tracked daily for each page and total") ----------
+  // Worker meters every Anthropic answer's real token use (worker/aicost.js, D1 ai_use) → /ai/console `cost`:
+  // rows {day, page, model, batch, n, i, o, cr, cw, ws, usd}. Dollars = list prices, batch half price, web search $10/1,000.
+  const CPAGES = ["Live feed", "Insights", "PIB", "Signals", "Paper"];
+  const usd = v => !v ? "$0" : v < 0.01 ? "<$0.01" : "$" + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString("en-IN"));
+  const tok = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v || 0);
+  const mname = m => /opus/.test(m) ? "Opus" : /sonnet/.test(m) ? "Sonnet" : /haiku/.test(m) ? "Haiku" : m;
+  function costHtml() {
+    const c = data.c?.cost;
+    if (!c || c.error) return `<div class="empty">${c ? "AI costs not available: " + esc(c.error) : "AI cost counting starts with the next Worker update."}</div>`;
+    const rows = c.rows || [], today = c.today;
+    const sum = f => rows.filter(f).reduce((a, r) => a + r.usd, 0);
+    const dayOff = n => new Date(Date.parse(today + "T00:00:00Z") - n * 864e5).toISOString().slice(0, 10);
+    const yest = dayOff(1), d7 = dayOff(6), month = today.slice(0, 7);
+    const days = [...new Set(rows.map(r => r.day))].sort().reverse();
+    const full = days.filter(d => d !== today); // finished days, for the pace
+    const pace = full.length ? sum(r => full.slice(0, 7).includes(r.day)) / Math.min(7, full.length) : sum(r => r.day === today);
+    const pagesOf = [...CPAGES, ...new Set(rows.map(r => r.page).filter(p => !CPAGES.includes(p)))];
+    const tToday = sum(r => r.day === today);
+    const cards = [
+      card("Today so far", usd(tToday), `${num(rows.filter(r => r.day === today).reduce((a, r) => a + r.n, 0))} AI answers since midnight IST`),
+      card("Yesterday", days.includes(yest) ? usd(sum(r => r.day === yest)) : "–", days.includes(yest) ? "whole day" : "not counted (counting started later)"),
+      card("Last 7 days", usd(sum(r => r.day >= d7)), "today included"),
+      card(`This month`, usd(sum(r => r.day.startsWith(month))), "since the 1st (IST)"),
+      card("Month at this pace", usd(pace * 30), full.length ? `average of the last ${Math.min(7, full.length)} full day${full.length > 1 ? "s" : ""} × 30` : "today so far × 30 (rough until a full day is counted)"),
+    ].join("");
+    const byPage = pagesOf.map(p => [p, sum(r => r.day === today && r.page === p)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const max = Math.max(...byPage.map(x => x[1]), 1e-9);
+    const bars = byPage.length ? byPage.map(([p, v]) => `<div class="row"><span class="tx">${esc(p)}</span><span class="m v">${usd(v)} <span style="color:var(--grey);font-weight:500">${Math.round(v / (tToday || 1) * 100)}%</span></span></div><div style="height:4px;margin:-2px 12px 6px;border-radius:2px;background:var(--line)"><div style="height:4px;border-radius:2px;width:${Math.max(2, v / max * 100)}%;background:var(--ink);opacity:.55"></div></div>`).join("") : `<div class="row"><span class="tx" style="color:var(--grey)">No AI answers yet today.</span></div>`;
+    const dayRows = days.map(d => `<tr><td>${esc(d.slice(8) + " " + new Date(d + "T00:00:00Z").toLocaleString("en-IN", { month: "short", timeZone: "UTC" }))}${d === today ? " · so far" : ""}</td>${pagesOf.map(p => `<td>${usd(sum(r => r.day === d && r.page === p))}</td>`).join("")}<td><b>${usd(sum(r => r.day === d))}</b></td></tr>`).join("");
+    // Today in detail: page × model × batch/direct.
+    const det = rows.filter(r => r.day === today).sort((a, b) => b.usd - a.usd).map(r => `<tr><td>${esc(r.page)}</td><td>${esc(mname(r.model))}</td><td>${r.batch ? "Batch (½ price)" : "Direct"}</td><td>${num(r.n)}</td><td>${tok(r.i + r.cr + r.cw)}</td><td>${tok(r.o)}</td><td>${r.ws ? num(r.ws) : "–"}</td><td>${r.n ? (r.usd / r.n * 100).toFixed(2) + "¢" : "–"}</td><td><b>${usd(r.usd)}</b></td></tr>`).join("");
+    const models = [...new Set(rows.map(r => mname(r.model)))].map(m => [m, sum(r => r.day === today && mname(r.model) === m), sum(r => r.day >= d7 && mname(r.model) === m)]).sort((a, b) => b[2] - a[2]);
+    return `${subnav()}<div class="pad"><div class="sub">${esc(when(loaded))} IST · real token counts from every AI answer, priced at Anthropic's list prices · today = Indian day</div>
+      <div class="cards">${cards}</div>
+      <div class="two"><div><h2>Today by page</h2><div class="box">${bars}</div></div>
+        <div><h2>By model</h2><div class="box">${models.length ? `<div class="row"><span class="tx" style="color:var(--grey)">Model</span><span class="m v" style="color:var(--grey)">today · 7 days</span></div>` + models.map(([m, a, b]) => `<div class="row"><span class="tx">${esc(m)}</span><span class="m v">${usd(a)} · ${usd(b)}</span></div>`).join("") : `<div class="row"><span class="tx" style="color:var(--grey)">Nothing counted yet.</span></div>`}</div></div></div>
+      <h2>Day by day</h2><div class="vscroll"><table class="vt"><tr><th>Day</th>${pagesOf.map(p => `<th>${esc(p)}</th>`).join("")}<th>Total</th></tr>${dayRows || `<tr><td colspan="${pagesOf.length + 2}" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
+      <h2>Today in detail</h2><div class="vscroll"><table class="vt"><tr><th>Page</th><th>Model</th><th>How</th><th>Answers</th><th>Tokens in</th><th>Tokens out</th><th>Web searches</th><th>Each</th><th>Cost</th></tr>${det || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">No AI answers yet today.</td></tr>`}</table></div>
+      <p class="vnote">Live feed = Important/Notable ratings, tags, repeat checks, summaries and the weekly guide. Insights = sift, scores, key points, AI search. PIB = judging, summaries, briefs. Signals = PDF and release reading, daily pulse. Paper = summaries, matching, brief.
+      Prices per million tokens: Opus $4 in / $20 out, Sonnet $2 / $10, Haiku $0.10 / $0.50; cache reads 10% of input; Message Batches half price; web search $10 per 1,000. Batch work is counted on the day its answers come back.
+      Counting started 20 Dec 2026 (Worker code 135); the Anthropic bill is the final word.</p></div>`;
+  }
   // ---------- Site stats (owner, 19 Dec): totals only, nothing about who reads ----------
   function statsHtml() {
     const c = data.c || {};
@@ -670,7 +714,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   }
   async function load() {
     try {
-      if (view === "summary" || view === "stats" || view === "visitors" || view === "vdays") {
+      if (view === "summary" || view === "stats" || view === "visitors" || view === "vdays" || view === "cost") {
         const [c, l, r] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null)]);
         counts = l.counts || counts; roomInfo = r || roomInfo; data = { rows: [], c, req: l.rows || [] };
       }
@@ -716,6 +760,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (view === "stats") { $("#app").innerHTML = statsHtml(); return; }
     if (view === "visitors") { $("#app").innerHTML = visitorsHtml(); return; }
     if (view === "vdays") { $("#app").innerHTML = vdaysHtml(); return; }
+    if (view === "cost") { $("#app").innerHTML = costHtml(); return; }
     const c = counts;
     const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length || undefined : undefined };
     const help = { requests: "Approve only if a DM with this number came from this X account.", members: "Revoke = their code stops; they can ask again. Ban = they can never ask again.", closed: "Rejected, revoked, banned and expired requests (newest 300).", banned: "Banned X accounts.", log: "Every admin action, newest first.", room: "", reports: "Messages readers reported. 3 reports hide a message until you Delete or Keep it." }[view];

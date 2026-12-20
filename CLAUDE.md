@@ -262,6 +262,16 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   AI error, chat paused, guide due) or "All good", six cards (`kcard`: value, ▲/▼ vs yesterday, `spark` trend line from
   visitors.days / chart), people-on-the-site chart + Where from, Most read + "How the site is doing" rows (`hrow`, dot per part),
   quick tool buttons. Same data as before (one /ai/console call); no Worker change.
+- **AI costs in the Console (20 Dec, owner: "all AI related costs tracked daily for each page and total"; Worker code 135):**
+  worker/aicost.js. `apiClient(key, base, meter)` (rate.js) takes {db: raw D1 binding, page}; every answer's real `usage`
+  goes to D1 table `ai_use` (day IST, page, model, batch 0/1 → n, i, o, cr, cw5, cw1, ws) via `meterUse` (NOT awaited for
+  direct answers: a held headline never waits) and batch results via `meterBatch` (counted the day the results are read).
+  Pages: Rater = "Live feed", pibTick + judgeDay = "PIB", readsTick = "Insights", altTick = "Signals", paperTick = "Paper".
+  New AI caller = pass a meter. Prices in `PRICE` (list $/M tokens; batch half; web search $10/1,000; unknown model = Opus
+  price). /ai/console → `cost` = `costReport` (35 days, usd per row). Console view "cost" (Content & AI → AI costs):
+  cards today / yesterday / 7 days / this month / month at this pace, today by page, by model, day-by-day table per page +
+  total, today in detail; Dashboard "How the site is doing" row. Public check without dollars: /reads/status → `meter`
+  (answers per page today). Test: test/check-aicost.mjs (in deploy-worker.yml). Counting starts at code 135 (no history).
 - **Visitors = site analytics in the Console (20 Dec, owner: "count people on every page", "lot more analytics like that";
   Worker code 120):** Durable Object `Stats` (binding STATS, migration v7, apac, worker/stats.js; never the hub). Side pages
   (fresh.js, all but home) keep one hibernating socket `/live/ws?p=<page>` (tags page + ip, ≤250/IP, LIMIT_LIVE), "ping" every
@@ -1068,8 +1078,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
-- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 103; BEHIND the devgate until the owner
-  says publish):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
+- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 103; PUBLIC since 20 Dec ~14:05 UTC, owner: "open for public"; devgate removed):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
   it from 19 looks A-S in project files newspaper/) + all 10 extras. worker/paper.js: minute cron from 05:00 IST reads
   Mint's public e-paper JSON (edition page `__NEXT_DATA__` → `getingRectangleObject` boxes per page → `getstorydetail`),
   ≤50 requests a minute one at a time, browser identity (owner allowed: "once a day like a normal reader"); not out = retry
@@ -1089,7 +1098,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   article. `pairPapers` (Haiku, once a day when both are in): Mint story printed by ET too gets dup "et:<id>" (deck shows it
   once, "Also in ET"). Brief = Mint's only. Page: paper switch chips "Mint N | ET N" (tap = that paper's first card), section
   chips of the paper you're on, card count per paper. Sample for tests: tools/paper/et-print-2026-12-20.html. BS = removed
-  (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
+  (owner: needs login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: "Today's Newspaper" masthead (serif italic between double rules; owner, 20 Dec: page never said it was a newspaper) + greeting + reading ring (read /
   saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint N · ET N; both always shown: green check = in, red cross = no paper that day), date chip with a border, section chips (jump),
   deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
   open at the publisher. **AI summaries (owner, 20 Dec: "instead of first few lines, why not add ai summary"; "Haiku for everything
