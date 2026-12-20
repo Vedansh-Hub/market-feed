@@ -90,7 +90,9 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 #dayMenu .n{opacity:.65;font-variant-numeric:tabular-nums}
 @media(min-width:701px){#dayLbl{font-size:0}#dayLbl::after{content:"Earlier";font-size:13px}}
 @media(max-width:700px){.mast{display:block;padding:16px 0 10px}h1{font-size:28px;margin-top:4px}.when{margin:2px 0 0;white-space:normal}
-  .bar .days{display:none}.bar{gap:8px}}
+  .bar .days{display:none}.bar{gap:8px}
+  /* the day button IS the chosen day here: same filled look as the chosen star filter (owner, 20 Dec) */
+  #dayBtn{background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}}
 @media(max-width:600px){#dayMenu{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:70vh;border-radius:16px 16px 0 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
   .srcbtn #srcLbl{display:none}.seg button{padding:6px 10px}
   #dayBtn{flex:0 1 auto;min-width:0}#dayLbl{overflow:hidden;text-overflow:ellipsis;min-width:0}#dayLbl .dn{display:none}}
