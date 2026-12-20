@@ -2,7 +2,8 @@
 // schedule and the /alt answer. Runs on node:sqlite with made-up files; no network.
 import { DatabaseSync } from "node:sqlite";
 import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, latest,
-  monthly, altTick, altAnswer, altStatus, altSchemaReset, savePoints, ewbUrl, gstUrl } from "../worker/altdata.js";
+  monthly, altTick, altAnswer, altStatus, altSchemaReset, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
+  ibjaPoints, nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS } from "../worker/altdata.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -144,7 +145,8 @@ ok(await savePoints(db, [["ewb", "2026-10", 1.2]]) === 0, "unchanged value not r
 await altTick(db, {}, T("2026-12-20", 3, 43), { fetchIt: fake });
 ok(!asked.includes("products-wise"), "fuel needs the AI: skipped without it");
 const ans = await altAnswer(db);
-ok(ans.series.length === 11 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => s.id === "vehicles_snap"), "/alt answer: 11 series, snapshots hidden");
+ok(ans.series.length === SERIES.length && SERIES.length === 33 && ans.series.find(s => s.id === "ewb").points.length === 2 && !ans.series.some(s => /_snap$/.test(s.id)), "/alt answer: 33 series, snapshots hidden");
+ok(new Set(SERIES.map(s => s.id)).size === SERIES.length && SERIES.every((s, i) => i === 0 || s.group === SERIES[i - 1].group || !SERIES.slice(0, i).some(x => x.group === s.group)), "series ids unique, groups together");
 
 // 8. Fuel + pulse with a stand-in AI.
 const ai = { messages: { create: async body => ({ content: [{ type: "text", text: body.system.includes("PPAC")
@@ -164,6 +166,90 @@ const p2 = await altTick(db, {}, T("2026-12-20", 3, 53), { client: ai });
 const p3 = await altTick(db, {}, T("2026-12-20", 4, 53), { client: ai });
 ok(p2.pulse === "Steady" && !p3.pulse, "pulse: once a day");
 ok((await altAnswer(db)).pulse.notes.petrol === "Petrol up.", "/alt answer carries the pulse");
+
+// 9. New sources (20 Dec): readers on cut-down copies of the real pages.
+const td = s => `<td class="x">${s}</td>`;
+const iexRow = (i, d) => `<tr>${i === 0 ? td(d) + td("1") : ""}${td(`${String(Math.floor(i / 4)).padStart(2, "0")}:${String(i % 4 * 15).padStart(2, "0")} - 00:15`)}${td("13391.40")}${td("12423.60")}${td(String(4000 + i))}${td("5589.40")}${td(String(4000 + i * 10))}</tr>`;
+const iexHtml = `<table><thead><tr><th>Date</th></tr></thead><tbody>${Array.from({ length: 96 }, (_, i) => iexRow(i, "20-12-2026")).join("")}</tbody></table>`;
+const iex = iexPoints(iexHtml);
+ok(iex[0][1] === "2026-12-20" && Math.abs(iex[0][2] - (4000 + 475) / 1000) < 1e-9 && Math.abs(iex[1][2] - (4000 * 96 + 4560) * 0.25 / 1000) < 1e-9, "IEX: day price ₹/kWh + volume MU");
+ok(iexPoints(Array.from({ length: 50 }, (_, i) => iexRow(i, "20-12-2026")).join("")).length === 0, "IEX: part day not stored");
+const ib = r => `<tr><td class="a" data-label="${r[0]}"><strong>${r[1]}</strong></td><td data-label="Gold 999">${r[2]}</td><td data-label="Gold 995">1</td><td data-label="Silver 999">${r[3]} </td></tr>`;
+const ibja = ibjaPoints(ib(["AM", "18/12/2026", 125615, 148065]) + ib(["AM", "17/12/2026", 125494, 148890]) + ib(["PM", "18/12/2026", 124974, 147330]));
+ok(ibja.length === 4 && ibja.find(p => p[0] === "gold" && p[1] === "2026-12-18")[2] === 124974 && ibja.find(p => p[0] === "silver" && p[1] === "2026-12-17")[2] === 148890, "IBJA: gold + silver per day, PM wins");
+const nse = nsePoints([{ category: "DII", date: "18-Dec-2026", netValue: "-150.79" }, { category: "FII/FPI", date: "8-Dec-2026", netValue: "4126.17" }, { category: "x" }]);
+ok(JSON.stringify(nse) === JSON.stringify([["dii", "2026-12-18", -150.79], ["fii", "2026-12-08", 4126.17]]), "NSE: FPI + DII net per day");
+const mix = vahanMix({ labels: ["TWO WHEELER(NT)", "TWO WHEELER(T)", "LIGHT MOTOR VEHICLE", "THREE WHEELER(T)", "HEAVY GOODS VEHICLE", "LIGHT GOODS VEHICLE", "LIGHT PASSENGER VEHICLE"], data: [100, 10, 50, 7, 3, 4, 9] },
+  { labels: ["PETROL", "ELECTRIC(BOV)", "PURE EV", "STRONG HYBRID EV"], data: [150, 5, 20, 8] });
+ok(mix.veh_2w === 110 && mix.veh_car === 50 && mix.veh_3w === 7 && mix.veh_goods === 7 && mix.ev === 25 && mix.evall === 183, "Vahan mix: kinds and EVs");
+ok(JSON.stringify(evShare([["ev", "2026-12-20", 30]], [["evall", "2026-12-20", 300], ["evall", "2026-12-21", 10]])) === JSON.stringify([["ev_share", "2026-12-20", 10]]), "EV share of a day");
+const wss = `Weekly Statistical Supplement – Extract 2. Foreign Exchange Reserves* Item As on December 11, 2026 Variation over Week End-March 2026 Year ₹ Cr. US$ Mn. 1 2 3 4 5 6 7 8 1 Total Reserves 6490232 702042 -5416 3454 -63630 10934 260848 13092 1.1 Foreign Currency Assets # 5396173 583709 4. Scheduled Commercial Banks - Business in India (&#8377; Crore) Item Outstanding as on Nov. 30, 2026 Variation over Fortnight 2025-26 2026-27 2025 2026 1 2 3 4 5 6 2 Liabilities to Others 2.1 Aggregate Deposits 28335254 288328 1678898 2106467 2242033 4075755 2.1a Growth (Per cent) 1.0 7.4 7 Bank Credit 23488536 376995 1285471 2128639 2020488 3959093 7.1a Growth 8. Liquidity Operations by RBI (₹ Crore) Date Repo 1 2 3 4 5 6 7 8 9 10 07-Dec-26 - - 70169 - 1564 134181 - - - -62448 08-Dec-26 - - 100016 - 702 130445 -430 - - -30157 SDF: Standing`;
+const rss = `<rss><channel><item><title>Other</title><description>x</description></item><item><title><![CDATA[Reserve Bank of India – Bulletin Weekly Statistical Supplement – Extract]]></title><description><![CDATA[<table><tr><td>${wss.replace(/ /g, "</td> <td>")}</td></tr></table>]]></description></item></channel></rss>`;
+const rb = rbiPoints(rss), rp = Object.fromEntries(rb.points.map(p => [p[0] + " " + p[1], p[2]])), ra = Object.fromEntries(rb.ago.map(p => [p[0] + " " + p[1], p[2]]));
+ok(rp["fx_reserves 2026-12-11"] === 702.042 && Math.abs(ra["fx_reserves 2025-12-12"] - 688.95) < 1e-9, "RBI: forex reserves US$ bn + the year before");
+ok(Math.abs(rp["bank_credit 2026-11-30"] - 234.88536) < 1e-9 && Math.abs(ra["deposits 2025-11-30"] - 242.59499) < 1e-9, "RBI: bank credit + deposits ₹ lakh crore + the year before");
+ok(Math.abs(rp["liquidity 2026-12-07"] - 0.62448) < 1e-9 && Math.abs(rp["liquidity 2026-12-08"] - 0.30157) < 1e-9 && rb.points.length === 5, "RBI: daily liquidity (surplus = +)");
+ok(rbiPoints("<rss></rss>").points.length === 0, "RBI: no extract this week = nothing");
+ok(pibKind("PRESS RELEASE OF CONSUMER PRICE INDEX ON BASE 2024=100 FOR NOVEMBER, 2026")?.k === "cpi" && !pibKind("Data Users Conference on the New Series of GDP, Consumer Price Index")
+  && pibKind("Indian Railways Records 140.63 MT Freight Loading in November 2026")?.k === "rail" && !pibKind("Monthly Production and Dispatch from Captive and Commercial Mines in October 2026")
+  && pibKind("India’s Coal Sector Records Strong Growth in November 2026: Production Up 4.2%")?.k === "coal", "PIB: release titles → kinds");
+const trade = PIB_KINDS.find(k => k.k === "trade");
+const fig = readPibFigures('ok {"month":"2026-11","values":{"exports":[38.1,33.9],"imports":[64.2,null],"cpi":[4]}}', trade);
+ok(fig.month === "2026-11" && fig.points.length === 3 && fig.points.some(p => p[0] === "exports" && p[1] === "2025-11" && p[2] === 33.9), "PIB figures: month + year before, unasked ids ignored");
+ok(readPibFigures('{"month":"2026-11","values":{"exports":[3800,1]}}', trade) === null && readPibFigures('{"month":null}', trade) === null, "PIB figures: out-of-range and empty answers ignored");
+ok(pibPageText("<html><script>x</script><h2>Menu</h2><h2>Rail Freight Up</h2><table><tr><td>Nov</td><td>140.6</td></tr></table></html>", "Rail Freight Up") === "Rail Freight Up Nov 140.6 ", "PIB page text from the title, tables kept");
+
+// 10. The new timer slots.
+altSchemaReset();
+const db3 = nodeDb(new DatabaseSync(":memory:"));
+db3.batch([["CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT NOT NULL, title TEXT NOT NULL, ministry TEXT NOT NULL, seen TEXT NOT NULL, ai TEXT, tries INTEGER NOT NULL DEFAULT 0)", []],
+  ["INSERT INTO pib (id, day, title, ministry, seen) VALUES (2001, '2026-12-14', 'The cumulative exports (merchandise & services) during April-November 2026-27 are estimated', 'Commerce', 'x'), (2002, '2026-12-15', 'PM greets the nation', 'PMO', 'x'), (1990, '2026-12-05', 'Indian Railways Records 140.63 MT Freight Loading in November 2026', 'Railways', 'x')", []]]);
+const got = [];
+const fake3 = async url => {
+  got.push(url);
+  if (url.includes("iexindia")) return iexHtml;
+  if (url.includes("ibjarates")) return ib(["PM", "18/12/2026", 124974, 147330]);
+  if (url.includes("fiidii")) return [{ category: "FII/FPI", date: "18-Dec-2026", netValue: "4126.17" }];
+  if (url.includes("rbi.org.in")) return rss;
+  if (url.includes("vahanyearwise")) return { labels: [2026], data: [got.length * 1000] };
+  if (url.includes("categoriesdonut")) return { labels: ["TWO WHEELER(NT)"], data: [got.length * 100] };
+  if (url.includes("fueltypedonut")) return { labels: ["PETROL", "PURE EV"], data: [got.length * 90, got.length * 10] };
+  if (url.includes("PressReleasePage")) return `<p>${url.includes("2001") ? "The cumulative exports" : "Indian Railways Records"} … November 2026 figures …</p>`.repeat(10);
+  throw new Error("unexpected " + url);
+};
+const ai3 = { messages: { create: async body => ({ content: [{ type: "text", text: body.messages[0].content.includes("exports:")
+  ? '{"month":"2026-11","values":{"exports":[38.1,33.9],"imports":[64.2,60.1]}}' : '{"month":"2026-11","values":{"rail_freight":[140.63,135.7]}}' }] }) } };
+const x1 = await altTick(db3, {}, T("2026-12-20", 3, 3), { fetchIt: fake3 });
+ok(/2026-12-20: 2 changed/.test(x1.iex) && got.length === 1, "minute 3: IEX day stored");
+got.length = 0; await altTick(db3, {}, T("2026-12-20", 4, 3), { fetchIt: fake3 });
+ok(got.length === 0, "IEX: today stored, not read again before 2 PM IST");
+got.length = 0; await altTick(db3, {}, T("2026-12-20", 3, 8), { fetchIt: fake3 }); // 8:38 IST
+const g8 = await altTick(db3, {}, T("2026-12-20", 7, 8), { fetchIt: fake3 }); // 12:38 → hour 12... 13:38 IST = 8:08 UTC
+const g9 = await altTick(db3, {}, T("2026-12-20", 8, 8), { fetchIt: fake3 });
+ok(!g8.ibja && /2 figures/.test(g9.ibja), "minute 8: IBJA only at its hours");
+const n1 = await altTick(db3, {}, T("2026-12-20", 13, 28), { fetchIt: fake3 }); // 18:58 IST: not yet
+const n2 = await altTick(db3, {}, T("2026-12-20", 14, 28), { fetchIt: fake3 }); // 19:58 IST
+ok(!n1.nse && /2026-12-18: 1 changed/.test(n2.nse), "minute 28: NSE flows in the evening");
+const r1 = await altTick(db3, {}, T("2026-12-20", 4, 38), { fetchIt: fake3 }); // 10:08 IST (even hour)
+ok(/5 changed, 3 year-ago/.test(r1.rbi), "minute 38: RBI extract + year-ago figures");
+await savePoints(db3, [["fx_reserves", "2025-12-12", 690]]);
+const r2 = await altTick(db3, {}, T("2026-12-20", 6, 38), { fetchIt: fake3 });
+ok(/0 changed, 0 year-ago/.test(r2.rbi) && (await db3.all("SELECT value FROM alt WHERE series = 'fx_reserves' AND period = '2025-12-12'"))[0].value === 690, "RBI: a real figure is never replaced by a worked-out one");
+await altTick(db3, {}, T("2026-12-20", 3, 23), { fetchIt: fake3 });
+await altTick(db3, {}, T("2026-12-20", 19, 23), { fetchIt: fake3 }); // next India day
+const v2 = await db3.all("SELECT series, value FROM alt WHERE series IN ('veh_2w', 'ev_share')");
+ok(v2.length === 2 && v2.find(r => r.series === "ev_share").value === 10, "minute 23: vehicle mix + EV share from two snapshots");
+const p48 = await altTick(db3, {}, T("2026-12-20", 3, 48), { fetchIt: fake3 });
+ok(!p48.pib, "minute 48: needs the AI");
+const q1 = await altTick(db3, {}, T("2026-12-20", 4, 48), { fetchIt: fake3, client: ai3 });
+const q2 = await altTick(db3, {}, T("2026-12-20", 5, 48), { fetchIt: fake3, client: ai3 });
+const q3 = await altTick(db3, {}, T("2026-12-20", 6, 48), { fetchIt: fake3, client: ai3 });
+ok(/trade 2026-11: 4 changed \(PRID 2001\)/.test(q1.pib) && /rail 2026-11: 2 changed \(PRID 1990\)/.test(q2.pib) && !q3.pib, "PIB figures: newest release first, others skipped, each read once");
+const a3 = await altAnswer(db3), sv = id => a3.series.find(s => s.id === id).points;
+ok(sv("exports").length === 2 && sv("fii").length === 1 && sv("gold").length === 1 && sv("iex_price").length === 1 && !a3.series.some(s => /_snap/.test(s.id)), "/alt answer has the new series");
+const lt3 = latest(await db3.all("SELECT series, period, value FROM alt"));
+ok(Math.abs(lt3.exports.yoy - (38.1 / 33.9 - 1) * 100) < 1e-9 && lt3.fii.yoy === null, "latest: % for exports, none for flows");
+ok(Math.abs(latest([{ series: "cpi", period: "2026-11", value: 4.2 }, { series: "cpi", period: "2025-11", value: 5.5 }]).cpi.yoy - (-1.3)) < 1e-9, "latest: rates change in points");
 
 console.log(fails ? `\n${fails} FAILED` : "\nall ok");
 process.exit(fails ? 1 : 0);

@@ -156,7 +156,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
       <div>
         <div class="eb" id="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg>Signals</div>
         <h1>India’s economy, in real numbers</h1>
-        <p class="dek">Free government data most investors never look at: power, fuel, vehicles, goods on the move and tax. Each month is compared with the same month a year before.</p>
+        <p class="dek">Free official data most investors never look at: power, fuel, vehicles, trade, prices, money flows and gold. Most rows compare each month with the same month a year before.</p>
       </div>
       <div class="when" id="when">&nbsp;</div>
     </section>
@@ -167,8 +167,8 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     </div>
     <div id="board" aria-live="polite"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <section class="note" aria-label="About Signals">
-      <div><h4>Where the numbers come from</h4><p>Central Electricity Authority (power), PPAC (fuel sales), Vahan (vehicle registrations) and the GST Network (e-way bills, GST). Each is read from the official site as it publishes.</p></div>
-      <div><h4>How often they change</h4><p>Power and vehicles: every day. Fuel: about two weeks after a month ends. E-way bills and GST: about a month after. Power and vehicle history starts in December 2026, so their year-ago figures arrive with time.</p></div>
+      <div><h4>Where the numbers come from</h4><p>CEA and IEX (power), PPAC (fuel), Vahan (vehicles), the GST Network (e-way bills, GST), RBI (reserves, bank credit, liquidity), NSE (investor flows), IBJA (gold, silver) and government press releases on PIB (inflation, industry, trade, rail, coal). Each is read from the official site as it publishes.</p></div>
+      <div><h4>How to read the rows</h4><p>Most rows show the change from the same month a year before. Inflation and growth rows show the rate itself. Money-flow rows (investors, liquidity) show the month's figure: blue = money in, orange = money out. Daily series started in December 2026, so their year-ago figures arrive with time.</p></div>
       <div><h4>The AI notes</h4><p>Once a day, AI reads the latest figures and writes the pulse and a line for each signal. It sees only these numbers, never news, and can be wrong.</p></div>
     </section>
   </main>
@@ -201,6 +201,28 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     ewb: "E-way bills generated in the month (crore). One is needed to move goods worth over ₹50,000: a direct read of trade.",
     ewb_value: "Value of goods moved under e-way bills in the month, ₹ lakh crore.",
     gst: "Gross GST collected in the month (domestic + imports), ₹ lakh crore, before refunds.",
+    iex_price: "Average price on the Indian Energy Exchange's day-ahead market (96 quarter-hour prices), ₹ per unit (kWh). High prices mean tight power supply.",
+    iex_volume: "Electricity bought and sold on IEX's day-ahead market for the day, million units.",
+    coal: "Coal produced across India in the month, million tonnes, as reported by the Coal Ministry (read by AI from its press release).",
+    veh_2w: "New two-wheelers registered per day (Vahan). A read of rural and small-town spending. Monthly figure = average day.",
+    veh_car: "New light motor vehicles (mostly cars and SUVs) registered per day. Monthly figure = average day.",
+    veh_3w: "New three-wheelers (autos, e-rickshaws) registered per day.",
+    veh_goods: "New light, medium and heavy goods vehicles registered per day: a read of business investment in transport.",
+    ev_share: "Share of the day's new registrations that are battery electric. The change is shown in percentage points.",
+    exports: "India's merchandise (goods) exports in the month, US$ billion, from the Commerce Ministry's monthly release (read by AI).",
+    imports: "India's merchandise (goods) imports in the month, US$ billion, from the Commerce Ministry's monthly release (read by AI).",
+    rail_freight: "Freight loaded by Indian Railways in the month, million tonnes (coal, cement, steel, grain, containers…).",
+    cpi: "Retail inflation: how much consumer prices rose over the year, in percent. The colour shows the change from a year before, in points.",
+    wpi: "Wholesale inflation: how much factory-gate and wholesale prices rose over the year, in percent.",
+    iip: "Industrial output growth: the factory, mining and power output index versus the same month a year before, in percent.",
+    fii: "Net shares bought (+) or sold (−) by foreign portfolio investors in the cash market, ₹ crore. Monthly figure = the month's total. Blue = buying, orange = selling.",
+    dii: "Net shares bought (+) or sold (−) by Indian institutions (mutual funds, insurers, banks) in the cash market, ₹ crore. Monthly figure = the month's total.",
+    liquidity: "Spare cash in the banking system: + means banks have surplus money parked with the RBI, − means the RBI is lending to cover a shortage. ₹ lakh crore; monthly figure = average day.",
+    fx_reserves: "RBI's foreign exchange reserves, US$ billion, every Friday. The year-before figure comes from RBI's own 'change over the year'.",
+    bank_credit: "Loans given by scheduled commercial banks, outstanding, ₹ lakh crore (every two weeks). Faster growth = more borrowing by firms and people.",
+    deposits: "Deposits with scheduled commercial banks, outstanding, ₹ lakh crore (every two weeks).",
+    gold: "Gold 999 (24 carat) rate per 10 grams set by the India Bullion and Jewellers Association, excluding GST. Monthly figure = average day.",
+    silver: "Silver 999 rate per kilogram (IBJA), excluding GST.",
   };
   let data = null, lastJson = "", open = null;
 
@@ -211,11 +233,15 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     for (const [d, v] of s.points) { const m = d.slice(0, 7); g.has(m) ? g.get(m).push(v) : g.set(m, [v]); }
     return new Map([...g].map(([m, a]) => [m, s.agg === "max" ? Math.max(...a) : a.reduce((x, y) => x + y, 0) / a.length]));
   }
-  const change = (s, mm, m) => { const a = mm.get(m), b = mm.get(prevYear(m)); return a == null || b == null ? null : s.share ? a - b : (a / b - 1) * 100; };
-  const fmtChg = (s, c) => c == null ? "" : `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}${s.share ? " pts" : "%"}`;
-  function shade(s, c) {
+  // Modes: plain = % change vs a year before; share / "rate" (inflation, growth) = change in points; "flow" (money in
+  // or out) = no year-ago comparison: the month's own figure, coloured by its sign.
+  const isPts = s => s.share || s.mode === "rate";
+  const change = (s, mm, m) => { const a = mm.get(m), b = mm.get(prevYear(m)); return s.mode === "flow" || a == null || b == null ? null : isPts(s) ? a - b : (a / b - 1) * 100; };
+  const fmtChg = (s, c) => c == null ? "" : `${c >= 0 ? "+" : "−"}${Math.abs(c).toFixed(1)}${isPts(s) ? " pts" : "%"}`;
+  const signed = (v, dp) => `${v >= 0 ? "+" : "−"}${num(Math.abs(v), dp)}`;
+  function shade(s, c, scale) {
     if (c == null) return "";
-    const a = Math.min(1, Math.abs(c) / (s.share ? 3 : 12)), rgb = c >= 0 ? "var(--upbg)" : "var(--dnbg)";
+    const a = Math.min(1, Math.abs(c) / (scale || (isPts(s) ? 3 : 12))), rgb = c >= 0 ? "var(--upbg)" : "var(--dnbg)";
     return `background:rgba(${rgb},${(0.1 + a * 0.5).toFixed(2)})`;
   }
 
@@ -245,7 +271,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     });
 
     // Pulse cards: AI verdict + strongest / weakest latest change (share series left out: points ≠ %).
-    const ranked = info.filter(x => x.chg != null && !x.s.share).sort((a, b) => b.chg - a.chg);
+    const ranked = info.filter(x => x.chg != null && !isPts(x.s)).sort((a, b) => b.chg - a.chg);
     const p = data.pulse, best = ranked[0], worst = ranked[ranked.length - 1];
     const vCls = p && /Soft|Weak/.test(p.verdict) ? "soft" : p && /Mixed|Steady/.test(p.verdict) ? "mid" : "";
     $("#pulse").innerHTML =
@@ -258,14 +284,24 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
     for (const x of info) {
       const s = x.s;
       if (s.group !== grp) { grp = s.group; html += `<tr class="grp"><td colspan="${COLS + 3}"><span>${esc(grp)}</span></td></tr>`; }
-      const hasAny = cols.some(m => change(s, x.mm, m) != null);
+      const flow = s.mode === "flow", rate = s.mode === "rate";
+      const hasAny = cols.some(m => flow ? x.mm.has(m) : change(s, x.mm, m) != null);
+      const maxAbs = flow ? Math.max(...cols.map(m => Math.abs(x.mm.get(m) ?? 0)), 1e-9) : 0;
       const cells = cols.map(m => {
         const c = change(s, x.mm, m), v = x.mm.get(m), part = s.kind === "d" && m === curM ? " so far" : "";
+        if (flow) {
+          const tip = v != null ? `${s.name}, ${mLong(m)}${part}: ${signed(v, s.dp)} ${s.unit}${s.agg === "sum" ? " in the month" : " on an average day"}` : `${s.name}: no figure for ${mLong(m)} yet`;
+          return `<td class="c" title="${esc(tip)}"><span style="${v != null ? shade(s, v, maxAbs) : ""}">${v != null ? esc(signed(v, s.dp)) : `<span class="na">–</span>`}</span></td>`;
+        }
+        if (rate) {
+          const tip = v != null ? `${s.name}, ${mLong(m)}: ${num(v, s.dp)}%` + (c != null ? `, ${fmtChg(s, c)} vs ${mLong(prevYear(m))} (${num(x.mm.get(prevYear(m)), s.dp)}%)` : "") : `${s.name}: no figure for ${mLong(m)} yet`;
+          return `<td class="c" title="${esc(tip)}"><span style="${shade(s, c)}">${v != null ? esc(num(v, 1) + "%") : `<span class="na">–</span>`}</span></td>`;
+        }
         const tip = c != null ? `${s.name}, ${mLong(m)}${part}: ${num(v, s.dp)} ${s.unit}, ${fmtChg(s, c)} vs ${mLong(prevYear(m))}` : v != null ? `${s.name}, ${mLong(m)}${part}: ${num(v, s.dp)} ${s.unit}. No year-ago figure yet.` : `${s.name}: no figure for ${mLong(m)} yet`;
         return `<td class="c" title="${esc(tip)}"><span style="${shade(s, c)}">${c != null ? esc(fmtChg(s, c)) : `<span class="na">${v != null ? "·" : "–"}</span>`}</span></td>`;
       }).join("");
-      html += `<tr class="sig" data-id="${esc(s.id)}" tabindex="0" role="button" aria-expanded="${open === s.id}"><td class="n"><b>${esc(s.name)}<span class="chev" aria-hidden="true">▶</span></b><span class="l2"><b>${num(x.value, s.dp)}</b> ${esc(s.unit)} · ${esc(x.when)}</span><small>${esc(s.src)}${hasAny ? "" : ` · <span class="coll">collecting since ${esc(dLong(x.first))}</span>`}</small></td>` +
-        `<td class="lt"><b>${num(x.value, s.dp)}</b><small>${esc(s.unit)} · ${esc(x.when)}</small></td>${cells}<td class="sp">${spark(s, x.mm)}</td></tr>`;
+      html += `<tr class="sig" data-id="${esc(s.id)}" tabindex="0" role="button" aria-expanded="${open === s.id}"><td class="n"><b>${esc(s.name)}<span class="chev" aria-hidden="true">▶</span></b><span class="l2"><b>${s.mode === "flow" ? signed(x.value, s.dp) : num(x.value, s.dp)}</b> ${esc(s.unit)} · ${esc(x.when)}</span><small>${esc(s.src)}${hasAny ? "" : ` · <span class="coll">collecting since ${esc(dLong(x.first))}</span>`}</small></td>` +
+        `<td class="lt"><b>${s.mode === "flow" ? signed(x.value, s.dp) : num(x.value, s.dp)}</b><small>${esc(s.unit)} · ${esc(x.when)}</small></td>${cells}<td class="sp">${spark(s, x.mm)}</td></tr>`;
       if (open === s.id) html += `<tr class="det"><td colspan="${COLS + 3}"><div class="dbox">${detail(x)}</div></td></tr>`;
     }
     html += `</tbody></table></div>`;
@@ -332,7 +368,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
       const cx = PL + (n === 1 ? (W - PL - PR) / 2 : i / (n - 1) * (W - PL - PR));
       cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
       const v = pts[i], b = prev?.[i];
-      tip.innerHTML = `<b>${esc(labels[i])}</b><br>${v != null ? `${num(v, s.dp)} ${esc(s.unit)}` : "no figure"}` + (prev ? `<br><span style="opacity:.75">Year before: ${b != null ? num(b, s.dp) : "–"}</span>` + (v != null && b != null ? ` · ${esc(fmtChg(s, s.share ? v - b : (v / b - 1) * 100))}` : "") : "");
+      tip.innerHTML = `<b>${esc(labels[i])}</b><br>${v != null ? `${num(v, s.dp)} ${esc(s.unit)}` : "no figure"}` + (prev ? `<br><span style="opacity:.75">Year before: ${b != null ? num(b, s.dp) : "–"}</span>` + (v != null && b != null ? ` · ${esc(fmtChg(s, isPts(s) ? v - b : (v / b - 1) * 100))}` : "") : "");
       tip.style.left = Math.max(70, Math.min(r.width - 70, cx / W * r.width)) + "px"; tip.style.top = "24px"; tip.hidden = false;
     };
     hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show);
@@ -383,6 +419,6 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
 <script src="theme.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>
-<script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures from government sources (CEA, PPAC, Vahan, GSTN) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
+<script src="sitefoot.js" data-note="<b>Not investment advice.</b> Signals shows official figures (CEA, IEX, PPAC, Vahan, GSTN, RBI, NSE, IBJA, PIB) as published; they are often revised later. The pulse and notes are written by AI and can be wrong. No logins, no cookies, no tracking: your settings stay on your own device."></script>
 </body>
 </html>
