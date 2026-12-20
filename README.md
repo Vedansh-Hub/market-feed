@@ -86,8 +86,9 @@ across 38 sources, newest first, with exact times in IST.
   (right = save, left = skip, up = open), Claude Haiku summaries, a 5-line brief, "already on MKT Flash" marks
 - **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
   filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points
-- **Signals** (mktflash.in/signals, still under review): the economy's pulse from free government data
-  (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI) with a daily AI verdict
+- **Signals** (mktflash.in/signals): the economy's pulse from free government data
+  (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI): a monthly edition with an AI headline,
+  six key numbers marked Good / Bad, and a release calendar (Just out / Coming up)
 - **Share as picture** on every page: a high-quality card of the headline / release / pick / chart, never cut
 
 **Notebook, sync and chat**
@@ -168,7 +169,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -193,6 +194,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v19 | **The AI desk**: Important (red) and Notable (bronze) judged by Claude Opus against the owner's definition (keyword rules deleted), switch All · Important N · Notable N; **AI summaries** under red (Sonnet, 3-5 sentences) and bronze (Haiku, 2-3) headlines; **tags by Haiku** (the 70 kept + 38 specific ones, most specific first); **same story shown once**: Haiku folds repeats from other sites under the first headline ("+N sources"), repeats never rated; **shown once final**: a new headline is held (max 30 s) until all AI work is done; owner's teach flags on admin devices + an importance guide Opus rewrites weekly; ~$60-80/month estimated |
 | v20 | **Phone notifications** (Web Push: Important / Notable / chat replies in the notification panel, AI summary attached); **Govt. Policy Tracker** page (/policy, monthly); **PIB** press releases page (/pib: by ministry, AI-marked important ones, summaries, daily brief, search over every day; important ones into the live feed); **15 more sources, 18 more feeds** (ET Now, 7 ET industry sites, Mercom, PV Magazine, Inc42, MediaNama, ThePrint, Mining Technology, PIB; more BusinessLine and BS feeds: 50 feeds, 28 sources) with source logos; new top: labelled icon row, filters beside the icons on computers, pinned date bars, focus hint; light/dark per side page |
 | v21 | **Today's paper** (Mint + ET swipe deck with AI summaries); **Insights** (best analysis of the day: Haiku filter, Opus stars in half-price batches, Sonnet key points); **Signals** (economy pulse from government data, behind the under-development gate); **Share as picture** everywhere; AI cost cuts (Haiku screen before Opus, 60 web searches/day); 10 more sources (61 feeds, 38 sources); Console: new layout, Visitors, AI costs; update dot + Force update on every page; two icon groups, Categories pill; Worker code 136 |
+| v22 | **Signals public** with a new top: monthly AI edition (headline + why), six key numbers Good / Bad, release calendar (Just out / Coming up), guessed rows removed; **people count = everyone on the whole site**, each browser once, counted by Stats (not the headline hub); Insights centred cover "The daily edit"; test copy on Cloudflare Pages (mktflash.pages.dev, nothing switched); Worker code 146 |
 
 ## Adding or removing a feed
 

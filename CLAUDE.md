@@ -396,6 +396,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ≥901 px: shown INSIDE the first date bar, centred (`dayHead(d, n, hint)` → `.dhint`; owner, 19 Dec); narrower: the line above (a Today chip would touch it).
 - Sources panel: every source the data lists (`sites`), grouped in
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
+  "Find a source" box (`siteSearch`) + Select all / Deselect all (`NO_SITES` = none ticked; the first tick then = only
+  that source); Insights' Sources panel has the same pair + `#spFind` (owner, 20 Dec).
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
   (128×128 since 20 Dec, owner: "sharper"; refetched by the "Fetch Insights logos" workflow with ICON_SITES=tools/icon-sites.json, report in tools/logos-live/; TOI = old icon enlarged; white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
   workflow (tools/fetch-icons.py + tools/icon-sites.json; runs on claude/* branches when those change, set env ONLY to refetch
@@ -1334,7 +1336,7 @@ slug + base_version from get_artifact), so the link always shows the latest.
 
 ## Saved versions
 
-Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes), `v19` (18 Dec night: the AI desk: Opus Important/Notable, Sonnet/Haiku summaries, Haiku tags + same-story grouping, hold until final, teach flags + weekly guide; Worker code 52), `v20` (19 Dec evening: phone notifications, Govt. Policy Tracker /policy, PIB /pib with AI, 50 feeds / 28 sources + source logos, labelled icon row + pinned date bars, light/dark per page; Worker code 78), `v21` (20 Dec evening: Today's paper, Insights, Signals (gated), Share as picture, Haiku screen before Opus, 61 feeds / 38 sources, Console Visitors + AI costs, update dot + Force update on every page; Worker code 136) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
+Branches `v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17` (18 Dec evening: D1 archive, Notebook, sync, chat), `v18` (18 Dec night: chat WhatsApp parity, Notifications menu, Notebook notes), `v19` (18 Dec night: the AI desk: Opus Important/Notable, Sonnet/Haiku summaries, Haiku tags + same-story grouping, hold until final, teach flags + weekly guide; Worker code 52), `v20` (19 Dec evening: phone notifications, Govt. Policy Tracker /policy, PIB /pib with AI, 50 feeds / 28 sources + source logos, labelled icon row + pinned date bars, light/dark per page; Worker code 78), `v21` (20 Dec evening: Today's paper, Insights, Signals (gated), Share as picture, Haiku screen before Opus, 61 feeds / 38 sources, Console Visitors + AI costs, update dot + Force update on every page; Worker code 136), `v22` (20 Dec late evening: Signals public with monthly edition + Good/Bad numbers + release calendar, whole-site people count via Stats, Insights centred cover, Cloudflare Pages test copy; Worker code 146) are frozen snapshots (owner may name a version: vN-name) — never commit to them.
 This session cannot create tags/releases; save a version by pushing a new
 branch `vN` at the current commit (and update the README first).
 Owner's rule (16 Dec): never move/replace an old version; save a new vN when a

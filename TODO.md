@@ -3,7 +3,7 @@
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
 them); the list was renumbered on 18 Dec 2026. Last updated 20 Dec 2026 (evening).
-Background on everything is in CLAUDE.md; latest saved version: **v21** (20 Dec evening); next will be v22.
+Background on everything is in CLAUDE.md; latest saved version: **v22** (20 Dec, late evening); next will be v23.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -23,7 +23,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v21** (20 Dec 
 - **2.10** More AI extras: briefs, archive Q&A (cap its cost) (why-it-matters = the summaries and finer tags are done, see 2.9)
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
 - **2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words
-- **2.13** ~~Signals page (/signals)~~ LIVE 20 Dec (Worker code 90; button last on PC, first in the phone bar; Notebook up next to Archive). Later: more sources (FPI flows, mutual fund SIPs, IEX power prices)
+- **2.13** ~~Signals page (/signals)~~ LIVE 20 Dec (Worker code 90; PUBLIC since ~17:45 UTC with the monthly edition, six Good/Bad numbers and release calendar, code 144-146; button last on PC, first in the phone bar; Notebook up next to Archive). Later: more sources (FPI flows, mutual fund SIPs, IEX power prices)
 
 ## 3. Optional improvements
 - **3.1** Faster first opening (newest ~150 headlines first, then the rest)
