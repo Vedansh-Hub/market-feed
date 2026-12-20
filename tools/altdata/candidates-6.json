@@ -1,0 +1,17 @@
+[
+ ["cpi filters", "https://api.mospi.gov.in/api/cpi/getCpiFilterByLevelAndBaseYear?base_year=2024&level=null", "data"],
+ ["cpi general", "https://api.mospi.gov.in/api/cpi/getCPIData?base_year=2024&year=2025,2026&state_code=99&Format=JSON&limit=100", "data"],
+ ["cpi old 2012", "https://api.mospi.gov.in/api/cpi/getCPIIndex?base_year=2012&series=Current&year=2024&Format=JSON&limit=30", "data"],
+ ["iip filter", "https://api.mospi.gov.in/api/iip/getIipFilter?base_year=2022-23&frequency=Monthly", "data"],
+ ["iip all months", "https://api.mospi.gov.in/api/iip/getIipData?base_year=2022-23&frequency=Monthly&type=General&Format=JSON&limit=200", "data"],
+ ["iip old", "https://api.mospi.gov.in/api/iip/getIipData?base_year=2011-12&frequency=Monthly&type=General&year=2024&Format=JSON&limit=50", "data"],
+ ["wpi base", "https://api.mospi.gov.in/api/wpi/getWpiBaseYear", "data"],
+ ["wpi headline", "https://api.mospi.gov.in/api/wpi/getWpiRecords?base_year=2022-23&major_group_code=1000000000&Format=JSON&limit=100", "data"],
+ ["wpi data", "https://api.mospi.gov.in/api/wpi/getWpiData?base_year=2022-23&Format=JSON&limit=30", "data"],
+ ["isp filter", "https://api.mospi.gov.in/api/isp/getIspFilter", "data"],
+ ["isp filter2", "https://api.mospi.gov.in/api/isp/getISPFilter", "data"],
+ ["isp month", "https://api.mospi.gov.in/api/isp/getISPRecords?frequency_code=1&year=2026-27&month_code=10&Format=JSON&limit=50", "data"],
+ ["nas indicators", "https://api.mospi.gov.in/api/nas/getNasIndicatorList?base_year=2022-23", "data"],
+ ["nas gdp", "https://api.mospi.gov.in/api/nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&Format=JSON&limit=100", "data"],
+ ["mnre solar", "https://api.mospi.gov.in/api/mnre/getDataByEnergy?type_of_renewable_energy_code=5&state_code=36&Format=JSON&limit=100", "data"]
+]

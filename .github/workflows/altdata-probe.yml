@@ -34,9 +34,9 @@ jobs:
         run: |
           sudo apt-get install -y poppler-utils >/dev/null 2>&1 || true
           pip install pandas openpyxl xlrd >/dev/null
-          python3 tools/altdata/deep10.py tools/altdata/out/mospi
+          python3 tools/altdata/deep10.py tools/altdata/out/mospi2 tools/altdata/candidates-6.json
       - name: From Cloudflare (plain Worker)
-        if: true
+        if: false
         continue-on-error: true
         timeout-minutes: 15
         env:
