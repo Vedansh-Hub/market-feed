@@ -296,11 +296,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   that day (cohort) seen again next day (back1) / within 7 days (back7, shown once 7 days passed). Console Visitors adds:
   cards Came back + Speed, most-read headlines (top 20) + sources, What readers did, countries, speed buckets, opens by
   hour, day table Back next day / Back in 7 days. Local e2e with MOCK_FEEDS stand-in RSS server: all counted.
-- **People count = the whole site (owner, 20 Dec, Worker code 140: "how many people are on MKT Flash, never how many are
-  on the live feed"; owner wants it big):** the badge shows live-feed sockets + side pages open now (Stats `live()` sum,
-  GET stats/others). The minute cron asks Stats first and calls hub `/tick?others=N`; the hub keeps `this.others` and
-  sends {type:"viewers", n: home + others} (`shownViewers()`); side pages therefore update once a minute, the live feed
-  at once. `viewers()` and /tick's answer stay live-feed only, so the Console/analytics split is unchanged.
+- **People count = people on the whole site, each browser once (owner, 20 Dec, Worker code 142; replaces code 140's
+  hub add-up): "the exact number of people live on the website", not the live feed alone, and no load on the headline hub.**
+  Every page incl. home keeps the Stats socket (fresh.js; home opens it only after its first headlines, ≥4 s, and its
+  "page opened" hit rides on it with t = ms to headlines; no separate /live/hit any more). Socket attachment {t, p, f =
+  fingerprint of the device id, s}; Stats `alive()`/`live()` (per page: different browsers) / `total()` (different
+  browsers anywhere); `tellSoon()` (join/leave, 1 s / 5 s / 12 s like the old hub rule) and the minute `/sample` (`tell()`,
+  silent sockets drop off) send {type:"viewers",n} to every socket; fresh.js → event "mktviewers" + window.MKTViewers;
+  index.html `showViewers` listens (setLive(true) re-shows the last number). The hub no longer sends counts
+  (`viewersSoon` only resets its own number for the Console). Console: report `liveTotal` = "On the site now".
+  Phone + laptop of one person = 2 (no logins). Test: check-stats.mjs; local e2e (wrangler dev + Playwright): same
+  browser on home + PIB + 2nd home tab = 1, other browser on Insights = 2, closing it = 1 within ~1 s.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
   sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"

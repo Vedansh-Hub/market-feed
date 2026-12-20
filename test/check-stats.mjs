@@ -11,12 +11,14 @@ const db = new DatabaseSync(":memory:");
 const sockets = [];
 const state = {
   storage: { sql: { exec: (q, ...p) => { const st = db.prepare(q); const rows = /^\s*SELECT|RETURNING/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } },
-  getWebSockets: tag => sockets.filter(s => s.tags.includes(tag)),
+  getWebSockets: tag => tag ? sockets.filter(s => s.tags.includes(tag)) : sockets,
+  getTags: ws => ws.tags,
   getWebSocketAutoResponseTimestamp: ws => ws.ping ? new Date(ws.ping) : null,
   setWebSocketAutoResponse() {},
 };
 const S = new Stats(state, {});
-const sock = (page, t, ping = null, readyState = 1) => sockets.push({ tags: [page, "ip:1"], readyState, ping, deserializeAttachment: () => ({ t }) });
+const sent = [];
+const sock = (page, t, ping = null, readyState = 1, f = null) => { const a = { t, f, s: "s" + sockets.length }; sockets.push({ tags: [page, "ip:1"], readyState, ping, deserializeAttachment: () => a, send: m => sent.push(m) }); };
 const now = Date.parse("2026-12-20T06:00:00Z"); // 11:30 IST
 const q = o => new URLSearchParams(o);
 const D1 = "a".repeat(32), D2 = "b".repeat(32), D3 = "c".repeat(32);
@@ -30,11 +32,21 @@ ok(istDay(Date.parse("2026-12-19T19:00:00Z")) === "2026-12-20", "IST day starts 
 // ---- live now ----
 sock("pib", now - 10e3); sock("pib", now - 400e3, now - 30e3); sock("pib", now - 400e3, now - 200e3); sock("mustread", now - 5e3); sock("mustread", now - 5e3, null, 3);
 const live = S.live(now);
-ok(live.pib === 2 && live.mustread === 1 && live.policy === 0 && !("home" in live), "live: fresh or recently pinged sockets count; silent 3+ min or closed don't; home not here");
+ok(live.pib === 2 && live.mustread === 1 && live.policy === 0 && live.home === 0, "live: fresh or recently pinged sockets count; silent 3+ min or closed don't");
+ok(S.total(now) === 3, "site total = 3 different sockets (no device ids)");
+// Owner, 20 Dec: "the exact number of people live". One browser (same device fingerprint) on the live feed, Insights
+// and Policy counts once in the total, once on each page; a second browser with two live-feed tabs counts once too.
+sock("home", now - 5e3, null, 1, "dev1"); sock("mustread", now - 5e3, null, 1, "dev1"); sock("policy", now - 5e3, null, 1, "dev1");
+sock("home", now - 5e3, null, 1, "dev2"); sock("home", now - 5e3, null, 1, "dev2");
+const live2 = S.live(now);
+ok(live2.home === 2 && live2.mustread === 2 && live2.policy === 1, "per page: each browser once on each page it has open");
+ok(S.total(now) === 5, "site total: 3 plain sockets + 2 browsers = 5 (a browser with many tabs/pages counts once)");
 const realNow = Date.now; Date.now = () => now;
-const others = await (await S.fetch(new Request("https://stats/others"))).json();
+ok(S.tell() === 5 && sent.length === 9 && JSON.parse(sent[0]).type === "viewers" && JSON.parse(sent[0]).n === 5, "the total is sent to every open page");
+ok(S.tell() === 5 && sent.length === 9, "nothing sent again while the total is unchanged");
+ok(S.report().liveTotal === 5, "Console report carries the same total");
 Date.now = realNow;
-ok(others.n === 3, "/others: all side pages open now, added to the live feed's people count (whole site)");
+sockets.splice(5); // back to the first five for the rest of the checks
 
 // ---- hits ----
 await S.hit(q({ p: "home", d: D1, m: "p", a: "0", r: "https://t.co" }), now);

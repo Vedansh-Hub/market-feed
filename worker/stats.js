@@ -5,8 +5,12 @@
 //  - Live now: every side page (Archive, Notebook, Chat, Policy, PIB, Insights, Signals, Paper) keeps one
 //    sleeping WebSocket here (/ws?p=<page>), tagged with its page. A page pings every 60 s (answered without
 //    waking this object); a socket with no ping for ALIVE_MS (phone asleep, tab frozen) no longer counts.
-//    The live feed (home) is NOT connected here: the hub already counts its readers, and the Worker adds
-//    that number (no second connection for the busiest page).
+//    Since Worker code 142 (owner, 20 Dec: "the exact number of people live on the website") the live feed
+//    (home) is connected here too, a few seconds after its headlines show. Each socket carries a short
+//    fingerprint of the browser's device id, so a browser with several tabs/pages open counts ONCE in the
+//    site total (`total()`); per page, a browser counts once on each page it has open. The total is sent to
+//    every open page as {"type":"viewers","n"} ~1 s after anyone joins or leaves (5 s / 12 s with big crowds)
+//    and after each minute sample (sockets that went silent drop off then). The hub no longer counts for readers.
 //  - Every minute the timer stores one sample {home, pages…} (samples table, 30 days): the 24-hour chart
 //    and each day's peak.
 //  - Each page open sends one "hit" (the side pages' first connection carries it; home sends GET /live/hit
@@ -73,22 +77,43 @@ export class Stats {
   add(day, k, n = 1) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n", day, k, n); }
   max(day, k, n) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = MAX(n, excluded.n)", day, k, n); }
 
-  // Open side pages right now, per page (sockets that pinged recently).
-  live(now = Date.now()) {
-    const out = {};
-    for (const p of STATS_PAGES) {
-      if (p === "home") continue;
-      let n = 0;
-      for (const ws of this.state.getWebSockets(p)) {
-        if (ws.readyState !== 1) continue;
-        let last = 0;
-        try { last = this.state.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0; } catch {}
-        if (!last) last = ws.deserializeAttachment()?.t || 0;
-        if (now - last < ALIVE_MS) n++;
-      }
-      out[p] = n;
+  // Who is here now: sockets that pinged recently. Per page = different browsers on that page;
+  // total = different browsers anywhere on the site (a browser on three pages counts once).
+  alive(now = Date.now()) {
+    const out = [];
+    for (const ws of this.state.getWebSockets()) {
+      if (ws.readyState !== 1) continue;
+      let last = 0, a = null;
+      try { a = ws.deserializeAttachment(); } catch {}
+      try { last = this.state.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0; } catch {}
+      if (!last) last = a?.t || 0;
+      if (now - last >= ALIVE_MS) continue;
+      let p = a?.p;
+      if (!p) try { p = this.state.getTags(ws).find(t => STATS_PAGES.includes(t)); } catch {}
+      if (p) out.push({ p, who: a?.f || a?.s || Math.random() });
     }
     return out;
+  }
+  live(now = Date.now()) {
+    const per = Object.fromEntries(STATS_PAGES.map(p => [p, new Set()]));
+    for (const x of this.alive(now)) per[x.p].add(x.who);
+    return Object.fromEntries(STATS_PAGES.map(p => [p, per[p].size]));
+  }
+  total(now = Date.now()) { return new Set(this.alive(now).map(x => x.who)).size; }
+
+  // Tell every open page the site total. Bundled: every 1 s (<200), 5 s (<2,000), else 12 s, like the hub did.
+  tellSoon() {
+    if (this.tellTimer) return;
+    const n = this.lastTold || 0;
+    this.tellTimer = setTimeout(() => { this.tellTimer = null; this.tell(); }, n < 200 ? 1000 : n < 2000 ? 5000 : 12000);
+  }
+  tell(force = false) {
+    const n = this.total();
+    if (!force && n === this.lastTold) return n;
+    this.lastTold = n;
+    const msg = JSON.stringify({ type: "viewers", n });
+    for (const ws of this.state.getWebSockets()) { try { if (ws.readyState === 1) ws.send(msg); } catch {} }
+    return n;
   }
 
   // One page open (see the top of this file). q = URLSearchParams-like.
@@ -138,8 +163,8 @@ export class Stats {
   sample(home, now = Date.now()) {
     const t = Math.floor(now / 60e3) * 60e3, day = istDay(now);
     const pages = this.live(now);
-    if (home != null && home >= 0) pages.home = home | 0;
-    const total = Object.values(pages).reduce((a, b) => a + b, 0);
+    if (home != null && home >= 0 && !pages.home) pages.home = home | 0; // old: the hub's count (before code 142)
+    const total = this.total(now) || (home != null && home >= 0 ? home | 0 : 0);
     this.sql.exec("INSERT OR REPLACE INTO samples (t, total, j) VALUES (?, ?, ?)", t, total, JSON.stringify(pages));
     const before = this.rows("SELECT n FROM daily WHERE day = ? AND k = 'peak'", day)[0]?.n ?? -1;
     if (total > before) { this.max(day, "peak", total); this.sql.exec("INSERT OR REPLACE INTO daily (day, k, n) VALUES (?, 'peakAt', ?)", day, t); }
@@ -181,7 +206,7 @@ export class Stats {
     }
     const top = this.rows("SELECT id, title, site, n FROM hl WHERE day = ? ORDER BY n DESC, rowid LIMIT 20", day);
     const first = this.rows("SELECT MIN(day) AS d FROM daily")[0]?.d || null;
-    return { at: now, day, live: this.live(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first };
+    return { at: now, day, live: this.live(now), liveTotal: this.total(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first };
   }
 
   async fetch(request) {
@@ -189,29 +214,31 @@ export class Stats {
     if (url.pathname === "/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
       const p = url.searchParams.get("p");
-      if (!STATS_PAGES.includes(p) || p === "home") return new Response("unknown page", { status: 400 });
+      if (!STATS_PAGES.includes(p)) return new Response("unknown page", { status: 400 });
       const ip = "ip:" + (request.headers.get("CF-Connecting-IP") || "unknown");
       if (this.state.getWebSockets(ip).length >= MAX_PER_IP) return new Response("too many connections from this address", { status: 429 });
       const pair = new WebSocketPair();
       this.state.acceptWebSocket(pair[1], [p, ip]);
-      pair[1].serializeAttachment({ t: Date.now() });
+      const d = url.searchParams.get("d") || "";
+      // f = short fingerprint of the browser's device id (never the id itself); s = this socket only (no id sent).
+      pair[1].serializeAttachment({ t: Date.now(), p, f: /^[0-9a-f]{16,64}$/.test(d) ? await fingerprint(d) : null, s: crypto.randomUUID().slice(0, 8) });
       if (url.searchParams.get("h") === "1") await this.hit(url.searchParams);
+      this.tellSoon();
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
     if (url.pathname === "/hit") { await this.hit(url.searchParams); return new Response(null, { status: 204 }); }
     if (url.pathname === "/ev") { this.ev(url.searchParams); return new Response(null, { status: 204 }); }
     if (url.pathname === "/sample" && request.method === "POST") {
       let b = {}; try { b = await request.json(); } catch {}
-      return Response.json(this.sample(b.home ?? null));
+      const r = this.sample(b.home ?? null);
+      this.tell(); // silent sockets (phone asleep) drop off here; nothing sent if the total didn't change
+      return Response.json(r);
     }
     if (url.pathname === "/report") return Response.json(this.report());
-    // Side pages open right now, all together: the hub adds it to the live feed's people count (owner, 20 Dec:
-    // the number is "people on MKT Flash", not "people on the live feed").
-    if (url.pathname === "/others") return Response.json({ n: Object.values(this.live()).reduce((a, b) => a + b, 0) });
     return new Response("not here", { status: 404 });
   }
   // Pages only ever send "ping" (answered automatically). Anything else = close.
   webSocketMessage(ws) { try { ws.close(1008, "nothing to say"); } catch {} }
-  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} }
-  webSocketError() {}
+  webSocketClose(ws, code) { try { ws.close(code, "bye"); } catch {} this.tellSoon(); }
+  webSocketError() { this.tellSoon(); }
 }

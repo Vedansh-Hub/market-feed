@@ -35,8 +35,10 @@
   // ---- Site analytics (owner, 20 Dec; worker/stats.js): totals for the Console, nothing personal ----
   // A random anonymous device id made here (localStorage "mktDev", never synced), phone or computer, app or
   // browser, and only the NAME of the site that sent the visit. Side pages keep one sleeping connection
-  // (pinged every minute) so the Console can say who's on which page now; the live feed is counted by the
-  // hub already, so it only sends one "page opened" note, 4 s after opening (headlines first).
+  // (pinged every minute) so the Console can say who's on which page now. Since Worker code 142 (owner, 20 Dec:
+  // "the exact number of people live on the website") the live feed keeps one too, opened only once its first
+  // headlines are on screen (≥4 s, never before them). The counter sends {"type":"viewers","n"} = different
+  // browsers on the whole site; pages get it as the "mktviewers" event (window.MKTViewers = last number).
   (() => {
     if (!/^(home|archive|notebook|chat|policy|pib|mustread|signals|paper)$/.test(page) || !("WebSocket" in window)) return;
     const api = window.MKT_API || "https://api.mktflash.in/";
@@ -60,26 +62,30 @@
       const a = e.target.closest("a[href]");
       if (a && /^https?:/.test(a.href) && new URL(a.href).origin !== location.origin && !/mktflash\.in|x\.com\/(intent|Vedansh)/.test(a.href)) window.MKTStat("out");
     }, true);
+    let ws = null, tries = 0, first = true, timer = 0, ready = page !== "home"; // home: not before its headlines
+    const open = () => {
+      clearTimeout(timer);
+      if (!ready) return;
+      if (ws && ws.readyState <= 1) return;
+      try { ws = new WebSocket(api.replace(/^http/, "ws") + "live/ws?" + q + (first ? "&h=1" : "")); } catch { return; }
+      ws.onopen = () => { first = false; tries = 0; };
+      ws.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch { return; } // "pong" answers to our pings
+        if (m && m.type === "viewers" && m.n >= 0) { window.MKTViewers = m.n; dispatchEvent(new CustomEvent("mktviewers", { detail: m.n })); }
+      };
+      ws.onclose = () => { ws = null; if (!document.hidden && tries < 8) timer = setTimeout(open, Math.min(300e3, 5e3 * 2 ** tries++)); };
+    };
     if (page === "home") {
-      // One note per open, once the first headlines are on screen (never before them), with how long that took.
+      // Headlines first: the connection (and this open's "page opened" note, with how long the headlines took) waits
+      // for the first headlines on screen, at least 4 s, at most 30 s.
       let waited = 0;
       const go = () => {
         if (!window.MKTFirstAt && (waited += 1000) < 30000) return setTimeout(go, 1000);
         if (window.MKTFirstAt) q.set("t", String(Math.round(window.MKTFirstAt)));
-        send("live/hit?" + q);
+        ready = true; open();
       };
       setTimeout(go, 4000);
-      return;
-    }
-    let ws = null, tries = 0, first = true, timer = 0;
-    const open = () => {
-      clearTimeout(timer);
-      if (ws && ws.readyState <= 1) return;
-      try { ws = new WebSocket(api.replace(/^http/, "ws") + "live/ws?" + q + (first ? "&h=1" : "")); } catch { return; }
-      ws.onopen = () => { first = false; tries = 0; };
-      ws.onclose = () => { ws = null; if (!document.hidden && tries < 8) timer = setTimeout(open, Math.min(300e3, 5e3 * 2 ** tries++)); };
-    };
-    setTimeout(open, 1500);
+    } else setTimeout(open, 1500);
     setInterval(() => { if (ws && ws.readyState === 1) ws.send("ping"); }, 60e3);
     document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (ws && ws.readyState === 1) ws.send("ping"); else { tries = 0; open(); } });
     addEventListener("pagehide", () => { try { ws && ws.close(1000); } catch {} ws = null; });

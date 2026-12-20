@@ -346,7 +346,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21zc (Signals: pulse headline for the new top section)";
+const CODE = "2026-12-21zc (people count: each browser once, by the Stats counter)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -354,7 +354,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 141; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 142; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -670,24 +670,10 @@ export class Hub {
   // so a burst of arrivals sends one message, not one each.
   // Counting walks every connection, so it's done once per update, not per joiner (17 Dec).
   viewers() { return this.nViewers ??= this.state.getWebSockets().filter(w => w.readyState === 1).length; }
-  // What readers see (owner, 20 Dec: "how many people are on MKT Flash"): live-feed readers + people on the
-  // side pages (Insights, Paper, Signals…), which the Stats object counts; the timer brings that number every
-  // minute (/tick?others=). viewers() stays the live feed alone (Console + analytics keep the split).
-  shownViewers() { return this.viewers() + (this.others || 0); }
-  viewersSoon() {
-    if (this.viewersTimer) return;
-    // The bigger the crowd, the calmer the updates: every 1 s (<200 online), 5 s (<2,000), else 12 s.
-    // With 10,000 online, joins and leaves never stop; updating everyone each second would keep
-    // the hub busy sending 10,000 count messages a second (17 Dec).
-    const n = this.nViewers || 0;
-    this.viewersTimer = setTimeout(() => {
-      this.viewersTimer = null;
-      const socks = this.state.getWebSockets();
-      this.nViewers = socks.filter(w => w.readyState === 1).length;
-      const msg = JSON.stringify({ type: "viewers", n: this.nViewers + (this.others || 0) });
-      for (const ws of socks) { try { ws.send(msg); } catch {} }
-    }, n < 200 ? 1000 : n < 2000 ? 5000 : 12000);
-  }
+  // The people count readers see is NOT sent from here any more (owner, 20 Dec, Worker code 142): every page,
+  // the live feed included, keeps a quiet connection to the Stats counter (worker/stats.js), which counts each
+  // browser once across the whole site and tells every page. The hub only keeps its own number for the Console.
+  viewersSoon() { this.nViewers = undefined; }
 
   // ---------- Important, judged by Claude Opus (18 Dec, owner; worker/rate.js) ----------
   // New headlines go to the Rater after they were stored and pushed. Nothing here waits for the
@@ -942,10 +928,7 @@ export class Hub {
       return new Response("restarting for new code, try again", { status: 503, headers: { ...CORS, "Retry-After": "1" } });
     }
     const url = new URL(request.url);
-    if (url.pathname === "/tick") {
-      const o = url.searchParams.get("others");
-      if (o != null && +o >= 0 && (+o | 0) !== (this.others || 0)) { this.others = +o | 0; this.viewersSoon(); }
-      await this.refresh(); await this.keepAwake(); this.prune(); return json(JSON.stringify({ viewers: this.viewers() })); } // viewers: the minute sample of site analytics (worker/stats.js)
+    if (url.pathname === "/tick") { await this.refresh(); await this.keepAwake(); this.prune(); return json(JSON.stringify({ viewers: this.viewers() })); } // viewers: the minute sample of site analytics (worker/stats.js)
     if (url.pathname === "/force" && request.method === "POST") { // only from the entry's /ai/force (master key)
       let b = {}; try { b = await request.json(); } catch {}
       const msg = JSON.stringify({ type: "force", p: String(b.p || ""), t: +b.t || 0 });
@@ -1019,7 +1002,7 @@ export class Hub {
     let hit = this.catchUp.get(key);
     if (!hit || now - hit.at > 1000) {
       const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
-      hit = { at: now, json: JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), viewers: this.shownViewers(), items }) }; // code: pages show the refresh dot when it rises
+      hit = { at: now, json: JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), items }) }; // code: pages show the refresh dot when it rises
       if (this.catchUp.size > 50) this.catchUp.clear();
       this.catchUp.set(key, hit);
     }
@@ -1136,7 +1119,7 @@ async function aiAnswer(request, env, url) {
       part(async () => env.ARCHIVE ? costReport(env.ARCHIVE, 35) : null),
     ]);
     // Live feed readers come from the hub (it holds their connections); the other pages from Stats.
-    if (visitors && !visitors.error && visitors.live) visitors.live.home = feed && !feed.error ? feed.viewers ?? null : null;
+    // (code 142: visitors.live.home now comes from Stats itself: the live feed keeps a counter connection too)
     return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost });
   }
   // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
@@ -1450,11 +1433,9 @@ export default {
   // connected, and every SAVE_EVERY minutes refreshes the saved copy.
   async scheduled(event, env, ctx) {
     // The hub's answer carries how many have the live feed open: one sample a minute for the Console's analytics.
-    // Side pages' count goes to the hub first, so the people count shows the whole site (owner, 20 Dec).
-    ctx.waitUntil((env.STATS ? statsDO(env).fetch("https://stats/others").then(r => r.json()).catch(() => null) : Promise.resolve(null))
-      .then(o => toHub(env, new Request("https://hub/tick" + (o && o.n >= 0 ? "?others=" + o.n : ""))))
-      .then(r => r.json()).catch(() => ({}))
-      .then(h => env.STATS ? statsDO(env).fetch("https://stats/sample", { method: "POST", body: JSON.stringify({ home: h?.viewers ?? null }) }) : null)
+    // The minute sample for the Console: Stats counts every page itself now (live feed included, code 142).
+    ctx.waitUntil(toHub(env, new Request("https://hub/tick")).then(r => r.json()).catch(() => ({}))
+      .then(() => env.STATS ? statsDO(env).fetch("https://stats/sample", { method: "POST", body: "{}" }) : null)
       .catch(e => console.log("stats sample failed:", e.message)));
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));

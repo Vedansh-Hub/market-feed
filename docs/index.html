@@ -2427,14 +2427,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // check only every 30 seconds, so as not to download it every 10.
   let oldWorker = false, lastFull = 0;
 
-  // People with MKT Flash open right now (pages connected live to the hub,
-  // so one person with two tabs counts twice). Shown only while Live (owner, 16 Dec):
-  // "–" until the hub sends the number, never a wrong number.
+  // People on MKT Flash right now, on any page (owner, 20 Dec: "the exact number of people live on the website").
+  // Since Worker code 142 the number comes from the site counter (fresh.js connection → "mktviewers" event), which
+  // counts each browser once however many tabs/pages it has open; the hub no longer sends it.
+  // Shown only while Live (owner, 16 Dec): "–" until the counter sends the number, never a wrong number.
+  addEventListener("mktviewers", e => showViewers(e.detail));
   function showViewers(n) {
     const el = $("#viewers");
     const known = n > 0;
     el.lastElementChild.textContent = known ? n : "–";
-    el.title = known ? `${n} ${n === 1 ? "person has" : "people have"} MKT Flash open right now (each open tab or app counts once)` : "Counting people online…";
+    el.title = known ? `${n} ${n === 1 ? "person is" : "people are"} on MKT Flash right now, on any page (each browser or app counts once)` : "Counting people online…";
     el.setAttribute("aria-label", el.title);
   }
 
@@ -2447,6 +2449,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     t.textContent = ok === true ? "Live" : ok === false ? "Delayed" : "Connecting…";
     // The people count only shows while Live ("–" until the hub tells us the number).
     $("#viewers").hidden = ok !== true;
+    if (ok === true && window.MKTViewers > 0) showViewers(window.MKTViewers); // the counter's last number (fresh.js)
     t.setAttribute("aria-label", t.textContent);
     if (typeof renderStale === "function" && $("#stale")) renderStale();
     t.title = ok === true ? (pushing() ? "Connected: new headlines arrive the moment MKT Flash sees them" : "Checking for news every 3 seconds")
