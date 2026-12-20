@@ -62,11 +62,11 @@ await readsTick(db, {}, new Date("2026-12-19T00:00:00Z"), { fetch: fakeFetch, sw
 await readsTick(db, {}, new Date("2026-12-19T00:21:00Z"), { fetch: fakeFetch, sweep: [] });
 await readsTick(db, {}, new Date("2026-12-19T00:25:00Z"), { fetch: fakeFetch, sweep: [] });
 await readsTick(db, {}, new Date("2026-12-19T00:30:00Z"), { fetch: fakeFetch, sweep: [] });
-ok(asked.join(" ") === [0, 30, 21, 51, 25, 0, 30].map(i => READ_FEEDS[i].url).join(" "), "slots: " + asked.join(" "));
+ok(asked.join(" ") === [0, 30, 21, 25, 0, 30].map(i => READ_FEEDS[i].url).join(" "), "slots: " + asked.join(" "));
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 54 && new Set(READ_FEEDS.map(f => f.site)).size === 48, "54 feeds/pages from 48 named sources (7 FT section feeds share one name)");
+ok(READ_FEEDS.length === 49 && new Set(READ_FEEDS.map(f => f.site)).size === 43, "49 feeds/pages from 43 named sources (7 FT section feeds share one name)");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -406,11 +406,9 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   // A Google News source: stored with Google's link, never opened, no key points; same title twice = once.
   const db = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
   const t0 = new Date("2026-12-20T08:00:00Z");
-  const gf = M.READ_FEEDS.find(f => f.gnews && f.site === "Mining.com");
-  const slotOf = f => M.READ_FEEDS.indexOf(f) % 30;
-  const at = (base, slot) => { const d = new Date(base); d.setUTCMinutes(slot); return d; };
-  await readsTick(db, {}, at(t0, slotOf(gf)), { fetch: async url => url === gf.url ? g : [], sweep: [] });
-  await readsTick(db, {}, at(new Date("2026-12-20T09:00:00Z"), slotOf(gf)), { fetch: async url => url === gf.url ? g.map(x => ({ ...x, link: x.link + "&again" })) : [], sweep: [] });
+  const gf = { site: "Mining.com", url: M.gnewsUrl("site:mining.com"), gnews: true, sift: true };
+  await readsTick(db, {}, t0, { fetch: async url => url === gf.url ? g : [], sweep: [], feeds: [gf] });
+  await readsTick(db, {}, new Date("2026-12-20T09:00:00Z"), { fetch: async url => url === gf.url ? g.map(x => ({ ...x, link: x.link + "&again" })) : [], sweep: [], feeds: [gf] });
   const rows = await db.all("SELECT state, link FROM reads WHERE site = 'Mining.com'");
   ok(rows.length === 2 && rows[0].state === "sift", "Google News piece waits for Haiku's title check; same title again not added " + JSON.stringify(rows));
   await db.batch([["UPDATE reads SET state = 'new'", []]]);
@@ -427,7 +425,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const page = { site: "NDTV Profit", url: "https://www.ndtvprofit.com/business", sweep: true };
   const asked = [];
   const fail = async (url, f) => { asked.push(url); if (f && f.gnews) return [{ ...g[0], title: "Why NDTV analysis piece matters a lot" }]; throw new Error("answered 403"); };
-  for (const min of [0, 30, 60, 75, 90]) await readsTick(db2, {}, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: fail, sweep: [page], feeds: [] });
+  for (const min of [0, 30, 60, 75, 90]) await readsTick(db2, { READS_FALLBACK: "google" }, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: fail, sweep: [page], feeds: [] });
   const gn = asked.filter(u => M.isGnews(u));
   ok(gn.length === 2 && gn[0].includes("site%3Andtvprofit.com%2Fbusiness"), "failing page: Google News after an hour, then every 30 min " + JSON.stringify(gn));
   ok((await db2.all("SELECT site, state FROM reads"))[0]?.site === "NDTV Profit", "fallback pieces filed under the failing source");
@@ -437,10 +435,18 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   // Google News also empty → the daily AI web search picks it up (≤5 a day, one per site).
   const db3 = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset();
   const empty = async (url, f) => { if (f && f.gnews) return []; throw new Error("answered 403"); };
-  for (const min of [0, 61]) await readsTick(db3, {}, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: empty, sweep: [page], feeds: [] });
+  for (const min of [0, 61]) await readsTick(db3, { READS_FALLBACK: "google" }, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: empty, sweep: [page], feeds: [] });
   const fb = await M.searchFallbacks(db3, [page, { ...page, url: "https://www.ndtvprofit.com/" , sweep: true }], new Date(Date.UTC(2026, 11, 20, 13, 7)));
   ok(fb.length === 1 && fb[0].domain === "ndtvprofit.com" && fb[0].fb, "Google News empty too → one AI web search for the site " + JSON.stringify(fb));
   ok((await M.searchFallbacks(db2, [page], new Date(Date.UTC(2026, 11, 20, 13, 7)))).length === 0, "working source: no AI search");
+  // Default ("none", until the owner picks a news list): no news-list read at all, straight to the daily AI search.
+  const db4 = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset();
+  const asked4 = [];
+  for (const min of [0, 61, 95]) await readsTick(db4, {}, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: async u => { asked4.push(u); throw new Error("answered 403"); }, sweep: [page], feeds: [] });
+  ok(asked4.every(u => !/google|bing/.test(u)) && (await M.searchFallbacks(db4, [page], new Date(Date.UTC(2026, 11, 20, 13, 7)))).length === 1, "default: no news list, the AI search covers the failing site");
+  // Bing News: the real article address is taken from its click link.
+  const b = M.parseBing(`<rss><channel><item><title>Congress to strongly oppose Banking reform bill seeking to raise FDI limit</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;url=https%3a%2f%2fwww.moneycontrol.com%2fbanking%2fcongress-oppose-14107847.html&amp;c=1&amp;mkt=en-us</link><description>Jairam Ramesh said the provisions were dangerous.</description><pubDate>Sun, 20 Dec 2026 01:55:00 GMT</pubDate></item></channel></rss>`);
+  ok(b.length === 1 && b[0].link === "https://www.moneycontrol.com/banking/congress-oppose-14107847.html" && b[0].descr.startsWith("Jairam"), "Bing News: real link + description " + JSON.stringify(b));
 }
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);

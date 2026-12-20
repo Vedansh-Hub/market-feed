@@ -38,6 +38,20 @@ const SLOTS = 30;           // minute of the day mod 30 → sources i, i+30, …
 // Google News' public search feed for one site (q = "site:host[/path]"), the last 2 days, Indian edition.
 export const gnewsUrl = q => `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:2d").replace(/%20/g, "+")}&hl=en-IN&gl=IN&ceid=IN:en`;
 export const isGnews = link => /^https:\/\/news\.google\.com\//.test(String(link || ""));
+// Bing News' public RSS for one site (works from Cloudflare; Google News answers it 503). Its links carry the real
+// article address (url=…), which is what we store.
+export const bingUrl = q => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`;
+export function parseBing(xml) {
+  const out = [];
+  for (const m of String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)) {
+    const x = m[0], title = clean(tag(x, ["title"])), raw = unent(clean(tag(x, ["link"])));
+    let link = raw; try { const u = new URL(raw); if (u.searchParams.get("url")) link = u.searchParams.get("url"); } catch {}
+    const t = Date.parse(clean(tag(x, ["pubDate"])));
+    if (!title || !/^https?:\/\//.test(link) || words(title) < 5) continue;
+    out.push({ title: title.slice(0, 300), link: link.slice(0, 600), published: Number.isFinite(t) ? new Date(t).toISOString() : null, descr: clean(tag(x, ["description"])).slice(0, 600), words: 0 });
+  }
+  return out;
+}
 export const READ_FEEDS = Object.freeze([
   { site: "Project Syndicate", url: "https://www.project-syndicate.org/rss" },
   { site: "Mint Opinion", url: "https://www.livemint.com/rss/opinion" },
@@ -94,12 +108,9 @@ export const READ_FEEDS = Object.freeze([
   // Swarajya (owner's shortlist): its RSS is empty and its pages are drawn by script, but its Google news sitemap lists
   // every story with title + time (20 Dec; replaced the once-a-day AI web search, which had not run yet).
   { site: "Swarajya", url: "https://swarajyamag.com/news_sitemap.xml", sitemap: true, sift: true },
-  // Sites that block our reader (owner, 20 Dec: "the real issue was simply connection"): their stories as Google News
-  // lists them (public RSS: title, link, time; no text). Haiku's title check first, like the whole-site pages; the
-  // article page is never opened (it's blocked), so Opus scores from the title and there are no key points.
-  ...[["Mining.com", "site:mining.com"], ["Moneycontrol", "site:moneycontrol.com"], ["Financial Express", "site:financialexpress.com"],
-    ["Indian Express", "site:indianexpress.com/article/business"], ["ETAuto", "site:auto.economictimes.indiatimes.com"]]
-    .map(([site, q]) => ({ site, url: gnewsUrl(q), gnews: true, sift: true })),
+  // (20 Dec: Mining.com, Moneycontrol, Financial Express, Indian Express and ETAuto were added here through Google News,
+  // which then refused Cloudflare's servers (503). Mining.com, Indian Express and Financial Express went into the LIVE feed
+  // instead (owner: "these belong to the live feed"); Moneycontrol and ETAuto wait for the owner's pick.)
 ].map(Object.freeze));
 const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site, f.pay]));
 const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
@@ -377,7 +388,7 @@ async function get(url) {
 export async function fetchFeed(url, f = {}) {
   const r = await get(url);
   if (!r.ok) { const e = new Error(`answered ${r.status}`); e.status = r.status; throw e; }
-  return f.gnews ? parseGnews(r.text) : f.sitemap ? parseNewsSitemap(r.text) : f.sweep ? parseSweep(r.text, url) : f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
+  return f.bing ? parseBing(r.text) : f.gnews ? parseGnews(r.text) : f.sitemap ? parseNewsSitemap(r.text) : f.sweep ? parseSweep(r.text, url) : f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
 }
 
 // The article's text: JSON-LD articleBody, else its paragraphs (≥40 characters each).
@@ -809,6 +820,9 @@ export async function searchSource(client, s, t = new Date(), model = SEARCH_MOD
 // source answers again its own reads count and the fallback stops. Meta: reads_fail_<url> = failing since,
 // reads_gn_<search> = the Google News read's status line.
 const FALL_AFTER = 60 * 60e3;
+// Which news list the fallback reads first: "bing", "google" (refuses Cloudflare, 503, 20 Dec) or "none" (straight to the AI
+// search). Var READS_FALLBACK overrides. "none" until the owner picks (Bing's RSS terms say personal, non-commercial use).
+const FALLBACK = "none";
 const FALL_SEARCH_MAX = 5;
 export function gnQuery(f) {
   let u; try { u = new URL(f.url); } catch { return ""; }
@@ -830,15 +844,16 @@ async function saveGnews(db, site, items, t) {
   return saveReads(db, site, keep, t, false, true);
 }
 async function sourceOk(db, f) { const k = `reads_fail_${f.url}`; if (await getMeta(db, k)) await setMeta(db, k, ""); }
-async function fallback(db, f, t, fetchIt, log) {
-  if (f.gnews) return;
+async function fallback(db, f, t, fetchIt, log, how = FALLBACK) {
+  if (f.gnews || f.bing) return;
   const fk = `reads_fail_${f.url}`, since = await getMeta(db, fk);
   if (!since) { await setMeta(db, fk, t.toISOString()); return; }
   if (t.getTime() - Date.parse(since) < FALL_AFTER) return;
-  const q = gnQuery(f), gk = `reads_gn_${q}`, last = await getMeta(db, gk);
+  if (how !== "bing" && how !== "google") return; // the daily AI search takes it (searchFallbacks)
+  const q = how === "bing" ? gnQuery({ url: f.url }) : gnQuery(f), gk = `reads_gn_${q}`, last = await getMeta(db, gk);
   if (!q || (last && t.getTime() - Date.parse(last.slice(0, 24)) < 25 * 60e3)) return;
   try {
-    const items = await fetchIt(gnewsUrl(q), { gnews: true });
+    const items = await fetchIt(how === "bing" ? bingUrl(q) : gnewsUrl(q), how === "bing" ? { bing: true } : { gnews: true });
     const added = await saveGnews(db, f.site, items, t);
     log.fallback = (log.fallback ? log.fallback + ", " : "") + `${f.site} ${items.length}`;
     await setMeta(db, gk, `${t.toISOString()} ok ${items.length} new ${added} (for ${f.site})`);
@@ -897,11 +912,11 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
         log.added = (log.added || 0) + await saveReads(db, f.site, keep, t, first, f.sift ? true : lenient);
       }
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} ok ${items.length}`);
-      if (items.length) await sourceOk(db, f); else await fallback(db, f, t, fetchIt, log);
+      if (items.length) await sourceOk(db, f); else await fallback(db, f, t, fetchIt, log, env.READS_FALLBACK || FALLBACK);
     } catch (e) {
       log.error = e.message.slice(0, 120);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
-      await fallback(db, f, t, fetchIt, log).catch(() => {});
+      await fallback(db, f, t, fetchIt, log, env.READS_FALLBACK || FALLBACK).catch(() => {});
     }
   }
   // Whole-site pages (each every 30 minutes, 2-3 a minute): links the live feed already gave us are kept as "feed"
@@ -926,11 +941,11 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       const added = await saveReads(db, f.site, fresh, t, false, true);
       log.swept = (log.swept || 0) + items.length; log.sifting = (log.sifting || 0) + added;
       await setMeta(db, pk, `${t.toISOString()} ok ${items.length}${first ? " (first read)" : ` new ${added}, in feed ${fresh.filter(x => x.why === "feed").length}`}`);
-      if (items.length) await sourceOk(db, f); else await fallback(db, f, t, fetchIt, log);
+      if (items.length) await sourceOk(db, f); else await fallback(db, f, t, fetchIt, log, env.READS_FALLBACK || FALLBACK);
     } catch (e) {
       log.error = e.message.slice(0, 120);
       await setMeta(db, pk, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
-      await fallback(db, f, t, fetchIt, log).catch(() => {});
+      await fallback(db, f, t, fetchIt, log, env.READS_FALLBACK || FALLBACK).catch(() => {});
     }
   }
   if (client && t.getUTCMinutes() === 7) for (const s of opts.searchSources || [...SEARCH_SOURCES, ...(t.getUTCHours() === 13 ? await searchFallbacks(db, [...feeds, ...(opts.sweep || SWEEP_PAGES)], t) : [])]) {
