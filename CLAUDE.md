@@ -935,6 +935,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   description (≤320 chars), footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the
   share sheet stays inside the tap; phones = share sheet with the picture + "headline, link, via MKT Flash" text; no file
   share (laptops) = copied to clipboard where allowed + downloaded. Logo drawn by hand: change with the `.brand` look.
+  **Share menu = layout 2 (owner, 20 Dec, picked from share-picture/share-menu-options.png):** `.sh2` two buttons Picture |
+  Copy link on top, "SEND TO" caption, `.shapps` row of round icons WhatsApp (green) / X / Chat (members only; the Chat
+  tile's bubble + red bolt) / More (only where navigator.share exists). 300 px wide, ~180 px tall (was 6 rows).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line
