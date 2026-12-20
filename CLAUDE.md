@@ -302,7 +302,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "page opened" hit rides on it with t = ms to headlines; no separate /live/hit any more). Socket attachment {t, p, f =
   fingerprint of the device id, s}; Stats `alive()`/`live()` (per page: different browsers) / `total()` (different
   browsers anywhere); `tellSoon()` (join/leave, 1 s / 5 s / 12 s like the old hub rule) and the minute `/sample` (`tell()`,
-  silent sockets drop off) send {type:"viewers",n} to every socket; fresh.js → event "mktviewers" + window.MKTViewers;
+  silent sockets drop off) send {type:"viewers",n} to every socket (code 143: a NEW socket is always told at once, even if the total
+  didn't change, else a refresh stayed on "–"; code 145, owner: the minute /sample sends to EVERY page even unchanged = safety net); fresh.js → event "mktviewers" + window.MKTViewers;
   index.html `showViewers` listens (setLive(true) re-shows the last number). The hub no longer sends counts
   (`viewersSoon` only resets its own number for the Console). Console: report `liveTotal` = "On the site now".
   Phone + laptop of one person = 2 (no logins). Test: check-stats.mjs; local e2e (wrangler dev + Playwright): same
