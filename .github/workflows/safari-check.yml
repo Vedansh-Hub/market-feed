@@ -4,6 +4,10 @@ name: Safari check
 # as desktop Safari, checks the important things and saves screenshots.
 on:
   workflow_dispatch:
+    inputs:
+      site:
+        description: "Site to check (default https://mktflash.in/; the Cloudflare Pages copy is https://mktflash.pages.dev/)"
+        default: "https://mktflash.in/"
 
 permissions:
   contents: write   # to save the screenshots on the side branch "safari-shots" (not the site)
@@ -11,6 +15,8 @@ permissions:
 jobs:
   safari:
     runs-on: ubuntu-latest
+    env:
+      SITE: ${{ inputs.site || 'https://mktflash.in/' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

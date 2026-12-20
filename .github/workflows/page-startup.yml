@@ -3,10 +3,16 @@ name: Page startup
 # Run by hand: opens the live site in a real browser and records how it starts.
 on:
   workflow_dispatch:
+    inputs:
+      site:
+        description: "Site to check (default https://mktflash.in/; the Cloudflare Pages copy is https://mktflash.pages.dev/)"
+        default: "https://mktflash.in/"
 
 jobs:
   startup:
     runs-on: ubuntu-latest
+    env:
+      SITE: ${{ inputs.site || 'https://mktflash.in/' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

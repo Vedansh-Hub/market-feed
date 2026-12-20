@@ -1,7 +1,7 @@
 // Checks that the live site is installable as an app (PWA) in Chrome.
 //   node test/check-app.mjs   (needs playwright + chromium)
 import { chromium } from "playwright";
-const SITE = "https://mktflash.in/";
+const SITE = process.env.SITE || "https://mktflash.in/";  // SITE=https://mktflash.pages.dev/ to check the Cloudflare Pages copy
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
 const page = await ctx.newPage();

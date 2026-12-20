@@ -3,7 +3,7 @@
 //   node test/check-safari.mjs   (needs: npm i playwright && npx playwright install --with-deps webkit)
 import { webkit, devices } from "playwright";
 import { mkdir } from "node:fs/promises";
-const SITE = "https://mktflash.in/";
+const SITE = process.env.SITE || "https://mktflash.in/";  // SITE=https://mktflash.pages.dev/ to check the Cloudflare Pages copy
 await mkdir("safari-shots", { recursive: true });
 const browser = await webkit.launch();
 let problems = 0;

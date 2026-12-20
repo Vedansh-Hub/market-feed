@@ -2,7 +2,7 @@
 // every request to the Worker and every change of the Live/Delayed badge.
 //   node test/page-startup.mjs   (needs: npm i playwright && npx playwright install chromium)
 import { chromium } from "playwright";
-const SITE = "https://mktflash.in/";
+const SITE = process.env.SITE || "https://mktflash.in/";  // SITE=https://mktflash.pages.dev/ to check the Cloudflare Pages copy
 const browser = await chromium.launch();
 for (let run = 1; run <= 3; run++) {
   const page = await browser.newPage();
