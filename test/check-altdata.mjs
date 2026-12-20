@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { OWNER_HIST, OWNER_HIST_V } from "../worker/owner-history.js";
 import { BACKFILL, BACKFILL_V } from "../worker/hist-backfill.js";
-import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, PULSE_V, latest,
+import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, PULSE_V, editionMonth, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, altSchema, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
   nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, newsPmiLines, readNewsFigures, readHist, HIST_JOBS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
@@ -165,14 +165,25 @@ const fl3 = await altTick(db, {}, T("2026-12-20", 7, 43), { fetchIt: fake2, clie
 ok(!fl3.fuel, "fuel: nothing left to read");
 const p1 = await altTick(db, {}, T("2026-12-20", 1, 53), { client: ai });
 ok(!p1.pulse, "pulse: not before 8 AM IST");
+const MON_IDS = SERIES.filter(s => s.kind === "m" && !s.q).map(s => s.id);
+const p0 = await altTick(db, {}, T("2026-12-20", 2, 53), { client: ai });
+ok(!p0.pulse && editionMonth(await db.all("SELECT series, period FROM alt")) !== "2026-11", "pulse: no edition while few monthly figures are in");
+await savePoints(db, MON_IDS.slice(0, 13).map(id => [id, "2026-11", 5]), T("2026-12-20", 3, 0));
 const p2 = await altTick(db, {}, T("2026-12-20", 3, 53), { client: ai });
-const p3 = await altTick(db, {}, T("2026-12-20", 4, 53), { client: ai });
-ok(p2.pulse === "Steady" && !p3.pulse, "pulse: once a day");
+const p3 = await altTick(db, {}, T("2026-12-21", 4, 53), { client: ai });
+await savePoints(db, [["power", "2026-12-21", 4000]], T("2026-12-21", 5, 0));
+const p3b = await altTick(db, {}, T("2026-12-21", 5, 53), { client: ai });
+ok(p2.pulse === "2026-11 Steady" && !p3.pulse && !p3b.pulse, "pulse: once per edition month (new days and daily rows don't rewrite it)");
+ok((await altAnswer(db)).pulse.month === "2026-11", "pulse: edition month saved");
+await savePoints(db, MON_IDS.slice(0, 13).map(id => [id, "2026-12", 6]), T("2027-01-14", 3, 0));
+const p5 = await altTick(db, {}, T("2027-01-14", 3, 53), { client: ai });
+ok(p5.pulse === "2026-12 Steady", "pulse: next edition once its month is mostly in");
 ok((await altAnswer(db)).pulse.notes.petrol === "Petrol up.", "/alt answer carries the pulse");
 { const pa = (await altAnswer(db)).pulse; ok(pa.head === "Prices are rising" && pa.v === PULSE_V, "pulse: headline kept (full stop dropped), version saved"); }
+{ const s = (await altAnswer(db)).series.find(s => s.id === "cpi"); ok(s.seen === T("2027-01-14", 3, 0).toISOString(), "/alt answer: when the newest figure was stored"); }
 await db.batch([["UPDATE meta SET v = ? WHERE k = 'alt_pulse'", [JSON.stringify({ ...(await altAnswer(db)).pulse, v: PULSE_V - 1 })]]]);
-const p4 = await altTick(db, {}, T("2026-12-20", 5, 53), { client: ai });
-ok(p4.pulse === "Steady", "pulse: older prompt version = written again the same day");
+const p4 = await altTick(db, {}, T("2027-01-14", 5, 53), { client: ai });
+ok(p4.pulse === "2026-12 Steady", "pulse: older prompt version = written again");
 
 // 9. New sources (20 Dec): readers on cut-down copies of the real pages.
 const td = s => `<td class="x">${s}</td>`;

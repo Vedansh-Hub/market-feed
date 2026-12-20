@@ -1064,6 +1064,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   pulse now has `head` (AI headline, h1) + a longer `line` (dek); the old verdict / Strongest / Weakest cards are gone; a row of
   six key numbers (`TICK`: GDP, inflation, factory output, vehicle sales, bank credit, imports; rate rows show level + "was X%",
   others y/y; colour = good (blue) or bad (orange) for the economy, `TICK` third value; tap = that row opens). `PULSE_V` in altdata.js: raise it when the prompt changes = rewritten at the next :53.
+  **Monthly edition + release calendar (owner, 20 Dec: "monthly edition is the right path" + "show key releases", picked draft 2
+  "release calendar" in project files alt-data/top-redesign/edition-releases.html; Worker code 144, PULSE_V 3):** the AI headline is
+  written ONCE per edition month (`editionMonth`: newest month with ≥60% of the monthly non-quarterly rows in), not daily; pulse
+  stores `month`. Page: "NOVEMBER 2026 EDITION" tag (`#ed`: N of M monthly figures in · written · next edition ~mid-month), a key
+  "Good / Bad for the economy" over the six numbers (owner said yes), and `#cal` under them: "Just out" (newest 5 by the day we
+  stored the figure, /alt series `seen`; >5 days off the usual day = usual day with "~") and "Coming up" (next 5 by usual day;
+  `REL` = [name, day of month, months after the period, good direction]; past due = "any day", >7 days = "not in yet"). Tap = row.
   Heartbeat on the Signals eyebrow icon (owner picked draft A: the line draws itself, `ebBeat`; reduced-motion = still).
   Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
   **22 more series (20 Dec, owner: "too little data", picked "Add all that work"; Worker code 92):** slots :03 IEX day-ahead
