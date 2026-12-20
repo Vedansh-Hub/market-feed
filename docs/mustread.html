@@ -287,7 +287,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     "Times of India Business":"../toi","ThePrint":"theprint","Inc42":"inc42","MediaNama":"../medianama","Mercom India":"../mercom",
     "PV Magazine India":"../pvmag","Renewable Watch":"../renewablewatch","Powerline":"../powerline","Indian Infrastructure":"../indianinfra",
     "T&D India":"../tndindia","India Mining Review":"../indiaminingreview","ETEnergyWorld":"../etenergy","ETBFSI":"../etbfsi",
-    "ETInfra":"../etinfra","ETGovernment":"../etgov","Defense News":"defensenews","Financial Times":"ft"};
+    "ETInfra":"../etinfra","ETGovernment":"../etgov","Defense News":"defensenews","Financial Times":"ft",
+    "Mining.com":"miningcom","Moneycontrol":"moneycontrol","Financial Express":"fe","Indian Express":"ie","ETAuto":"etauto"};
   const logo = s => LOGO[s]
     ? `<span class="ini lg" aria-hidden="true" data-i="${esc(ini(s))}"><img src="logos/hd/${LOGO[s]}.png" alt="" decoding="async"></span>`
     : `<span class="ini${ini(s).length > 3 ? " l4" : ""}" aria-hidden="true">${esc(ini(s))}</span>`;
@@ -312,6 +313,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     ["Tech, science and ideas", "", ["MIT Technology Review", "Rest of World", "SemiAnalysis", "TechCrunch", "ScienceAlert", "Interesting Engineering", "Popular Science", "Vox", "McKinsey Insights", "Noahpinion", "HBR", "Mint Lounge"]],
     // Owner, 20 Dec: read everything. Their home and section pages; the AI keeps only what is worth reading.
     ["Whole sites, read in full", "", ["Business Today", "Livemint", "Business Standard", "Economic Times", "ET Now", "NDTV Profit", "CNBC-TV18", "BusinessLine", "The Hindu Business", "Times of India Business", "ThePrint", "Inc42", "MediaNama", "Mercom India", "PV Magazine India", "Renewable Watch", "Powerline", "Indian Infrastructure", "T&D India", "India Mining Review", "ETEnergyWorld", "ETBFSI", "ETInfra", "ETGovernment", "Defense News", "Financial Times", "CNBC"]],
+    // Owner, 20 Dec: sites that block our reader are read through Google News' list of their stories (title only).
+    ["Through Google News", "their sites block our reader", ["Mining.com", "Moneycontrol", "Financial Express", "Indian Express", "ETAuto"]],
   ];
   const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read", "Financial Times"]);
   // Key points (owner, 20 Dec): shown only on devices where the Console is unlocked until the owner says so.

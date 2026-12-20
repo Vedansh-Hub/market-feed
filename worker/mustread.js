@@ -35,6 +35,9 @@ export const READS_V = 2;
 const SLOTS = 30;           // minute of the day mod 30 → sources i, i+30, … are read: each source every 30 minutes
 
 // The owner's shortlist (19 Dec), feeds found by the 19 Dec probe (test/reads-probe-result*.md on the probe branch).
+// Google News' public search feed for one site (q = "site:host[/path]"), the last 2 days, Indian edition.
+export const gnewsUrl = q => `https://news.google.com/rss/search?q=${encodeURIComponent(q + " when:2d").replace(/%20/g, "+")}&hl=en-IN&gl=IN&ceid=IN:en`;
+export const isGnews = link => /^https:\/\/news\.google\.com\//.test(String(link || ""));
 export const READ_FEEDS = Object.freeze([
   { site: "Project Syndicate", url: "https://www.project-syndicate.org/rss" },
   { site: "Mint Opinion", url: "https://www.livemint.com/rss/opinion" },
@@ -88,12 +91,21 @@ export const READ_FEEDS = Object.freeze([
   ...["https://www.ft.com/?format=rss", "https://www.ft.com/world?format=rss", "https://www.ft.com/companies?format=rss",
     "https://www.ft.com/markets?format=rss", "https://www.ft.com/technology?format=rss", "https://www.ft.com/climate-capital?format=rss",
     "https://www.ft.com/world/asia-pacific/india?format=rss"].map(url => ({ site: "Financial Times", url, pay: "paid", sift: true })),
+  // Swarajya (owner's shortlist): its RSS is empty and its pages are drawn by script, but its Google news sitemap lists
+  // every story with title + time (20 Dec; replaced the once-a-day AI web search, which had not run yet).
+  { site: "Swarajya", url: "https://swarajyamag.com/news_sitemap.xml", sitemap: true, sift: true },
+  // Sites that block our reader (owner, 20 Dec: "the real issue was simply connection"): their stories as Google News
+  // lists them (public RSS: title, link, time; no text). Haiku's title check first, like the whole-site pages; the
+  // article page is never opened (it's blocked), so Opus scores from the title and there are no key points.
+  ...[["Mining.com", "site:mining.com"], ["Moneycontrol", "site:moneycontrol.com"], ["Financial Express", "site:financialexpress.com"],
+    ["Indian Express", "site:indianexpress.com/article/business"], ["ETAuto", "site:auto.economictimes.indiatimes.com"]]
+    .map(([site, q]) => ({ site, url: gnewsUrl(q), gnews: true, sift: true })),
 ].map(Object.freeze));
 const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site, f.pay]));
 const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
-// Swarajya: its feed is empty and its pages are drawn by script, so once a day an AI web search lists its new
-// analysis pieces (owner's shortlist, 19 Dec). ~2 cents a day.
-export const SEARCH_SOURCES = Object.freeze([Object.freeze({ site: "Swarajya", domain: "swarajyamag.com", hourUtc: 13 })]);
+// Sources read only by a once-a-day AI web search (none now: Swarajya moved to its news sitemap, 20 Dec). The same search
+// is the LAST fallback for a source whose own reads AND its Google News list both fail (see `fallback`).
+export const SEARCH_SOURCES = Object.freeze([]);
 
 // Whole-site sweep (owner, 20 Dec: "read everything ... we don't leave anything"): the home and section pages of
 // every live-feed site. Article links the live feed already gave us are dropped (the archive's `items`), the rest
@@ -238,6 +250,36 @@ export function parseSweep(html, base) {
   }
   return out;
 }
+// Google News list → the same shape as parseReads. Titles end with " - <site>" (cut off); its description is only a
+// link, so none is kept. Tag pages, "Page 26" listings and other non-articles are dropped (job ads etc.: Haiku).
+const GN_JUNK = /%20|\bpage \d+\b|^more from\b|ecosystem profile|^datalabs by\b|^(opinion|latest news|news)\b.*\|/i;
+export function parseGnews(xml) {
+  const out = [];
+  for (const m of String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)) {
+    const x = m[0], src = clean(tag(x, ["source"]));
+    let title = clean(tag(x, ["title"]));
+    if (src && title.endsWith(" - " + src)) title = title.slice(0, -(src.length + 3)).trim();
+    const link = unent(clean(tag(x, ["link"])).trim()), t = Date.parse(clean(tag(x, ["pubDate"])));
+    if (!title || !/^https?:\/\//.test(link) || words(title) < 5 || GN_JUNK.test(title) || title === src) continue;
+    out.push({ title: title.slice(0, 300), link: link.slice(0, 600), published: Number.isFinite(t) ? new Date(t).toISOString() : null, descr: "", words: 0 });
+  }
+  return out;
+}
+// A Google news sitemap (<news:title>, <news:publication_date>) → the same shape. Stories the site itself labels
+// "News Brief" are plain news: left out (why "brief").
+export function parseNewsSitemap(xml) {
+  const out = [];
+  for (const m of String(xml).matchAll(/<url\b[\s\S]*?<\/url>/gi)) {
+    const x = m[0], link = unent(clean(tag(x, ["loc"]))), title = clean(tag(x, ["news:title"]));
+    const t = Date.parse(clean(tag(x, ["news:publication_date"]))), kw = clean(tag(x, ["news:keywords"]));
+    if (!title || !/^https?:\/\//.test(link)) continue;
+    out.push({ title: title.slice(0, 300), link: link.slice(0, 600), published: Number.isFinite(t) ? new Date(t).toISOString() : null,
+      descr: "", words: 0, ...(/\bnews brief\b/i.test(kw) ? { why: "brief" } : {}) });
+    if (out.length >= 120) break;
+  }
+  return out;
+}
+
 // Did the live feed already give us this article? Links (and long story numbers, and titles) of the last 4 days of
 // the archive's `items` table, loaded at most every 5 minutes, only when there's something new to check.
 const linkKey = u => { try { const x = new URL(u); return (x.host.replace(/^www\./, "") + x.pathname).replace(/\/+$/, "").replace(/\.(cms|ece|html?)$/, "").toLowerCase(); } catch { return ""; } };
@@ -335,7 +377,7 @@ async function get(url) {
 export async function fetchFeed(url, f = {}) {
   const r = await get(url);
   if (!r.ok) { const e = new Error(`answered ${r.status}`); e.status = r.status; throw e; }
-  return f.sweep ? parseSweep(r.text, url) : f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
+  return f.gnews ? parseGnews(r.text) : f.sitemap ? parseNewsSitemap(r.text) : f.sweep ? parseSweep(r.text, url) : f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
 }
 
 // The article's text: JSON-LD articleBody, else its paragraphs (≥40 characters each).
@@ -440,6 +482,7 @@ export const starsOf = (score, c = [6, 7, 8]) => score == null ? 0 : score >= c[
 // Open the article once: paywall mark, opening text, and for page/search pieces the article's own title and date.
 // → the check's answer, or null when the piece was dropped here (too old, or its real title is a clean-up rule).
 async function prepRow(db, r, t, check) {
+    if (isGnews(r.link)) return { pay: PAY_OF[r.site] || null, text: "", words: null }; // the site blocks us: title only
     const art = await check(r.link);
     if (!art.pay && PAY_OF[r.site]) art.pay = PAY_OF[r.site];
     const pt = art.published ? Date.parse(art.published) : NaN;
@@ -635,7 +678,7 @@ export async function prepPoints(db, opts = {}) {
   const from = istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5));
   const rows = await db.all("SELECT id, link, pay, descr FROM reads WHERE state = 'done' AND score >= ? AND bst IS NULL AND day >= ? ORDER BY score DESC, published DESC LIMIT ?", c[0], from, n);
   for (const r of rows) {
-    const full = await text(r.link);
+    const full = isGnews(r.link) ? "" : await text(r.link);
     if (r.pay !== "paid" && full.length >= 800) { await db.batch([["UPDATE reads SET bst = 'ready', full = ? WHERE id = ?", [full, r.id]]]); continue; }
     const d = clean(r.descr || ""), body = full.slice(0, 2500);
     const prev = [d && !body.includes(d.slice(0, 60)) ? `Description: ${d}` : "", body ? `Opening: ${body}` : ""].filter(Boolean).join("\n");
@@ -759,6 +802,65 @@ export async function searchSource(client, s, t = new Date(), model = SEARCH_MOD
   return readSearchList((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), s.domain);
 }
 
+// ---- when a source stops working (owner, 20 Dec: "a good fallback for all websites that might not work in future") --
+// A feed or page that has failed for an hour (error, block, or 0 links) is read through Google News instead (one read
+// per 30 min per search); if Google News has nothing for it either, the daily AI web search (13:07 UTC, ≤5 a day)
+// looks for its new pieces. Everything goes through Haiku's title check like the whole-site pages. As soon as the
+// source answers again its own reads count and the fallback stops. Meta: reads_fail_<url> = failing since,
+// reads_gn_<search> = the Google News read's status line.
+const FALL_AFTER = 60 * 60e3;
+const FALL_SEARCH_MAX = 5;
+export function gnQuery(f) {
+  let u; try { u = new URL(f.url); } catch { return ""; }
+  const path = f.sweep ? u.pathname.replace(/\/+$/, "") : ""; // a section page: its section; a feed: the whole site
+  return "site:" + u.host.replace(/^www\./, "") + path;
+}
+// Google News items not already stored under the same title (they come with Google's own links).
+async function newTitles(db, items) {
+  const have = new Set();
+  for (let i = 0; i < items.length; i += 90) {
+    const part = items.slice(i, i + 90);
+    for (const r of await db.all(`SELECT title FROM reads WHERE title IN (${part.map(() => "?").join(",")})`, ...part.map(x => x.title))) have.add(r.title);
+  }
+  return items.filter(x => !have.has(x.title));
+}
+async function saveGnews(db, site, items, t) {
+  let keep = await newTitles(db, items);
+  if (keep.length) { const k = await feedKnown(db, t); keep = keep.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
+  return saveReads(db, site, keep, t, false, true);
+}
+async function sourceOk(db, f) { const k = `reads_fail_${f.url}`; if (await getMeta(db, k)) await setMeta(db, k, ""); }
+async function fallback(db, f, t, fetchIt, log) {
+  if (f.gnews) return;
+  const fk = `reads_fail_${f.url}`, since = await getMeta(db, fk);
+  if (!since) { await setMeta(db, fk, t.toISOString()); return; }
+  if (t.getTime() - Date.parse(since) < FALL_AFTER) return;
+  const q = gnQuery(f), gk = `reads_gn_${q}`, last = await getMeta(db, gk);
+  if (!q || (last && t.getTime() - Date.parse(last.slice(0, 24)) < 25 * 60e3)) return;
+  try {
+    const items = await fetchIt(gnewsUrl(q), { gnews: true });
+    const added = await saveGnews(db, f.site, items, t);
+    log.fallback = (log.fallback ? log.fallback + ", " : "") + `${f.site} ${items.length}`;
+    await setMeta(db, gk, `${t.toISOString()} ok ${items.length} new ${added} (for ${f.site})`);
+  } catch (e) { await setMeta(db, gk, `${t.toISOString()} FAIL ${e.message.slice(0, 100)} (for ${f.site})`).catch(() => {}); }
+}
+// The last resort: sources failing for an hour whose Google News read also found nothing (or failed).
+export async function searchFallbacks(db, sources, t = new Date()) {
+  const out = [], hosts = new Set();
+  for (const f of sources) {
+    if (f.gnews || out.length >= FALL_SEARCH_MAX) continue;
+    const since = await getMeta(db, `reads_fail_${f.url}`);
+    if (!since || t.getTime() - Date.parse(since) < FALL_AFTER) continue;
+    const gn = await getMeta(db, `reads_gn_${gnQuery(f)}`) || "";
+    if (gn && !/ FAIL | ok 0 /.test(gn + " ")) continue;
+    let host = ""; try { host = new URL(f.url).host.replace(/^www\./, ""); } catch { continue; }
+    if (hosts.has(host)) continue;
+    hosts.add(host);
+    out.push({ site: f.site, domain: host, hourUtc: 13, fb: true });
+  }
+  return out;
+}
+
 // Minute of the day mod 30 picks the sources (i, i+30, …; each read every 30 min); then up to 4 pieces are checked and rated.
 export async function readsTick(db, env, t = new Date(), opts = {}) {
   const { client = null, fetch: fetchIt = fetchFeed, feeds = READ_FEEDS } = opts;
@@ -788,13 +890,18 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       // A listing page's first read is only a baseline: its links carry no dates, and the page shows weeks of
       // old pieces (19 Dec: MiningVisuals' 34 old charts were all scored). Only links that appear later count.
       const first = f.page && !(await db.all("SELECT 1 FROM reads WHERE site = ? LIMIT 1", f.site)).length;
-      let keep = items;
-      if (f.sift && items.length) { const k = await feedKnown(db, t); keep = items.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
-      log.added = (log.added || 0) + await saveReads(db, f.site, keep, t, first, f.sift ? true : lenient);
+      if (f.gnews) log.added = (log.added || 0) + await saveGnews(db, f.site, items, t);
+      else {
+        let keep = items;
+        if (f.sift && items.length) { const k = await feedKnown(db, t); keep = items.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
+        log.added = (log.added || 0) + await saveReads(db, f.site, keep, t, first, f.sift ? true : lenient);
+      }
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} ok ${items.length}`);
+      if (items.length) await sourceOk(db, f); else await fallback(db, f, t, fetchIt, log);
     } catch (e) {
       log.error = e.message.slice(0, 120);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
+      await fallback(db, f, t, fetchIt, log).catch(() => {});
     }
   }
   // Whole-site pages (each every 30 minutes, 2-3 a minute): links the live feed already gave us are kept as "feed"
@@ -819,19 +926,21 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       const added = await saveReads(db, f.site, fresh, t, false, true);
       log.swept = (log.swept || 0) + items.length; log.sifting = (log.sifting || 0) + added;
       await setMeta(db, pk, `${t.toISOString()} ok ${items.length}${first ? " (first read)" : ` new ${added}, in feed ${fresh.filter(x => x.why === "feed").length}`}`);
+      if (items.length) await sourceOk(db, f); else await fallback(db, f, t, fetchIt, log);
     } catch (e) {
       log.error = e.message.slice(0, 120);
       await setMeta(db, pk, `${t.toISOString()} FAIL ${log.error}`).catch(() => {});
+      await fallback(db, f, t, fetchIt, log).catch(() => {});
     }
   }
-  if (client && t.getUTCMinutes() === 7) for (const s of opts.searchSources || SEARCH_SOURCES) {
+  if (client && t.getUTCMinutes() === 7) for (const s of opts.searchSources || [...SEARCH_SOURCES, ...(t.getUTCHours() === 13 ? await searchFallbacks(db, [...feeds, ...(opts.sweep || SWEEP_PAGES)], t) : [])]) {
     if (t.getUTCHours() !== s.hourUtc) continue;
     try {
       const items = await searchSource(client, s, t, opts.searchModel || env.READS_SEARCH_MODEL || SEARCH_MODEL);
       log.searched = s.site; log.found = (log.found || 0) + items.length;
-      log.added = (log.added || 0) + await saveReads(db, s.site, items, t, false, lenient);
-      await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} ok ${items.length} (AI search)`);
-    } catch (e) { await setMeta(db, `reads_feed_${s.site}`, `${t.toISOString()} FAIL ${e.message.slice(0, 120)}`).catch(() => {}); }
+      log.added = (log.added || 0) + await saveReads(db, s.site, items, t, false, s.fb ? true : lenient);
+      await setMeta(db, `reads_${s.fb ? "search" : "feed"}_${s.site}`, `${t.toISOString()} ok ${items.length} (AI search${s.fb ? ", fallback" : ""})`);
+    } catch (e) { await setMeta(db, `reads_${s.fb ? "search" : "feed"}_${s.site}`, `${t.toISOString()} FAIL ${e.message.slice(0, 120)}`).catch(() => {}); }
   }
   // One-off (20 Dec): pieces the whole-site pages' first reads set aside as "first" (last 36 h) get their
   // feed check + Haiku after all.
