@@ -14,6 +14,7 @@ import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./ra
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
 import { altTick, altAnswer, altStatus } from "./altdata.js";
+import { paperTick, paperAnswer, paperStatus } from "./paper.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -315,7 +316,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-20k (Haiku screen before the Opus rating)";
+const CODE = "2026-12-20l (Today's paper: Mint Mumbai reader)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -323,7 +324,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 100; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 101; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1059,7 +1060,7 @@ const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint:
 const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: "apac" });
 
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
-const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals"];
+const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper"];
 const FORCE_CACHE = "https://edge-cache.mktflash.in/force";
 async function forceState(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
@@ -1200,7 +1201,7 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai" || url.pathname === "/console") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") || url.pathname.startsWith("/paper") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
@@ -1279,6 +1280,21 @@ export default {
         ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
         return stamp(json(text), origin);
       } catch (e) { console.log("alt failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
+    // Today's paper (20 Dec, owner: Mint Mumbai in our own "swipe deck" design; worker/paper.js). Never touches the hub.
+    if (url.pathname === "/paper" || url.pathname === "/paper/status") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try {
+        const db = d1(env.ARCHIVE);
+        if (url.pathname === "/paper/status") return stamp(json(JSON.stringify(await paperStatus(db))), origin);
+        const d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("d") || "") ? url.searchParams.get("d") : "";
+        const key = "https://edge-cache.mktflash.in/paper?d=" + d;
+        const hit = await caches.default.match(key).catch(() => null);
+        if (hit) return stamp(json(await hit.text()), origin);
+        const text = JSON.stringify(await paperAnswer(db, { d }));
+        ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
+        return stamp(json(text), origin);
+      } catch (e) { console.log("paper failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
     if (url.pathname.startsWith("/ai/")) {
       try { return stamp(await aiAnswer(request, env, url), origin); }
@@ -1395,6 +1411,11 @@ export default {
     if (env.ARCHIVE && env.ALT_OFF !== "1" && [3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58].includes(minute))
       ctx.waitUntil(altTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ALT_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
         .then(l => console.log("alt:", JSON.stringify(l))).catch(e => console.log("alt failed:", e.message)));
+    // Today's paper (20 Dec): Mint's Mumbai edition from 05:00 IST, read slowly (≤50 requests a minute), then two small
+    // Haiku calls (on our feed first? + 5-line brief), then the last 14 days once. Var PAPER_OFF = "1" stops it; PAPER_AI = "0" = no AI.
+    if (env.ARCHIVE && env.PAPER_OFF !== "1")
+      ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+        .then(l => console.log("paper:", JSON.stringify(l))).catch(e => console.log("paper failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
     // worker/rate.js rewriteGuide.

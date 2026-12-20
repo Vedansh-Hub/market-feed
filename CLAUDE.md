@@ -999,6 +999,27 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
+- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 101; BEHIND the devgate until the owner
+  says publish):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
+  it from 19 looks A-S in project files newspaper/) + all 10 extras. worker/paper.js: minute cron from 05:00 IST reads
+  Mint's public e-paper JSON (edition page `__NEXT_DATA__` → `getingRectangleObject` boxes per page → `getstorydetail`),
+  ≤50 requests a minute one at a time, browser identity (owner allowed: "once a day like a normal reader"); not out = retry
+  every 10 min, given up at noon; then the last 14 days once. Advert wrap pages (JACKET/FLAP), `_LAY_` boxes, teasers
+  (<40 words) and repeats (a story continued inside = kept on the first page) are dropped. D1 tables `paper_ed`
+  (paper, day, state wait/pages/done/none, brief, matched) + `paper_story` (h, k standfirst, by, o = opening ≤420 chars,
+  w words, a = % of the printed page, p page, f, dup). We show headline + standfirst + opening ONLY; every story links to
+  its e-paper page (`?date=&page=`). Haiku (2 calls/edition): `matchFeed` = same news already on our live feed in the 36 h
+  before (word check → Haiku) → `f` {t seen, s site, h, l} ("On MKT Flash at 6:42 PM yesterday"), `makeBrief` = 5 lines.
+  GET /paper?d= (edge 60 s), /paper/status (editions, onFeed, paper_ok/err, paper_et). ET: its viewer is CloudFront-403 from
+  GitHub; the cron tries it from Cloudflare once an hour 05-12 IST (`paper_et` in status) — build ET only if that answers
+  200. BS = link-out only (login). Vars PAPER_OFF="1", PAPER_AI="0", PAPER_MODEL. Page: greeting + reading ring (read /
+  saved / notes / "N days in a row"), date eyebrow = day menu, papers row (Mint · ET soon · BS ↗), section chips (jump),
+  deck: brief card → stories (page order, biggest first per page) → "finished" card; swipe right = save, left = skip, up =
+  open at the publisher; buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
+  saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
+  item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
+  days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:
+  test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json). No main-page tile yet.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console

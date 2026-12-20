@@ -274,7 +274,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // Force update (owner, 19 Dec): every open copy of a page (or all pages) reloads to the newest version.
   // Main pages get it within seconds (live connection), other pages when the reader comes back to the tab or
   // within 15 minutes; each reader waits a random 0-30 s and never while typing. Two taps, like Ban.
-  const FORCE = [["all", "All pages"], ["home", "Live feed (home)"], ["pib", "PIB"], ["mustread", "Insights"], ["signals", "Signals"], ["policy", "Policy Tracker"], ["archive", "Archive"], ["notebook", "Notebook"], ["chat", "Chat"]];
+  const FORCE = [["all", "All pages"], ["home", "Live feed (home)"], ["pib", "PIB"], ["mustread", "Insights"], ["signals", "Signals"], ["paper", "Today's paper"], ["policy", "Policy Tracker"], ["archive", "Archive"], ["notebook", "Notebook"], ["chat", "Chat"]];
   let forceArmed = null, forceMsg = "";
   function forceHtml() {
     const f = data.force || {};
