@@ -313,7 +313,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   ];
   const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read", "Financial Times"]);
   // Key points (owner, 20 Dec): shown only on devices where the Console is unlocked until the owner says so.
-  const KP_ON = (() => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } })();
+  const KP_ON = true; // key points for everyone (owner, 20 Dec)
   const kp = it => KP_ON && it.b?.length ? `<div class="kph">Key points${it.bp ? " · from the free preview" : ""}</div><ul class="kp">${it.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
   const ALL_SRC = GROUPS.flatMap(g => g[2]);
   let off = new Set((() => { try { const v = JSON.parse(store("readsOff") || "[]"); return Array.isArray(v) ? v.filter(x => ALL_SRC.includes(x)) : []; } catch { return []; } })());

@@ -944,11 +944,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   The rest → state `sift` → Haiku (`SIFT_SYSTEM`, a bit strict, keeps when unsure; ≤40 titles a call when 15 wait or 10 min
   passed; 2,000 calls/day since code 101, owner: hundreds of sources coming) → `new` (dropped = skip "sift"). **Analysis feeds, listing pages and Swarajya too (owner, 20 Dec, code 107; var READS_SIFT_FEEDS="0" = off):** state `siftl` → Haiku with `SIFT_LENIENT` (drop only the obvious) + the feed's description; test test/ai-sift-feeds-test.mjs (workflow models=sift-feeds-test) on 276 Opus-scored pieces: 54 dropped (20% fewer Opus calls), 0 of 122 starred lost (strict prompt title-only: 4 lost). Then for ALL sources: `prepPending` opens the article (6/min) →
   `ready` (opening text in `txt`) → at minute %10 = 4 `submitScores` sends ONE Message Batch to Opus (half price; ≤100,
-  cap 400/day; state `batch`, why = batch id; meta `reads_batches` lists open batches) → `pollBatches` every 2 min applies
+  cap 600/day since 20 Dec (owner; was 400); state `batch`, why = batch id; meta `reads_batches` lists open batches) → `pollBatches` every 2 min applies
   ended batches (errored = back to ready, 3 tries; open >26 h = given up). Key points: `prepPoints` fetches the whole text
   of every starred piece of the last 3 days (paid or <800 chars = bst "none") → at minute %10 = 9 `submitPoints` batch to
-  SONNET (`BULLETS_SYSTEM`, 3-5 points from the article only; 150/day) → `bul` (JSON) → /reads items `b`. Page shows them
-  ("Key points", also on the share picture) ONLY on devices with adminKey (`KP_ON`) until the owner says so. Columns added
+  SONNET (`BULLETS_SYSTEM`, 3-5 points from the article only; 250/day since 20 Dec, was 150) → `bul` (JSON) → /reads items `b`. Page shows them
+  ("Key points", also on the share picture) to EVERYONE since 20 Dec (owner: "I never asked you to hide it"; `KP_ON = true`). Columns added
   on load: txt, bst (null/ready/b:<batch>/done/none/fail), full, bul. Vars: READS_BATCH="0" = old one-by-one scoring,
   READS_POINTS="0" off, READS_SIFT_MODEL / READS_SIFT_MAX / READS_POINTS_MODEL / READS_POINTS_MAX. apiClient (rate.js) has
   `batches.create/get/results`. Sources panel group "Whole sites, read in full" (names in allSources(); Mining Technology is
