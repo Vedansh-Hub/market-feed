@@ -938,7 +938,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   READS_POINTS="0" off, READS_SIFT_MODEL / READS_SIFT_MAX / READS_POINTS_MODEL / READS_POINTS_MAX. apiClient (rate.js) has
   `batches.create/get/results`. Sources panel group "Whole sites, read in full" (names in allSources(); Mining Technology is
   both a feed and a sweep site, one row). /reads/status: points, skipped24h by reason, sweepKept, reads_page_* per page.
-  Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
+  FT (owner, 20 Dec: "good stories sit on FT's home page"; its pages block us): 7 FT section feeds (?format=rss: home, world,
+  companies, markets, technology, climate-capital, India) as READ_FEEDS with `sift: true` = off-feed check + Haiku like the pages,
+  one name "Financial Times" (code 98). Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
   (restored 20 Dec from 1059752): check it after any logo refetch.
 - **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90):
   main page (owner, 20 Dec): pulse-line tile `#signalsBtn` on PC between PIB and Insights (owner, 20 Dec 08:28: swapped, Insights last); phones: Signals took Notebook's

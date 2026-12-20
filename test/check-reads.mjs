@@ -66,7 +66,7 @@ ok(asked.length === 6 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEE
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 41 && new Set(READ_FEEDS.map(f => f.site)).size === 41, "41 distinct sources");
+ok(READ_FEEDS.length === 48 && new Set(READ_FEEDS.map(f => f.site)).size === 42, "48 feeds/pages from 42 named sources (7 FT section feeds share one name)");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -172,7 +172,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
     const st = Object.fromEntries(rawB.prepare("SELECT link, state FROM reads").all().map(x => [x.link.slice(-1), x.state]));
     ok(st.a === "skip" && st.b === "new", "a page's first read is a baseline; later links count");
   }
-  ok(new Set(READ_FEEDS.map(f => f.site)).size === READ_FEEDS.length, "source names unique");
+  ok(new Set(READ_FEEDS.filter(f => !f.sift).map(f => f.site)).size === READ_FEEDS.filter(f => !f.sift).length, "source names unique (except FT's section feeds)");
   ok(skipTitle("Index Outlook: Stuck inside a range") && skipTitle("F&O Strategy: Consider strangle on DLF") && !skipTitle("IPOs in 2026: Bonanza, but for whom?"), "routine market columns left out");
 
   readsSchemaReset();
@@ -220,7 +220,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const sw = parseSweep(html, "https://www.businesstoday.in/");
   ok(sw.length === 2 && sw[0].title.startsWith("Why India") && sw[1].link.endsWith("508125-2026-12-20"), "sweep: same-site story links only, no sport/photos/live, no short text: " + sw.map(x => x.title).join(" | "));
   ok(parseSweep(`<a href="https://economictimes.indiatimes.com/news/economy/policy/how-gst-cuts-changed-buying-habits/articleshow/12345678.cms"><h3>How GST cuts changed buying habits across India</h3></a>`, "https://economictimes.indiatimes.com/").length === 1, "sweep: ET-style address (story name not last) read");
-  ok(SWEEP_SITES.length === 28 && allSources().length === new Set(allSources()).size, `28 whole sites, ${allSources().length} distinct sources`);
+  ok(SWEEP_SITES.length === 27 && allSources().length === new Set(allSources()).size, `27 whole sites + FT feeds, ${allSources().length} distinct sources`);
 
   readsSchemaReset(); feedCacheReset();
   const raw = new DatabaseSync(":memory:"), db = nodeDb(raw);
@@ -241,6 +241,17 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(st["508200"] === "skip/feed", "an article the live feed already gave us is never rated: " + st["508200"]);
   ok(st["508300"] === "sift/" && st["508301"] === "sift/", "new off-feed links wait for Haiku");
 
+  // FT's section feeds (owner: "good stories sit on FT's home page"): off-feed only, then Haiku like the pages.
+  {
+    const ft = READ_FEEDS.find(f => f.site === "Financial Times" && f.sift);
+    raw.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run("ft1", "2026-12-20T05:00:00.000Z", JSON.stringify({ link: "https://www.ft.com/content/aaa-111", title: "India cuts rates" }));
+    await readsTick(db, {}, new Date("2026-12-20T07:00:00Z"), { feeds: [ft], sweep: [], fetch: async () => [
+      { title: "India cuts rates", link: "https://www.ft.com/content/aaa-111", published: "2026-12-20T05:00:00Z", descr: "", words: 0 },
+      { title: "The hidden cost of India's power subsidies", link: "https://www.ft.com/content/bbb-222", published: "2026-12-20T06:00:00Z", descr: "", words: 0 }] });
+    const f = Object.fromEntries(raw.prepare("SELECT link, state, why FROM reads WHERE site = 'Financial Times'").all().map(r => [r.link.slice(-3), r.state + "/" + (r.why || "")]));
+    ok(ft && f["111"] === "skip/feed" && f["222"] === "sift/", "FT front-page feed: live-feed story dropped, the rest wait for Haiku: " + JSON.stringify(f));
+    raw.exec("DELETE FROM reads WHERE site = 'Financial Times'");
+  }
   // Haiku: waits for 15 titles or 10 minutes; keeps what it says, the rest are dropped.
   const sent = [];
   const haiku = { messages: { create: async b => { sent.push(b); return { content: [{ type: "text", text: '{"keep": [1]}' }] }; } } };

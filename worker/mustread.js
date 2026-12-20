@@ -82,6 +82,12 @@ export const READ_FEEDS = Object.freeze([
   { site: "MiningVisuals", url: "https://www.miningvisuals.com/", page: /^https:\/\/www\.miningvisuals\.com\/post\/[a-z0-9-]+$/ },
   { site: "Ramp Economics Lab", url: "https://ramp.com/data", page: /^https:\/\/ramp\.com\/data\/(?!ai-index$|ai-jobs-impact$)[a-z0-9-]+$/ }, // owner, 20 Dec
   { site: "Mint Lounge", url: "https://www.livemint.com/mint-lounge", page: /^https:\/\/www\.livemint\.com\/mint-lounge\/(ideas|business-of-life)\/[a-z0-9-]+-\d+\.html$/ },
+  // Owner, 20 Dec: "lots of good stories sit on FT's home page". FT's pages block our reader, but each section has its
+  // own feed (?format=rss, same as FT Opinion). These are news-heavy, so like the whole-site pages they go through
+  // Haiku's title check first (sift) and links the live feed already gave us are dropped. One name on the page.
+  ...["https://www.ft.com/?format=rss", "https://www.ft.com/world?format=rss", "https://www.ft.com/companies?format=rss",
+    "https://www.ft.com/markets?format=rss", "https://www.ft.com/technology?format=rss", "https://www.ft.com/climate-capital?format=rss",
+    "https://www.ft.com/world/asia-pacific/india?format=rss"].map(url => ({ site: "Financial Times", url, pay: "paid", sift: true })),
 ].map(Object.freeze));
 const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site, f.pay]));
 const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
@@ -122,7 +128,6 @@ export const SWEEP_SITES = Object.freeze([
   { site: "ETInfra", pages: ["https://infra.economictimes.indiatimes.com/"] },
   { site: "ETGovernment", pages: ["https://government.economictimes.indiatimes.com/"] },
   { site: "Defense News", pages: ["https://www.defensenews.com/"] },
-  { site: "Financial Times", pages: ["https://www.ft.com/world/asia-pacific/india"], pay: "paid" },
 ].map(x => Object.freeze({ ...x, pages: Object.freeze(x.pages) })));
 // One entry per page (each read every 30 minutes, after the feeds' own slots).
 const SWEEP_PAGES = SWEEP_SITES.flatMap(s => s.pages.map(url => Object.freeze({ site: s.site, url, sweep: true })));
@@ -722,7 +727,9 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
       // A listing page's first read is only a baseline: its links carry no dates, and the page shows weeks of
       // old pieces (19 Dec: MiningVisuals' 34 old charts were all scored). Only links that appear later count.
       const first = f.page && !(await db.all("SELECT 1 FROM reads WHERE site = ? LIMIT 1", f.site)).length;
-      log.added = (log.added || 0) + await saveReads(db, f.site, items, t, first);
+      let keep = items;
+      if (f.sift && items.length) { const k = await feedKnown(db, t); keep = items.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
+      log.added = (log.added || 0) + await saveReads(db, f.site, keep, t, first, !!f.sift);
       await setMeta(db, `reads_feed_${f.site}`, `${t.toISOString()} ok ${items.length}`);
     } catch (e) {
       log.error = e.message.slice(0, 120);
