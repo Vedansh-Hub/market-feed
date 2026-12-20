@@ -1059,7 +1059,7 @@ const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint:
 const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: "apac" });
 
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
-const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread"];
+const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals"];
 const FORCE_CACHE = "https://edge-cache.mktflash.in/force";
 async function forceState(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
