@@ -142,13 +142,18 @@ kbd{margin-left:auto;font:600 10.5px/1.5 Inter,system-ui,sans-serif;border:1px s
 #side .lk:hover{color:var(--ink)}
 #ptabs{display:none}
 #bnav{display:none}
-#jumpBtn{display:none}
+#jumpBtn{display:none;align-items:center;gap:6px}
+#jumpBtn svg{width:15px;height:15px;flex:none}
 #jumpBtn[hidden]{display:none!important}
 /* Jump to (/ key): any section by name */
 #jump{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.32);display:flex;justify-content:center;align-items:flex-start;padding:70px 12px}
 #jump[hidden]{display:none}
 #jump .jp{width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgb(0 0 0/.25);overflow:hidden}
-#jump input{border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:52px;padding:10px 16px}
+#jump .jtop{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#jump input{flex:1;min-width:0;border:0;border-radius:0;min-height:52px;padding:10px 16px}
+#jumpX{flex:none;width:44px;height:44px;margin-right:4px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:10px;color:var(--grey);padding:0}
+#jumpX:hover{background:var(--chip);color:var(--ink)}
+#jumpX svg{width:20px;height:20px}
 #jump .jl{max-height:min(60vh,440px);overflow:auto;padding:6px}
 #jump .jr{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;border-radius:8px;min-height:42px;padding:6px 10px;text-align:left;font-weight:600}
 #jump .jr small{color:var(--grey);font-weight:500;margin-left:auto;font-size:12px;white-space:nowrap}
@@ -305,7 +310,6 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     <a class="brand" href="./" title="Live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <span class="ctag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg>Console</span>
     <div class="hr">
-      <button class="pill" type="button" id="jumpBtn" hidden title="All Console pages" aria-label="Menu: all Console pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="lw">Menu</span></button>
       <a class="pill" href="./" title="Back to the live feed">← <span class="lw opt">Live feed</span></a>
       <button class="pill" type="button" id="forget" hidden title="Lock: forget the master key on this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lw">Lock</span></button>
     </div>
@@ -315,13 +319,13 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     <aside id="side" aria-label="Console sections"></aside>
     <main>
       <nav id="ptabs" aria-label="Console sections"></nav>
-      <div class="titlerow"><h1 id="h1">Overview</h1><button type="button" id="refresh" title="Load the latest numbers"><span class="ic">↻</span><span class="rw"> Refresh</span></button></div>
+      <div class="titlerow"><h1 id="h1">Overview</h1><button type="button" id="refresh" title="Load the latest numbers"><span class="ic">↻</span><span class="rw"> Refresh</span></button><button type="button" id="jumpBtn" hidden title="All Console pages" aria-label="Menu: all Console pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="lw">Menu</span></button></div>
       <div id="app"></div>
     </main>
   </div>
 </div>
 <nav id="bnav" hidden aria-label="Console groups"></nav>
-<div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><input id="jq" type="search" placeholder="Search pages…" autocomplete="off" aria-label="Jump to"><div class="jl" id="jl"></div></div></div>
+<div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><div class="jtop"><input id="jq" type="search" placeholder="Search pages…" autocomplete="off" aria-label="Jump to"><button type="button" id="jumpX" title="Close" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="jl" id="jl"></div></div></div>
 <script>
   history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console"));
   const API = "https://api.mktflash.in/chat/admin/";
@@ -783,6 +787,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (b.dataset.group) { const g = SECTIONS.find(x => x[0] === b.dataset.group); const v = lastIn[g[0]] && g[2].some(x => x[0] === lastIn[g[0]]) ? lastIn[g[0]] : g[2][0][0]; return go(v); }
     if (b.dataset.range) { rng = b.dataset.range; ls.set("conRange", rng); return render(); }
     if (b.dataset.jump) return jumpGo(b.dataset.jump);
+    if (b.id === "jumpX") return jumpClose();
     if (b.id === "jumpBtn") return jumpOpen(!matchMedia("(pointer: coarse)").matches);
     if (b.dataset.a === "jump") return jumpOpen();
     const a = b.dataset.a;
