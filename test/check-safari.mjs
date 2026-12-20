@@ -33,8 +33,10 @@ for (const [name, opts] of [
   ok(fonts, "Inter font loaded from mktflash.in");
   const rows = await page.evaluate(() => {
     const fits = sel => { const el = document.querySelector(sel); if (!el) return true; const kids = [...el.children].filter(k => k.offsetParent); return kids.every(k => k.scrollWidth <= k.clientWidth + 1) && new Set(kids.map(k => Math.round(k.getBoundingClientRect().top + k.getBoundingClientRect().height / 2))).size <= 1; };
-    return { status: fits(".status"), overflow: document.documentElement.scrollWidth > innerWidth };
+    const why = [...(document.querySelector(".status")?.children || [])].filter(k => k.offsetParent && k.scrollWidth > k.clientWidth + 1).map(k => k.id || k.className);
+    return { status: fits(".status"), overflow: document.documentElement.scrollWidth > innerWidth, why, sw: document.documentElement.scrollWidth };
   });
+  if (!rows.status || rows.overflow) console.log(`       (status fits: ${rows.status}, too wide: ${rows.why.join(", ") || "none"}; page ${rows.sw} px)`);
   ok(rows.status && !rows.overflow, `status row on one line, no sideways scrolling`);
   await page.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-top.png` });
   await page.click("#viewBtn").catch(() => {});
