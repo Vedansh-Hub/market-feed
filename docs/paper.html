@@ -113,11 +113,12 @@ main{padding:0 16px 40px}
 .card.c2{transform:translateY(12px) scale(.95);opacity:.85}
 .card.c1{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;will-change:transform}
 .card.c1.drag{cursor:grabbing;transition:none}
-.card.c1.back{transition:transform .25s cubic-bezier(.2,.8,.3,1.2)}
+.card.c1.snap{transition:transform .25s cubic-bezier(.2,.8,.3,1.2)}
+/* "snap" (not "back"): the header's "← Live" link is .back (inline-flex, nowrap), which turned a tapped card into one long line (owner, 20 Dec). */
 .card.c1.fly{transition:transform .28s ease-in,opacity .28s ease-in;opacity:0}
 .card.c1.in{animation:cin .22s ease-out}
 @keyframes cin{from{transform:translateY(12px) scale(.95);opacity:.85}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.card.c1.back,.card.c1.fly{transition:none}.card.c1.in{animation:none}}
+@media (prefers-reduced-motion:reduce){.card.c1.snap,.card.c1.fly{transition:none}.card.c1.in{animation:none}}
 .pg{display:flex;flex:none;justify-content:space-between;gap:10px;font:700 11px Inter;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
 .pg .pn{white-space:nowrap}
 .card h2{font:600 clamp(23px,6.4vw,29px)/1.13 Newsreader,Georgia,serif;letter-spacing:-.015em;margin:12px 0 8px;flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
@@ -536,7 +537,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   $("#deck").addEventListener("pointerdown", e => {
     const el = e.target.closest(".c1"); if (!el || busy || e.button > 0 || e.target.closest("a,button,.sticky,#noteBox")) return;
     drag = { el, x: e.clientX, y: e.clientY, dx: 0, dy: 0, id: e.pointerId, moved: false };
-    el.setPointerCapture(e.pointerId); el.classList.add("drag"); el.classList.remove("back", "in");
+    el.setPointerCapture(e.pointerId); el.classList.add("drag"); el.classList.remove("snap", "in");
   });
   $("#deck").addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -556,7 +557,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (up) { window.open(safeUrl(cur().l), "_blank", "noopener"); return advance("open"); }
     if (dx > 90 && kind !== "end") return advance(kind === "story" ? "save" : "skip");
     if (dx < -90 && kind !== "end") return advance("skip");
-    el.classList.add("back"); el.style.transform = "";
+    el.classList.add("snap"); el.style.transform = "";
     el.querySelectorAll(".lab").forEach(l => l.style.opacity = 0);
   };
   $("#deck").addEventListener("pointerup", release);
