@@ -302,9 +302,11 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
       const s = x.s;
       if (s.group !== grp) { grp = s.group; html += `<tr class="grp"><td colspan="${COLS + 3}"><span>${esc(grp)}</span></td></tr>`; }
       const flow = s.mode === "flow", rate = s.mode === "rate";
-      const hasAny = cols.some(m => flow ? x.mm.has(m) : change(s, x.mm, m) != null);
+      const hasAny = cols.some(m0 => { const m = s.q ? addMonths(m0, (3 - +m0.slice(5) % 3) % 3) : m0; return flow ? x.mm.has(m) : change(s, x.mm, m) != null; });
       const maxAbs = flow ? Math.max(...cols.map(m => Math.abs(x.mm.get(m) ?? 0)), 1e-9) : 0;
-      const cells = cols.map(m => {
+      const cells = cols.map(m0 => {
+        // Quarterly rows (GDP, current account): the quarter's figure shows in each of its three months.
+        const m = s.q ? addMonths(m0, (3 - +m0.slice(5) % 3) % 3) : m0;
         const c = change(s, x.mm, m), v = x.mm.get(m), part = s.kind === "d" && m === curM ? " so far" : "";
         if (flow) {
           const tip = v != null ? `${s.name}, ${mLong(m)}${part}: ${signed(v, s.dp)} ${s.unit}${s.agg === "sum" ? " in the month" : " on an average day"}` : `${s.name}: no figure for ${mLong(m)} yet`;
