@@ -246,6 +246,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   reader identities. Main page: shield with a red (#c0392f) Flash bolt (owner picked "C" from a 10-option sheet; 20.2 px, 19 px ≤340) after the sync cloud,
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
+- **Console rework (20 Dec, owner picked look "A · calm cards" from 3 looks, project files console-mockup/redesign/sheet.png; page-only):**
+  menu = five folding groups (`SECTIONS` [group, name, [[view, page name]…]]; folds in localStorage "conFold"): Today (Dashboard =
+  view "summary") · Audience (Visitors, Day by day) · Content & AI (Feeds & AI desk = "stats", Importance guide) · Community (Join
+  requests, Members, Reports, Chat room, Closed, Banned, Log) · System (Force update). New page = one more entry in its group.
+  The in-page tab row is gone (`subnav()` returns ""). Phones (≤760 px): `#bnav` bottom bar with the 5 groups (goes back to the
+  last page used in that group, localStorage "conLast") + the group's pages as chips (`#ptabs`). Jump to: "/" key, the sidebar box
+  or the phone search button → `#jump` (any page + Lock / Live feed / Chat page; ↑↓ Enter Esc). Dashboard (`summaryHtml`): h1 =
+  greeting, period switch Today / 7 days / 30 days ("conRange"; changes the visitor cards only: devices = week/month uniques, new +
+  opens = sums with "vs the N days before" once enough days exist), "NEEDS YOU" pills (requests, reports, failing feeds, stale feed,
+  AI error, chat paused, guide due) or "All good", six cards (`kcard`: value, ▲/▼ vs yesterday, `spark` trend line from
+  visitors.days / chart), people-on-the-site chart + Where from, Most read + "How the site is doing" rows (`hrow`, dot per part),
+  quick tool buttons. Same data as before (one /ai/console call); no Worker change.
 - **Visitors = site analytics in the Console (20 Dec, owner: "count people on every page", "lot more analytics like that";
   Worker code 120):** Durable Object `Stats` (binding STATS, migration v7, apac, worker/stats.js; never the hub). Side pages
   (fresh.js, all but home) keep one hibernating socket `/live/ws?p=<page>` (tags page + ip, ≤250/IP, LIMIT_LIVE), "ping" every
@@ -943,8 +955,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   4 listing pages (`page` = link pattern, `parsePage`): HBR, MiningVisuals, Ramp Economics Lab (ramp.com/data, owner 20 Dec), Mint Lounge (ideas/business-of-life) (Moneycontrol Opinion dropped: 403 from Cloudflare); a page's FIRST read is only a baseline (state skip, why "first"), later links count;
   their title/date come from the article page (og:title, published_time) when opened; **a piece is filed on the IST day WE FOUND it (`day`), never moved back (owner, 20 Dec: late finds under an old date are never seen); an earlier real publish date shows as a "Published 17 Dec" tag (`late()` in mustread.html)**; **a NEW source's first day keeps only pieces published that same IST day (owner, 20 Dec, code 113; meta `reads_start_<site>` = its first IST day, "-" = read before the rule; `siteStart`, `tooOld`); from day 2 the normal 3-day rule**; ANY piece whose article date is >3 days old
   is dropped there without the AI (doesn't use a turn). Slot rule: sources i, i+30 read in minute i (each every 30 min).
-  Swarajya (feed empty, pages script-drawn): Haiku + web search (allowed_domains, max 2) once a day at 13:07 UTC (`SEARCH_SOURCES`,
-  `searchSource`), ~2 cents. Routine BL Portfolio columns (Index Outlook, F&O Strategy…) are skip rules. NDTV Profit Opinion dropped
+  Swarajya: from its Google news sitemap (swarajyamag.com/news_sitemap.xml, `sitemap: true`, `parseNewsSitemap`; the site's own
+  "News Brief" label = skip why "brief"; 20 Dec, code 123: the daily AI search it had before never got its first run). `SEARCH_SOURCES` = [] now. Routine BL Portfolio columns (Index Outlook, F&O Strategy…) are skip rules. NDTV Profit Opinion dropped
   (no opinion list, no feed). Dead/unsuitable from the probe: BS premium (lifestyle), TOI editorials (2014), Inc42 Datalab (2022),
   ET sector-site opinion feeds (empty), MediaNama analysis 403, Moneycontrol opinion RSS 503.
   **Sources list on the page (owner, 20 Dec):** "Sources" chip at the end of the star filters (`#srcBtn`) opens `#srcPanel`
@@ -979,7 +991,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   both a feed and a sweep site, one row). /reads/status: points, skipped24h by reason, sweepKept, reads_page_* per page.
   FT (owner, 20 Dec: "good stories sit on FT's home page"; its pages block us): 7 FT section feeds (?format=rss: home, world,
   companies, markets, technology, climate-capital, India) as READ_FEEDS with `sift: true` = off-feed check + Haiku like the pages,
-  one name "Financial Times" (code 98). Paywalled / short pieces (owner, 20 Dec, code 99): key points from the FREE PREVIEW
+  one name "Financial Times" (code 98).
+  **Google News for blocked sites + automatic fallback (owner, 20 Dec, Worker code 123: "a good fallback for all websites that
+  might not work in future: Google News first, then AI web search").** Google News' public search RSS (`gnewsUrl("site:host[/path]")`,
+  when:2d, Indian edition; `parseGnews` cuts " - Site", drops tag pages/"Page 26" listings) = READ_FEEDS with `gnews: true, sift: true`:
+  Mining.com, Moneycontrol, Financial Express, Indian Express (business), ETAuto (page group "Through Google News"). Links stay
+  Google's redirect links (they open the article for readers); the article is NEVER opened (`isGnews`: prepRow = title only,
+  prepPoints = no key points); a title already stored is not added again (`newTitles`) + the live-feed check. Fallback (`fallback`):
+  any feed or sweep page failing (error or 0 links) for 1 h (meta `reads_fail_<url>` = since) is read through Google News instead
+  (`gnQuery`: section path for sweep pages, whole host for feeds; one read per query per 30 min, status `reads_gn_<query>`), pieces
+  filed under the failing source; a good read clears it. Google News failing/empty too → the 13:07 UTC AI web search covers that
+  site (`searchFallbacks`, ≤5 sites a day, strict Haiku sift, status `reads_search_<site>`). Probe list test/candidate-gnews.json.
+  Logos: miningcom/moneycontrol/fe/ie/etauto; Swarajya redone (its web-app icon was a wolf; now Google's favicon "#S").
+  Paywalled / short pieces (owner, 20 Dec, code 99): key points from the FREE PREVIEW
   only (feed description + public opening, ≥250 chars; NEVER anything behind the paywall: owner asked, refused) → bst "prev",
   answer `bp: 1`, page label "Key points · from the free preview". Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
   (restored 20 Dec from 1059752): check it after any logo refetch.

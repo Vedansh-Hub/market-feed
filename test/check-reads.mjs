@@ -62,11 +62,11 @@ await readsTick(db, {}, new Date("2026-12-19T00:00:00Z"), { fetch: fakeFetch, sw
 await readsTick(db, {}, new Date("2026-12-19T00:21:00Z"), { fetch: fakeFetch, sweep: [] });
 await readsTick(db, {}, new Date("2026-12-19T00:25:00Z"), { fetch: fakeFetch, sweep: [] });
 await readsTick(db, {}, new Date("2026-12-19T00:30:00Z"), { fetch: fakeFetch, sweep: [] });
-ok(asked.length === 6 && asked[0] === READ_FEEDS[0].url && asked[1] === READ_FEEDS[30].url && asked[2] === READ_FEEDS[21].url && asked[3] === READ_FEEDS[25].url && asked[4] === READ_FEEDS[0].url, "slots: " + asked.join(" "));
+ok(asked.join(" ") === [0, 30, 21, 51, 25, 0, 30].map(i => READ_FEEDS[i].url).join(" "), "slots: " + asked.join(" "));
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 48 && new Set(READ_FEEDS.map(f => f.site)).size === 42, "48 feeds/pages from 42 named sources (7 FT section feeds share one name)");
+ok(READ_FEEDS.length === 54 && new Set(READ_FEEDS.map(f => f.site)).size === 48, "54 feeds/pages from 48 named sources (7 FT section feeds share one name)");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -360,7 +360,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const { SEARCH_SOURCES } = await import("../worker/mustread.js");
   const html = readFileSync(new URL("../docs/mustread.html", import.meta.url), "utf8");
   const block = html.slice(html.indexOf("const GROUPS = ["), html.indexOf("const LOCKED"));
-  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|)$/.test(x));
+  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|Through Google News|their sites block our reader|)$/.test(x));
   const worker = allSources();
   ok(page.length === worker.length && worker.every(w => page.includes(w)), "page Sources list = Worker sources: " + worker.filter(w => !page.includes(w)).concat(page.filter(p => !worker.includes(p))).join(", "));
 }
@@ -384,6 +384,63 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok((await db.all("SELECT state FROM reads WHERE link = 'https://o.example/b'"))[0].state === "new", "source read before: day-old piece still kept");
   await saveReads(db, "Brand New", [{ title: "Two days old piece on day two", link: "https://n.example/d2", published: "2026-12-19T09:00:00Z" }], d2);
   ok((await db.all("SELECT state FROM reads WHERE link = 'https://n.example/d2'"))[0].state === "new", "new source day 2: normal 3-day rule");
+}
+// 13. Google News lists, news sitemaps, and the fallback for a source that stops working (owner, 20 Dec).
+{
+  const M = await import("../worker/mustread.js");
+  const gx = `<rss><channel>
+<item><title>Why copper is the new oil for India's grid - Mining.com</title><link>https://news.google.com/rss/articles/CBMiAAA?oc=5</link><pubDate>Sun, 20 Dec 2026 06:00:00 GMT</pubDate><description>&lt;a href="x"&gt;link&lt;/a&gt;</description><source url="https://www.mining.com">Mining.com</source></item>
+<item><title>Assistant Manager, Sales Account at Metso - Mining.com</title><link>https://news.google.com/rss/articles/CBMiBBB</link><pubDate>Sun, 20 Dec 2026 05:00:00 GMT</pubDate><source url="https://www.mining.com">Mining.com</source></item>
+<item><title>tallest%20railway%20pier%20bridge - Swarajya</title><link>https://news.google.com/rss/articles/CBMiCCC</link><pubDate>Sun, 20 Dec 2026 05:00:00 GMT</pubDate><source url="https://swarajyamag.com">Swarajya</source></item>
+<item><title>More From Real Estate - Page 26 - Firstpost</title><link>https://news.google.com/rss/articles/CBMiDDD</link><pubDate>Sun, 20 Dec 2026 05:00:00 GMT</pubDate><source url="https://www.firstpost.com">Firstpost</source></item>
+</channel></rss>`;
+  const g = M.parseGnews(gx);
+  ok(g.length === 2 && g[1].title === "Assistant Manager, Sales Account at Metso" && g[0].title === "Why copper is the new oil for India's grid" && g[0].descr === "" && M.isGnews(g[0].link), "Google News: site name cut, tag pages and 'Page 26' listings dropped (job ads left to Haiku) " + JSON.stringify(g.map(x => x.title)));
+  ok(M.gnewsUrl("site:mining.com") === "https://news.google.com/rss/search?q=site%3Amining.com+when%3A2d&hl=en-IN&gl=IN&ceid=IN:en", "Google News address");
+  const sm = M.parseNewsSitemap(`<urlset><url><loc>https://swarajyamag.com/economy/why-gst-cut-matters</loc><news:news><news:publication_date>2026-12-20T17:07:44.348+05:30</news:publication_date><news:title>Why The GST Cut Matters More Than It Looks</news:title><news:keywords>Economy, Analysis</news:keywords></news:news></url>
+<url><loc>https://swarajyamag.com/politics/all-party-meet</loc><news:news><news:publication_date>2026-12-20T16:47:50+05:30</news:publication_date><news:title>Centre Holds All-Party Meet Ahead Of Winter Session</news:title><news:keywords>Politics, News Brief</news:keywords></news:news></url></urlset>`);
+  ok(sm.length === 2 && sm[0].published === "2026-12-20T11:37:44.348Z" && !sm[0].why && sm[1].why === "brief", "news sitemap: title, time; the site's 'News Brief' = plain news, left out");
+  const sw = M.READ_FEEDS.find(f => f.site === "Swarajya");
+  ok(sw && sw.sitemap && M.SEARCH_SOURCES.length === 0, "Swarajya read from its news sitemap");
+
+  // A Google News source: stored with Google's link, never opened, no key points; same title twice = once.
+  const db = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
+  const t0 = new Date("2026-12-20T08:00:00Z");
+  const gf = M.READ_FEEDS.find(f => f.gnews && f.site === "Mining.com");
+  const slotOf = f => M.READ_FEEDS.indexOf(f) % 30;
+  const at = (base, slot) => { const d = new Date(base); d.setUTCMinutes(slot); return d; };
+  await readsTick(db, {}, at(t0, slotOf(gf)), { fetch: async url => url === gf.url ? g : [], sweep: [] });
+  await readsTick(db, {}, at(new Date("2026-12-20T09:00:00Z"), slotOf(gf)), { fetch: async url => url === gf.url ? g.map(x => ({ ...x, link: x.link + "&again" })) : [], sweep: [] });
+  const rows = await db.all("SELECT state, link FROM reads WHERE site = 'Mining.com'");
+  ok(rows.length === 2 && rows[0].state === "sift", "Google News piece waits for Haiku's title check; same title again not added " + JSON.stringify(rows));
+  await db.batch([["UPDATE reads SET state = 'new'", []]]);
+  let opened = 0;
+  await prepPending(db, { t: t0, check: async () => { opened++; return { pay: "free", text: "x".repeat(900), words: 900 }; } });
+  ok(opened === 0 && (await db.all("SELECT state FROM reads")).every(r => r.state === "ready"), "Google News link is never opened (site blocks us): scored from the title");
+  await db.batch([["UPDATE reads SET state = 'done', score = 7", []]]);
+  let fetched = 0;
+  await prepPoints(db, { t: t0, text: async () => { fetched++; return "y".repeat(2000); } });
+  ok(fetched === 0 && (await db.all("SELECT bst FROM reads")).every(r => r.bst === "none"), "no key points from a Google News link");
+
+  // A page that fails: nothing for an hour, then its Google News list (section kept), at most every 30 min; works again = stops.
+  const db2 = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
+  const page = { site: "NDTV Profit", url: "https://www.ndtvprofit.com/business", sweep: true };
+  const asked = [];
+  const fail = async (url, f) => { asked.push(url); if (f && f.gnews) return [{ ...g[0], title: "Why NDTV analysis piece matters a lot" }]; throw new Error("answered 403"); };
+  for (const min of [0, 30, 60, 75, 90]) await readsTick(db2, {}, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: fail, sweep: [page], feeds: [] });
+  const gn = asked.filter(u => M.isGnews(u));
+  ok(gn.length === 2 && gn[0].includes("site%3Andtvprofit.com%2Fbusiness"), "failing page: Google News after an hour, then every 30 min " + JSON.stringify(gn));
+  ok((await db2.all("SELECT site, state FROM reads"))[0]?.site === "NDTV Profit", "fallback pieces filed under the failing source");
+  const okNow = async (url, f) => f && f.gnews ? [] : [{ title: "x", link: "https://www.ndtvprofit.com/a", published: null, descr: "", words: 0 }];
+  await readsTick(db2, {}, new Date(Date.UTC(2026, 11, 20, 10, 0)), { fetch: okNow, sweep: [page], feeds: [] });
+  ok(!(await readsStatus(db2))["reads_fail_https://www.ndtvprofit.com/business"], "source answering again: fallback stops");
+  // Google News also empty → the daily AI web search picks it up (≤5 a day, one per site).
+  const db3 = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset();
+  const empty = async (url, f) => { if (f && f.gnews) return []; throw new Error("answered 403"); };
+  for (const min of [0, 61]) await readsTick(db3, {}, new Date(Date.UTC(2026, 11, 20, 8, 0) + min * 60e3), { fetch: empty, sweep: [page], feeds: [] });
+  const fb = await M.searchFallbacks(db3, [page, { ...page, url: "https://www.ndtvprofit.com/" , sweep: true }], new Date(Date.UTC(2026, 11, 20, 13, 7)));
+  ok(fb.length === 1 && fb[0].domain === "ndtvprofit.com" && fb[0].fb, "Google News empty too → one AI web search for the site " + JSON.stringify(fb));
+  ok((await M.searchFallbacks(db2, [page], new Date(Date.UTC(2026, 11, 20, 13, 7)))).length === 0, "working source: no AI search");
 }
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);

@@ -23,7 +23,7 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
-  --red:light-dark(#b83a34,#e07a72);--green:light-dark(#2f7637,#7cc485);--amber:light-dark(#9a6412,#e2b25a)}
+  --red:light-dark(#b83a34,#e07a72);--green:light-dark(#2f7637,#7cc485);--amber:light-dark(#9a6412,#e2b25a);--blue:light-dark(#2f63b8,#7ea6e8)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -119,18 +119,74 @@ nav.subs b{font-variant-numeric:tabular-nums}
 .pill.sure{background:var(--red);border-color:var(--red);color:#fff}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 66px)}
 .layout[hidden]{display:none}
-#side{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;align-self:start;min-height:calc(100vh - 66px)}
-#side .sd{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font-weight:600;font-size:14.5px;min-height:42px;text-align:left;width:100%}
+#side{border-right:1px solid var(--line);padding:14px 10px 20px;display:flex;flex-direction:column;gap:1px;position:sticky;top:0;align-self:start;min-height:calc(100vh - 66px);max-height:100vh;overflow-y:auto;scrollbar-width:thin}
+/* Grouped, folding menu (owner picked look A, 20 Dec): Today · Audience · Content & AI · Community · System */
+#side .jb{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--grey);font-weight:500;font-size:13.5px;min-height:38px;width:100%;text-align:left}
+#side .jb svg{width:15px;height:15px;flex:none}
+kbd{margin-left:auto;font:600 11px/1.5 Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--panel);color:var(--grey)}
+#side .gh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;min-height:32px;padding:12px 12px 4px;border-radius:0;color:var(--grey);font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;text-align:left}
+#side .gh:hover{color:var(--ink)}
+#side .gh svg.ic{width:15px;height:15px;flex:none}
+#side .gh .chev{margin-left:auto;width:12px;height:12px;transition:transform .15s}
+#side .gh[aria-expanded=false] .chev{transform:rotate(-90deg)}
+#side .gh .n{margin-left:0}
+#side .sd{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 35px;border:0;border-radius:9px;background:none;color:var(--ink);font-weight:600;font-size:14px;min-height:36px;text-align:left;width:100%}
 #side .sd:hover{background:var(--chip)}
-#side .sd svg{width:18px;height:18px;color:var(--grey);flex:none}
-#side .sd.on{background:var(--chip)}
-#side .sd.on svg{color:var(--red)}
+#side .sd.on{background:var(--chip);box-shadow:inset 3px 0 0 var(--red)}
+#side .sd .c{margin-left:auto;color:var(--grey);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .n{margin-left:auto;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--amber);color:#fff;font-variant-numeric:tabular-nums}
 .n.r{background:var(--red)}
 #side .gap{flex:1;min-height:20px}
 #side .lk{color:var(--grey);font-size:13px;font-weight:600;text-decoration:none;padding:5px 12px}
 #side .lk:hover{color:var(--ink)}
 #ptabs{display:none}
+#bnav{display:none}
+#jumpBtn{display:none}
+#jumpBtn[hidden]{display:none!important}
+/* Jump to (/ key): any section by name */
+#jump{position:fixed;inset:0;z-index:40;background:rgb(0 0 0/.32);display:flex;justify-content:center;align-items:flex-start;padding:70px 12px}
+#jump[hidden]{display:none}
+#jump .jp{width:min(480px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgb(0 0 0/.25);overflow:hidden}
+#jump input{border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:52px;padding:10px 16px}
+#jump .jl{max-height:min(60vh,440px);overflow:auto;padding:6px}
+#jump .jr{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;border-radius:8px;min-height:42px;padding:6px 10px;text-align:left;font-weight:600}
+#jump .jr small{color:var(--grey);font-weight:500;margin-left:auto;font-size:12px;white-space:nowrap}
+#jump .jr.sel{background:var(--chip)}
+#jump .je{padding:14px;color:var(--grey);font-size:14px}
+/* Dashboard */
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px}
+.dhead .gr{font-size:23px;font-weight:800;letter-spacing:-.015em;line-height:1.2}
+.dhead .sub{margin:2px 0 0}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg button{border:0;min-height:32px;padding:3px 12px;border-radius:8px;background:none;font-size:13px;color:var(--grey)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.12)}
+.needs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.needs .lbl{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--grey);margin-right:2px}
+.np{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 13px;font-size:13px;font-weight:600;border-radius:999px;background:var(--chip);border:1px solid var(--line)}
+button.np:hover{border-color:var(--grey)}
+.np b{font-weight:800}
+.kg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.kc{border:1px solid var(--line);border-radius:14px;padding:11px 13px 9px;background:var(--panel);text-align:left;font-weight:400;min-height:0;display:block;width:100%;color:var(--ink)}
+.kc .k{color:var(--grey);font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc .v{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:2px}
+.kc .d{font-size:12px;font-weight:700;color:var(--grey);min-height:18px;line-height:1.4}
+.kc .d.up{color:var(--green)}.kc .d.dn{color:var(--red)}
+.kc svg{display:block;width:100%;height:26px;margin-top:5px;color:var(--blue)}
+.kc .nosp{height:26px;margin-top:5px}
+.dg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.dg.half{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pn{border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.pn .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px 6px;font-weight:700;font-size:14.5px}
+.pn .ph .lnk{white-space:nowrap}
+.pn .vchart{border:0;border-radius:0;padding-top:2px}
+.hrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:none;min-height:40px;padding:7px 16px;text-align:left;font-weight:400;font-size:14px}
+.hrow:hover{background:var(--chip)}
+.hrow b{flex:0 0 96px;font-weight:700}
+.hrow .hv{color:var(--grey);flex:1;min-width:0;overflow-wrap:anywhere}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tools button{min-height:36px;font-size:13.5px}
+@media(max-width:1180px){.kg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.dg,.dg.half{grid-template-columns:1fr}}
 .titlerow{padding:16px 20px 4px}
 .titlerow h1{font-size:22px}
 .pad{padding:12px 20px 30px}
@@ -195,11 +251,31 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   .ctag{display:none}
   .layout{display:block}
   #side{display:none}
+  #jumpBtn{display:inline-flex}
   #ptabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  #ptabs:empty{display:none}
   #ptabs::-webkit-scrollbar{display:none}
   #ptabs .pt{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;font-size:13.5px}
   #ptabs .pt.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
   #ptabs .n{font-size:11px;font-weight:800;padding:0 6px;border-radius:9px;margin-left:0}
+  #ptabs .c{color:inherit;opacity:.7;font-size:12px}
+  /* Phones: the five groups in a bar at the bottom */
+  .wrap{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--panel);border-top:1px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+  #bnav[hidden]{display:none}
+  #bnav button{flex:1;border:0;background:none;min-height:52px;padding:3px 0 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--grey);position:relative;white-space:nowrap}
+  #bnav svg{width:22px;height:22px}
+  #bnav .on{color:var(--ink)}
+  #bnav .on svg{color:var(--red)}
+  #bnav .n{position:absolute;top:1px;left:calc(50% + 5px);margin:0;font-size:10.5px;padding:0 5px;line-height:16px}
+  .dhead .gr{font-size:20px}
+  .kg{grid-template-columns:1fr 1fr;gap:8px}
+  .kc{padding:10px 11px 8px}
+  .kc .v{font-size:22px}
+  .pn .ph{padding:11px 12px 6px}
+  .hrow{padding:7px 12px}
+  .hrow b{flex-basis:84px}
+  #jump{padding-top:12px}
   .titlerow{padding:12px 12px 2px}
   .titlerow h1{font-size:19px}
   .pad{padding:10px 12px 28px}
@@ -222,6 +298,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     <a class="brand" href="./" title="Live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
     <span class="ctag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg>Console</span>
     <div class="hr">
+      <button class="pill" type="button" id="jumpBtn" hidden title="Jump to a section" aria-label="Jump to a section"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
       <a class="pill" href="./" title="Back to the live feed">← <span class="lw opt">Live feed</span></a>
       <button class="pill" type="button" id="forget" hidden title="Lock: forget the master key on this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="lw">Lock</span></button>
     </div>
@@ -236,6 +313,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     </main>
   </div>
 </div>
+<nav id="bnav" hidden aria-label="Console groups"></nav>
+<div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><input id="jq" type="search" placeholder="Jump to… (Visitors, Members, Force update…)" autocomplete="off" aria-label="Jump to"><div class="jl" id="jl"></div></div></div>
 <script>
   history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console"));
   const API = "https://api.mktflash.in/chat/admin/";
@@ -249,35 +328,68 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const when = t => t ? fWhen.format(new Date(t)) : "";
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
   const xLink = h => `<a href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener noreferrer">@${esc(h)}</a>`;
-  // The Console's left menu (owner, 19 Dec): five sections, each with its own small tabs on top.
-  const IC = {overview: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>', ai: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', stats: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'};
+  // The Console's menu (owner picked look A "calm cards", 20 Dec; the Console keeps growing): five groups that fold
+  // (localStorage "conFold"), each with its pages. Phones: the groups in a bar at the bottom + the group's pages as chips.
+  // New page = one more [view, name] in its group (and its view in load()/render()).
+  const IC = {today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>', audience: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', content: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>', community: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', system: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
   const SECTIONS = [
-    ["overview", "Overview", [["summary", "Summary"], ["force", "Force update"]]],
-    ["visitors", "Visitors", [["visitors", "Now & today"], ["vdays", "Day by day"]]],
-    ["members", "Chat members", [["requests", "Requests"], ["members", "Members"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
-    ["reports", "Reports", [["reports", "Reported"], ["room", "Chat room"]]],
-    ["ai", "AI teaching", [["guide", "Importance guide"]]],
-    ["stats", "Site stats", [["stats", "Site stats"]]],
+    ["today", "Today", [["summary", "Dashboard"]]],
+    ["audience", "Audience", [["visitors", "Visitors"], ["vdays", "Day by day"]]],
+    ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["guide", "Importance guide"]]],
+    ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
+    ["system", "System", [["force", "Force update"]]],
   ];
   const secOf = v => SECTIONS.find(s => s[2].some(x => x[0] === v)) || SECTIONS[0];
-  const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
-  // Badges: amber = join requests waiting, red = reported messages still to decide.
+  const nameOf = v => (secOf(v)[2].find(x => x[0] === v) || [v, v])[1];
+  const ico = k => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const CHEV = '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>';
+  // Badges: amber = join requests waiting, red = reported messages still to decide. Grey = plain counts.
   function badges() {
     const rep = roomInfo ? roomInfo.reported.filter(r => r.reports).length : 0;
-    return { members: counts.requests ? [counts.requests, ""] : null, reports: rep ? [rep, " r"] : null };
+    return { requests: counts.requests ? [counts.requests, ""] : null, reports: rep ? [rep, " r"] : null };
   }
+  const plainCount = v => ({ members: counts.members, banned: counts.banned })[v];
+  const badgeHtml = b => b ? `<span class="n${b[1]}">${b[0]}</span>` : "";
+  function groupBadge(g, bd) { const xs = g[2].map(x => bd[x[0]]).filter(Boolean); if (!xs.length) return null; return [xs.reduce((a, x) => a + x[0], 0), xs.some(x => x[1]) ? " r" : ""]; }
+  let fold = (() => { try { return JSON.parse(ls.get("conFold") || "[]"); } catch { return []; } })();
   function paintSide() {
     const sec = secOf(view)[0], bd = badges();
-    const item = ([k, l, subs], chip) => `<button type="button" class="${chip ? "pt" : "sd"}${k === sec ? " on" : ""}" data-view="${subs[0][0]}" aria-current="${k === sec ? "page" : "false"}">${chip ? "" : ico(k)}<span>${l}</span>${bd[k] ? `<span class="n${bd[k][1]}">${bd[k][0]}</span>` : ""}</button>`;
-    $("#side").innerHTML = SECTIONS.map(s => item(s, false)).join("") + `<div class="gap"></div><a class="lk" href="chat">Chat room →</a><a class="lk" href="./">Live feed →</a>`;
-    $("#ptabs").innerHTML = SECTIONS.map(s => item(s, true)).join("");
-    $("#ptabs .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    $("#h1").textContent = secOf(view)[1];
-  }
-  function subnav(n = {}) {
+    $("#side").innerHTML = `<button type="button" class="jb" data-a="jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Jump to…<kbd>/</kbd></button>`
+      + SECTIONS.map(g => {
+        const open = !fold.includes(g[0]);
+        return `<button type="button" class="gh" data-fold="${g[0]}" aria-expanded="${open}">${ico(g[0])}<span>${esc(g[1])}</span>${open ? "" : badgeHtml(groupBadge(g, bd))}${CHEV}</button>`
+          + (open ? g[2].map(([v, l]) => `<button type="button" class="sd${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}"><span>${esc(l)}</span>${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? `<span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join("") : "");
+      }).join("") + `<div class="gap"></div><a class="lk" href="chat">Chat page →</a><a class="lk" href="./">Live feed →</a>`;
     const subs = secOf(view)[2];
-    return subs.length > 1 ? `<nav class="subs">${subs.map(([v, l]) => `<button type="button" data-view="${v}" aria-pressed="${v === view}">${l}${n[v] != null ? ` <b>${n[v]}</b>` : ""}</button>`).join("")}</nav>` : "";
+    $("#ptabs").innerHTML = subs.length > 1 ? subs.map(([v, l]) => `<button type="button" class="pt${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}">${esc(l)}${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? ` <span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join("") : "";
+    $("#ptabs .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    $("#bnav").innerHTML = SECTIONS.map(g => `<button type="button" class="${g[0] === sec ? "on" : ""}" data-group="${g[0]}" aria-current="${g[0] === sec ? "page" : "false"}">${ico(g[0])}${esc(g[0] === "content" ? "Content" : g[1])}${badgeHtml(groupBadge(g, bd))}</button>`).join("");
+    $("#h1").textContent = view === "summary" ? greet() : nameOf(view);
+    document.title = `${view === "summary" ? "Console" : nameOf(view) + " · Console"} · MKT Flash`;
   }
+  // Pages are picked in the menu now; the old in-page tab row is gone.
+  const subnav = () => "";
+  // Remember the last page opened in each group, so the bottom bar goes back to it.
+  let lastIn = (() => { try { return JSON.parse(ls.get("conLast") || "{}"); } catch { return {}; } })();
+  // ---------- Jump to (/ key or the search button): any page by name ----------
+  const JUMPS = () => [...SECTIONS.flatMap(g => g[2].map(([v, l]) => ({ v, l, g: g[1] }))), { v: "lock", l: "Lock this device", g: "Key" }, { v: "home", l: "Live feed", g: "Site" }, { v: "chatpage", l: "Chat page", g: "Site" }];
+  let jSel = 0;
+  function jumpOpen() { $("#jump").hidden = false; $("#jq").value = ""; jSel = 0; jumpList(); $("#jq").focus(); }
+  function jumpClose() { $("#jump").hidden = true; }
+  function jumpHits() { const t = $("#jq").value.trim().toLowerCase(); return JUMPS().filter(x => !t || (x.l + " " + x.g).toLowerCase().includes(t)); }
+  function jumpList() {
+    const hits = jumpHits(); jSel = Math.min(jSel, Math.max(0, hits.length - 1));
+    $("#jl").innerHTML = hits.length ? hits.map((x, i) => `<button type="button" class="jr${i === jSel ? " sel" : ""}" data-jump="${x.v}">${esc(x.l)}<small>${esc(x.g)}</small></button>`).join("") : `<div class="je">Nothing called that.</div>`;
+    $("#jl .sel")?.scrollIntoView({ block: "nearest" });
+  }
+  function jumpGo(v) {
+    jumpClose();
+    if (v === "lock") return $("#forget").click();
+    if (v === "home") return location.href = "./";
+    if (v === "chatpage") return location.href = "chat";
+    go(v);
+  }
+  function go(v) { guideV = 0; view = v; armed = null; openRow = null; q = ""; lastIn[secOf(v)[0]] = v; ls.set("conLast", JSON.stringify(lastIn)); if (fold.includes(secOf(v)[0])) { fold = fold.filter(x => x !== secOf(v)[0]); ls.set("conFold", JSON.stringify(fold)); } data = { counts: data?.counts, rows: [] }; scrollTo(0, 0); return load(); }
   let counts = {}, roomInfo = null;
 
   // The master key stays on this device only (localStorage "adminKey"); "Log out" forgets it.
@@ -329,39 +441,90 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const uniqFails = a => Object.entries((a || []).reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})).map(([x, n]) => n > 1 ? `${x} ×${n}` : x);
   function card(k, v, d, cls = "") { return `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`; }
   function guideDue(t) { if (!t || !t.guideAt) return null; const d = Math.ceil((t.guideAt + 7 * 864e5 - Date.now()) / 864e5); return d; }
+  // ---------- Today = the dashboard (owner picked look A, 20 Dec): what needs you, key numbers with a trend, the day so far ----------
+  let rng = ["1", "7", "30"].includes(ls.get("conRange")) ? ls.get("conRange") : "1";
+  const greet = () => { const h = +new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(Date.now()) % 24; return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
+  // Small trend line; values oldest first.
+  function spark(vals) {
+    const v = (vals || []).filter(x => x != null);
+    if (v.length < 2) return `<div class="nosp"></div>`;
+    const W = 120, H = 26, mx = Math.max(...v), mn = Math.min(...v);
+    const pts = v.map((x, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 3 - (x - mn) / ((mx - mn) || 1) * (H - 6)).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.7" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+  // "▲ 12% vs yesterday" (green up, red down; nothing when there's nothing to compare with).
+  function delta(now, before, label) {
+    if (now == null || before == null || !before && !now) return ["", ""];
+    if (!before) return ["up", `▲ new vs ${label}`];
+    const p = Math.round((now - before) / before * 100);
+    return p === 0 ? ["", `same as ${label}`] : [p > 0 ? "up" : "dn", `${p > 0 ? "▲" : "▼"} ${Math.abs(p)}% vs ${label}`];
+  }
+  function kcard(k, v, d, sp, to) {
+    return `<button type="button" class="kc"${to ? ` data-view="${to}"` : ""}><div class="k">${k}</div><div class="v">${v}</div><div class="d ${d[0]}">${d[1] || "&nbsp;"}</div>${sp}</button>`;
+  }
   function summaryHtml() {
     const c = data.c || {}, f = c.feed && !c.feed.error ? c.feed : null, ai = c.ai && !c.ai.error ? c.ai : null, t = c.teach && !c.teach.error ? c.teach : null;
-    const rep = roomInfo ? roomInfo.reported.filter(r => r.reports) : [], hid = rep.filter(r => r.hidden);
-    const okFeeds = f ? f.feeds - f.failing.length : null, stale = f && f.newestSeenMinAgo != null && f.newestSeenMinAgo > 30;
-    const u = ai?.today || {};
-    const cards = [
-      card("Join requests", num(counts.requests), counts.requests ? `waiting · <button type="button" class="lnk" data-view="requests">Review →</button>` : "none waiting", counts.requests ? "warn" : ""),
-      card("Reports", num(rep.length), rep.length ? `${hid.length ? `${hid.length} hidden · ` : ""}<button type="button" class="lnk" data-view="reports">Decide →</button>` : "nothing reported", rep.length ? "warn" : ""),
-      siteNow(c) != null ? card("On the site now", num(siteNow(c)), `${num(f?.viewers)} on the live feed · <button type="button" class="lnk" data-view="visitors">By page →</button>`)
-        : card("Online now", f ? num(f.viewers) : "–", `on the live feed${roomInfo ? ` · ${num(roomInfo.online)} chat connection${roomInfo.online === 1 ? "" : "s"}` : ""}`),
-      card("Headlines today", f ? num(f.headlines) : "–", f ? `<span class="hot">${num(f.major)} Important</span> · ${num(f.notable)} Notable` : "not available"),
-      card("Feeds", f ? `<span class="${f.failing.length || stale ? "bad" : "ok"}">${okFeeds} of ${f.feeds} OK</span>` : "–", f ? `newest headline ${minsAgo(f.newestSeenMinAgo)}` : "not available", f && (f.failing.length || stale) ? "warn" : "", ),
-      card("AI today", ai ? num(u.n || 0) : "–", ai ? `ratings · ${num((u.s || 0) + (u.ns || 0))} summaries · ${ai.lastError ? `<span class="bad">last error</span>` : "no errors"}` : "not available"),
-    ].join("");
+    const p = c.push && !c.push.error ? c.push : null, pib = c.pib && !c.pib.error ? c.pib : null, rd = c.reads && !c.reads.error ? c.reads : null;
+    const v = c.visitors && !c.visitors.error ? c.visitors : null, T = v?.today || {}, Y = v?.yesterday || {};
+    const rep = roomInfo ? roomInfo.reported.filter(r => r.reports) : [];
+    const stale = f && f.newestSeenMinAgo != null && f.newestSeenMinAgo > 30, fails = f ? uniqFails(f.failing) : [];
+    const u = ai?.today || {}, paused = roomInfo && !roomInfo.on, due = guideDue(t);
+    // What needs you: amber = waiting for you, red = something's wrong. One tap goes there.
     const needs = [];
-    for (const r of data.req.slice(0, 5)) needs.push(`<button type="button" class="row" data-view="requests"><span class="dot a"></span><span class="tx"><b>${esc(r.rid)}</b> · ${esc(r.name || "")} <span class="g">@${esc(r.handle)}</span> wants to join</span><span class="m">${esc(ago(r.created))}</span></button>`);
-    if (data.req.length > 5) needs.push(`<button type="button" class="row" data-view="requests"><span class="dot a"></span><span class="tx">and ${data.req.length - 5} more requests</span><span class="m">→</span></button>`);
-    for (const r of rep.slice(0, 4)) needs.push(`<button type="button" class="row" data-view="reports"><span class="dot r"></span><span class="tx">Message by <b>${esc(r.official ? "MKT Flash" : r.name)}</b> ${r.hidden ? "hidden after" : "has"} ${r.reports} report${r.reports > 1 ? "s" : ""}</span><span class="m">${esc(ago(r.at))}</span></button>`);
-    if (f) for (const x of uniqFails(f.failing).slice(0, 4)) needs.push(`<button type="button" class="row" data-view="stats"><span class="dot r"></span><span class="tx">Feed not answering: <b>${esc(x)}</b></span><span class="m">now</span></button>`);
-    if (stale) needs.push(`<button type="button" class="row" data-view="stats"><span class="dot r"></span><span class="tx">No new headline for ${minsAgo(f.newestSeenMinAgo).replace(" ago", "")}</span><span class="m">check</span></button>`);
-    if (ai?.lastError) needs.push(`<button type="button" class="row" data-view="stats"><span class="dot a"></span><span class="tx">AI desk's last error: ${esc(errText(ai.lastError)).slice(0, 140)}</span><span class="m">details</span></button>`);
-    const due = guideDue(t);
-    if (due != null) needs.push(`<button type="button" class="row" data-view="guide"><span class="dot g"></span><span class="tx">${due > 0 ? `AI guide rewrite due in ${due} day${due === 1 ? "" : "s"}` : "AI guide rewrite due within the hour"}</span><span class="m">weekly</span></button>`);
-    const paused = roomInfo && !roomInfo.on;
-    return `<div class="pad"><div class="sub">${esc(when(loaded))} IST · refreshes every minute while open</div>
-      <div class="cards">${cards}</div>
-      <div class="two"><div><h2>Needs you</h2><div class="box">${needs.join("") || `<div class="row"><span class="dot g"></span><span class="tx">Nothing needs you right now.</span></div>`}</div></div>
-      <div><h2>Quick tools</h2><div class="box">
-        <div class="row"><span class="tx">Force update pages</span><button type="button" class="sm" data-view="force">Open…</button></div>
-        <div class="row"><span class="tx">Post in chat as MKT Flash</span><button type="button" class="sm" data-view="room">Write…</button></div>
-        <div class="row"><span class="tx">${paused ? `<span class="bad">Chat is paused</span>` : "Chat is open"}</span>${roomInfo ? `<button type="button" class="sm ${paused ? "good" : "bad"}" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume chat" : "Pause chat"}</button>` : ""}</div>
-        <div class="row"><span class="tx">Importance guide${t?.guideV ? ` v${t.guideV}` : ""}</span><button type="button" class="sm" data-view="guide">Open…</button></div>
-      </div></div></div></div>`;
+    if (counts.requests) needs.push(["a", `<b>${num(counts.requests)}</b> join request${counts.requests === 1 ? "" : "s"}`, "requests"]);
+    if (rep.length) needs.push(["r", `<b>${rep.length}</b> reported message${rep.length === 1 ? "" : "s"}`, "reports"]);
+    for (const x of fails.slice(0, 3)) needs.push(["r", `Feed failing · <b>${esc(x)}</b>`, "stats"]);
+    if (fails.length > 3) needs.push(["r", `<b>${fails.length - 3}</b> more feeds failing`, "stats"]);
+    if (stale) needs.push(["r", `No new headline for ${minsAgo(f.newestSeenMinAgo).replace(" ago", "")}`, "stats"]);
+    if (ai?.lastError) needs.push(["a", "AI desk had an error", "stats"]);
+    if (paused) needs.push(["r", "Chat is paused", "room"]);
+    if (due != null && due <= 0) needs.push(["g", "AI guide rewrite due within the hour", "guide"]);
+    const needHtml = `<div class="needs"><span class="lbl">NEEDS YOU</span>${needs.length ? needs.map(([d, h, to]) => `<button type="button" class="np" data-view="${to}"><span class="dot ${d}"></span><span>${h}</span></button>`).join("")
+      : `<span class="np"><span class="dot g"></span>All good, nothing needs you</span>`}</div>`;
+    // Key numbers. Today / 7 days / 30 days changes the visitor numbers; the rest are always today.
+    const days = (v?.days || []).slice().sort((a, b) => a.day < b.day ? -1 : 1), n = +rng;
+    const last = k => days.slice(-Math.max(n, 14)).map(d => d[k] || 0);
+    const sum = (k, from, to) => days.slice(from, to).reduce((a, d) => a + (d[k] || 0), 0);
+    const per = n === 1 ? "today" : `${n} days`;
+    const rangeNum = k => n === 1 ? T[k] || 0 : sum(k, -n);
+    const prevNum = k => n === 1 ? (Y[k] ?? null) : days.length >= 2 * n ? sum(k, -2 * n, -n) : null;
+    const plabel = n === 1 ? "yesterday" : `the ${n} days before`;
+    const devNow = n === 1 ? T.devices || 0 : n === 7 ? v?.week : v?.month;
+    const chartPts = (v?.chart || []).map(x => x[1]);
+    const cards = v ? [
+      kcard("On the site now", num(siteNow(c)), ["", T.peak != null ? `busiest today ${num(T.peak)}` : ""], spark(chartPts.slice(-36)), "visitors"),
+      kcard(`Devices · ${per}`, num(devNow), n === 1 ? delta(T.devices || 0, Y.devices ?? null, "yesterday") : ["", "different phones and computers"], spark(last("devices")), "visitors"),
+      kcard(`New devices · ${per}`, num(rangeNum("new")), delta(rangeNum("new"), prevNum("new"), plabel), spark(last("new")), "vdays"),
+      kcard(`Page opens · ${per}`, num(rangeNum("opens")), delta(rangeNum("opens"), prevNum("opens"), plabel), spark(last("opens")), "vdays"),
+    ] : [kcard("On the live feed now", f ? num(f.viewers) : "–", ["", "visitor counting not available"], spark([]), "visitors")];
+    cards.push(kcard("Important today", f ? `<span class="hot">${num(f.major)}</span>` : "–", ["", f ? `${num(f.notable)} Notable · ${num(f.headlines)} headlines` : ""], spark([]), "stats"));
+    cards.push(kcard("Phone alerts today", p ? num(p.today?.sent || 0) : "–", ["", p ? `${num(p.devices)} phones signed up` : "not available"], spark([]), "stats"));
+    // The day so far: people on the site + where they came from, most read + how every part of the site is doing.
+    const refs = Object.entries(T).filter(([k]) => k.startsWith("ref:")).map(([k, x]) => [k.slice(4), x]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const top = (v?.top || []).slice(0, 6);
+    const okFeeds = f ? f.feeds - f.failing.length : 0;
+    const H = (dot, k, val, to) => `<button type="button" class="hrow" data-view="${to}"><span class="dot ${dot}"></span><b>${k}</b><span class="hv">${val}</span></button>`;
+    const sys = [
+      H(f ? (fails.length || stale ? "r" : "g") : "a", "Feeds", f ? `${okFeeds} of ${f.feeds} OK · newest headline ${minsAgo(f.newestSeenMinAgo)}` : "not available", "stats"),
+      H(ai ? (ai.lastError ? "a" : "g") : "a", "AI desk", ai ? `${num(u.n || 0)} rated · ${num((u.s || 0) + (u.ns || 0))} summaries · ${ai.lastError ? "last error: " + esc(errText(ai.lastError)).slice(0, 60) : "no errors"}` : "not available", "stats"),
+      H(p ? (p.lastError ? "a" : "g") : "a", "Phone alerts", p ? `${num(p.today?.sent || 0)} sent · ${num(p.today?.gone || 0)} phones gone` : "not available", "stats"),
+      H(pib ? "g" : "a", "PIB", pib ? `${num(pib.releases)} releases · ${num(pib.important)} Important` : "not available", "stats"),
+      H(rd ? "g" : "a", "Insights", rd ? `${num(rd.shown)} picks shown · ${num(rd.new || 0)} waiting` : "not available", "stats"),
+      H(roomInfo ? (paused ? "r" : "g") : "a", "Chat", roomInfo ? `${paused ? "paused" : "open"} · ${num(counts.members)} members · ${num(roomInfo.online)} connected` : "not available", "room"),
+      H("g", "AI guide", t?.guideV ? `v${t.guideV} · ${due > 0 ? `next rewrite in ${due} day${due === 1 ? "" : "s"}` : "rewrite due"}` : "none yet", "guide"),
+      H("g", "Worker", f ? `code ${esc(String(f.code).split(" ")[0])}` : "–", "force"),
+    ].join("");
+    return `<div class="pad">
+      <div class="dhead"><div><div class="sub">${esc(when(loaded))} IST · refreshes every minute while open</div></div>
+        <div class="seg" role="group" aria-label="Period">${[["1", "Today"], ["7", "7 days"], ["30", "30 days"]].map(([k, l]) => `<button type="button" data-range="${k}" aria-pressed="${k === rng}">${l}</button>`).join("")}</div></div>
+      ${needHtml}
+      <div class="kg">${cards.join("")}</div>
+      <div class="dg"><div class="pn"><div class="ph">People on the site · last 24 hours <button type="button" class="lnk" data-view="visitors">Visitors →</button></div>${v ? vchart(v.chart) : `<div class="vb"><span class="tx" style="color:var(--grey)">Not available.</span></div>`}</div>
+        <div class="pn"><div class="ph">Where from · today <button type="button" class="lnk" data-view="visitors">More →</button></div>${vbars(refs, "No visits counted yet today.")}</div></div>
+      <div class="dg half"><div class="pn"><div class="ph">Most read today <button type="button" class="lnk" data-view="visitors">All →</button></div>${top.length ? top.map((x, i) => `<div class="vb vtop"><span class="rk">${i + 1}</span><span class="tt">${esc(x.title)}<small>${esc(x.site)}</small></span><span class="nb">${num(x.n)}</span></div>`).join("") : `<div class="vb"><span class="tx" style="color:var(--grey)">No headline opened yet today.</span></div>`}</div>
+        <div class="pn"><div class="ph">How the site is doing <button type="button" class="lnk" data-view="stats">Details →</button></div>${sys}</div></div>
+      <div class="tools"><button type="button" data-view="force">Force update…</button><button type="button" data-view="room">Post in chat as MKT Flash…</button>${roomInfo ? `<button type="button" class="${paused ? "good" : "bad"}" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume chat" : "Pause chat"}</button>` : ""}<button type="button" data-view="guide">Importance guide…</button></div>
+    </div>`;
   }
   // ---------- Visitors (owner, 20 Dec): who's on which page now + daily totals (worker/stats.js). Totals only. ----------
   const PNAME = { home: "Live feed", archive: "Archive", notebook: "Notebook", chat: "Chat", policy: "Policy", pib: "PIB", mustread: "Insights", signals: "Signals", paper: "Today's paper" };
@@ -485,7 +648,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     </div></div>`;
   }
   function lock(msg = "") {
-    key = null; ls.set("adminKey", null); $("#shell").hidden = true; $("#forget").hidden = true;
+    key = null; ls.set("adminKey", null); $("#shell").hidden = true; $("#forget").hidden = true; $("#bnav").hidden = true; $("#jumpBtn").hidden = true; jumpClose();
     $("#lockbox").innerHTML = `<div class="lock"><h1>Console</h1><p>Enter your master key. It is the <b>ADMIN_KEY</b> secret you set in Cloudflare. This device will remember it until you tap Lock.</p>
       <input id="keyIn" type="password" autocomplete="current-password" placeholder="Master key" aria-label="Master key">
       <div class="err" id="err">${esc(msg)}</div><p><button class="main" id="unlock" type="button">Unlock</button></p></div>`;
@@ -531,7 +694,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       <div class="acts"><button class="${sure("unban") ? "sure" : ""}" data-a="unban" type="button">${sure("unban") ? "Tap again to unban" : "Unban"}</button></div></div>`;
     return `<div class="it"><div class="l1"><b>${esc(r.action)}</b>${r.rid ? `<span class="rid" style="font-size:14px">${esc(r.rid)}</span>` : ""}${r.handle ? xLink(r.handle) : ""}</div><div class="meta">${esc(when(r.at))}${r.note ? " · " + esc(r.note) : ""}</div></div>`;
   }
-  function showShell() { $("#shell").hidden = false; $("#lockbox").hidden = true; $("#forget").hidden = false; }
+  function showShell() { $("#shell").hidden = false; $("#lockbox").hidden = true; $("#forget").hidden = false; $("#bnav").hidden = false; $("#jumpBtn").hidden = false; }
   function render() {
     showShell(); paintSide();
     if (view === "summary") { $("#app").innerHTML = subnav() + summaryHtml(); return; }
@@ -605,7 +768,12 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       const n = $(".note"); if (n) { n.textContent = "Updated just now · refreshes every minute while open"; n.classList.add("fresh"); }
       return;
     }
-    if (b.dataset.view) { guideV = 0; view = b.dataset.view; armed = null; openRow = null; q = ""; data = { counts: data?.counts, rows: [] }; return load(); }
+    if (b.dataset.view) return go(b.dataset.view);
+    if (b.dataset.group) { const g = SECTIONS.find(x => x[0] === b.dataset.group); const v = lastIn[g[0]] && g[2].some(x => x[0] === lastIn[g[0]]) ? lastIn[g[0]] : g[2][0][0]; return go(v); }
+    if (b.dataset.range) { rng = b.dataset.range; ls.set("conRange", rng); return render(); }
+    if (b.dataset.fold) { const k = b.dataset.fold, open = b.getAttribute("aria-expanded") === "true"; fold = open ? [...new Set([...fold, k])] : fold.filter(x => x !== k); ls.set("conFold", JSON.stringify(fold)); return paintSide(); }
+    if (b.dataset.jump) return jumpGo(b.dataset.jump);
+    if (b.id === "jumpBtn" || b.dataset.a === "jump") return jumpOpen();
     const a = b.dataset.a;
     if (!a) return;
     if (a === "guideV") { guideV = +b.dataset.v; return load(); }
@@ -664,7 +832,19 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   });
   function toastRow(el, msg) { if (!el) return; const d = document.createElement("div"); d.className = "meta"; d.textContent = msg; el.append(d); }
   function alertRow(el, msg) { const d = document.createElement("div"); d.className = "err"; d.textContent = msg; el.append(d); }
-  document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "keyIn") $("#unlock").click(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && e.target.id === "keyIn") return $("#unlock").click();
+    if (!$("#jump").hidden) {
+      if (e.key === "Escape") return jumpClose();
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = jumpHits().length; jSel = (jSel + (e.key === "ArrowDown" ? 1 : -1) + n) % Math.max(1, n); return jumpList(); }
+      if (e.key === "Enter") { const h = jumpHits()[jSel]; if (h) jumpGo(h.v); return; }
+      return;
+    }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+    if (e.key === "/" && !typing && key && !$("#shell").hidden) { e.preventDefault(); jumpOpen(); }
+  });
+  document.addEventListener("input", e => { if (e.target.id === "jq") { jSel = 0; jumpList(); } });
+  $("#jump").addEventListener("click", e => { if (e.target.id === "jump") jumpClose(); });
   setInterval(() => { if (key && !document.hidden && view !== "guide" && view !== "force" && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
