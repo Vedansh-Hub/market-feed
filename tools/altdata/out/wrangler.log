@@ -7,13 +7,7 @@ This gives you access to remote resources in development while retaining all the
 
 Refer to https://developers.cloudflare.com/workers/development-testing/#remote-bindings for more information.
 ⎔ Starting remote preview...
-Total Upload: 6.64 KiB / gzip: 2.13 KiB
+Total Upload: 6.64 KiB / gzip: 2.12 KiB
 [wrangler:info] Ready on http://localhost:8787
-[wrangler:info] GET / 200 OK (799ms)
-[wrangler:info] GET / 200 OK (10661ms)
-[wrangler:info] GET / 200 OK (5153ms)
-[wrangler:info] GET / 200 OK (8197ms)
-[wrangler:info] GET / 200 OK (9674ms)
-[wrangler:info] GET / 200 OK (7260ms)
-[wrangler:info] GET / 200 OK (13796ms)
-[wrangler:info] GET / 200 OK (27457ms)
+[wrangler:info] GET / 200 OK (854ms)
+[wrangler:info] GET / 200 OK (3955ms)
