@@ -387,6 +387,7 @@ Write a real summary of the article in 3 to 5 sentences, about 60 to 100 words:
 - the background a reader needs to understand it;
 - what it means for investors: which sectors, stocks, rates or prices it affects and how, if the article supports it.
 Rules: plain words, your own wording. Do not repeat the headline. Do not retell the article's opening paragraph, and do not start with "X said" or a dateline. No quotes, no "on Friday"-style filler. Only facts from the article; no advice, no opinions.
+Never describe the article or page itself (its length, layout, what it contains or leaves out); write only about the news.
 If the text is not the article for this headline (a paywall, a cookie or error page, a different story) or has too little to summarise, answer exactly: SKIP`;
 export const SUMMARY_SHORT = SUMMARY_SYSTEM.replace(/Write a real summary[\s\S]*?\n(?=Rules:)/,
   "Write a short summary in 2 or 3 sentences, about 35 to 55 words: the key facts the headline does not already say (numbers, who, what next), then what it means for investors if the article supports it.\n");
@@ -401,6 +402,13 @@ export const SEARCH_NOTE = `
 
 The article page could not be read. Use web search to find reports of this exact news (search the headline's key words), then write the summary from what those reports say. Never mention searching, reports, sources or what could not be found: write only the summary. If no report of this exact story turns up, answer exactly: SKIP`;
 export const SEARCH_TOOL = { type: "web_search_20250305", name: "web_search", max_uses: 2 };
+// A sentence about the article/page itself rather than the news (20 Dec, owner: "tighten the check").
+export function metaSentence(x) {
+  return /\b(the|this) (article|article's|articles|description|description's|text|snippet|excerpt|page|page's|piece|feed)\b/i.test(x)
+    || /\bunrelated (headlines|links|stories|articles)\b/i.test(x)
+    || /\b(details?|information|figures|specifics|numbers)\b[^.]*\b(are|is|were|was) (not )?(given|provided|available|offered|included|mentioned)\b/i.test(x)
+    || /\b(no|few|little) (further |other |more )?(details?|information|specifics)\b[^.]*\b(given|provided|available|beyond)\b/i.test(x);
+}
 function finish(res, short, fromIndex = 0) {
   if (!res || res.stop_reason === "refusal") return null;
   const out = res.content.slice(fromIndex).filter(b => b.type === "text").map(b => b.text).join("").trim();
@@ -408,7 +416,11 @@ function finish(res, short, fromIndex = 0) {
   // Talking about its source ("The description adds that…", seen live 19 Dec) instead of the news: not shown.
   if (/\b(the|this) (description|article|text|snippet|search|report|results?)\b (adds|says|does not|doesn't|only|gives|notes|mentions|shows?)/i.test(out)) return null;
   if (/\b(I searched|I could not|I couldn't|search results|based on (the|my) search)/i.test(out)) return null;
-  return wholeSentences(out.replace(/\s+/g, " "), short ? 400 : 750);
+  // Sentences that describe the page instead of the news ("The article's main body is only two paragraphs…",
+  // "No casualties … details are given…", seen live 20 Dec) are dropped; what's left must still be a summary.
+  const kept = out.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).filter(x => !metaSentence(x)).join(" ").trim();
+  if (kept.length < 40) return null;
+  return wholeSentences(kept, short ? 400 : 750);
 }
 // short = a Notable (bronze) headline: 2-3 sentences (owner, 18 Dec: "notable, so keep summary shorter").
 // canSearch() = may this one use web search (daily cap); false/absent = no search.
