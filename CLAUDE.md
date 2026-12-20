@@ -978,7 +978,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Slim header (owner, 20 Dec, picked draft A of 4):** one line "Insights" eyebrow + serif title + `#when` (date · picks · from
   N sources link); ONE toolbar `.bar` (2 px ink line on top): day segment `#days` (newest 4 days, PC only) + `#dayBtn` ("Earlier" on PC,
   "Today · 5" on phones) opening `#dayMenu` (popover; bottom sheet ≤600 px), star segment `#filt [data-f]`, `#srcBtn` (icon only on
-  phones). Stars show only the earned ones (no dim empty stars).
+  phones). Stars show only the earned ones (no dim empty stars). Each star filter shows its pick count (owner, 20 Dec; switched-on sources only); ≤340 px the day button drops its chevron so "Today" fits.
   **Logos (owner, 20 Dec: "logos quality should be high"):** `LOGO` site → docs/logos/hd/<slug>.png (192 px, white tile `.ini.lg`)
   in the Sources panel, the top pick's box and each pick's meta line; missing/broken file = initials. Fetched by the "Fetch Insights
   logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
