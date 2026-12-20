@@ -3313,7 +3313,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Everything runs synchronously inside the tap so phones still allow the share sheet.
   function cardCanvas(it) {
     const W = 360, S = 3, P = 20, F = "Inter,system-ui,sans-serif";
-    const lvl = it.hot ? ["IMPORTANT", "#b83a34", "#b83a34"] : it.soft ? ["NOTABLE", "#8a5a22", "#b0793a"] : null;
+    const lvl = it.hot ? ["IMPORTANT", "#b83a34", "#b83a34", "#ffffff", "#f6f5f2"] : it.soft ? ["NOTABLE", "#7a4a12", "#a8681f", "#f6e6cf", "#f8ecda"] : null; // [label, text, edge, pill fill, summary box] (Notable stronger bronze: owner, 20 Dec)
     const ai = (it.hot || it.soft) && aiSumOf(it) ? String(aiSumOf(it).s).replace(/\s+/g, " ").trim() : "";
     let desc = !ai && it.summary && !repeatsHeadline(it.title, it.summary) ? String(it.summary).replace(/\s+/g, " ").trim() : "";
     if (desc.length > 320) desc = desc.slice(0, 320).replace(/\s+\S*$/, "") + "…";
@@ -3353,7 +3353,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     x.beginPath(); x.moveTo(24, 0); x.lineTo(0, 32); x.lineTo(12, 32); x.lineTo(8, 54); x.lineTo(34, 20); x.lineTo(20, 20); x.lineTo(26, 0); x.closePath(); x.fill(); x.restore();
     font(800, 14.4); x.fillStyle = "#fff"; x.letterSpacing !== undefined && (x.letterSpacing = ".4px"); x.fillText("FLASH", lx + 18, 38.5); x.letterSpacing !== undefined && (x.letterSpacing = "0px");
     if (lvl) { font(800, 10.5); if (x.letterSpacing !== undefined) x.letterSpacing = "1px"; const lw = x.measureText(lvl[0]).width + 18;
-      x.strokeStyle = lvl[2]; x.lineWidth = 1.5; rr(W - P - lw, 20, lw, 24, 12); x.stroke(); x.fillStyle = lvl[1]; x.fillText(lvl[0], W - P - lw + 9.5, 36); if (x.letterSpacing !== undefined) x.letterSpacing = "0px"; }
+      x.fillStyle = lvl[3]; rr(W - P - lw, 20, lw, 24, 12); x.fill(); x.strokeStyle = lvl[2]; x.lineWidth = 1.5; x.stroke(); x.fillStyle = lvl[1]; x.fillText(lvl[0], W - P - lw + 9.5, 36); if (x.letterSpacing !== undefined) x.letterSpacing = "0px"; }
     x.fillStyle = "#ebe9e5"; x.fillRect(0, head, W, 1);
     let y = bodyTop + 10;
     font(700, 11.5); if (x.letterSpacing !== undefined) x.letterSpacing = ".4px"; x.fillStyle = "#8f949b"; x.fillText(meta, P, y); if (x.letterSpacing !== undefined) x.letterSpacing = "0px";
@@ -3361,7 +3361,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     font(800, 22); x.fillStyle = "#1d1f22"; for (const l of hLines) { y += 27.5; x.fillText(l, P, y - 6); }
     y += 10;
     if (tags.length) { for (const row of tagRows) { let rx = P; for (const [t, tw] of row) { x.fillStyle = "#f1efeb"; rr(rx, y, tw, 20, 5); x.fill(); font(700, 10); x.fillStyle = "#2b2d31"; x.fillText(t, rx + 8, y + 13.5); rx += tw + 5; } y += 25; } y += 8; }
-    if (ai) { const bh = 34 + sumLines.length * 21 + 6; x.fillStyle = "#f6f5f2"; rr(P, y, IN, bh, 10); x.fill();
+    if (ai) { const bh = 34 + sumLines.length * 21 + 6; x.fillStyle = lvl ? lvl[4] : "#f6f5f2"; rr(P, y, IN, bh, 10); x.fill();
       font(700, 10.5); if (x.letterSpacing !== undefined) x.letterSpacing = ".5px"; x.fillStyle = lvl ? lvl[1] : "#686c72"; x.fillText("✦ AI SUMMARY", P + 13, y + 22); if (x.letterSpacing !== undefined) x.letterSpacing = "0px";
       font(400, 13); x.fillStyle = "#3d4046"; let sy = y + 22; for (const l of sumLines) { sy += 21; x.fillText(l, P + 13, sy); } y += bh + 12; }
     else if (dLines.length) { font(400, 13); x.fillStyle = "#686c72"; for (const l of dLines) { y += 21; x.fillText(l, P, y - 4); } y += 8; }
