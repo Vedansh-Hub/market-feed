@@ -9,15 +9,11 @@ Refer to https://developers.cloudflare.com/workers/development-testing/#remote-b
 ⎔ Starting remote preview...
 Total Upload: 6.64 KiB / gzip: 2.13 KiB
 [wrangler:info] Ready on http://localhost:8787
-[wrangler:info] GET / 200 OK (53ms)
-[wrangler:info] GET / 200 OK (4742ms)
-[wrangler:info] GET / 200 OK (11977ms)
-[wrangler:info] GET / 200 OK (7429ms)
-[wrangler:info] GET / 200 OK (34777ms)
-[wrangler:info] GET / 200 OK (9733ms)
-[wrangler:info] GET / 200 OK (31425ms)
-[wrangler:info] GET / 200 OK (64964ms)
-[wrangler:info] GET / 200 OK (7524ms)
-[wrangler:info] GET / 200 OK (43729ms)
-[wrangler:info] GET / 200 OK (60962ms)
-[wrangler:info] GET / 200 OK (8273ms)
+[wrangler:info] GET / 200 OK (799ms)
+[wrangler:info] GET / 200 OK (10661ms)
+[wrangler:info] GET / 200 OK (5153ms)
+[wrangler:info] GET / 200 OK (8197ms)
+[wrangler:info] GET / 200 OK (9674ms)
+[wrangler:info] GET / 200 OK (7260ms)
+[wrangler:info] GET / 200 OK (13796ms)
+[wrangler:info] GET / 200 OK (27457ms)
