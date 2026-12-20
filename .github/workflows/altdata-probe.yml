@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", "tools/altdata/deep3.py", "tools/altdata/deep4.py", "tools/altdata/deep5.py", "tools/altdata/deep6.py", "tools/altdata/real-run.mjs", "worker/altdata.js", ".github/workflows/altdata-probe.yml"]
+    paths: ["tools/altdata/**.json", "tools/altdata/probe.mjs", "tools/altdata/cf-probe/**", "tools/altdata/deep.py", "tools/altdata/deep2.py", "tools/altdata/deep3.py", "tools/altdata/deep4.py", "tools/altdata/deep5.py", "tools/altdata/deep6.py", "tools/altdata/real-run.mjs", "tools/altdata/inspect-xlsx.mjs", "worker/altdata.js", ".github/workflows/altdata-probe.yml"]
 permissions:
   contents: write
 jobs:
@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node tools/altdata/real-run.mjs tools/altdata/out 4 2>&1 | tail -60
+        run: node tools/altdata/inspect-xlsx.mjs tools/altdata/out/inspect.md
       - name: Deep look (files + dashboard APIs)
         if: false
         continue-on-error: true
