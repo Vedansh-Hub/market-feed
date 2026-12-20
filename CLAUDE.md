@@ -999,7 +999,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
-- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 101; BEHIND the devgate until the owner
+- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 103; BEHIND the devgate until the owner
   says publish):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
   it from 19 looks A-S in project files newspaper/) + all 10 extras. worker/paper.js: minute cron from 05:00 IST reads
   Mint's public e-paper JSON (edition page `__NEXT_DATA__` → `getingRectangleObject` boxes per page → `getstorydetail`),
