@@ -7,11 +7,11 @@ try:
     import cairosvg
 except Exception:
     cairosvg = None
-SITES = json.load(open("tools/icon-sites-hd.json"))
+SITES = json.load(open(os.environ.get("ICON_SITES", "tools/icon-sites-hd.json")))
 UA = {"User-Agent": "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"}
 GOOGLE_FIRST = set(os.environ.get("GOOGLE_FIRST", "").split())
-OUT = "docs/logos/hd"; S = 192
-os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get("ICON_OUT", "docs/logos/hd"); S = int(os.environ.get("ICON_SIZE", "192")); REP = os.environ.get("ICON_REPORT", "tools/logos-hd")
+os.makedirs(OUT, exist_ok=True); os.makedirs(REP, exist_ok=True)
 def get(url, n=4_000_000):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
         return r.read(n), r.geturl()
@@ -83,11 +83,11 @@ for slug, home in SITES.items():
     c = Image.new("RGBA", (S, S), (0, 0, 0, 0)); c.paste(im, ((S - im.size[0]) // 2, (S - im.size[1]) // 2))
     c.save(f"{OUT}/{slug}.png", optimize=True)
     report.append(f"{slug}\t{size[0]}x{size[1]}\t{kind}\t{url}"); print("  OK", url, size)
-open("tools/logos-hd/report.txt", "w").write("\n".join(report) + "\n")
-files = sorted(f for f in os.listdir(OUT) if f.endswith(".png") and True)
-cols = 6; cell = 220; sheet = Image.new("RGB", (cols * cell, ((len(files) + cols - 1) // cols) * (cell + 24)), "white"); d = ImageDraw.Draw(sheet)
+open(f"{REP}/report.txt", "w").write("\n".join(report) + "\n")
+files = sorted(f for f in os.listdir(OUT) if f.endswith(".png") and (only or f[:-4] in SITES) and (not only or f[:-4] in only))
+cols = 6; cell = S + 28; sheet = Image.new("RGB", (cols * cell, ((len(files) + cols - 1) // cols) * (cell + 24)), "white"); d = ImageDraw.Draw(sheet)
 for i, f in enumerate(files):
     x, y = (i % cols) * cell, (i // cols) * (cell + 24)
     d.rectangle([x + 13, y + 13, x + 13 + S + 1, y + 13 + S + 1], outline=(220, 220, 220))
     im = Image.open(f"{OUT}/{f}"); sheet.paste(im, (x + 14, y + 14), im); d.text((x + 14, y + S + 18), f[:-4], fill="black")
-os.makedirs("tools/logos-hd", exist_ok=True); sheet.save("tools/logos-hd/sheet.png")
+sheet.save(f"{REP}/sheet.png")
