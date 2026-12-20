@@ -985,6 +985,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (card on PC, bottom sheet ≤600 px; also the "41 sources" link in "How picks are made", and /mustread#sources): `GROUPS` in
   mustread.html (4 groups) with today's pick count per source and a lock for paywalled sites; unticking hides that source's
   picks (localStorage "readsOff", device only). check-reads #11: page list = READ_FEEDS + SEARCH_SOURCES (add new sources there).
+  **Centred header (owner, 20 Dec evening, replaces the slim one-line header; friend: page didn't say what it is):** eyebrow "Insights · The daily edit" with thin lines either side and a steaming cup (3 wisps, CSS `steam`, ink colour `--body`, still under reduced motion), title "Most curated reads of the day" (yesterday: "…of yesterday"), italic `.dsub` "Hand-picked long reads from N sources. Ideas, not headlines." (N = `#nFeeds2`, link opens Sources), `#when` in small caps = date · picks · ★★★ · updated. Drafts in project files insights-header/.
   **Slim header (owner, 20 Dec, picked draft A of 4):** one line "Insights" eyebrow + serif title + `#when` (date · picks · from
   N sources link); ONE toolbar `.bar` (2 px ink line on top): day segment `#days` (newest 4 days, PC only) + `#dayBtn` ("Earlier" on PC,
   "Today · 5" on phones) opening `#dayMenu` (popover; bottom sheet ≤600 px), star segment `#filt [data-f]`, `#srcBtn` (icon only on
