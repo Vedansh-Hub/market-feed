@@ -251,7 +251,10 @@
     // picture goes on the clipboard AS AN IMAGE (owner, 20 Dec). Phones keep the share sheet.
     const desktop = matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
     if (!desktop && navigator.canShare?.({ files: [f] })) {
-      try { await navigator.share(withLink && item.link ? { files: [f], text: `Read more: ${item.link}` } : { files: [f] }); return; }
+      // Share on X with an admin's suggested post: picture AND text in one go (Android's X fills in both; an app
+      // that drops the text still has the Copy button).
+      const say2 = [forX ? tweetOf(item) : "", withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
+      try { await navigator.share(say2 ? { files: [f], text: say2 } : { files: [f] }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
     const paste = /Mac|iPhone|iPad/.test(navigator.platform || "") ? "⌘V" : "Ctrl+V";
