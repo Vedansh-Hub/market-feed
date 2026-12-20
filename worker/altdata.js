@@ -376,7 +376,7 @@ const ym = (y, month) => { const i = MONTHS.indexOf(String(month).trim().toLower
 const rows = j => Array.isArray(j?.data) ? j.data : [];
 const yAgoM = m => `${+m.slice(0, 4) - 1}${m.slice(4)}`;
 export const mospiUrls = Object.freeze({
-  cpi: y => `${MOSPI}cpi/getCPIData?base_year=2024&year=${y - 1},${y}&state_code=1&sector_code=3&division_code=0,1&Format=JSON&limit=200`,
+  cpi: y => `${MOSPI}cpi/getCPIData?base_year=2024&year=${y - 1},${y}&state_code=1&sector_code=3&division_code=0,1&Format=JSON&limit=100`,
   wpi: () => `${MOSPI}wpi/getWpiRecords?base_year=2022-23&major_group_code=1000000000&Format=JSON&limit=200`,
   iip: () => `${MOSPI}iip/getIipData?base_year=2022-23&frequency=Monthly&type=General&Format=JSON&limit=200`,
   gdp: () => `${MOSPI}nas/getNASData?base_year=2022-23&series=Current&frequency_code=Quarterly&indicator_code=5&Format=JSON&limit=200`,
