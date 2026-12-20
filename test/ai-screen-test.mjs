@@ -39,7 +39,7 @@ async function lane() {
     try {
       const r = await screenOne(client, it.title, it.site, MODEL, SYS);
       if (r) { it.screen = r.screen; it.tags = r.t; const u = r.usage || {}; inTok += u.input_tokens || 0; cacheW += u.cache_creation_input_tokens || 0; cacheR += u.cache_read_input_tokens || 0; outTok += u.output_tokens || 0; }
-      else fails++;
+      else { fails++; if (fails <= 3) { const raw = await client.messages.create({ model: MODEL, max_tokens: 1000, output_config: { effort: "low" }, system: [{ type: "text", text: SYS }], messages: [{ role: "user", content: `Source: ${it.site}\nHeadline: ${it.title}` }] }); console.log("unreadable answer:", it.title, "→", raw.stop_reason, JSON.stringify(raw.content).slice(0, 300)); } }
     } catch (e) { fails++; if (fails < 5) console.log("error", e.status, e.message); }
     ms.push(Date.now() - t);
   }

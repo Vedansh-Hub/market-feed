@@ -68,7 +68,7 @@ The stronger AI uses this definition:
 Your screen answer, one of:
 - "major": could well be big news most investors should see now
 - "notable": could matter to a sector or a group of investors
-- "unsure": probably not, but it could be important (a policy, a large company, a commodity, a shock, a big number, a deal, a ban, a fraud, a disaster, a record)
+- "unsure": probably not, but it could be important (a policy, a large company, a commodity, a shock, a big number, a deal, a ban, a fraud, a disaster, a record, a stock market listing, a health scare, a worrying trend in data)
 - "routine": clearly ordinary: daily market reports and small moves, ordinary results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, small local news, sport, lifestyle
 Missing an important headline is much worse than sending one too many: when in doubt, answer "unsure", never "routine".
 ` + TAG_RULES + `
@@ -87,7 +87,7 @@ export function readScreen(text, site = "") {
 export function screenWithMarks(rows = []) {
   const keep = rows.filter(r => r.level === "major" || r.level === "notable");
   if (!keep.length) return SCREEN_SYSTEM;
-  return SCREEN_SYSTEM + "\n\nThe owner of MKT FLASH marked these headlines as important. Never answer \"routine\" for a headline like any of them:\n" +
+  return SCREEN_SYSTEM + "\n\nThe owner of MKT FLASH marked these headlines as important. They show the owner's taste: a headline like any of them is never \"routine\". They are only extra examples: everything above still applies to all other headlines.\n" +
     keep.map(r => `- ${r.level}: ${String(r.title).slice(0, 300)}`).join("\n");
 }
 export async function screenOne(client, title, site, model = SCREEN_MODEL, system = SCREEN_SYSTEM) {
