@@ -3391,7 +3391,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   async function sharePicture(it) {
     let file; try { file = cardFile(it); } catch { toast("Couldn't make the picture"); return; }
-    const text = `Read more: ${it.link}\nvia mktflash.in`; // the headline is already in the picture (owner, 20 Dec: caption repeated it)
+    const text = `Read more: ${it.link}`; // the headline is already in the picture (owner, 20 Dec: caption repeated it)
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], text }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
