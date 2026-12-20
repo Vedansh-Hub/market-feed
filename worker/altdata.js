@@ -15,8 +15,8 @@ import { BACKFILL, BACKFILL_V } from "./hist-backfill.js";
 //                                  history builds up from the day this went live)
 //   vehicle registrations          Parivahan analytics: registrations so far this year (+ by kind and fuel); a daily
 //                                  snapshot, so daily/monthly counts also build up from go-live
-// Added 20 Dec (owner: "too little data"): IEX day-ahead power prices + volume, IBJA gold/silver, NSE FPI/DII net
-// buying, RBI's weekly extract (forex reserves, bank credit + deposits, daily liquidity), and monthly figures from
+// Added 20 Dec (owner: "too little data"): IEX day-ahead power prices + volume, NSE FPI/DII net
+// buying, RBI's weekly extract (forex reserves, bank credit + deposits), and monthly figures from
 // PIB releases in our own PIB store (CPI, WPI, IIP, exports/imports, rail freight, coal) read by Haiku.
 // We read with an honest automated name and slowly (one file per run). Never disguise the reader.
 // Everything takes the small `db` helper from archive.js (D1 in the Worker, node:sqlite in tests).
@@ -72,14 +72,14 @@ export const SERIES = Object.freeze([
   // mode "flow": money in (+) or out (−); the board shows the month's figure, coloured by its sign.
   { id: "fii", name: "Foreign investors (FPI) net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
   { id: "dii", name: "Domestic institutions net buying", unit: "₹ crore", group: "Money & markets", kind: "d", agg: "sum", src: "NSE", dp: 0, mode: "flow" },
-  { id: "liquidity", name: "Banking system liquidity", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 2, mode: "flow" },
   { id: "fx_reserves", name: "Forex reserves", unit: "US$ bn", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
   { id: "bank_credit", name: "Bank credit", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
   { id: "deposits", name: "Bank deposits", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
   { id: "m3", name: "Money supply (M3)", unit: "₹ lakh crore", group: "Money & markets", kind: "d", agg: "avg", src: "RBI", dp: 1 },
-  { id: "gold", name: "Gold (999)", unit: "₹ per 10 g", group: "Gold & silver", kind: "d", agg: "avg", src: "IBJA", dp: 0 },
-  { id: "silver", name: "Silver (999)", unit: "₹ per kg", group: "Gold & silver", kind: "d", agg: "avg", src: "IBJA", dp: 0 },
 ].map(Object.freeze));
+// Rows the owner removed (20 Dec: "whatever we have to approximate, delete those categories"): no monthly history
+// without approximating. Their stored figures are deleted once (meta alt_dropped) and never saved again.
+const DROPPED = ["liquidity", "gold", "silver"];
 
 const SCHEMA = [
   // series = SERIES id (+ "vehicles_snap": the first Vahan year-so-far figure of each India day). period = YYYY-MM (monthly) or YYYY-MM-DD (daily).
@@ -310,19 +310,6 @@ export function iexPoints(html) {
   return [["iex_price", day, p.reduce((a, b) => a + b, 0) / 96 / 1000], ["iex_volume", day, v.reduce((a, b) => a + b, 0) * 0.25 / 1000]];
 }
 
-// ---- IBJA: the last few days' gold 999 (₹/10 g) and silver 999 (₹/kg); the PM (closing) rate wins over AM --------
-export function ibjaPoints(html) {
-  const out = new Map();
-  for (const sess of ["AM", "PM"]) for (const m of html.matchAll(new RegExp(`data-label="${sess}"[^>]*>\\s*<strong>(\\d\\d)/(\\d\\d)/(\\d{4})</strong>([\\s\\S]*?)</tr>`, "g"))) {
-    const day = `${m[3]}-${m[2]}-${m[1]}`;
-    const val = k => +(m[4].match(new RegExp(`data-label="${k}"[^>]*>\\s*([\\d.,]+)`))?.[1] || "").replace(/,/g, "");
-    const g = val("Gold 999"), s = val("Silver 999");
-    if (g > 10000 && g < 1e6) out.set("g" + day, ["gold", day, g]);
-    if (s > 10000 && s < 2e6) out.set("s" + day, ["silver", day, s]);
-  }
-  return [...out.values()];
-}
-
 // ---- NSE: yesterday's FPI and DII net buying (₹ crore) ---------------------------------------------------------
 export function nsePoints(j) {
   const out = [];
@@ -335,7 +322,7 @@ export function nsePoints(j) {
 }
 
 // ---- RBI: the weekly statistical supplement extract in RBI's press-release RSS (every Friday) -------------------
-// Forex reserves (weekly), bank credit + deposits (fortnightly) and the RBI's daily liquidity operations. The year's
+// Forex reserves (weekly), bank credit + deposits (fortnightly). The year's
 // change is printed too, so each figure also gives the one a year before ("ago": saved only where we have none).
 const mdate = (mon, d, y) => { const i = MON.indexOf(String(mon).slice(0, 3).toLowerCase()); return i < 0 ? null : `${y}-${String(i + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; };
 const nums = (t, n) => { const m = t.match(new RegExp(`^((?:\\s+-?[\\d.]+(?=\\s|$)){${n}})`)); return m ? m[1].trim().split(/\s+/).map(Number) : null; };
@@ -360,11 +347,6 @@ export function rbiPoints(xml) {
   const ms = t.match(/Money Stock[^]*?(\d{4}) Mar\. 31 (\w{3})\.? (\d{1,2}) Amount[^]*?\bM3((?: -?[\d.]+)+)/);
   if (ms) { const d = mdate(ms[2], ms[3], ms[1]), n = nums(ms[4], 12);
     if (d && n && n[1] > 1e6) { points.push(["m3", d, n[1] / 1e5]); ago.push(["m3", `${+d.slice(0, 4) - 1}${d.slice(4)}`, (n[1] - n[10]) / 1e5]); } }
-  const li = t.indexOf("Liquidity Operations by RBI");
-  if (li >= 0) for (const m of t.slice(li).matchAll(/(\d{2})-([A-Za-z]{3})-(\d{2})((?: (?:-?[\d.]+|-)(?=\s|$))+)/g)) {
-    const d = mdate(m[2], m[1], "20" + m[3]), last = m[4].trim().split(" ").pop();
-    if (d && last !== "-" && Number.isFinite(+last)) points.push(["liquidity", d, -+last / 1e5]); // surplus (+) = RBI absorbing
-  }
   return { points, ago };
 }
 
@@ -521,7 +503,7 @@ export function readHist(text, id) {
 // ---- the daily pulse (Sonnet) ---------------------------------------------------------------------------------
 const PULSE_SYSTEM = `You write the "economy pulse" for MKT FLASH, a site for Indian stock market investors. You get the latest readings of free government data (alt data) with their change versus the same period a year earlier.
 Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "line": one plain sentence (max 26 words) on what the signals together say about India's economy right now, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
-Rules: use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII, liquidity) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
+Rules: use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
 export function readPulse(text, ids) {
   const m = String(text).match(/\{[\s\S]*\}/); if (!m) return null;
   let x; try { x = JSON.parse(m[0]); } catch { return null; }
@@ -572,8 +554,12 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
   const fail = async (k, e) => { log.error = `${k}: ${e.message}`.slice(0, 160); await setMeta(db, `alt_err_${k}`, `${t.toISOString()} ${e.message.slice(0, 160)}`).catch(() => {}); };
   const ok = (k, v) => setMeta(db, `alt_ok_${k}`, `${t.toISOString()} ${v}`);
   // The owner's hand-copied history (worker/owner-history.js): once per version, gaps only.
+  if ((await getMeta(db, "alt_dropped")) !== DROPPED.join()) try {
+    await db.batch([[`DELETE FROM alt WHERE series IN (${DROPPED.map(() => "?").join()})`, DROPPED]]);
+    await setMeta(db, "alt_dropped", DROPPED.join()); log.dropped = DROPPED.join(); await setMeta(db, "alt_changed", t.toISOString());
+  } catch (e) { await fail("dropped", e); }
   if ((await getMeta(db, "alt_owner_hist")) !== String(OWNER_HIST_V)) try {
-    const n = await savePoints(db, OWNER_HIST.map(x => [...x]), t, true);
+    const n = await savePoints(db, OWNER_HIST.filter(x => !DROPPED.includes(x[0])).map(x => [...x]), t, true);
     await setMeta(db, "alt_owner_hist", OWNER_HIST_V); log.owner = `${n} of ${OWNER_HIST.length} filled`; await ok("owner", log.owner);
   } catch (e) { await fail("owner", e); }
   if ((await getMeta(db, "alt_backfill")) !== String(BACKFILL_V)) try {
@@ -648,11 +634,6 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       log.iex = `${pts[0][1]}: ${await savePoints(db, pts, t)} changed`; await ok("iex", log.iex);
     }
   } catch (e) { await fail("iex", e); }
-  if ((min === 8 && [13, 18, 22].includes(hourIst)) || opts.force === "ibja") try {
-    const pts = ibjaPoints(await fetchIt("https://ibjarates.com/"));
-    if (!pts.length) throw new Error("no rates found");
-    log.ibja = `${pts.length} figures, ${await savePoints(db, pts, t)} changed`; await ok("ibja", log.ibja);
-  } catch (e) { await fail("ibja", e); }
   if ((min === 28 && [9, 19, 21, 23].includes(hourIst)) || opts.force === "nse") try {
     const pts = nsePoints(await fetchIt("https://www.nseindia.com/api/fiidiiTradeReact", "json"));
     if (!pts.length) throw new Error("no flows found");
