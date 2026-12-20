@@ -2,7 +2,7 @@
 // the timer (one feed a minute), the daily cost cap and the page's question. Node's built-in SQLite, no network.
 //   node test/check-reads.mjs
 import { DatabaseSync } from "node:sqlite";
-import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, SIFT_LENIENT, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
+import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, SIFT_LENIENT, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, siteStart, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -363,6 +363,27 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|)$/.test(x));
   const worker = allSources();
   ok(page.length === worker.length && worker.every(w => page.includes(w)), "page Sources list = Worker sources: " + worker.filter(w => !page.includes(w)).concat(page.filter(p => !worker.includes(p))).join(", "));
+}
+
+// 12. A NEW source's first day keeps only that IST day's pieces; day 2 = the normal 3-day rule; old sources unchanged.
+{
+  const db = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset();
+  const d1 = new Date("2026-12-20T08:00:00Z"), d2 = new Date("2026-12-21T08:00:00Z");
+  await saveReads(db, "Old Source", [{ title: "Existing source piece one", link: "https://o.example/a", published: "2026-12-19T05:00:00Z" }], new Date("2026-12-19T06:00:00Z"));
+  const items = [
+    { title: "Fresh today analysis piece", link: "https://n.example/today", published: "2026-12-20T02:00:00Z" },
+    { title: "Yesterday analysis piece here", link: "https://n.example/yday", published: "2026-12-19T10:00:00Z" },
+    { title: "Late night IST piece yesterday", link: "https://n.example/late", published: "2026-12-19T18:00:00Z" },
+  ];
+  await saveReads(db, "Brand New", items, d1);
+  const st = Object.fromEntries((await db.all("SELECT link, state, why FROM reads WHERE site = 'Brand New'")).map(x => [x.link, x.state + "/" + (x.why || "")]));
+  ok(st["https://n.example/today"] === "new/", "new source day 1: today's piece kept " + st["https://n.example/today"]);
+  ok(st["https://n.example/yday"] === "skip/old" && st["https://n.example/late"] === "skip/old", "new source day 1: earlier days dropped " + JSON.stringify(st));
+  ok(await siteStart(db, "Brand New", d1) === "2026-12-20", "start day recorded");
+  await saveReads(db, "Old Source", [{ title: "Existing source piece two", link: "https://o.example/b", published: "2026-12-19T05:00:00Z" }], d1);
+  ok((await db.all("SELECT state FROM reads WHERE link = 'https://o.example/b'"))[0].state === "new", "source read before: day-old piece still kept");
+  await saveReads(db, "Brand New", [{ title: "Two days old piece on day two", link: "https://n.example/d2", published: "2026-12-19T09:00:00Z" }], d2);
+  ok((await db.all("SELECT state FROM reads WHERE link = 'https://n.example/d2'"))[0].state === "new", "new source day 2: normal 3-day rule");
 }
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);

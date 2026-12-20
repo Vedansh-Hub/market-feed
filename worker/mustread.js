@@ -273,9 +273,36 @@ export const skipTitle = title => SKIP.test(title);
 // Save a feed's pieces. Known ones are left alone (the first sighting decides the day).
 // sift = whole-site pieces: they wait for Haiku's title check (state "sift") before the usual "new";
 // sift "lenient" = analysis feeds/pages: Haiku's lenient check with the description (state "siftl").
+// A NEW source's first day (owner, 20 Dec): only pieces published that same IST day count; anything earlier is
+// "old". From its second day the normal 3-day rule applies. meta "reads_start_<site>" = the IST day the source was
+// first read ("-" = it was already being read before this rule).
+const startCache = new WeakMap(); // db → Map(site → start)
+export async function siteStart(db, site, now = new Date()) {
+  if (!startCache.has(db)) startCache.set(db, new Map());
+  const cache = startCache.get(db);
+  if (cache.has(site)) return cache.get(site);
+  const k = `reads_start_${site}`;
+  let v = await getMeta(db, k);
+  if (v == null) {
+    const had = (await db.all("SELECT 1 AS x FROM reads WHERE site = ? LIMIT 1", site)).length > 0;
+    v = had ? "-" : istDay(now);
+    await setMeta(db, k, v);
+  }
+  cache.set(site, v);
+  return v;
+}
+// true when a piece published at ms `pt` is too old for this source on `now`.
+async function tooOld(db, site, pt, now) {
+  if (!Number.isFinite(pt)) return false;
+  if (pt < now.getTime() - MAX_AGE_DAYS * 864e5) return true;
+  const today = istDay(now);
+  return (await siteStart(db, site, now)) === today && istDay(new Date(pt)) < today;
+}
+
 export async function saveReads(db, site, items, now = new Date(), baseline = false, sift = false) {
   await readsSchema(db);
   if (!items.length) return 0;
+  const firstDay = (await siteStart(db, site, now)) === istDay(now);
   const withId = items.slice(0, 120).map(it => ({ ...it, id: readId(it.link) }));
   const known = new Set();
   for (let i = 0; i < withId.length; i += 90) { // D1 takes at most 100 values per query
@@ -290,7 +317,7 @@ export async function saveReads(db, site, items, now = new Date(), baseline = fa
   await db.batch(fresh.map(it => {
     const pt = it.published ? Date.parse(it.published) : NaN;
     const when = Number.isFinite(pt) && pt <= now.getTime() ? pt : now.getTime(); // no date or a future one = when we saw it
-    const old = Number.isFinite(pt) && pt < oldest;
+    const old = Number.isFinite(pt) && (pt < oldest || (firstDay && istDay(new Date(pt)) < istDay(now)));
     const state = baseline || old || it.why || skipTitle(it.title) ? "skip" : sift === "lenient" ? "siftl" : sift ? "sift" : "new";
     if (state !== "skip") added++;
     const why = baseline ? "first" : old ? "old" : it.why || (state === "skip" ? "rule" : null);
@@ -416,7 +443,7 @@ async function prepRow(db, r, t, check) {
     const art = await check(r.link);
     if (!art.pay && PAY_OF[r.site]) art.pay = PAY_OF[r.site];
     const pt = art.published ? Date.parse(art.published) : NaN;
-    if (Number.isFinite(pt) && pt < t.getTime() - MAX_AGE_DAYS * 864e5) {
+    if (await tooOld(db, r.site, pt, t)) {
       await db.batch([["UPDATE reads SET state = 'skip', why = 'old' WHERE id = ?", [r.id]]]);
       return null;
     }
