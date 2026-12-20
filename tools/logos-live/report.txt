@@ -8,7 +8,7 @@ businesstoday	256x256	icon	https://www.businesstoday.in/favicon.svg
 toi	48x48	guess	https://timesofindia.indiatimes.com/apple-touch-icon.png
 ndtvprofit	48x48	guess	https://www.ndtvprofit.com/favicon.ico
 etnow	252x205	apple-touch-icon	https://www.etnownews.com/nassets/assets/icons/ET-MobileLogo.svg
-theprint	192x192	google	https://www.google.com/s2/favicons?domain=theprint.in&sz=256
+theprint	192x192	icon	https://staticprintenglish.theprint.in/wp-content/uploads/2018/07/cropped-512x512-192x192.png
 etenergy	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643289-energy.ico
 etbfsi	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643975-bfsi.ico
 etinfra	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643724-infra-1.ico
