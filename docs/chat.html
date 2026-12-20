@@ -143,7 +143,15 @@ button:disabled{opacity:.55;cursor:default}
 /* "Chat · N online" and the tools row stay on screen under the top bar (owner, 19 Dec: a long chat scrolled them away).
    Tops come from setHh(): --t1 = top bar's height, --t2 = top bar + "Chat" title. */
 .hero{position:sticky;top:var(--t1,0px);z-index:5;background:var(--panel)}
-.tools{position:sticky;top:var(--t2,0px);z-index:5;background:var(--panel)}
+.tools{position:sticky;top:var(--t3,var(--t2,0px));z-index:5;background:var(--panel)}
+/* The "Read-only · Request to join" line stays on screen too (owner, 20 Dec: new readers land at the newest
+   messages, the bottom, and never saw it at the top). Frozen under the "Chat" title; --t3 = title + this line. */
+.barwrap{position:sticky;top:var(--t2,0px);z-index:5;background:var(--panel)}
+.barwrap:has(> .bar:not([hidden])){padding:8px 0 8px}
+.barwrap .bar{margin-top:0}
+/* Phones: one slim line (text left, button right) so the frozen line doesn't eat the room. */
+@media(max-width:600px){.barwrap:has(> .bar:not([hidden])){padding:6px 0}.barwrap .bar{flex-wrap:nowrap;padding:6px 6px 6px 12px;font-size:13.5px}.barwrap .bar>span{flex:1 1 auto;min-width:0}.barwrap .bar button{flex:none}}
+@media(max-width:460px){.bar .bx{display:none}}
 .rules{flex:1 1 auto;font-size:13px;color:var(--grey)}
 .tright{display:flex;align-items:center;min-height:32px;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
 .tright:empty{display:none}
@@ -413,7 +421,7 @@ button:disabled{opacity:.55;cursor:default}
     <div class="htext"><h1>Chat</h1>
     <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span></p></div>
   </section>
-  <div class="bar" id="bar" hidden></div>
+  <div class="barwrap" id="barwrap"><div class="bar" id="bar" hidden></div></div>
     <div id="card" aria-live="polite"></div>
   <div class="tools"><details class="rules" id="rules"><summary>Chat rules</summary><ul>
     <li>Market talk only. Be civil.</li>
@@ -531,7 +539,7 @@ button:disabled{opacity:.55;cursor:default}
     if (s === "approved") h = "";
     else if (adminKey() && (s === "none" || s === "offline")) h = `<span>Posting as <b>MKT Flash</b> <span class="off">Official</span></span><button type="button" data-v="form">Join as admin</button>`;
     else if (s === "pending") h = `<span><b>Waiting for approval</b> · request number <b>${esc(me.rid)}</b></span><button type="button" data-v="pending">Details</button>`;
-    else if (s === "none" || s === "offline") h = `<span><b>Read-only.</b> Approved readers can post.</span><button class="main" type="button" data-v="form">Request to join</button>`;
+    else if (s === "none" || s === "offline") h = `<span><b>Read-only.</b><span class="bx"> Approved readers can post.</span></span><button class="main" type="button" data-v="form">Request to join</button>`;
     else h = `<span>${esc({ rejected: "Your request wasn't approved.", revoked: "Your membership was switched off.", expired: "Your request expired.", banned: "This account can't post in the chat." }[s] || "")} Read-only for now.</span>${s !== "banned" ? `<button type="button" data-v="${esc(s)}">Details</button>` : ""}`;
     b.innerHTML = h; b.hidden = !!view || !h;
     renderTools();
@@ -690,11 +698,12 @@ button:disabled{opacity:.55;cursor:default}
   placeTools(); wideTools.addEventListener?.("change", () => { placeTools(); setHh(); });
   // Day labels stick just under the pinned block: top bar + "Chat" title + tools row (all three stay on screen).
   const setHh = () => {
-    const st = document.documentElement.style, h1 = $("header").offsetHeight, h2 = h1 + $(".hero").offsetHeight;
-    st.setProperty("--t1", h1 + "px"); st.setProperty("--t2", h2 + "px"); st.setProperty("--hh", h2 + ($(".tools").parentNode === $(".hero") ? 0 : $(".tools").offsetHeight) + "px");
+    const st = document.documentElement.style, h1 = $("header").offsetHeight, h2 = h1 + $(".hero").offsetHeight, h3 = h2 + $("#barwrap").offsetHeight;
+    st.setProperty("--t1", h1 + "px"); st.setProperty("--t2", h2 + "px"); st.setProperty("--t3", h3 + "px");
+    st.setProperty("--hh", h3 + ($(".tools").parentNode === $(".hero") ? 0 : $(".tools").offsetHeight) + "px");
   };
   setHh(); addEventListener("resize", setHh);
-  if (window.ResizeObserver) { const ro = new ResizeObserver(setHh); ["header", ".hero", ".tools"].forEach(q => ro.observe($(q))); }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(setHh); ["header", ".hero", "#barwrap", ".tools"].forEach(q => ro.observe($(q))); }
   function liveState(on) { $("#ldot").classList.toggle("on", on); if (!on) here = 0; renderHere(); }
   // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
   // "Ravi is typing…" (like WhatsApp) takes the place of "N here" for a few seconds.

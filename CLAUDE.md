@@ -843,6 +843,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   three). Phones (≤600 px): Chat rules AND `#tright` share ONE row (owner, 19 Dec): labels hidden (`.tw`), so 🔍 · 🐢 Off ·
   ★ n · 📊 · tick + red bolt tile (`.mfb` = Post as MKT Flash); open rules take a full row. Measured with all five
   tools at 320/360/412: one row, no sideways scroll.
+  **Frozen join line (owner, 20 Dec: new readers land at the newest messages and never saw "Read-only · Request to join"):**
+  `#bar` sits in `.barwrap`, sticky under the title (--t2); --t3 = title + that line (tools row on phones sticks there).
+  Phones: one slim line, "Approved readers can post." hidden ≤460 px (`.bx`). Members have no bar, so nothing changes for them.
   **PC (≥601 px, owner same day: "more space for the chat"):** `placeTools()` moves `.tools` INTO `.hero` (slimmer: 8 px
   padding, 36 px icon), so the frozen top = top bar + ONE row (Chat · online · Chat rules … icons); rules open as a
   small card under the link. Phones get `.tools` back before #welcome.
