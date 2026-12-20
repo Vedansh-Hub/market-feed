@@ -127,9 +127,13 @@ main{padding:0 16px 40px}
 /* Long standfirsts used to push the byline and "Read in" row out of the card on phones (owner, 20 Dec): the standfirst now
    shrinks to the room left (faded when cut), the opening takes what remains or disappears. */
 .card .k{font:italic 17px/1.42 Newsreader,Georgia,serif;color:var(--body);margin:0 0 8px;flex:0 1 auto;min-height:1.42em;overflow:hidden}
-.card .k.cut{-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
+/* With an AI summary the standfirst gets at most 2 lines, so the summary always has room */
+.card .k.ks{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:none}
+.card .k.cut:not(.ks){-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
 .card .o{font:16px/1.52 Newsreader,Georgia,serif;color:var(--body);margin:0;flex:1 1 0;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent);mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent)}
 .card .o.fits{-webkit-mask-image:none;mask-image:none}
+/* AI summary (owner, 20 Dec: in place of the opening lines; Haiku): same calm body text, a small label in front */
+.card .o.sum .ai{display:inline-block;margin-right:8px;padding:1px 7px;border-radius:9px;background:var(--chip);border:1px solid var(--chipb);font:700 10.5px/1.6 Inter;letter-spacing:.04em;color:var(--faint);vertical-align:2px;text-transform:uppercase}
 .flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;flex:none}
 .flag{display:inline-flex;align-items:center;gap:5px;font:600 11.5px/1.3 Inter;padding:4px 9px;border-radius:12px;background:var(--soft);color:var(--mute);text-decoration:none;max-width:100%}
 .flag.fl{color:var(--flash)}
@@ -292,7 +296,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   const nbLoad = () => { try { const v = JSON.parse(store(NB)); return Array.isArray(v) ? v : []; } catch { return []; } };
   const nbSave = list => { try { localStorage.setItem(NB, JSON.stringify(list)); window.MKTSync?.now(); return true; } catch { toast("Couldn't save: this browser's storage is full"); return false; } };
   const nbId = s => "paper:" + s.paper + ":" + s.id;
-  const nbItem = s => ({ id: nbId(s), title: s.h, link: s.l, summary: s.k || s.o || "", site: s.name, published: data.day + "T00:00:00+05:30", dateOnly: true, tags: [], savedAt: new Date().toISOString(), labels: ["Paper"] });
+  const nbItem = s => ({ id: nbId(s), title: s.h, link: s.l, summary: s.s || s.k || s.o || "", site: s.name, published: data.day + "T00:00:00+05:30", dateOnly: true, tags: [], savedAt: new Date().toISOString(), labels: ["Paper"] });
   const nbGet = s => nbLoad().find(x => x.id === nbId(s));
 
   let toastT = 0;
@@ -415,8 +419,8 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     const flags = [onFeed(c.f), c.also ? `<span class="flag">Also in ${esc(c.also)}</span>` : ""].filter(Boolean).join("");
     return `<div class="pg"><span>${esc(c.name)} · ${c.paper === "et" ? "" : `Page ${c.p} · `}${esc(c.sec)}</span><span class="pn">${n} / ${total}</span></div>
       <h2>${esc(c.h)}</h2>
-      ${c.k ? `<p class="k">${esc(c.k)}</p>` : ""}
-      ${c.o ? `<p class="o">${esc(c.o)}</p>` : `<span class="o"></span>`}
+      ${c.k ? `<p class="k${c.s ? " ks" : ""}">${esc(c.k)}</p>` : ""}
+      ${c.s ? `<p class="o sum"><span class="ai">✦ AI summary</span>${esc(c.s)}</p>` : c.o ? `<p class="o">${esc(c.o)}</p>` : `<span class="o"></span>`}
       ${flags ? `<div class="flags">${flags}</div>` : ""}
       <div class="by"><span>${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div>
       <span class="lab ls">✓ SAVE</span><span class="lab lk">✕ SKIP</span><span class="lab lo">OPEN</span>
@@ -534,7 +538,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
         { k: "meta", t: [c.paper === "et" ? "The Economic Times, print edition" : c.name + " e-paper", fShort.format(noon(data.day)), c.sec].join(" · ") },
         { k: "title", t: c.h, serif: true },
         c.k ? { k: "text", t: c.k, serif: true, i: true, s: 15, lh: 23, c: "#4d4436" } : null,
-        c.o ? { k: "text", t: c.o, serif: true, s: 14, lh: 22, c: "#4d4436" } : null,
+        c.s || c.o ? { k: "text", t: c.s || c.o, serif: true, s: 14, lh: 22, c: "#4d4436" } : null,
         c.by ? { k: "meta", t: "By " + c.by } : null,
         c.f?.t ? { k: "meta", t: `⚡ On MKT Flash at ${fTime.format(new Date(c.f.t))}, ${fDM.format(new Date(c.f.t))}`, dot: "#c0392f" } : null
       ].filter(Boolean) }) });

@@ -133,8 +133,9 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   await db.batch(feed.map(f => ["INSERT INTO items (id, published, json, text) VALUES (?, ?, ?, ?)", [f.id, f.published, JSON.stringify(f), f.title]]));
   const asked = [];
   const client = { messages: { create: async body => {
-    asked.push(body);
     const text = body.messages[0].content;
+    if (body.system[0].text.includes("story card")) return { content: [{ type: "text", text: "{}" }] }; // summaries: tested in 6
+    asked.push(body);
     if (body.system[0].text.includes("match")) {
       const ans = {}; for (const m2 of text.matchAll(/^(\d+)\. (.*)$/gm)) ans[m2[1]] = /SpiceJet suitor/.test(m2[2]) || /Trail of flops/.test(m2[2]) ? "a" : 0;
       return { content: [{ type: "text", text: JSON.stringify(ans) }] };
@@ -186,6 +187,7 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   await db2.batch([["UPDATE paper_story SET h = ? WHERE paper = 'mint' AND id = ?", ["SpiceJet suitor Laxmi Prasad pitches rescue for airline", lead.id]]]);
   const asked = [];
   const client = { messages: { create: async body => {
+    if (body.system[0].text.includes("story card")) return { content: [{ type: "text", text: "{}" }] };
     asked.push(body.system[0].text.slice(0, 80));
     const text = body.messages[0].content, ans = {};
     for (const x of text.matchAll(/^(\d+)\. (.*)$/gm)) ans[x[1]] = /SpiceJet suitor/.test(x[2]) ? "a" : 0;
@@ -197,6 +199,38 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   ok(asked.filter(x => x.includes("two Indian business newspapers")).length === 1, "5 pairing asked once");
   ok(asked.filter(x => x.includes("5-line")).length === 1 && JSON.stringify(b.papers[1].brief) === "[]", "5 one brief (Mint's), none made for ET");
   ok(/stories in \d+ sections/.test((await paperStatus(db2)).paper_et || ""), "5 status shows the ET read");
+}
+// 6. AI summaries (Haiku): the whole text is read, summarised in groups, then wiped; ET from its free article
+{
+  const db = freshDb(), m = fakeMint(["2026-12-18"], ["2026-12-18"]);
+  for (let mm = 0; mm < 30; mm++) await paperTick(db, {}, at("2026-12-18", `05:${String(mm).padStart(2, "0")}`), { fetchIt: m.fetchIt });
+  const kept = (await db.all("SELECT COUNT(*) AS n FROM paper_story WHERE paper = 'mint' AND txt IS NOT NULL"))[0].n;
+  ok(kept > 30, `6 Mint's whole text kept for the AI while reading (${kept})`);
+  { const a0 = await paperAnswer(db, {}); ok(!JSON.stringify(a0).includes('"txt"') && a0.papers[0].stories.every(s => Object.values(s).every(v => typeof v !== "string" || v.length <= 700)), "6 the whole text is never in the answer"); }
+  const sumAsks = [], articles = [];
+  const client = { messages: { create: async body => {
+    const sys = body.system[0].text, text = body.messages[0].content;
+    if (!sys.includes("story card")) return { content: [{ type: "text", text: sys.includes("5-line") ? '["a","b","c","d","e"]' : "{}" }] };
+    sumAsks.push(text);
+    const ans = {};
+    for (const x of text.matchAll(/^### (\d+)\nHeadline: (.*)$/gm)) ans[x[1]] = /Trail of flops/.test(x[2]) ? "SKIP" : `Summary of ${x[2]}: the key numbers, who is involved and what comes next for investors, written in plain words.`;
+    return { content: [{ type: "text", text: JSON.stringify(ans) }] };
+  } } };
+  const readArticle = async url => { articles.push(url); return articles.length % 4 === 0 ? "" : "ET article text. ".repeat(60); };
+  for (let i = 0; i < 40; i++) await paperTick(db, {}, new Date(at("2026-12-18", "06:00").getTime() + i * 60e3), { fetchIt: m.fetchIt, client, readArticle });
+  const a = await paperAnswer(db, {}), mint = a.papers[0].stories, et = a.papers[1].stories;
+  ok(sumAsks.length > 0 && sumAsks.every(t => (t.match(/^### \d+$/gm) || []).length <= 10), `6 summaries asked in groups of ≤10 (${sumAsks.length} calls)`);
+  ok(mint.filter(s => s.s).length >= mint.length - 2 && mint.every(s => !s.s || s.s.startsWith("Summary of")), `6 Mint stories summarised (${mint.filter(s => s.s).length}/${mint.length})`);
+  ok(!mint.find(s => /Trail of flops/.test(s.h))?.s, "6 SKIP = no summary, the card keeps the opening");
+  ok((await db.all("SELECT COUNT(*) AS n FROM paper_story WHERE txt IS NOT NULL"))[0].n === 0, "6 whole texts wiped once summarised");
+  ok(et.filter(s => s.s).length > et.length / 2 && articles.every(u => /economictimes\.indiatimes\.com/.test(u)), `6 ET summarised from its free articles (${et.filter(s => s.s).length}/${et.length})`);
+  const tries = (await db.all("SELECT MAX(sst) AS m FROM paper_story"))[0].m;
+  ok(tries <= 2 && new Set(articles).size >= articles.length - et.length, "6 an unreadable article is tried at most twice");
+  const n = sumAsks.length;
+  await paperTick(db, {}, at("2026-12-18", "07:00"), { fetchIt: m.fetchIt, client, readArticle });
+  ok(sumAsks.length === n, "6 nothing asked again once done");
+  const stt = (await paperStatus(db)).summaries;
+  ok(stt.length === 2 && stt.every(r => r.done > 0), "6 status counts summaries per paper: " + JSON.stringify(stt));
 }
 console.log(fails ? `${fails} FAILED` : "all paper checks passed");
 process.exit(fails ? 1 : 0);
