@@ -44,6 +44,8 @@ ok(S.total(now) === 5, "site total: 3 plain sockets + 2 browsers = 5 (a browser 
 const realNow = Date.now; Date.now = () => now;
 ok(S.tell() === 5 && sent.length === 9 && JSON.parse(sent[0]).type === "viewers" && JSON.parse(sent[0]).n === 5, "the total is sent to every open page");
 ok(S.tell() === 5 && sent.length === 9, "nothing sent again while the total is unchanged");
+S.tell(true); ok(sent.length === 18, "the minute send (safety net) goes to every page even when unchanged");
+sent.length = 9;
 ok(S.report().liveTotal === 5, "Console report carries the same total");
 { // a refresh: a new page joins while the total stays the same -> it still gets the number at once (20 Dec bug: "–")
   const got = [];
