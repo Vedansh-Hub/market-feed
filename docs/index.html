@@ -2086,8 +2086,21 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   addEventListener("scroll", bnavScroll, { passive: true });
   // Phones: the All / Important / Notable switch lives in the top date bar and hides once the page is scrolled (owner, 19 Dec night)
-  const dScroll = () => document.documentElement.classList.toggle("dscroll", scrollY > 60);
+  // Hidden once the reader has scrolled 60 px PAST the first date bar's own place, not 60 px from the top
+  // (owner, 20 Dec: with the away card + Arrived late above it, the switch was gone before you reached it).
+  const dScroll = () => {
+    const h = document.querySelector("#feed .day:has(.dlvl)");
+    let lim = 60;
+    if (h) {
+      let p = h.previousElementSibling; while (p && !p.getClientRects().length) p = p.previousElementSibling;
+      const toph = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--toph")) || 0;
+      const natural = (p ? p.getBoundingClientRect().bottom : h.parentElement.getBoundingClientRect().top) + scrollY;
+      lim = Math.max(60, natural - toph + 60);
+    }
+    document.documentElement.classList.toggle("dscroll", scrollY > lim);
+  };
   addEventListener("scroll", dScroll, { passive: true }); dScroll();
+  if (window.ResizeObserver) new ResizeObserver(dScroll).observe($("#feed"));
   placeBottom(); phoneRow.addEventListener("change", () => { openPicker(null, false); placeBottom(); placeMore(); renderFeed(); });
   function openSearch(on, focus) {
     $(".search .sbox").hidden = !on; $(".search .tiles").hidden = on;
