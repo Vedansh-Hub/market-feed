@@ -1,0 +1,23 @@
+name: Probe Insights sites
+# Insights round 4 (20 Dec): tests candidate analysis sections from GitHub's servers and pushes the
+# report (test/reads-probe-result-4.md) back to the branch it ran on.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["test/reads-sites-4.json", "test/probe-reads.mjs", ".github/workflows/probe-reads.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/probe-reads.mjs test/reads-sites-4.json test/reads-probe-result-4.md
+      - run: |
+          git config user.name "probe-bot"; git config user.email "probe-bot@users.noreply.github.com"
+          git add test/reads-probe-result-4.md && git commit -m "Insights sites probe result (workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"
