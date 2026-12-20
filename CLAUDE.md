@@ -934,7 +934,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   lifestyle paths); a page's FIRST read = baseline (meta `reads_page_<site>|<path>`, also its status line); links the live feed
   already gave us (D1 `items`, last 4 days: link / 6+ digit story number / title, `feedKnown`, cached 5 min) = skip "feed".
   The rest → state `sift` → Haiku (`SIFT_SYSTEM`, a bit strict, keeps when unsure; ≤40 titles a call when 15 wait or 10 min
-  passed; 200 calls/day) → `new` (dropped = skip "sift"). Then for ALL sources: `prepPending` opens the article (6/min) →
+  passed; 2,000 calls/day since code 101, owner: hundreds of sources coming) → `new` (dropped = skip "sift"). Then for ALL sources: `prepPending` opens the article (6/min) →
   `ready` (opening text in `txt`) → at minute %10 = 4 `submitScores` sends ONE Message Batch to Opus (half price; ≤100,
   cap 400/day; state `batch`, why = batch id; meta `reads_batches` lists open batches) → `pollBatches` every 2 min applies
   ended batches (errored = back to ready, 3 tries; open >26 h = given up). Key points: `prepPoints` fetches the whole text
