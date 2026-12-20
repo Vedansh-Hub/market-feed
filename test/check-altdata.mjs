@@ -55,14 +55,22 @@ ok(Math.abs(ew["ewb 2026-10"] - 1.2) < 1e-9, "e-way bills Oct 2026 = 1.2 crore (
 ok(Math.abs(ew["ewb_value 2026-10"] - 4.5) < 1e-9, "e-way value Oct 2026 = ₹4.5 lakh crore");
 ok(ew["ewb 2025-10"] === 0.6 && Object.keys(ew).length === 4, "other month kept apart, total row ignored");
 
-// 2. GST: header row of month dates (Excel day numbers), "Gross Revenue" row, TOTAL = 4th column of a block.
+// 2. GST: header row of month dates (Excel day numbers), column names under it, "Gross Revenue" row. Old files
+// have CESS before TOTAL (5 columns a month), new ones 4.
 const oct = 46296, nov = 46327; // 1 Oct 2026, 1 Nov 2026
-const gs = gstPoints(await readXlsx(xlsx({ "Collections-Statewise": [
-  ["State", "YTD", null, null, null, oct, null, null, null, nov],
+const gs = gstPoints(await readXlsx(xlsx({ "Collections-Statewise": [["Gross Revenue", 7]], "GST_Revenue-All_India": [
+  ["All India"],
+  [null, "Financial Year", null, null, null, oct, null, null, null, nov],
   [null, "CGST", "SGST", "IGST", "TOTAL", "CGST", "SGST", "IGST", "TOTAL", "CGST", "SGST", "IGST", "TOTAL"],
   ["Gross Revenue", 1, 1, 1, 9e5, 1, 1, 1, 195000, 1, 1, 1, 0],
 ] })));
 ok(gs.length === 1 && gs[0][1] === "2026-10" && Math.abs(gs[0][2] - 1.95) < 1e-9, "GST Oct 2026 = ₹1.95 lakh crore; year-so-far and empty Nov skipped");
+const gsOld = gstPoints(await readXlsx(xlsx({ "GST_Revenue-All_India": [
+  [null, "FY", null, null, null, null, 43922],
+  [null, "CGST", "SGST", "IGST", "CESS", "TOTAL", "CGST", "SGST", "IGST", "CESS", "TOTAL"],
+  ["Gross Revenue", 1, 1, 1, 1, 1136805, 5066, 5950, 20029, 1125, 32172],
+] })));
+ok(gsOld.length === 1 && gsOld[0][1] === "2020-04" && Math.abs(gsOld[0][2] - 0.32172) < 1e-9, "GST, old 5-column file: Apr 2020 = ₹0.32 lakh crore");
 ok(ewbUrl(2026).endsWith("ewb-data-2026-27.xlsx") && gstUrl(2018).endsWith("statewise_GST_collection_2018-19.xlsx"), "file names per year");
 
 // 3. Fuel: AI answer → points (this month + a year before), misread numbers dropped.

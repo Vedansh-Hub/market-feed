@@ -13,6 +13,7 @@ import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient } from "./rate.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
+import { altTick, altAnswer, altStatus } from "./altdata.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -314,7 +315,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-19z10 (Console: /ai/console totals for the owner's Console page)";
+const CODE = "2026-12-20a (alt data: /alt pulse board, hidden page)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -322,7 +323,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 89; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 90; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1199,7 +1200,7 @@ export default {
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai" || url.pathname === "/console") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
@@ -1263,6 +1264,21 @@ export default {
         ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=30" } })).catch(() => {}));
         return stamp(json(text), origin);
       } catch (e) { console.log("reads failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
+    // Alt data (20 Dec, owner picked the "pulse board"): power, fuel, vehicles, e-way bills, GST + a daily AI pulse,
+    // collected by the minute timer into the archive's D1 (worker/altdata.js). Never touches the hub.
+    if (url.pathname === "/alt" || url.pathname === "/alt/status") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try {
+        const db = d1(env.ARCHIVE);
+        if (url.pathname === "/alt/status") return stamp(json(JSON.stringify(await altStatus(db))), origin);
+        const key = "https://edge-cache.mktflash.in/alt";
+        const hit = await caches.default.match(key).catch(() => null);
+        if (hit) return stamp(json(await hit.text()), origin);
+        const text = JSON.stringify(await altAnswer(db));
+        ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
+        return stamp(json(text), origin);
+      } catch (e) { console.log("alt failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
     if (url.pathname.startsWith("/ai/")) {
       try { return stamp(await aiAnswer(request, env, url), origin); }
@@ -1373,6 +1389,11 @@ export default {
     if (env.ARCHIVE && env.READS_OFF !== "1")
       ctx.waitUntil(readsTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.READS_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
         .then(l => console.log("reads:", JSON.stringify(l))).catch(e => console.log("reads failed:", e.message)));
+    // Alt data (20 Dec): one source per minute slot (:13 power, :23 vehicles, :33 GST/e-way file, :43 fuel PDF read
+    // by Haiku, :53 the daily pulse by Sonnet). Var ALT_OFF = "1" stops it; ALT_AI = "0" = no AI (no fuel, no pulse).
+    if (env.ARCHIVE && env.ALT_OFF !== "1" && [13, 23, 33, 43, 53].includes(minute))
+      ctx.waitUntil(altTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ALT_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL) : null })
+        .then(l => console.log("alt:", JSON.stringify(l))).catch(e => console.log("alt failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
     // worker/rate.js rewriteGuide.

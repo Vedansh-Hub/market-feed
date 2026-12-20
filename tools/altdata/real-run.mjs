@@ -19,7 +19,7 @@ const base = Math.floor(Date.now() / 36e5) * 36e5, at = (h, m) => new Date(base 
 const run = async (t, force) => { const l = await altTick(db, {}, t, { client, force }); logs.push(l); console.log(JSON.stringify(l)); };
 await run(at(0, 13)); // power
 await run(at(0, 23)); // vehicles
-for (let h = 0; h < 18; h++) await run(at(h, 33)); // e-way bills + GST, one file per "hour"
+for (let h = 0; h < 30; h++) await run(at(h, 33)); // e-way bills + GST, one file per "hour"
 for (let h = 0; h < +nPdf; h++) await run(at(h, 43)); // fuel PDFs (AI)
 await run(at(9, 53), "pulse");
 const ans = await altAnswer(db);

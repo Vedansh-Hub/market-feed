@@ -27,7 +27,7 @@ jobs:
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: node tools/altdata/inspect-xlsx.mjs tools/altdata/out/inspect.md
+        run: node tools/altdata/real-run.mjs tools/altdata/out 12 2>&1 | tail -60
       - name: Deep look (files + dashboard APIs)
         if: false
         continue-on-error: true

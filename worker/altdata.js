@@ -146,19 +146,22 @@ export function ewbPoints(sheets) {
   }
   return Object.entries(tot).filter(([, t]) => t.n > 0).flatMap(([p, t]) => [["ewb", p, t.n / 1e7], ["ewb_value", p, t.v / 1e5]]);
 }
-// GST: sheet "Collections-Statewise", a row "Gross Revenue" and a header row of month dates (Excel day numbers),
-// each month = 4 columns CGST, SGST, IGST, TOTAL (₹ crore). The first block is the year so far (no date): skipped.
+// GST: sheet "GST_Revenue-All_India" (the national figure, imports included), a header row of month dates (Excel
+// day numbers), under it the column names of each month's block: CGST, SGST, IGST, (CESS until 2025,) TOTAL, in
+// ₹ crore. The row "Gross Revenue" holds the numbers. The first block is the year so far (no date): skipped.
 const excelMonth = n => { const d = new Date(Date.UTC(1899, 11, 30) + n * 864e5); return d.toISOString().slice(0, 7); };
+const isDate = c => typeof c === "number" && c > 40000 && c < 60000;
 export function gstPoints(sheets) {
-  const rows = sheets["Collections-Statewise"] || Object.values(sheets).find(r => r.some(x => x?.some?.(c => /gross revenue/i.test(String(c ?? ""))))) || [];
-  const head = rows.find(r => r && r.filter(c => typeof c === "number" && c > 40000 && c < 60000).length >= 1);
+  const rows = sheets["GST_Revenue-All_India"] || sheets["Collections-Statewise"] || [];
+  const hi = rows.findIndex(r => r && r.some(isDate)), head = rows[hi], sub = rows[hi + 1] || [];
   const gross = rows.find(r => r && r.some(c => /^\s*gross revenue\s*$/i.test(String(c ?? ""))));
   if (!head || !gross) return [];
   const out = [];
   head.forEach((c, i) => {
-    if (!(typeof c === "number" && c > 40000 && c < 60000)) return;
-    const v = gross[i + 3]; // TOTAL is the 4th column of the month's block
-    if (typeof v === "number" && v > 0) out.push(["gst", excelMonth(c), v / 1e5]);
+    if (!isDate(c)) return;
+    let j = i; while (j < sub.length && !/^\s*total\s*$/i.test(String(sub[j] ?? ""))) j++;
+    const v = gross[j];
+    if (j - i <= 5 && typeof v === "number" && v > 0) out.push(["gst", excelMonth(c), v / 1e5]);
   });
   return out;
 }
@@ -332,7 +335,10 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       const links = [...fuelLinks(await fetchIt("https://ppac.gov.in/consumption/products-wise")), ...fuelLinks(await fetchIt("https://ppac.gov.in/archives/reports"))];
       // Pages list newest first: only the newest FUEL_BACK_MONTHS reports are ever read (each also gives the
       // same month a year before, so ~3 years of months).
-      const next = [...new Set(links)].slice(0, FUEL_BACK_MONTHS + 1).find(l => !read[l]);
+      // The same report is sometimes uploaded twice ("1795436709_ICR_Oct26.pdf", "1795436874_ICR_Oct26.pdf"): one read.
+      const key = l => l.split("/").pop().replace(/^(\d+_)+/, "").toLowerCase();
+      const done = new Set(Object.keys(read).map(key));
+      const next = [...new Set(links)].slice(0, FUEL_BACK_MONTHS + 1).find(l => !read[l] && !done.has(key(l)));
       if (next) {
         used[today] = (used[today] || 0) + 1; await setMeta(db, "alt_pdf_used", JSON.stringify({ [today]: used[today] }));
         const r = await fuelFromPdf(client, await fetchIt(next, "bytes"), env.ALT_PDF_MODEL || PDF_MODEL);

@@ -40,6 +40,7 @@ jobs:
           node test/check-chat-room.mjs
           node test/check-pib.mjs
           node test/check-reads.mjs
+          node test/check-altdata.mjs
           node test/check-rate.mjs
           node test/check-push.mjs
           node test/check-force.mjs
