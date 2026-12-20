@@ -23,6 +23,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v20** (19 Dec 
 - **2.10** More AI extras: briefs, archive Q&A (cap its cost) (why-it-matters = the summaries and finer tags are done, see 2.9)
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
 - **2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words
+- **2.13** Signals page (/signals, live but unlinked): owner to decide where its button goes (icon = pulse line); more sources later (FPI flows, mutual fund SIPs, IEX power prices)
 
 ## 3. Optional improvements
 - **3.1** Faster first opening (newest ~150 headlines first, then the rest)

@@ -906,6 +906,26 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (no opinion list, no feed). Dead/unsuitable from the probe: BS premium (lifestyle), TOI editorials (2014), Inc42 Datalab (2022),
   ET sector-site opinion feeds (empty), MediaNama analysis 403, Moneycontrol opinion RSS 503.
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
+- **Signals page (20 Dec, owner; docs/signals.html at plain /signals, Worker code 90; NOT linked from the main page:
+  owner will decide where):** free government "alt data" on one board (owner picked design C "pulse board" from mockups
+  A/B/C in project files alt-data/; name "Signals" and icon A = pulse line, sheet alt-data/signals-icons.png).
+  worker/altdata.js, D1 table `alt` (series, period, value) in the archive's DB; minute cron slots: :13 CEA power
+  (cea.nic.in/api/merit-india/demand-met + /generation, 2-minute data, only the last day or two exist, so power/peak/
+  solar history starts on go-live), :23 Vahan year-so-far snapshot (first one each IST day kept as `vehicles_snap`;
+  day count = next day's first − this day's), :33 one gst.gov.in Excel file (ewb-data-YYYY-YY.xlsx: all-India bills +
+  value = within-state + outgoing; statewise_GST_collection: sheet GST_Revenue-All_India, row "Gross Revenue", TOTAL
+  column found by name (5 columns a month until 2025, then 4)); current FY every 6 h, older years once back to 2018,
+  own xlsx reader (zip + DecompressionStream), :43 one PPAC fuel PDF (newest flash report + Industry Consumption
+  Reports, newest 20, same file uploaded twice = one read) read by Haiku as a PDF document (month + same month a year
+  before; sanity limits per product; ≤12/day), :53 the daily pulse by Sonnet after 8 AM IST if a number changed
+  (verdict Strong/Firm/Steady/Mixed/Soft/Weak + one line + a note per signal). Vars ALT_OFF="1" stop, ALT_AI="0" no AI,
+  ALT_PDF_MODEL / ALT_PULSE_MODEL. GET /alt (edge 60 s) / /alt/status. Page: pulse card + strongest/weakest, table of
+  y/y by month (6 months; blue faster / orange slower, never red; share series in points), tap a row = chart last 12
+  months vs year before + AI note; phones: latest value under the name, table opens scrolled to the newest month.
+  Saved copy "signalsCopy" for instant open; theme "theme:signals" (light default); in versions.json + Force update.
+  Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
+  EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
+  "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line
