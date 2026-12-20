@@ -402,6 +402,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "Commodities & mining") = 43 feeds, 24 sources. Mining.com tried and removed (code 64): its bot shield blocks GitHub AND
   the Worker (every read 403). Then (code 65, owner from probe 8, test/candidate-feeds-8.json): ET Now (fast,
   ~58/day), BusinessLine stock-markets + agri-business, BS finance, PV Magazine India, MediaNama = 49 feeds, 27 sources. NSE Online_announcements RSS works (title = company name only; needs AI headline).
+  **Mining.com, Indian Express, Financial Express (owner, 20 Dec, Worker code 125):** checked from Cloudflare itself. Feeds may
+  carry `ua` (CHECK_UA "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)": Mining.com refused the old reader name, code 64, but takes
+  this honest one); FE has feeds "disabled", so its Google news sitemap is read (`sitemap` = section pattern, `parseSitemapFeed`,
+  no summary). Groups: FE + IE in "Indian business news", Mining.com in "Commodities & mining"; logos miningcom/fe/ie.
   og-image.png redone 19 Dec ("49 feeds · 27 sources"): source test/og-image.html, render it 1200×630 with Playwright.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
@@ -1000,17 +1004,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   FT (owner, 20 Dec: "good stories sit on FT's home page"; its pages block us): 7 FT section feeds (?format=rss: home, world,
   companies, markets, technology, climate-capital, India) as READ_FEEDS with `sift: true` = off-feed check + Haiku like the pages,
   one name "Financial Times" (code 98).
-  **Google News for blocked sites + automatic fallback (owner, 20 Dec, Worker code 123: "a good fallback for all websites that
-  might not work in future: Google News first, then AI web search").** Google News' public search RSS (`gnewsUrl("site:host[/path]")`,
-  when:2d, Indian edition; `parseGnews` cuts " - Site", drops tag pages/"Page 26" listings) = READ_FEEDS with `gnews: true, sift: true`:
-  Mining.com, Moneycontrol, Financial Express, Indian Express (business), ETAuto (page group "Through Google News"). Links stay
-  Google's redirect links (they open the article for readers); the article is NEVER opened (`isGnews`: prepRow = title only,
-  prepPoints = no key points); a title already stored is not added again (`newTitles`) + the live-feed check. Fallback (`fallback`):
-  any feed or sweep page failing (error or 0 links) for 1 h (meta `reads_fail_<url>` = since) is read through Google News instead
-  (`gnQuery`: section path for sweep pages, whole host for feeds; one read per query per 30 min, status `reads_gn_<query>`), pieces
-  filed under the failing source; a good read clears it. Google News failing/empty too → the 13:07 UTC AI web search covers that
-  site (`searchFallbacks`, ≤5 sites a day, strict Haiku sift, status `reads_search_<site>`). Probe list test/candidate-gnews.json.
-  Logos: miningcom/moneycontrol/fe/ie/etauto; Swarajya redone (its web-app icon was a wolf; now Google's favicon "#S").
+  **Fallback for sources that stop working (owner, 20 Dec: "Google News first, then AI web search"; Worker codes 123-125).**
+  Any feed or sweep page failing (error or 0 links) for 1 h (meta `reads_fail_<url>` = since; a good read clears it) gets a
+  news-list read (`fallback`, one per query per 30 min, status `reads_gn_<query>`, pieces filed under the failing source, title
+  dedupe `newTitles` + live-feed check), else the 13:07 UTC AI web search (`searchFallbacks`, ≤5 sites/day, strict sift, status
+  `reads_search_<site>`). News list = `FALLBACK` / var READS_FALLBACK: "google" (Google News RSS `gnewsUrl`/`parseGnews`: works from
+  GitHub but answers Cloudflare 503 "Sorry", checked 20 Dec), "bing" (Bing News RSS `bingUrl`/`parseBing`, real link from url=,
+  works from Cloudflare, but its terms say personal non-commercial use and results are "best match", hours old), "none" = AI
+  search only (DEFAULT; owner picked it 20 Dec). Google News links (news.google.com) are never opened (`isGnews`). Swarajya's logo
+  redone (its web-app icon was a wolf; now "#S"). /reads/status?probe=1 = fixed list of news-list addresses tried FROM Cloudflare.
+  The 5 Google News sources added at code 123 were removed at 125: Mining.com, Indian Express, Financial Express went into
+  the LIVE feed (below); Moneycontrol + ETAuto block Cloudflare everywhere (feeds, sitemaps): owner picked AI web search only
+  (no Bing), so they are SEARCH_SOURCES (Insights only, page group "Found by AI search"). Owner's rule: AI search never feeds the live feed.
   Paywalled / short pieces (owner, 20 Dec, code 99): key points from the FREE PREVIEW
   only (feed description + public opening, ≥250 chars; NEVER anything behind the paywall: owner asked, refused) → bst "prev",
   answer `bp: 1`, page label "Key points · from the free preview". Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
