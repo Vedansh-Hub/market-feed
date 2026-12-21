@@ -16,6 +16,6 @@ LIGHT GOODS VEHICLE [61506,49320,55120]
 
 MEDIUM GOODS VEHICLE [4383,3609,3944]
 
-HEAVY GOODS VEHICLE [27537,24456,26791]
+HEAVY GOODS VEHICLE [27537,24456,26792]
 
 POINTS {"iex_price":749,"iex_volume":749,"fii":35,"power":53,"power_peak":53,"solar":53,"vehicles":35,"veh_2w":35,"veh_car":35,"veh_3w":35,"veh_goods":35}
