@@ -280,6 +280,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   2+ pages fold on tap (`data-fold`, small chevron; localStorage "conFold", device only); a folded group still shows the
   open page and its waiting counts on the group name. New group **X** (X queue, X account) BEFORE Community; System =
   Force update only. Phones: 6 groups in the bottom bar (fits at 320).
+  Same day: group names 14.5 px ink (bigger than the pages), card 256 px wide and only as tall as the menu (scrollbar
+  hidden); `#side>*{flex-shrink:0}` (the max-height flex column was squashing the group-name buttons). Light/dark switch
+  `#themeBtn` in the header (docs/theme.js, own choice "theme:console", else the live page's "theme").
 - **AI costs in the Console (20 Dec, owner: "all AI related costs tracked daily for each page and total"; Worker code 135):**
   worker/aicost.js. `apiClient(key, base, meter)` (rate.js) takes {db: raw D1 binding, page}; every answer's real `usage`
   goes to D1 table `ai_use` (day IST, page, model, batch 0/1 → n, i, o, cr, cw5, cw1, ws) via `meterUse` (NOT awaited for
