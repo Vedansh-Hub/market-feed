@@ -125,6 +125,17 @@ ok((await readsAnswer(db2, new URLSearchParams("d=2026-12-18"), {})).items.lengt
 const last = (await readsAnswer(db2, new URLSearchParams("last=1"), {})).last;
 ok(/^2026-12-19T12:00:00.000Z\|[0-9a-f]{16}$/.test(last || ""), "?last=1 = when the newest SHOWN pick appeared (a hidden one later does not count): " + last);
 ok((await readsAnswer(db2, new URLSearchParams(""), { READS_CUT: "7,8,9" })).items.length === 2, "higher cut-offs hide more without re-rating");
+// Search (21 Dec): every shown pick of every day, by title / source / note / topic / key points; hidden ones never.
+await db2.run("UPDATE reads SET bul = '[\"Hyperscalers need 50,000 electricians\"]' WHERE title LIKE 'Is the US%'");
+const sq = async q => readsAnswer(db2, new URLSearchParams("q=" + encodeURIComponent(q)), {});
+ok((await sq("datacenters")).items.length === 1 && (await sq("datacenters")).items[0].day === "2026-12-19", "search by title, answer has the day");
+ok((await sq("ELECTRICIANS")).items.length === 1 && (await sq("electricians")).items[0].b.length === 1, "search inside key points, any capitals");
+ok((await sq("test")).total === 3, "search by source name finds all 3 shown");
+ok((await sq("you learn")).total === 3 && (await sq("ai")).total === 3, "search the note and topic");
+ok((await sq("routine")).total === 0, "a piece below the cut-off is never found");
+ok((await sq("datacenters foreign")).total === 0, "every word must match");
+ok((await sq("fw")).total === 0, "JSON field names are not searched");
+ok((await sq("%")).total === 0 && (await sq("x")).q === "", "% is literal; 1-letter words ignored");
 
 // Failures: 3 tries then given up; a key problem stops the run.
 readsSchemaReset();

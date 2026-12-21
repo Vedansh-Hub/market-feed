@@ -230,6 +230,35 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:calc(100vw - 32px)}
 #toast a{color:inherit;font-weight:600}
 #toast[hidden]{display:none}
+/* Search (owner, 21 Dec: "no search to find previous articles"): the magnifier at the end of the toolbar turns the
+   toolbar into a box; results = every shown pick of every day (title, source, note, key points), newest day first. */
+.findbtn svg{width:15px;height:15px}
+.qwrap{display:none;flex:1;align-items:center;gap:8px}
+.bar.sopen>:not(.qwrap){display:none}
+.bar.sopen .qwrap{display:flex}
+.qwrap input{flex:1;min-width:0;min-height:38px;padding:6px 12px 6px 36px;border:1px solid var(--chipline);border-radius:10px;background:var(--card) no-repeat 11px 50%/16px 16px;color:var(--ink);font:inherit;font-size:16px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f8474' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E")}
+.qwrap input:focus-visible{outline:2px solid var(--ink);outline-offset:-1px}
+.qwrap input::-webkit-search-cancel-button{display:none}
+.qx{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--chipline);display:grid;place-items:center;color:var(--ink);background:var(--card)}
+.qx:focus-visible{outline:2px solid var(--ink)}
+.sline{padding:12px 0 2px;font-size:13px;color:var(--grey)}
+.sline b{color:var(--ink);font-weight:600}
+.sday{margin:26px 0 0;padding:0 0 6px;border-bottom:2px solid var(--ink);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink);display:flex;justify-content:space-between;gap:10px}
+.sday .n{color:var(--grey);font-weight:600}
+.sday button{all:unset;cursor:pointer;color:var(--grey);font-weight:600;letter-spacing:.5px;text-transform:none;font-size:12.5px}
+.sday button:hover{color:var(--ink);text-decoration:underline}
+.sres .pick{grid-template-columns:minmax(0,1fr);padding:20px 0}
+.sres .pick h3{margin-top:6px}
+mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
+/* Phones: the toolbar has no room left (the day button would shrink to "T…"), so the search sits under the date line. */
+.mfind{display:none}
+@media(max-width:600px){.sres .pick .tp{padding-right:102px}
+  .bar #findBtn{display:none}
+  .mfind{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;margin:14px auto 0;min-height:40px;padding:6px 14px;border:1px solid var(--chipline);border-radius:10px;background:var(--card);color:var(--grey);font-size:14px;text-align:left}
+  .mfind svg{width:16px;height:16px;flex:none}
+  .mfind:focus-visible{outline:2px solid var(--ink)}
+  .sopenm .mfind{display:none}}
 .skel{height:14px;border-radius:7px;background:var(--soft);margin:10px 0}
 </style>
 </head>
@@ -246,6 +275,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
       <h1 class="serif" id="title">Most curated reads of the day</h1>
       <p class="dsub serif"><i>Hand-picked long reads from <a data-src href="#sources"><span id="nFeeds2">78</span> sources</a>. Ideas, not headlines.</i></p>
       <div class="when" id="when">&nbsp;</div>
+      <button type="button" class="mfind" id="findBtn2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search every day’s picks</button>
     </section>
     <div class="bar">
       <nav class="seg days" id="days" aria-label="Choose a day"></nav>
@@ -257,6 +287,8 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
         <button type="button" data-f="3" aria-label="Three stars only"><span class="s">★★★</span></button>
       </div>
       <button type="button" class="tbtn2 srcbtn" id="srcBtn" aria-haspopup="dialog" aria-label="Sources" title="Sources"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="srcLbl"><span class="w">Sources</span></span></button>
+      <button type="button" class="tbtn2 findbtn" id="findBtn" aria-label="Search all picks" title="Search all picks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Search</span></button>
+      <div class="qwrap"><input id="q" type="search" placeholder="Search every day’s picks" aria-label="Search every day’s picks" autocomplete="off" enterkeyhint="search" maxlength="100"><button type="button" class="qx" id="qX" aria-label="Close search" title="Close search">✕</button></div>
     </div>
     <div id="dayMenu" role="menu" hidden></div>
     <div id="list" aria-live="polite"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:40%"></div></div>
@@ -367,6 +399,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 
   function dayName(d) { return d === todayKey() ? "Today" : d === yest() ? "Yesterday" : fChip.format(noon(d)); }
   function render() {
+    if (sOpen) { renderSearch(); return; }
     if (!data) return;
     const d = data.day, isToday = d === todayKey();
     $("#title").textContent = d === yest() && !isToday ? "Most curated reads of yesterday" : "Most curated reads of the day";
@@ -471,6 +504,62 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   function closeSources() { $("#veil").hidden = $("#srcPanel").hidden = true; spFrom?.focus?.(); }
   const saveOff = () => { store("readsOff", JSON.stringify([...off])); render(); };
 
+  // ---- Search (owner, 21 Dec): every day's shown picks, asked from the Worker (GET /reads?q=words; no AI) ----
+  let sOpen = false, sRes = null, sWant = "", sT = 0, sSeq = 0, sErr = false;
+  const findIt = id => (sOpen && sRes?.items.find(x => x.id === id)) || data?.items.find(x => x.id === id);
+  const words = q => [...new Set(q.toLowerCase().split(/\s+/).filter(w => w.length >= 2))].slice(0, 8);
+  // Mark the matched words (text is escaped first; the marks go only around whole escaped matches).
+  const hl = (t, ws) => { let h = esc(t); if (!ws.length) return h;
+    const re = new RegExp("(" + ws.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+    return h.split(/(<[^>]*>|&[a-z#0-9]+;)/i).map((p, i) => i % 2 ? p : p.replace(re, "<mark>$1</mark>")).join(""); };
+  const fDayFull = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  function openSearch() {
+    sOpen = true; $(".bar").classList.add("sopen"); document.body.classList.add("sopenm"); $("#q").focus(); closeDays();
+    renderSearch();
+  }
+  function closeSearch() {
+    sOpen = false; sRes = null; sWant = ""; $("#q").value = ""; $(".bar").classList.remove("sopen"); document.body.classList.remove("sopenm"); clearTimeout(sT); sSeq++;
+    render(); (innerWidth > 600 ? $("#findBtn") : $("#findBtn2")).focus();
+  }
+  function askSearch() {
+    clearTimeout(sT);
+    const q = $("#q").value.trim(), ws = words(q);
+    if (ws.join(" ") === sWant && sRes) return;
+    sWant = ws.join(" "); sErr = false;
+    if (!ws.length) { sRes = null; renderSearch(); return; }
+    sT = setTimeout(async () => {
+      const my = ++sSeq;
+      try {
+        const r = await fetch(API + "?q=" + encodeURIComponent(sWant), { cache: "no-store" });
+        if (!r.ok) throw new Error(r.status);
+        const j = await r.json();
+        if (my !== sSeq || !sOpen) return;
+        sRes = j; renderSearch();
+      } catch { if (my === sSeq && sOpen) { sErr = true; sRes = null; renderSearch(); } }
+    }, 300);
+    renderSearch(true);
+  }
+  function renderSearch(waiting) {
+    const ws = words($("#q").value.trim()), mine = saved();
+    if (!ws.length) { $("#list").innerHTML = `<div class="sline">Type a word or two to search every day’s picks: titles, sources, notes and key points.</div>`; return; }
+    if (sErr) { $("#list").innerHTML = `<div class="empty"><p class="serif">Can’t search right now</p><div>Check your connection and try again.</div><button type="button" class="chip" id="sRetry">Try again</button></div>`; return; }
+    if (!sRes || sRes.q !== ws.join(" ")) { if (waiting || !sRes) $("#list").innerHTML = `<div class="sline">Searching every day’s picks…</div><div class="skel" style="width:70%"></div><div class="skel" style="width:50%"></div>`; return; }
+    const items = sRes.items;
+    if (!items.length) { $("#list").innerHTML = `<div class="empty"><p class="serif">No picks match “${esc($("#q").value.trim())}”</p><div>Try fewer or different words. Every word has to appear in the title, source, note or key points.</div></div>`; return; }
+    const byDay = [];
+    for (const it of items) { const g = byDay[byDay.length - 1]; if (g && g[0] === it.day) g[1].push(it); else byDay.push([it.day, [it]]); }
+    const card = it => `<article class="pick" data-id="${esc(it.id)}"><div>` +
+      `<div class="tp"><span class="st" role="img" aria-label="${starsLabel(it.stars)}">${stars(it.stars)}</span>${it.t ? `<span class="topic">${hl(it.t, ws)}</span>` : ""}</div>` +
+      `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title, ws)}</a></h3>${it.w ? `<p class="why">${hl(it.w, ws)}</p>` : ""}` +
+      (KP_ON && it.b?.length ? `<div class="kph">Key points${it.bp ? " · from the free preview" : ""}</div><ul class="kp">${it.b.map(x => `<li>${hl(x, ws)}</li>`).join("")}</ul>` : "") +
+      `<div class="meta">${logo(it.site)}<span class="nm">${hl(it.site, ws)}</span>${it.m ? `<span aria-hidden="true">·</span><span>${it.m} min</span>` : ""}${pill(it.pay)}<span class="sp"></span>${shareBtn(it)}${saveBtn(it, mine)}</div></div></article>`;
+    const n = sRes.total;
+    $("#list").innerHTML = `<div class="sline"><b>${n}</b> pick${n === 1 ? "" : "s"} match across all days${n > items.length ? ` · showing the newest ${items.length}` : ""}</div><div class="sres">` +
+      byDay.map(([d, list]) => `<h2 class="sday"><span>${esc(d === todayKey() ? "Today" : d === yest() ? "Yesterday" : fDayFull.format(noon(d)))}</span><button type="button" data-sday="${d}">Open day →</button></h2>` + list.map(card).join("")).join("") + `</div>`;
+  }
+  $("#q").addEventListener("input", askSearch);
+  $("#q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#q").blur(); } });
+
   async function load(d, quiet) {
     try {
       const r = await fetch(API + (d ? "?d=" + d : ""), { cache: "no-store" });
@@ -491,6 +580,11 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
 
   document.addEventListener("click", e => {
     if (e.target.closest("#retry")) { load(data?.day || want); return; }
+    if (e.target.closest("#findBtn, #findBtn2")) { openSearch(); return; }
+    if (e.target.closest("#qX")) { closeSearch(); return; }
+    if (e.target.closest("#sRetry")) { sWant = ""; askSearch(); return; }
+    const sd = e.target.closest("[data-sday]");
+    if (sd) { const d = sd.dataset.sday; sOpen = false; sRes = null; sWant = ""; $("#q").value = ""; $(".bar").classList.remove("sopen"); document.body.classList.remove("sopenm"); load(d).then(() => scrollTo({ top: 0 })); return; }
     if (e.target.closest("#dayBtn")) { $("#dayMenu").hidden ? openDays() : closeDays(); return; }
     if (!$("#dayMenu").hidden && !e.target.closest("#dayMenu")) closeDays();
     if (e.target.closest("#dayMenu [data-d]")) closeDays();
@@ -505,10 +599,10 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
     const f = e.target.closest("[data-f]");
     if (f) { filter = +f.dataset.f; store("readsFilter", String(filter)); render(); return; }
     const sh = e.target.closest("[data-share]");
-    if (sh) { const it = data.items.find(x => x.id === sh.dataset.share); if (it && window.MKTShare) sharePick(sh, it); return; }
+    if (sh) { const it = findIt(sh.dataset.share); if (it && window.MKTShare) sharePick(sh, it); return; }
     const s = e.target.closest("[data-save]");
     if (s) {
-      const it = data.items.find(x => x.id === s.dataset.save); if (!it) return;
+      const it = findIt(s.dataset.save); if (!it) return;
       const list = nbLoad(), i = list.findIndex(x => x.id === nbId(it));
       if (i >= 0) { list.splice(i, 1); if (nbSave(list)) toast("Removed from Notebook"); }
       else { list.unshift(nbItem(it)); if (nbSave(list)) toast("Saved to Notebook", true); }
@@ -517,7 +611,7 @@ h1{margin:0;font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.01em
   });
   window.addEventListener("storage", e => { if (e.key === NB) render(); });
   $("#spFind").addEventListener("input", paintSources);
-  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#dayMenu").hidden) { closeDays(); $("#dayBtn").focus(); } else if (!$("#srcPanel").hidden) closeSources(); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (sOpen && $("#srcPanel").hidden && $("#dayMenu").hidden && (!$("#shareMenu") || $("#shareMenu").hidden)) { closeSearch(); return; } if (!$("#dayMenu").hidden) { closeDays(); $("#dayBtn").focus(); } else if (!$("#srcPanel").hidden) closeSources(); });
   addEventListener("resize", () => { if (!$("#dayMenu").hidden) closeDays(); });
   addEventListener("scroll", () => { if (!$("#dayMenu").hidden && innerWidth > 600) closeDays(); }, { passive: true });
   if (location.hash === "#sources") setTimeout(openSources, 300);

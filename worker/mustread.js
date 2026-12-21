@@ -1019,6 +1019,7 @@ export async function readsAnswer(db, params, env = {}) {
   const c = cuts(env);
   // ?last=1: only "when did the newest pick appear" (the main page's dot on the Must read button; tiny answer).
   if (params.has("last")) return { last: await getMeta(db, "reads_last_shown") };
+  if (params.has("q")) return readsSearch(db, params.get("q"), c);
   const days = (await db.all("SELECT day, COUNT(*) AS n, SUM(CASE WHEN score >= ? THEN 1 ELSE 0 END) AS top FROM reads WHERE state = 'done' AND score >= ? GROUP BY day ORDER BY day DESC LIMIT 400", c[2], c[0]))
     .map(r => [r.day, r.n, r.top || 0]);
   const want = params.get("d");
@@ -1028,6 +1029,23 @@ export async function readsAnswer(db, params, env = {}) {
       return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, feeds: READ_FEEDS.length + SWEEP_SITES.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
+}
+// Search (owner, 21 Dec: "no search for previous articles on Insights"): every SHOWN pick of every day whose title,
+// source, one-line note, topic or key points hold EVERY word (2+ letters, ≤8 words). Plain LIKE over D1, no AI.
+// Newest day first, then score; ≤READS_SEARCH_CAP rows + the total. The scraping guard (Origin + limits) covers /reads.
+const READS_SEARCH_CAP = 100;
+export async function readsSearch(db, q, c) {
+  const ws = [...new Set(String(q || "").slice(0, 100).toLowerCase().split(/\s+/).filter(w => w.length >= 2))].slice(0, 8);
+  if (!ws.length) return { q: "", items: [], total: 0, cap: READS_SEARCH_CAP };
+  const esc = w => "%" + w.replace(/[\\%_]/g, x => "\\" + x) + "%";
+  const one = "(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(site) LIKE ? ESCAPE '\\' OR LOWER(CASE WHEN json_valid(ai) THEN COALESCE(json_extract(ai, '$.w'), '') || ' ' || COALESCE(json_extract(ai, '$.t'), '') ELSE '' END) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(bul, '')) LIKE ? ESCAPE '\\')";
+  const where = "state = 'done' AND score >= ? AND " + ws.map(() => one).join(" AND ");
+  const args = [c[0], ...ws.flatMap(w => [esc(w), esc(w), esc(w), esc(w)])];
+  const total = (await db.all(`SELECT COUNT(*) AS n FROM reads WHERE ${where}`, ...args))[0]?.n || 0;
+  const items = (await db.all(`SELECT id, day, site, title, link, published, pay, score, ai, bul, bst FROM reads WHERE ${where} ORDER BY day DESC, score DESC, published DESC LIMIT ${READS_SEARCH_CAP}`, ...args))
+    .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
+      return { id: r.id, day: r.day, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
+  return { q: ws.join(" "), items, total, cap: READS_SEARCH_CAP };
 }
 const PROBE_URLS = [
   gnewsUrl("site:mining.com"), "https://news.google.com/rss/search?q=mining.com&hl=en-IN&gl=IN&ceid=IN:en",

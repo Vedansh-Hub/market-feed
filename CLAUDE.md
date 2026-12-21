@@ -1031,6 +1031,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
   ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
+  **Search (owner, 21 Dec, Worker code 154; no AI):** GET /reads?q=words (`readsSearch`, edge-cached 30 s per query, under
+  the scraping guard like all /reads) = every SHOWN pick (score ≥ cut) of every day whose title, source, note (ai.w),
+  topic (ai.t) or key points (bul) hold every word (2+ letters, ≤8; LIKE), newest day first, ≤100 + total. Page: toolbar
+  "Search" button (>600 px) / full-width "Search every day's picks" box under the date line (phones: the toolbar has no
+  room, the day button shrank to "T…") → the toolbar becomes the box + ✕ (Esc closes); results grouped by day with
+  "Open day →", matches marked; save/share work on results. Test: check-reads.mjs (search checks).
   **The chain (owner, 20 Dec, Worker code 97): "read everything" + batch mode + key points for every starred piece.**
   `SWEEP_SITES` = home/section pages of all 28 live-feed sites (each page every 30 min, slot = page index mod 30 after the
   feeds; `parseSweep`: same-site links, text 30-220 chars, a path part with 3+ hyphens, `SWEEP_SKIP` photo/video/live/sport/
