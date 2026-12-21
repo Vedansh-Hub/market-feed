@@ -425,7 +425,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const { SEARCH_SOURCES } = await import("../worker/mustread.js");
   const html = readFileSync(new URL("../docs/mustread.html", import.meta.url), "utf8");
   const block = html.slice(html.indexOf("const GROUPS = ["), html.indexOf("const LOCKED"));
-  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|Found by AI search|once a day|)$/.test(x));
+  const page = [...block.matchAll(/"([^"]*)"/g)].map(m => m[1]).filter(x => !/^(Opinion and columns|Explainers and data|Energy, mining, defence|Tech, science and ideas|Whole sites, read in full|Found by AI search|once a day|3 times a day|)$/.test(x));
   const worker = allSources();
   ok(page.length === worker.length && worker.every(w => page.includes(w)), "page Sources list = Worker sources: " + worker.filter(w => !page.includes(w)).concat(page.filter(p => !worker.includes(p))).join(", "));
 }
