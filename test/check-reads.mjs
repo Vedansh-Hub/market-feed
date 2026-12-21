@@ -157,7 +157,15 @@ ok((await sq("routine")).total === 0, "a piece below the cut-off is never found"
   ok((await readsAnswer(db2, new URLSearchParams("d=2026-12-19"), {})).items.some(i => i.id === top && i.stars === 3 && i.o === undefined), "Back to AI restores the score's stars");
   ok(!(await M.teachRows(db2)).some(r => r.title.startsWith("Is the US")), "an undone mark is no longer an example");
   ok(skipTitle("आपका डेटा लीक हुआ तो कंपनी पर लगेगा जुर्माना") && !skipTitle("India’s ₹250 crore data fine — who gets paid?"), "non-English titles skipped, English with ₹ kept");
-  ok(/news report .*even with a few lines of background/.test(READS_SYSTEM) && /at least ONE thing the day's headlines don't/.test(READS_SYSTEM), "stricter 1-star rule in the prompt");
+  ok(/at least ONE thing the day's headlines don't/.test(M.READS_SYSTEM_STRICT) && !/at least ONE thing/.test(READS_SYSTEM), "stricter rule kept aside, not live");
+  // Economic Times' own-site pieces need 2 stars (owner's marks, 21 Dec); an owner's mark still wins.
+  await db2.batch([["INSERT INTO reads (id, site, title, link, seen, day, score, state) VALUES ('e000000000000001', 'Economic Times', 'ET one star piece', 'https://et.example/1', '2026-12-19T12:00:00Z', '2026-12-19', 6.6, 'done')", []],
+    ["INSERT INTO reads (id, site, title, link, seen, day, score, state) VALUES ('e000000000000002', 'Economic Times', 'ET two star piece', 'https://et.example/2', '2026-12-19T12:00:00Z', '2026-12-19', 7.2, 'done')", []]]);
+  let e = (await readsAnswer(db2, new URLSearchParams("d=2026-12-19"), {})).items;
+  ok(!e.some(i => i.id === "e000000000000001") && e.find(i => i.id === "e000000000000002")?.stars === 2, "ET: 1-star piece hidden, 2-star shown");
+  await M.markRead(db2, { id: "e000000000000001", own: 1 });
+  e = (await readsAnswer(db2, new URLSearchParams("d=2026-12-19"), {})).items;
+  ok(e.find(i => i.id === "e000000000000001")?.stars === 1, "owner's mark brings an ET 1-star piece back");
   const before = JSON.stringify(await db2.all("SELECT id, own FROM reads ORDER BY id"));
   await readsTick(db2, { READS_OFF: "" }, new Date("2026-12-21T12:00:00Z"), { fetch: async () => [], feeds: [], sweep: [] });
   ok(JSON.stringify(await db2.all("SELECT id, own FROM reads ORDER BY id")) === before && (await db2.all("SELECT v FROM meta WHERE k = 'reads_seed_21dec'"))[0]?.v === String(M.SEED_LEN), "seed of 21 Dec runs once, touches only its own pieces");

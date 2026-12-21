@@ -31,7 +31,7 @@ const BATCH_MAX = 100;      // requests per batch
 const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored but never rated
 // Raise READS_V when READS_SYSTEM changes: pieces of the last 3 days are scored again once (owner, 19 Dec:
 // the first prompt was far too strict, 8 of 58 passed).
-export const READS_V = 2; // NOT raised for the 21 Dec 1★ rule: it applies to new pieces only (a rescore costs ~1,000 Opus calls)
+export const READS_V = 2;
 const SLOTS = 30;           // minute of the day mod 30 → sources i, i+30, … are read: each source every 30 minutes
 
 // The owner's shortlist (19 Dec), feeds found by the 19 Dec probe (test/reads-probe-result*.md on the probe branch).
@@ -456,6 +456,31 @@ Score the piece from 0 to 10. 10 = a super, one-of-a-kind piece. Judge it on the
 Scale (the site shows 8.0+ as 3 stars, 7.0-7.9 as 2 stars, 6.0-6.9 as 1 star, below 6 is hidden):
 - 8.0-10: a big idea or original insight you won't find in the news; strong on most qualities; you'd forward it to a friend.
 - 7.0-7.9: a clear explainer or a well-argued view backed by facts; you learn something real.
+- 6.0-6.9: a decent analysis, opinion or explainer on a topic that matters to business, the economy, markets, policy, energy, technology, science or defence, even on familiar ground.
+- below 6: a plain news report (who said or did what today), a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle, or anything with nothing to learn.
+How to calibrate: the sources were hand-picked by the site owner for quality, so a typical analysis, explainer or opinion piece from them deserves 6-7, and a good one 7-8. For example, "Why does India's biggest state discom want to go public?" (a plain explainer of discom finances) ≈ 7.2; "Trade deals won't save India from the China shock, but here's what might" (an argued column with facts) ≈ 7.5; "Is the US running out of people to build datacenters?" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
+
+Answer with only JSON: {"score": <0-10, one decimal>, "why": "<only if score >= 6: one plain sentence, at most 22 words, on what the reader will learn or why it matters; no hype, never 'this article'>", "topic": "<only if score >= 6: 1-3 words, e.g. AI, Power, Trade, Defence, Mining, Markets, Banking, Climate>"}`;
+
+// The stricter 1-star rule tried on 21 Dec (test/ai-reads-1star-test.mjs): it hid half of what the owner dropped but
+// also half of what they kept, and pulled most 2-star picks down to 1. NOT used; kept for a later test.
+export const READS_SYSTEM_STRICT = `You pick "must reads" for MKT FLASH, a site read by Indian stock market investors: analysis, explainers, research and big ideas worth an investor's time. Not news.
+
+Score the piece from 0 to 10. 10 = a super, one-of-a-kind piece. Judge it on these ten qualities:
+1. Interesting: a reader would want to read it to the end.
+2. Knowledge-rich: facts, data or explanation the reader didn't have before.
+3. Eye-opening: it changes how you see a company, sector, market, policy or the economy.
+4. Forward-looking: it says what is coming next, not just what happened.
+5. Trend-catching: it spots a shift early (a new technology, a policy turn, a move in money flows).
+6. Original data or research: its own numbers, surveys, field reporting or charts, not a summary of others' work.
+7. Contrarian with evidence: it challenges what most people believe and backs that up with facts.
+8. Connects the dots: it links things across sectors, countries or time.
+9. Expert voice: written by someone who really knows the field (practitioner, researcher, insider).
+10. Clarity: it explains something complex in simple words.
+
+Scale (the site shows 8.0+ as 3 stars, 7.0-7.9 as 2 stars, 6.0-6.9 as 1 star, below 6 is hidden):
+- 8.0-10: a big idea or original insight you won't find in the news; strong on most qualities; you'd forward it to a friend.
+- 7.0-7.9: a clear explainer or a well-argued view backed by facts; you learn something real.
 - 6.0-6.9: a solid piece on business, the economy, markets, policy, energy, technology, science or defence that gives an investor at least ONE thing the day's headlines don't: its own data or numbers, a clear argument backed by facts, expert or insider knowledge, or a link between separate events. A competent piece on familiar ground with none of these is below 6.
 - below 6: a plain news report (who said or did what today), even with a few lines of background or "what it means" added (a regulator's move, a company's plan, fund flows, a market or crypto outlook, an outage, a court ruling); a recap of a known event; an interview or quote story where an executive, fund manager or official mostly gives views or an outlook; a generic essay ("the way to…", "how India can…", "a test for 2027", "X needs to…") with no new facts and no sharp argument; a social or workplace trend story with no investing angle; a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle; a piece not in English; or anything with nothing to learn.
 How to calibrate: the sources were hand-picked by the site owner for quality, so a real analysis or explainer from them that teaches something deserves 6-7, and a good one 7-8; a news story written up as analysis deserves 5-5.9. The owner's own marks (when listed below these rules) show their taste: follow them. For example, "Why does India's biggest state discom want to go public?" (a plain explainer of discom finances) ≈ 7.2; "Trade deals won't save India from the China shock, but here's what might" (an argued column with facts) ≈ 7.5; "Is the US running out of people to build datacenters?" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
@@ -472,8 +497,9 @@ export function readScore(text) {
   if (score < 6) return { score };
   return { score, w: String(x.why || "").trim().slice(0, 220), t: String(x.topic || "").trim().slice(0, 30) };
 }
-// The owner's newest marks as examples for Opus (21 Dec, like the live feed's Important flags): one line each.
-// They go after the fixed rules, in the cached part, so repeat calls pay ~1/10 for them.
+// The owner's newest marks as examples for Opus (21 Dec, like the live feed's Important flags): one line each, after the
+// fixed rules, in the cached part. OFF unless var READS_TEACH="1": on 21 Dec's 88 marks they barely helped (test D) and
+// lowered 2-star picks; marks are kept so a later test with hundreds of them can decide.
 export const EXAMPLES_MAX = 120;
 const MARK_WORD = ["HIDDEN", "1 STAR", "2 STARS", "3 STARS"];
 export function examplesText(rows) {
@@ -513,8 +539,12 @@ export function cuts(env = {}) {
 export const starsOf = (score, c = [6, 7, 8]) => score == null ? 0 : score >= c[2] ? 3 : score >= c[1] ? 2 : score >= c[0] ? 1 : 0;
 // The owner's marks (21 Dec, owner: "a toggle which lets you make any change, drop, promote, demote"): own = 0 hides a
 // piece, 1-3 = its stars, whatever Opus scored; null = the score decides. SHOWN = "is on the page" (bind c[0]).
-export const SHOWN = "(own >= 1 OR (own IS NULL AND score >= ?))";
-export const starsFor = (r, c = [6, 7, 8]) => r.own != null ? Math.max(0, Math.min(3, r.own)) : starsOf(r.score, c);
+// Sources that need more than 1 star to show (owner's marks of 21 Dec: of the 19 one-star pieces found on Economic
+// Times' own site, 16 were dropped). Their 2- and 3-star pieces show as usual. Owner's marks still win.
+export const SITE_MIN = Object.freeze({ "Economic Times": 7 });
+const siteMinSql = Object.entries(SITE_MIN).map(([k, v]) => ` AND (site <> '${k.replace(/'/g, "''")}' OR score >= ${+v})`).join("");
+export const SHOWN = `(own >= 1 OR (own IS NULL AND score >= ?${siteMinSql}))`;
+export const starsFor = (r, c = [6, 7, 8]) => r.own != null ? Math.max(0, Math.min(3, r.own)) : r.score < (SITE_MIN[r.site] ?? 0) ? 0 : starsOf(r.score, c);
 // One pick as the page gets it. o = the owner's mark (only when set: the admin's page shows it as "your mark").
 function pickOut(r, c) {
   const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
@@ -563,7 +593,7 @@ export async function ratePending(db, client, opts = {}) {
     const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
     const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
     let got = null, err = "";
-    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, examplesText(await teachRows(db))); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
+    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, opts.teach ? examplesText(await teachRows(db)) : ""); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
     used++;
     if (got) {
       const old = r.ai ? JSON.parse(r.ai) : {};
@@ -680,7 +710,7 @@ export async function submitScores(db, client, opts = {}) {
   if (!rows.length) return 0;
   const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
   const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
-  const ex = examplesText(await teachRows(db));
+  const ex = opts.teach ? examplesText(await teachRows(db)) : "";
   let b;
   try {
     b = await client.batches.create(rows.map(r => ({ custom_id: "s_" + r.id, params: scoreParams({ ...r, text: r.txt }, shown.filter(x => x !== r.title), model, ex) })));
@@ -1027,13 +1057,13 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   try { log.sifted = await siftPending(db, client, { t, model: env.READS_SIFT_MODEL || SIFT_MODEL, dayMax: +env.READS_SIFT_MAX || SIFT_DAY_MAX }); }
   catch (e) { log.siftError = e.message.slice(0, 160); }
   if (env.READS_BATCH === "0" || !client.batches) { // the old way: one by one, full price
-    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX }); }
+    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH === "1" }); }
     catch (e) { log.aiError = e.message.slice(0, 160); }
     return log;
   }
   try {
     log.prepped = await prepPending(db, { t, check });
-    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX });
+    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH === "1" });
     if (env.READS_POINTS !== "0") {
       log.points = await prepPoints(db, { t, c, text: opts.text || fetchArticleText });
       if (m % 10 === 9) log.pointsBatched = await submitPoints(db, client, { t, model: env.READS_POINTS_MODEL || BULLET_MODEL, dayMax: +env.READS_POINTS_MAX || BULLET_DAY_MAX });
