@@ -119,7 +119,8 @@ const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
 // is the LAST fallback for a source whose own reads AND its Google News list both fail (see `fallback`).
 export const SEARCH_SOURCES = Object.freeze([ // owner, 20 Dec: sites that block us everywhere = AI search, Insights only
   // owner, 21 Dec: 3 times a day (9:37 AM, 1:37 PM, 6:37 PM IST) instead of once, so pieces arrive the same morning/afternoon
-  { site: "Moneycontrol", domain: "moneycontrol.com", hourUtc: [4, 8, 13] }, { site: "ETAuto", domain: "auto.economictimes.indiatimes.com", hourUtc: [4, 8, 13] },
+  // Moneycontrol removed 21 Dec (owner): Claude's web search refuses moneycontrol.com ("domains are not accessible").
+  { site: "ETAuto", domain: "auto.economictimes.indiatimes.com", hourUtc: [4, 8, 13] },
 ].map(Object.freeze));
 
 // Whole-site sweep (owner, 20 Dec: "read everything ... we don't leave anything"): the home and section pages of

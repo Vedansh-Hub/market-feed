@@ -1103,7 +1103,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   redone (its web-app icon was a wolf; now "#S"). /reads/status?probe=1 = fixed list of news-list addresses tried FROM Cloudflare.
   The 5 Google News sources added at code 123 were removed at 125: Mining.com, Indian Express, Financial Express went into
   the LIVE feed (below); Moneycontrol + ETAuto block Cloudflare everywhere (feeds, sitemaps): owner picked AI web search only
-  (no Bing), so they are SEARCH_SOURCES (Insights only, page group "Found by AI search"). Searched 3 times a day since code 163 (owner, 21 Dec): 04/08/13:07 UTC = 9:37 AM, 1:37 PM, 6:37 PM IST (`hourUtc` = list). Owner's rule: AI search never feeds the live feed.
+  (no Bing), so they are SEARCH_SOURCES (Insights only, page group "Found by AI search"). Moneycontrol REMOVED 21 Dec (owner, code 166): Claude's web search refuses moneycontrol.com too; owner declined workarounds (no bypassing blocks). Searched 3 times a day since code 163 (owner, 21 Dec): 04/08/13:07 UTC = 9:37 AM, 1:37 PM, 6:37 PM IST (`hourUtc` = list). Owner's rule: AI search never feeds the live feed.
   Paywalled / short pieces (owner, 20 Dec, code 99): key points from the FREE PREVIEW
   only (feed description + public opening, ≥250 chars; NEVER anything behind the paywall: owner asked, refused) → bst "prev",
   answer `bp: 1`, page label "Key points · from the free preview". Estimate given to the owner: Insights ~$20/month all in. docs/logos/toi.png keeps getting emptied by the logo workflow
