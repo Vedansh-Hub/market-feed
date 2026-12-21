@@ -275,6 +275,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   AI error, chat paused, guide due) or "All good", six cards (`kcard`: value, ▲/▼ vs yesterday, `spark` trend line from
   visitors.days / chart), people-on-the-site chart + Where from, Most read + "How the site is doing" rows (`hrow`, dot per part),
   quick tool buttons. Same data as before (one /ai/console call); no Worker change.
+- **Console menu v2 (owner, 21 Dec; picked look "E · two floating cards" from 5 in project files console-mockup/nav-desktop/sheet.png; page-only):**
+  computers (≥761 px): menu and page on two white cards on the grey background, `.wrap` up to 1,480 px. Group names with
+  2+ pages fold on tap (`data-fold`, small chevron; localStorage "conFold", device only); a folded group still shows the
+  open page and its waiting counts on the group name. New group **X** (X queue, X account) BEFORE Community; System =
+  Force update only. Phones: 6 groups in the bottom bar (fits at 320).
 - **AI costs in the Console (20 Dec, owner: "all AI related costs tracked daily for each page and total"; Worker code 135):**
   worker/aicost.js. `apiClient(key, base, meter)` (rate.js) takes {db: raw D1 binding, page}; every answer's real `usage`
   goes to D1 table `ai_use` (day IST, page, model, batch 0/1 → n, i, o, cr, cw5, cw1, ws) via `meterUse` (NOT awaited for
