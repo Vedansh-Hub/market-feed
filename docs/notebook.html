@@ -389,7 +389,13 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   // Which tab an item lives in: h headlines, n notes, p PIB, o policy, i Insights.
   const tabOf = it => isPolicy(it) ? "o" : isNote(it) ? "n" : isPib(it) ? "p" : isRead(it) ? "i" : "h";
   // Label every item of a tab already carries (the tab says it): not offered as a filter chip there.
-  const TAB_LABEL = { o: ["policy"], i: ["insights", "must read"], p: [] };
+  // "Paper" is added by /paper to every saved newspaper story: the source chips already name the paper, so it isn't
+  // offered as a chip on Headlines (21 Dec, owner: it stood apart from the sources); the card still shows it.
+  const TAB_LABEL = { o: ["policy"], i: ["insights", "must read"], p: [], h: ["paper"] };
+  // /paper saves its stories as "ET" / "Mint"; the live feed calls them "Economic Times" / "Livemint". One name per
+  // source, so the chips don't show the same paper twice (21 Dec, owner). Stored items are left as they are.
+  const SITE_SAME = { "ET": "Economic Times", "Mint": "Livemint" };
+  const siteOf = it => SITE_SAME[it.site] || it.site;
   const labelsOf = it => Array.isArray(it.labels) ? it.labels : [];
   const lkey = l => String(l).toLowerCase();
   const cleanLabel = l => String(l || "").replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, LABEL_MAX);
@@ -418,9 +424,9 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     return String(text ?? "").split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
   }
   const matches = it => {
-    if (src && (isNote(it) || it.site !== src)) return false;
+    if (src && (isNote(it) || siteOf(it) !== src)) return false;
     if (lab && !labelsOf(it).some(l => lkey(l) === lab)) return false;
-    const hay = [it.title, it.summary, it.site, it.note, it.text, labelsOf(it).join(" ")].join(" ").toLowerCase();
+    const hay = [it.title, it.summary, it.site, siteOf(it), it.note, it.text, labelsOf(it).join(" ")].join(" ").toLowerCase();
     return words().every(w => hay.includes(w));
   };
   const plural = (n, one, many) => `<b>${n.toLocaleString("en-IN")}</b> ${n === 1 ? one : many}`;
@@ -431,7 +437,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const pi = document.querySelector(".lpick input"); if (pi) pickDraft = pi.value;
     const all = load(), list = all.filter(inTab);
     // Filters that no longer fit anything switch themselves off.
-    if (src && !list.some(x => x.site === src)) src = "";
+    if (src && !list.some(x => siteOf(x) === src)) src = "";
     if (lab && !list.some(x => labelsOf(x).some(l => lkey(l) === lab))) lab = "";
     if (picking && !list.some(x => x.id === picking)) picking = null;
     if (list.length < 2) { q = ""; src = ""; lab = ""; $("#nbq").value = ""; }
@@ -459,7 +465,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     $("#count").hidden ||= !filtered;
     // Chips: your labels, then (headlines) each source, most saved first. Tap again = off. Hidden when there's nothing to choose.
     const bySite = new Map();
-    if (tab === "h" || tab === "i") for (const it of list) bySite.set(it.site, (bySite.get(it.site) || 0) + 1);
+    if (tab === "h" || tab === "i") for (const it of list) { const st = siteOf(it); bySite.set(st, (bySite.get(st) || 0) + 1); }
     const labels = allLabels(list).filter(l => !(TAB_LABEL[tab] || []).includes(lkey(l.name)));
     const pickLabels = allLabels(all); // the picker offers every label you use, in either tab
     const chips = [];
@@ -503,7 +509,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       return `<article class="item" data-id="${esc(it.id)}"><div>
         <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
         ${it.summary ? `<p>${hl(it.summary)}</p>` : ""}
-        <div class="meta"><span><b>${hl(it.site)}</b>${when ? " · " + esc(when) : ""}</span><button type="button" class="shbtn" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
+        <div class="meta"><span><b>${hl(siteOf(it))}</b>${when ? " · " + esc(when) : ""}</span><button type="button" class="shbtn" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
         <div class="nslot">${note}</div>
         ${lrow}
       </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
