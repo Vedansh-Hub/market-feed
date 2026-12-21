@@ -1275,8 +1275,6 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Site\n<whole AI summary, ≤600 chars cut at a sentence end>" (owner, 19 Dec, code 71: "cleaner": NO big icon, only the
   badge; summary attached); a summary that arrives later (applySummary → notifySoon) re-sends once with `quiet` (sent.s,
   Urgency normal, sw: silent + no renotify, same tag replaces it); tag h-<id>, url ./?h=<id> (page `openHeadline` → goTo, address cleaned); chat url "chat".
-  **App icon number (21 Dec, owner saw "22" after opening):** Android's launcher counts notifications left in the panel;
-  index.html `clearShown()` (open + every return) closes "h-*"/"test" ones + clearAppBadge, chat.html closes "c-*".
   sw.js `push` (skips if a FOCUSED visible tab is on that page; Chrome allows that), `notificationclick` (focus + postMessage
   {type:"open"} or openWindow); badge docs/badge-96.png (white bolt, transparent). GET /push/status = counts, today's
   sent/failed/gone, last error. Test: test/check-push.mjs (decrypts with node:crypto like a phone, VAPID verify, rules; in
