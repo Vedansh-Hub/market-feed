@@ -518,6 +518,10 @@ export async function teachRows(db, n = EXAMPLES_MAX, t = null) {
 // owner's marks made before that midnight once and writes a short guide of the patterns (table reads_guide, every version
 // kept, readable in the Console). Scoring then gets that guide + the newest TEACH_RECENT marks, not hundreds of raw lines.
 export const TEACH_RECENT = 20, TASTE_MARKS = 400;
+// Owner, 21 Dec evening: "start from the next day, so I get time to go through 100s of articles" (rating 17-22 Dec first).
+// No guide and no flags in the scoring before this IST day; the first guide is written just after its midnight.
+// Var READS_TEACH_FROM (YYYY-MM-DD) moves it.
+export const TEACH_FROM = "2026-12-23";
 export const TASTE_WRITER = `You keep the "taste guide" for Insights, a page on MKT FLASH (a site for Indian stock market investors) that lists analysis worth reading, not news. Another AI reads this guide before it scores every new piece 0-10 (6-6.9 = 1 star, 7-7.9 = 2 stars, 8+ = 3 stars, below 6 = not shown). That AI may be a different model from you, so the guide must be complete on its own.
 
 You get the scoring rules, the current guide (if any) and the site owner's own marks: for each piece the stars the owner gave (HIDDEN = should not have been shown) and the score the AI had given before. Work out the owner's TASTE as patterns, not a list of titles:
@@ -1124,19 +1128,20 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   }
   if (!client) return log;
   const c = cuts(env), check = opts.check || checkArticle, m = t.getUTCMinutes();
-  if (env.READS_TEACH !== "0") { // the nightly taste guide (first tick after IST midnight; retries 15 min apart, 3 tries)
+  const teachOn = env.READS_TEACH !== "0" && istDay(t) >= (env.READS_TEACH_FROM || TEACH_FROM);
+  if (teachOn) { // the nightly taste guide (first tick after IST midnight; retries 15 min apart, 3 tries)
     try { const g = await writeTaste(db, client, { t, model: env.READS_MODEL || READS_MODEL }); if (g.ok) log.taste = g; } catch (e) { log.tasteError = e.message.slice(0, 160); }
   }
   try { log.sifted = await siftPending(db, client, { t, model: env.READS_SIFT_MODEL || SIFT_MODEL, dayMax: +env.READS_SIFT_MAX || SIFT_DAY_MAX }); }
   catch (e) { log.siftError = e.message.slice(0, 160); }
   if (env.READS_BATCH === "0" || !client.batches) { // the old way: one by one, full price
-    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH !== "0" }); }
+    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: teachOn }); }
     catch (e) { log.aiError = e.message.slice(0, 160); }
     return log;
   }
   try {
     log.prepped = await prepPending(db, { t, check });
-    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH !== "0" });
+    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: teachOn });
     if (env.READS_POINTS !== "0") {
       log.points = await prepPoints(db, { t, c, text: opts.text || fetchArticleText });
       if (m % 10 === 9) log.pointsBatched = await submitPoints(db, client, { t, model: env.READS_POINTS_MODEL || BULLET_MODEL, dayMax: +env.READS_POINTS_MAX || BULLET_DAY_MAX });

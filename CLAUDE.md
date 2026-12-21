@@ -1056,7 +1056,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **Learning from flags is ON (owner, 21 Dec evening, Worker code 162):** the newest 120 marks are Opus's examples
   (`teachRows`/`examplesText`), but only marks made BEFORE today's IST midnight (`dayStartIst`): a flag acts on the page at
   once and teaches the AI from the next day, so the owner can judge each day's ratings. Already-scored pieces keep their
-  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops.
+  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops. **Start moved to 23 Dec IST (owner, 21 Dec 13:14 UTC: wants time to rate 17-22 Dec first; Worker code 165):** `TEACH_FROM` "2026-12-23" (var READS_TEACH_FROM): before that IST day no guide is written and no flags go into scoring; the first guide is written just after 12 AM IST on 23 Dec from every flag made before it. Flags still act on the page at once. Flags = one click each since 21 Dec (★ / ★★ / ★★★ + a "Hide:" button per reason + Other).
   **Taste guide (owner, 21 Dec: "it should just learn patterns", Worker code 164):** at the first tick after IST midnight
   `writeTaste` (Opus, effort medium, ≤3 tries 15 min apart, meta reads_taste_try_<day>) reads up to 400 marks made before
   that midnight (stars + reason + the AI's score) + the previous guide and writes a ≤600-word guide (`TASTE_WRITER`) into D1

@@ -513,6 +513,11 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const b = M.parseBing(`<rss><channel><item><title>Congress to strongly oppose Banking reform bill seeking to raise FDI limit</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;url=https%3a%2f%2fwww.moneycontrol.com%2fbanking%2fcongress-oppose-14107847.html&amp;c=1&amp;mkt=en-us</link><description>Jairam Ramesh said the provisions were dangerous.</description><pubDate>Sun, 20 Dec 2026 01:55:00 GMT</pubDate></item></channel></rss>`);
   ok(b.length === 1 && b[0].link === "https://www.moneycontrol.com/banking/congress-oppose-14107847.html" && b[0].descr.startsWith("Jairam"), "Bing News: real link + description " + JSON.stringify(b));
 }
+
+{ // learning starts on TEACH_FROM (owner, 21 Dec evening): nothing taught before that IST day
+  const m = await import("../worker/mustread.js");
+  ok(m.TEACH_FROM === "2026-12-23", "learning from flags starts 23 Dec IST");
+}
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);
 
