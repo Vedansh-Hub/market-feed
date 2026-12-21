@@ -2,8 +2,8 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
-them); the list was renumbered on 18 Dec 2026. Last updated 20 Dec 2026 (evening).
-Background on everything is in CLAUDE.md; latest saved version: **v22** (20 Dec, late evening); next will be v23.
+them); the list was renumbered on 18 Dec 2026. Last updated 21 Dec 2026 (evening).
+Background on everything is in CLAUDE.md; latest saved version: **v23** (21 Dec, evening); next will be v24.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -22,6 +22,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v22** (20 Dec,
 - ~~**2.9** Important headlines rebuilt with AI~~ ✅ live 18 Dec night: Claude Opus rates Important (red) / Notable (bronze), keyword rules deleted, owner's teach flags + weekly self-written importance guide; Sonnet/Haiku summaries; Haiku tags (108 + COMMODITY - X); Haiku same-story grouping before the rating; each headline held until final (max 30 s). ~$60-80/month estimated.
 - **2.10** More AI extras: briefs, archive Q&A (cap its cost) (why-it-matters = the summaries and finer tags are done, see 2.9)
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
+- ~~**2.14** Post share cards to @mktFlashfeed~~ ✅ 21 Dec: Console X queue (Opus writes, owner posts / schedules / rejects), Worker code 158
 - **2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words
 - **2.13** ~~Signals page (/signals)~~ LIVE 20 Dec (Worker code 90; PUBLIC since ~17:45 UTC with the monthly edition, six Good/Bad numbers and release calendar, code 144-146; button last on PC, first in the phone bar; Notebook up next to Archive). Later: more sources (FPI flows, mutual fund SIPs, IEX power prices)
 
@@ -30,7 +31,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v22** (20 Dec,
 - **3.2** Code structure: split the big page file, small build step (overlaps 4.4)
 
 ## 4. Later
-- **4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger (do it before sharing on X)
+- ~~**4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger~~ ✅ owner, 21 Dec
 - **4.2** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (Claude can't: deleting is blocked for it.)
 - **4.3** More wrong tags: "Fed up…" (US FED), "wins gold" (GOLD), "SBI sanctions ₹500 crore loan"
   and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
@@ -55,6 +56,9 @@ Background on everything is in CLAUDE.md; latest saved version: **v22** (20 Dec,
 
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
 - ~~**4.12** Delete worker/opus-1000.js~~ ✅ removed 19 Dec (Worker code 68)
+- **4.14** (owner, when ready) Use for mktflash.com (bought 21 Dec): suggested = forward .com → .in, with the Cloudflare move (4.10)
+- **4.15** Insights: after 2-3 weeks of the nightly taste guide (first one 23 Dec IST), consider writing it weekly instead of daily (owner agreed to revisit)
+- **4.16** Scraping: Cloudflare Bot Fight Mode / "block AI bots" after the Cloudflare move; Turnstile on Archive search only if abuse shows up
 - **4.13** (early Jan) Compare real AI spend (/admin, Anthropic bill) with the ~$60-80/month estimate; check grouping links on busy market days
 
 ## 5. Long-term

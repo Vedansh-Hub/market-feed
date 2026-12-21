@@ -85,15 +85,23 @@ across 38 sources, newest first, with exact times in IST.
 - **Today's paper** (mktflash.in/paper): the morning's Mint (Mumbai) and Economic Times as a swipe deck
   (right = save, left = skip, up = open), Claude Haiku summaries, a 5-line brief, "already on MKT Flash" marks
 - **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
-  filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points
+  filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points; Archive search over
+  every day's picks; the owner's star/hide flags teach Opus through a nightly taste guide (from 23 Dec 2026)
 - **Signals** (mktflash.in/signals): the economy's pulse from free government data
   (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI): a monthly edition with an AI headline,
   six key numbers marked Good / Bad, and a release calendar (Just out / Coming up)
 - **Share as picture** on every page: a high-quality card of the headline / release / pick / chart, never cut
+- **Posting to X** (owner only): Share → X sends a card to the Console's X queue; Claude Opus writes the post,
+  the owner posts now, schedules or rejects (no links, max 50 a day)
+- **Console** (mktflash.in/console, owner only): dashboard, visitors, AI desk and AI costs, Insights taste guide,
+  X queue and X account, chat members and reports, Force update
+- **Scraping guard**: bulk data (Archive, PIB, Insights, Paper, Signals) answers only our own pages, with a daily
+  Archive allowance per address; robots.txt blocks AI-training crawlers
 
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
-  — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all
+  — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all;
+  tabs Headlines / Notes / Paper / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and AI summary
 - **Sync**: one private code (no login, no email) keeps your Notebook, settings and
   reading place the same on all your devices, instantly; the cloud button on every
   page shows the state (green check = synced, red cross = not synced) and opens the sync panel
@@ -107,7 +115,7 @@ across 38 sources, newest first, with exact times in IST.
 - **Aa**: Large, Normal, Compact or Headlines only (up to ~10 headlines per
   laptop screen)
 - Light / dark mode switch (follows the device until you choose); each side page (Archive, Notebook, Chat,
-  Policy, PIB) has its own switch and remembers its own choice
+  Policy, PIB, Insights, Signals, Paper) has its own switch and remembers its own choice
 - Labelled icon row (Search, Archive, Notebook, Chat, Policy, PIB); on computers the Categories / Topics /
   Sources filters sit in the same row; each day's date bar stays pinned while you scroll
 - **Installable as an app** (no app store): an icon on the home screen, full
@@ -169,7 +177,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`, `v23`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -195,6 +203,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v20 | **Phone notifications** (Web Push: Important / Notable / chat replies in the notification panel, AI summary attached); **Govt. Policy Tracker** page (/policy, monthly); **PIB** press releases page (/pib: by ministry, AI-marked important ones, summaries, daily brief, search over every day; important ones into the live feed); **15 more sources, 18 more feeds** (ET Now, 7 ET industry sites, Mercom, PV Magazine, Inc42, MediaNama, ThePrint, Mining Technology, PIB; more BusinessLine and BS feeds: 50 feeds, 28 sources) with source logos; new top: labelled icon row, filters beside the icons on computers, pinned date bars, focus hint; light/dark per side page |
 | v21 | **Today's paper** (Mint + ET swipe deck with AI summaries); **Insights** (best analysis of the day: Haiku filter, Opus stars in half-price batches, Sonnet key points); **Signals** (economy pulse from government data, behind the under-development gate); **Share as picture** everywhere; AI cost cuts (Haiku screen before Opus, 60 web searches/day); 10 more sources (61 feeds, 38 sources); Console: new layout, Visitors, AI costs; update dot + Force update on every page; two icon groups, Categories pill; Worker code 136 |
 | v22 | **Signals public** with a new top: monthly AI edition (headline + why), six key numbers Good / Bad, release calendar (Just out / Coming up), guessed rows removed; **people count = everyone on the whole site**, each browser once, counted by Stats (not the headline hub); Insights centred cover "The daily edit"; test copy on Cloudflare Pages (mktflash.pages.dev, nothing switched); Worker code 146 |
+| v23 | **Posting to X** from the Console (X queue: Opus writes the post, owner posts / schedules / rejects; Connect X with OAuth 2.0); **Insights**: owner's one-click star/hide flags, nightly taste guide the AI learns from (from 23 Dec), Archive search over every day, Moneycontrol removed; **scraping guard** (bulk data only for our pages, Archive daily allowance, heavy users in the Console, robots.txt); Signals vehicle rows from Vahan's month counts; icons move when new Insights / Signals land; Notebook Paper tab + Important marks on saved headlines; Console floating-card look with folding groups and light/dark; What's new box repaired; Worker code 166 |
 
 ## Adding or removing a feed
 
