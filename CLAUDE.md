@@ -1257,6 +1257,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   copied first and a card says "press Ctrl+V in X's post box" with an "Open X" button (`xToast`) that opens the post box with the suggestion typed in. Phones (owner picked, 20 Dec): Share on X → Picture hands the share sheet the picture AND
   the suggestion together (Android's X fills both; an app that drops the text still has Copy). Real test 20 Dec (workflow "Important AI check", models = tweet-test):
   11 live headlines, Sonnet 188-229 chars ~$0.0024 each; Opus (code 149) 151-214 chars ~$0.0047 each, ~1.2 s, 11/11 (max_tokens 2000: at 400 Opus once left no text). Test: test/check-tweet.mjs (in deploy-worker.yml).
+  **Prompt v2 = a HOOK, not a summary (owner, 21 Dec, Worker code 167):** "the image is already a summary … I need a few lines
+  which attract attention, only then will they read the image". `TWEET_SYSTEM` now asks for line 1 = hook (theme framing or the
+  most striking detail, lively verbs, ≤12 words) + optional line 2 = one intriguing detail, blank line between (`cleanTweet` joins
+  with \n\n), and carries the owner's own 4 posts of 21 Dec (El Niño, SAF, ONGC/GRSE, Skipper) as examples. `TWEET_V` is part of
+  the saved-text hash (raise it with any prompt change). Real test (tweet-test, 14 cards): 112-187 chars, ~$0.008 each (longer prompt).
   **Post to X from the site (owner, 21 Dec, thread "Connecting with X"; Worker code 155):** worker/xpost.js. The owner made an
   X developer app at console.x.com for @mktFlashfeed (pay-per-use: ~$0.015 a post, ~$0.20 with a link). New X apps can't use
   OAuth 1.0a, so it is OAuth 2.0 + PKCE: Cloudflare secrets X_CLIENT_ID + X_CLIENT_SECRET; app settings "Read and write",
