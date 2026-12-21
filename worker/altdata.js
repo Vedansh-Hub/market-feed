@@ -305,6 +305,20 @@ export function vahanMix(cat, fuel) {
   if (ev > 0 && all > 0) { out.ev = ev; out.evall = all; }
   return out;
 }
+// Vahan's month-by-month chart ({"2025": [12 months], "2026": [...]}) summed per row → [row, period, per day] for the
+// month of `upto` (days so far, dated `upto`) and the month before (whole month, dated the 15th like the history).
+const VAHAN_SUBS = ["TWO WHEELER(T)", "TWO WHEELER(NT)", "TWO WHEELER (Invalid Carriage)", "LIGHT MOTOR VEHICLE", "THREE WHEELER(NT)",
+  "THREE WHEELER(T)", "THREE WHEELER (Invalid Carriage)", "LIGHT GOODS VEHICLE", "MEDIUM GOODS VEHICLE", "HEAVY GOODS VEHICLE"];
+export function vahanMonthPoints(charts, upto) {
+  const cur = upto.slice(0, 7), prevDay = addDays(cur + "-01", -1), prev = prevDay.slice(0, 7), out = [];
+  const count = (list, m) => { let n = 0, any = false; for (const j of list) { const v = +j?.[m.slice(0, 4)]?.[+m.slice(5) - 1]; if (Number.isFinite(v)) { n += v; any = true; } } return any ? n : null; };
+  for (const [k, list] of Object.entries(charts)) {
+    const c = count(list, cur), p = count(list, prev);
+    if (c > 0) out.push([k, upto, Math.round(c / +upto.slice(8))]);
+    if (p > 0) out.push([k, prev + "-15", Math.round(p / +prevDay.slice(8))]);
+  }
+  return out;
+}
 // EV share of a day = EVs registered that day ÷ all registered that day (both from the fuel chart's snapshots).
 export function evShare(evDays, allDays) {
   const all = new Map(allDays.map(([, d, v]) => [d, v]));
@@ -629,7 +643,7 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     if (await snapIsNew(db, "vehicles_snap", istDay(t), ytd))
       await db.batch([["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES ('vehicles_snap', ?, ?, ?)", [istDay(t), ytd, t.toISOString()]]]);
     const snaps = (await db.all("SELECT period, value FROM alt WHERE series = 'vehicles_snap' ORDER BY period")).map(r => [r.period, r.value]);
-    log.vehicles = `${ytd} so far this year; ${await savePoints(db, vehicleDays(snaps), t)} days`;
+    log.vehicles = `${ytd} so far this year`; // the month figures come from Vahan's own month counts (block below)
     await ok("vehicles", log.vehicles);
   } catch (e) { await fail("vehicles", e); }
   if (min === 23 || opts.force === "vehicles") try {
@@ -643,11 +657,28 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       else await db.batch(Object.entries(mix).map(([k, v]) => ["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES (?, ?, ?, ?)", [k + "_snap", day, v, t.toISOString()]]));
       const snaps = async k => (await db.all("SELECT period, value FROM alt WHERE series = ? ORDER BY period", k + "_snap")).map(r => [r.period, r.value]);
       const pts = [];
-      for (const k of Object.keys(VAHAN_KINDS)) pts.push(...vehicleDays(await snaps(k), k));
       pts.push(...evShare(vehicleDays(await snaps("ev"), "ev"), vehicleDays(await snaps("evall"), "evall")));
       log.mix = `${await savePoints(db, pts, t)} changed`; await ok("mix", log.mix);
     }
   } catch (e) { await fail("mix", e); }
+  if ((min === 23 || opts.force === "vehicles") && (await getMeta(db, "alt_vahan_mtd")) !== istDay(t)
+    && (await db.all("SELECT 1 FROM alt WHERE series = 'vehicles_snap' AND period = ?", istDay(t))).length) try {
+    // Vahan updated today (a new year-so-far snapshot exists): its month-by-month counts now run to yesterday.
+    // Owner, 21 Dec: a part month must compare like for like, so each month = registrations ÷ days counted (per day),
+    // this month = days so far; the month before is redone with its full count. One point per month per row.
+    const upto = addDays(istDay(t), -1), y = +upto.slice(0, 4);
+    const base = "https://analytics.parivahan.gov.in/analytics/publicdashboard/vahandashboard/vahanYearWiseRegistrationComparisonChart";
+    const charts = { vehicles: [await fetchIt(`${base}?fromYear=${y - 1}&toYear=${y}`, "json")] };
+    for (const sub of VAHAN_SUBS) { const k = Object.keys(VAHAN_KINDS).find(k => VAHAN_KINDS[k].test(sub));
+      (charts[k] ||= []).push(await fetchIt(`${base}?fromYear=${y - 1}&toYear=${y}&vehicleSubCategories=${encodeURIComponent(sub)}`, "json")); }
+    const pts = vahanMonthPoints(charts, upto);
+    if (!pts.length) throw new Error("no month figures");
+    const stmts = [];
+    for (const [k, p] of pts) stmts.push(["DELETE FROM alt WHERE series = ? AND substr(period, 1, 7) = ? AND period != ?", [k, p.slice(0, 7), p]]);
+    await db.batch(stmts);
+    log.vahanMonths = `${await savePoints(db, pts, t)} changed, to ${upto}`; await ok("vahan_months", log.vahanMonths);
+    await setMeta(db, "alt_vahan_mtd", istDay(t)); await setMeta(db, "alt_changed", t.toISOString());
+  } catch (e) { await fail("vahan_months", e); }
   if (min === 33 || opts.force === "gst") try {
     // Current financial year once every 6 hours; older years once each (back to 2018-19), one file per run.
     const fy = fyOf(t), done = JSON.parse((await getMeta(db, "alt_gst_done")) || "{}");

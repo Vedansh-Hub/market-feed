@@ -137,18 +137,28 @@ await altTick(db, {}, T("2026-12-20", 4, 23), { fetchIt: fake }); // same day: f
 await altTick(db, {}, T("2026-12-20", 19, 23), { fetchIt: fake }); // 00:53 IST on 21 Dec
 const snaps = await db.all("SELECT period, value FROM alt WHERE series = 'vehicles_snap' ORDER BY period");
 const veh = await db.all("SELECT period, value FROM alt WHERE series = 'vehicles'");
-ok(snaps.length === 2 && veh.length === 1 && veh[0].period === "2026-12-20" && veh[0].value === snaps[1].value - snaps[0].value, "vehicles: one day from two first snapshots");
+ok(snaps.length === 2 && !veh.some(r => r.value === 0), "vehicles: a snapshot per India day, no day figures from them");
 { // Vahan not updated yet (20 Dec, a "0" day showed as -100%): no snapshot, no 0 day; the next change counts
   const vdb = nodeDb(new DatabaseSync(":memory:")); altSchemaReset(); await altSchema(vdb);
   await vdb.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]], ["INSERT INTO meta (k, v) VALUES ('alt_backfill', ?)", [String(BACKFILL_V)]]]);
-  let ytd = 5000; const vf = async url => { if (url.includes("vahanyearwise")) return { labels: [2026], data: [ytd] }; throw new Error("unexpected"); };
+  let ytd = 5000; const asked2 = [];
+  const vf = async url => { asked2.push(url);
+    if (url.includes("vahanyearwise")) return { labels: [2026], data: [ytd] };
+    if (url.includes("ComparisonChart")) return url.includes("vehicleSubCategories=LIGHT%20MOTOR") ? { 2025: Array(12).fill(310), 2026: [...Array(11).fill(300), 200] }
+      : url.includes("vehicleSubCategories") ? { 2025: Array(12).fill(0), 2026: Array(12).fill(0) } : { 2025: Array(12).fill(3100), 2026: [...Array(10).fill(3000), 3000, 1700] };
+    throw new Error("unexpected"); };
   await altTick(vdb, {}, T("2026-12-20", 5, 23), { fetchIt: vf });
-  await altTick(vdb, {}, T("2026-12-20", 19, 23), { fetchIt: vf }); // 21 Dec IST, same figure
-  const z = await vdb.all("SELECT period, value FROM alt WHERE series IN ('vehicles', 'vehicles_snap')");
+  const n0 = asked2.length; await altTick(vdb, {}, T("2026-12-20", 19, 23), { fetchIt: vf }); // 21 Dec IST, same figure
+  const z = await vdb.all("SELECT period, value FROM alt WHERE series = 'vehicles_snap' OR series = 'vehicles' AND value = 0");
   ok(z.length === 1, "vehicles: unchanged Vahan figure = no new snapshot, no 0 day");
-  ytd = 5600; await altTick(vdb, {}, T("2026-12-20", 22, 23), { fetchIt: vf }); // Vahan updated later that night
-  const v2 = await vdb.all("SELECT period, value FROM alt WHERE series = 'vehicles'");
-  ok(v2.length === 1 && v2[0].period === "2026-12-20" && v2[0].value === 600, "vehicles: first changed figure of the day counts");
+  ok(!asked2.slice(n0).some(u => u.includes("ComparisonChart")), "vehicles: month counts not read before Vahan updates that day");
+  ytd = 5600; await altTick(vdb, {}, T("2026-12-20", 22, 23), { fetchIt: vf }); // Vahan updated later that night (21 Dec IST)
+  const v2 = await vdb.all("SELECT series, period, value FROM alt WHERE series IN ('vehicles', 'veh_car') ORDER BY series, period");
+  // like for like (owner, 21 Dec): December so far = 1,700 over 20 days = 85 a day; November whole = 3,000 / 30 = 100
+  ok(JSON.stringify(v2.map(r => [r.series, r.period, r.value])) === JSON.stringify([["veh_car", "2026-11-15", 10], ["veh_car", "2026-12-20", 10], ["vehicles", "2026-11-15", 100], ["vehicles", "2026-12-20", 85]]),
+    "vehicles: month so far ÷ days so far (per day), month before whole");
+  const n = asked2.length; await altTick(vdb, {}, T("2026-12-20", 23, 23), { fetchIt: vf });
+  ok(!asked2.slice(n).some(u => u.includes("ComparisonChart")), "vehicles: month counts read once a day");
   await vdb.batch([["INSERT INTO alt (series, period, value, at) VALUES ('vehicles_snap', '2026-12-22', 5600, 'x')", []], ["INSERT INTO alt (series, period, value, at) VALUES ('vehicles', '2026-12-21', 0, 'x')", []]]);
   ok(await vehicleFix(vdb) === 1 && !(await vdb.all("SELECT 1 FROM alt WHERE series = 'vehicles' AND value = 0")).length, "vehicles: one-off clean-up of 0 days");
 }
@@ -267,7 +277,7 @@ ok(/0 changed, 0 year-ago/.test(r2.rbi) && (await db3.all("SELECT value FROM alt
 await altTick(db3, {}, T("2026-12-20", 3, 23), { fetchIt: fake3 });
 await altTick(db3, {}, T("2026-12-20", 19, 23), { fetchIt: fake3 }); // next India day
 const v2 = await db3.all("SELECT series, value FROM alt WHERE series IN ('veh_2w', 'ev_share')");
-ok(v2.length === 2 && v2.find(r => r.series === "ev_share").value === 10, "minute 23: vehicle mix + EV share from two snapshots");
+ok(v2.length === 1 && v2.find(r => r.series === "ev_share").value === 10, "minute 23: EV share from two snapshots");
 const p48 = await altTick(db3, {}, T("2026-12-20", 3, 48), { fetchIt: fake3 });
 ok(!p48.pib, "minute 48: needs the AI");
 const q1 = await altTick(db3, {}, T("2026-12-20", 4, 48), { fetchIt: fake3, client: ai3 });

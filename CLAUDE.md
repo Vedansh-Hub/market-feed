@@ -1112,6 +1112,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   month_code 1 = April, rows have no month: `ispPoint`; ≤6 missing months a run), gdp (quarterly constant-price GDP → y/y,
   stored at the quarter's last month, `q: true` = the chart line bridges the empty months), renew (MNRE "Total Power", MW → GW).
   CPI/WPI/IIP no longer come from PIB releases (PIB_KINDS = trade, rail, coal).
+  **Vehicle rows = Vahan's own month counts (owner, 21 Dec, Worker code 153: a part month compared with a whole one
+  looked like −65%):** Vahan updates in a daily batch, so a year-so-far snapshot is stored only when the figure rose
+  (`snapIsNew`, code 151: an unchanged one made a 0 day = −100%). Once today's snapshot exists, ONE read a day of
+  vahanYearWiseRegistrationComparisonChart (total + `VAHAN_SUBS` per kind, `vahanMonthPoints`) → this month = count so far
+  ÷ days to yesterday (dated yesterday), month before = whole count ÷ its days (on the 15th, like the history): ONE point
+  per month per row, all per day, so y/y is like for like. EV share still from the fuel donut snapshots.
   **Trading Economics checklist (20 Dec, owner shared tradingeconomics.com/india/indicators; its data is paid + no scraping,
   so it is only a list; Worker code 94):** M3 money supply from the RBI weekly extract ("Money Stock", `rbiPoints`), unemployment
   from MoSPI's monthly PLFS bulletin on PIB (PIB kind "plfs"), quarterly current account from RBI's "Developments in India's
