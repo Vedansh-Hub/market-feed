@@ -407,6 +407,30 @@ html.inapp .abadge{display:none}
 :is(#instBan,#tourBan) .ibsteps svg{width:15px;height:15px;vertical-align:-3px}
 :is(#instBan,#tourBan) .ibsteps .inote{margin:4px 0 0;color:var(--grey)}
 @media(max-width:600px){:is(#instBan,#tourBan){margin:8px 12px}}
+/* DRAFT (owner, 21 Dec): guide + install side by side from the first visit. #banRow = two half cards; one left = full width. */
+#banRow:empty{display:none}
+#banRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 20px}
+#banRow:has(>.bc:only-of-type){grid-template-columns:1fr}
+#banRow>.bc{margin:0;flex-wrap:nowrap;align-items:center}
+#banRow>.bc>svg{width:24px;height:24px;flex:none;color:light-dark(#1f6feb,#3b82f6)}
+#banRow>.bc .ibs i{font-style:normal}
+#banRow .bi{display:none}
+@media(max-width:600px){#banRow:not(:has(>.bc:only-of-type)) .bi{display:inline-flex}}
+#banRow>.bc .ibsteps{grid-column:1/-1}
+#banRow>.bc:has(.ibsteps:not([hidden])){grid-column:1/-1}
+#banRow>.bc:has(.ibsteps:not([hidden])){flex-wrap:wrap}
+@media(max-width:600px){#banRow{margin:8px 12px;gap:8px}
+ #banRow:not(:has(>.bc:only-of-type))>.bc{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;align-items:start;gap:3px 2px;padding:10px 4px 10px 12px;font-size:13px}
+ #banRow:not(:has(>.bc:only-of-type))>.bc>svg{display:none}
+ #banRow:not(:has(>.bc:only-of-type))>.bc .ibt{display:contents}
+ #banRow:not(:has(>.bc:only-of-type))>.bc .ibt>b{grid-column:1;grid-row:1;padding-top:3px}
+ #banRow:not(:has(>.bc:only-of-type))>.bc .ibs{grid-column:1/-1;grid-row:2;font-size:12px;padding-right:8px}
+ #banRow:not(:has(>.bc:only-of-type))>.bc .ibs i{display:none}
+ #banRow:not(:has(>.bc:only-of-type))>.bc :is([data-ib=x],[data-tb=x]){grid-column:2;grid-row:1}
+ #banRow:not(:has(>.bc:only-of-type))>.bc :is([data-ib=go],[data-tb=go]){grid-column:1/-1;grid-row:3;margin:6px 8px 0 0;padding:7px 10px;display:flex;align-items:center;justify-content:center;gap:6px}
+ #banRow:not(:has(>.bc:only-of-type))>.bc :is([data-ib=go],[data-tb=go]) svg{width:16px;height:16px}
+}
+}
 /* "How MKT Flash works" banner (owner, 19 Dec night): same card, on a reader's FIRST visit only, with the blue ⓘ;
    while it's on the page the top ⓘ is blue too (html.tourblue), so the reader learns where the guide lives. */
 #tourBan>svg{width:26px;height:26px;flex:none;color:light-dark(#1f6feb,#3b82f6)}
@@ -1290,11 +1314,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let banOpen = false;
   const banShow = () => !banApp && banReturning && !store("instDone") && !(+store("instBanOff") > Date.now());
   // First visit (owner, 19 Dec night): a "How MKT Flash works" card in the same spot, ⓘ in blue here and in the top bar.
-  const tourShow = () => !banReturning && !store("tourBanOff");
+  // Draft 21 Dec: guide card on a reader's first 3 visits (until ✕ or "Show me"); readers from before = never (count 99).
+  const banVisit = +(store("banVisits") || (banReturning ? 99 : 0)) + 1; store("banVisits", String(Math.min(banVisit, 99)));
+  const tourShow = () => banVisit <= 3 && !store("tourBanOff");
   if (tourShow()) document.documentElement.classList.add("tourblue");
   const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg>';
   const tourHtml = () => `<div id="tourBan" role="region" aria-label="How MKT Flash works">${INFO}<div class="ibt"><b>How <span class="mkb">MKT <b>FLASH</b></span> works</b><span class="ibs">New here? Every button explained. Always under the blue ⓘ at the top.</span></div><button type="button" data-tb="go">Show me</button><button type="button" data-tb="x" aria-label="Hide" title="Hide">✕</button></div>`;
-  const banHtml = () => tourShow() ? tourHtml() : banShow() ? `<div id="instBan" role="region" aria-label="Install MKT Flash"><div class="ibt"><b>Install <span class="mkb">MKT <b>FLASH</b></span></b><span class="ibs">Opens full screen like an app. Free, no app store, takes a few seconds.</span></div><button type="button" data-ib="go">Install app</button><button type="button" data-ib="x" aria-label="Hide for now" title="Hide for now">✕</button><div class="ibsteps"${banOpen ? "" : " hidden"}>${banOpen ? installSteps() : ""}</div></div>` : "";
+  const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
+  const instHtml = () => `<div id="instBan" class="bc" role="region" aria-label="Install MKT Flash">${DL}<div class="ibt"><b>Install <span class="mkb">MKT <b>FLASH</b></span></b><span class="ibs">Opens full screen like an app.<i> Free, no app store.</i></span></div><button type="button" data-ib="go"><span class="bi">${DL}</span>Install app</button><button type="button" data-ib="x" aria-label="Hide for now" title="Hide for now">✕</button><div class="ibsteps"${banOpen ? "" : " hidden"}>${banOpen ? installSteps() : ""}</div></div>`;
+  const banHtml = () => { const t = tourShow() ? tourHtml().replace('id="tourBan"', 'id="tourBan" class="bc"').replace("New here? Every button explained. Always under the blue ⓘ at the top.", "Every button explained.<i> Always under the ⓘ at the top.</i>").replace('<button type="button" data-tb="go">Show me', '<button type="button" data-tb="go"><span class="bi">' + INFO + '</span>Show me') : "", i = (!banApp && !store("instDone") && !(+store("instBanOff") > Date.now())) ? instHtml() : ""; return t || i ? `<div id="banRow">${t}${i}</div>` : ""; };
 
   // Everything shown in Indian time, whatever the viewer's computer is set to.
   const TZ = "Asia/Kolkata";
@@ -3144,11 +3172,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }, true);
   $("#feed").addEventListener("click", e => {
     const tb = e.target.closest("[data-tb]");
-    if (tb) { if (tb.dataset.tb === "x") { store("tourBanOff", "1"); $("#tourBan")?.remove(); } else openGuide(); return; }
+    if (tb) { if (tb.dataset.tb === "x") { store("tourBanOff", "1"); $("#tourBan")?.remove(); } else { store("tourBanOff", "1"); $("#tourBan")?.remove(); openGuide(); } return; }
     const ib = e.target.closest("[data-ib]");
     if (ib) {
       if (ib.dataset.ib === "x") { store("instBanOff", String(Date.now() + 30 * 864e5)); banOpen = false; $("#instBan")?.remove(); return; }
       if (installPrompt) return installApp();
+      if ($("#tourBan")) { e.stopPropagation(); return openPicker("inst", true); } // side by side: steps in the install sheet
       banOpen = !banOpen; const st = $("#instBan .ibsteps"); if (st) { st.innerHTML = banOpen ? installSteps() : ""; st.hidden = !banOpen; }
       return;
     }
