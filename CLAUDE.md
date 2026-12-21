@@ -1046,6 +1046,15 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   itself 3× (`.wln`, wBeat), Insights cup steams 3× (`.wst`). No dot, no colour. First check on a device only remembers.
   Phone bar slid away = waits until it's back. Reduced motion = nothing. `?last=1` asks need an Origin but aren't counted
   by the scraping guard.
+  **Owner's marks + stricter 1★ (owner, 21 Dec, Worker code 161; owner marked that day's 88 1★ picks keep/drop: score did NOT
+  separate them, 6.6 = 15 keep/17 drop):** admin device (docs/admin.js) gets Hide / ★ / ★★ / ★★★ (+ reason chips on Hide) and
+  "Back to AI" on every shown pick → POST /ai/reads/mark {id, own, r} (`markRead`; drops this location's /reads cache) → columns
+  own (0-3, null = AI) / owna / ownr. The mark wins (`SHOWN`, `starsFor`, `pickOut` adds `o`); newest `EXAMPLES_MAX` 120 marks =
+  examples after READS_SYSTEM in the cached system part (`teachRows`, `examplesText`). No "below the bar" list (owner: too much
+  volume). READS_SYSTEM's 6.0-6.9 now needs ONE thing headlines don't give (own data, argued view, expert access, connecting
+  dots); news written up as analysis, recaps, exec outlook interviews, generic "how India can…" essays, social trends = below 6.
+  READS_V not raised (new pieces only). Non-English titles skipped (`NOT_ENGLISH`). The 88 marks are seeded once
+  (worker/reads-seed.js, meta reads_seed_21dec). Test: workflow "Important AI check", models = reads-1star-test.
   **Search (owner, 21 Dec, Worker code 154; no AI):** GET /reads?q=words (`readsSearch`, edge-cached 30 s per query, under
   the scraping guard like all /reads) = every SHOWN pick (score ≥ cut) of every day whose title, source, note (ai.w),
   topic (ai.t) or key points (bul) hold every word (2+ letters, ≤8; LIKE), newest day first, ≤100 + total. Page: toolbar
