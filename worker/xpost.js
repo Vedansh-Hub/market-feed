@@ -9,7 +9,7 @@
 // are refused). Daily cap X_POST_MAX (var X_POST_MAX). Secrets: X_CLIENT_ID, X_CLIENT_SECRET (Cloudflare).
 // Nothing runs in the background: no timer, no automatic posts.
 
-export const X_POST_MAX = 20;
+export const X_POST_MAX = 50; // owner, 21 Dec: 50 a day (was 20)
 export const X_POST_USD = 0.015; // pay-per-use price of one post without a link (X price list, Oct 2026)
 const AUTH_URL = "https://x.com/i/oauth2/authorize";
 const TOKEN_URL = "https://api.x.com/2/oauth2/token";

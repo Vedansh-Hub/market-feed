@@ -1231,7 +1231,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   console#x=ok|denied|expired|failed; console.html keeps the hash when it cleans the address). Access token 2 h; refreshed
   when <2 min left, X replaces the refresh token each time (keep the newest); refused refresh = "Reconnect X" (x_auth.broken).
   Posting itself = `xPost` → media/upload (JSON base64, tweet_image) + POST /2/tweets; D1 table x_posts (day, k, text,
-  tweet id). Refused: links incl. bare domains (`hasLink`; cost), >280 chars, X_POST_MAX (default 20/day). Disconnect =
+  tweet id). Refused: links incl. bare domains (`hasLink`; cost), >280 chars, X_POST_MAX (default 50/day since 21 Dec, owner; was 20). Disconnect =
   token revoked. Test: test/check-xpost.mjs (stand-in X).
   **X review queue (owner, 21 Dec, Worker code 158; replaces the share menu's Suggested post box + direct Post):** admin
   device, Share → X → picture preview + optional note + "Send to review" (share.js `paintQ`/`sendQ`; NO AI on the page) →
