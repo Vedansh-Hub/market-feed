@@ -138,6 +138,7 @@ kbd{margin-left:auto;font:600 10.5px/1.5 Inter,system-ui,sans-serif;border:1px s
 .n{margin-left:auto;font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;background:var(--amber);color:#fff;font-variant-numeric:tabular-nums}
 .n.r{background:var(--red)}
 #side .gap{flex:1;min-height:20px}
+#side>*{flex-shrink:0}
 #side .gf{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;border-radius:6px;min-height:0;text-align:left;cursor:pointer}
 #side .gf:hover{color:var(--ink)}
 #side .gf .chev{width:11px;height:11px;margin-left:auto;flex:none;opacity:.55;transition:transform .15s}
@@ -150,12 +151,20 @@ kbd{margin-left:auto;font:600 10.5px/1.5 Inter,system-ui,sans-serif;border:1px s
 @media(min-width:761px){
   .wrap{max-width:1480px;background:none;border-top:0;padding:0 16px}
   header{background:var(--bg);border-bottom:0;padding:14px 6px}
-  .layout{grid-template-columns:224px minmax(0,1fr);gap:16px;align-items:start}
-  #side{background:var(--panel);border:1px solid var(--line);border-radius:16px;height:calc(100vh - var(--hh,66px) - 16px);padding:12px 10px}
+  .layout{grid-template-columns:256px minmax(0,1fr);gap:16px;align-items:start}
+  /* The menu card is only as tall as its contents (owner, 21 Dec: a full-height card with an empty middle looked bad);
+     it scrolls inside only when the screen is shorter than the menu, with a thin, hidden-until-used scrollbar. */
+  #side{background:var(--panel);border:1px solid var(--line);border-radius:16px;height:auto;max-height:calc(100vh - var(--hh,66px) - 16px);padding:12px 12px;scrollbar-width:none}
+  #side::-webkit-scrollbar{display:none}
+  #side .gap{flex:none;min-height:10px;border-top:1px solid var(--line);margin:10px 6px 4px}
+  /* Group names a bit bigger than the pages under them (owner, 21 Dec: they were smaller and looked lost). */
+  #side .gl{font-size:14.5px;font-weight:650;color:var(--ink);padding:14px 10px 6px;line-height:20px;margin:0}
+  #side .gl:first-of-type{padding-top:8px}
+  #side .gf .chev{width:13px;height:13px;color:var(--grey);opacity:.8}
+  #side .sd{font-size:13.5px}
   #side .jb{background:var(--bg)}
   #side .sd.on{background:var(--bg)}
   #side .sd{min-height:32px}
-  #side .gl{padding:11px 10px 3px}
   main{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:16px;min-height:calc(100vh - 90px)}
 }
 #side .lk{color:var(--grey);font-size:12.5px;font-weight:500;text-decoration:none;padding:5px 12px}
