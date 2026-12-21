@@ -3,11 +3,25 @@
 //   node test/peek-url.mjs <url> [chars]          raw start of the page
 //   node test/peek-url.mjs "<url> <url> …" titles  every headline of each feed, with IST time
 //   node test/peek-url.mjs <hub url> "find:<regex>"  matching headlines in a hub answer, with published/seen
+//   node test/peek-url.mjs "<url> <url> …" redirects  each redirect step (status + Location) until the final answer
 // For a robots.txt it lists the Sitemap: lines.
 import { parseFeed } from "../worker/worker.js";
 const urls = process.argv[2].split(/\s+/).filter(Boolean), mode = process.argv[3] || "3000";
 const ist = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 for (const url of urls) {
+  if (mode === "redirects") { // follow by hand so every hop shows (e.g. mktflash.com -> mktflash.in)
+    let u = url;
+    console.log(`\n=== ${url}`);
+    for (let hop = 0; hop < 8; hop++) {
+      let r; try { r = await fetch(u, { redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" } }); }
+      catch (e) { console.log(`  ${u} -> ERROR ${e.cause?.code || e.message}`); break; }
+      const loc = r.headers.get("location");
+      console.log(`  ${u} -> HTTP ${r.status}${loc ? " · Location " + loc : ""} · server ${r.headers.get("server")}`);
+      if (!loc || r.status < 300 || r.status > 399) break;
+      u = new URL(loc, u).href;
+    }
+    continue;
+  }
   const res = await fetch(url, { headers: { "User-Agent": process.env.PEEK_UA || "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)" } });
   const text = await res.text();
   console.log(`\n=== ${url}\nHTTP ${res.status} · ${res.headers.get("content-type")} · ${text.length} chars · etag ${res.headers.get("etag")} · last-modified ${res.headers.get("last-modified")} · cache ${res.headers.get("cache-control")}`);
