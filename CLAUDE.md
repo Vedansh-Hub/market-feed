@@ -309,7 +309,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Phone + laptop of one person = 2 (no logins). Test: check-stats.mjs; local e2e (wrangler dev + Playwright): same
   browser on home + PIB + 2nd home tab = 1, other browser on Insights = 2, closing it = 1 within ~1 s.
 - **People count visibility (owner, 16 Dec):** shown only while Live (`setLive`
-  sets `#viewers.hidden`); "–" until the hub sends the number; hidden while
+  sets `#viewers.hidden`); a small spinning arrow (`VWAIT`, `.vwait`; owner, 21 Dec: was "–") until the number arrives; hidden while
   Connecting/Delayed. To fit narrow phones (≤400 px) the clock drops " IST"
   (`.cist`, tooltip says IST), badges are slimmer, and the closing-session
   status reads "Closing · till 4 PM". Re-measure every badge × status × "99"
