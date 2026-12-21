@@ -38,7 +38,7 @@ try { const v = localStorage.getItem("view") || "compact"; if (["large", "compac
 :root{color-scheme:light dark;
   --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
   --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
-  --red:light-dark(#b83a34,#e07a72);--green:light-dark(#2f7637,#7cc485);--amber:light-dark(#9a6412,#e2b25a)}
+  --red:light-dark(#b83a34,#e07a72);--green:light-dark(#2f7637,#7cc485);--amber:light-dark(#9a6412,#e2b25a);--bronze:light-dark(#8a5a22,#ddb07a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -102,6 +102,25 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .meta{margin-top:6px;font-size:13px;color:var(--grey);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .meta .shbtn{margin:-8px 0}
 .meta b{color:var(--ink);font-weight:600}
+/* Important / Notable mark + AI summary on saved headlines (owner, 21 Dec): the live feed's colours (red =
+   Important, bronze = Notable); the summary opens under the headline on a tap, always whole. */
+.meta .who{display:flex;flex-wrap:wrap;align-items:center;column-gap:8px;row-gap:2px;min-width:0}
+.lvl{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
+.lvl::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.lvl.hot{color:var(--red)}
+.lvl.soft{color:var(--bronze)}
+.aibtn{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;padding:2px 9px;font:inherit;font-size:.95em;font-weight:600;cursor:pointer;white-space:nowrap}
+.aibtn:hover{background:var(--chip)}
+.aibtn[aria-expanded=true]{background:var(--chip)}
+.aibtn .ch{display:inline-block;transition:transform .15s}
+.aibtn[aria-expanded=true] .ch{transform:rotate(180deg)}
+.item .aisum{margin:7px 0 0;color:var(--grey);line-height:1.6;font-size:14px;overflow-wrap:anywhere;border-left:2px solid var(--line);padding-left:10px}
+.item .aisum.hot{border-left-color:var(--red)}
+.item .aisum.soft{border-left-color:var(--bronze)}
+.aitag{display:inline-block;margin-right:6px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--ink);text-transform:uppercase}
+:root[data-view=large] .item .aisum{font-size:16.5px}
+:root[data-view=compact] .item .aisum{font-size:13.5px;line-height:1.5}
+:root[data-view=headlines] .item .aisum{font-size:13.5px;line-height:1.5}
 .rm{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink)}
 .rm:hover{background:var(--chip)}
 .rm svg{width:18px;height:18px;fill:currentColor}
@@ -413,6 +432,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   const inTab = it => tabOf(it) === tab;
   const cards = () => tab === "n" || tab === "o"; // note cards (grid, pins) on Notes and Policy
   let editing = null, stale = false; // an open editor: redraws wait until it closes (nothing typed is lost)
+  const sumOpen = new Set(); // saved headlines whose AI summary is open (this visit only)
   let picking = null, pickDraft = "", pickFocus = false; // the label picker open under one item
   const words = () => q.toLowerCase().split(/\s+/).filter(Boolean);
   const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -426,7 +446,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   const matches = it => {
     if (src && (isNote(it) || siteOf(it) !== src)) return false;
     if (lab && !labelsOf(it).some(l => lkey(l) === lab)) return false;
-    const hay = [it.title, it.summary, it.site, siteOf(it), it.note, it.text, labelsOf(it).join(" ")].join(" ").toLowerCase();
+    const hay = [it.title, it.summary, it.site, siteOf(it), it.note, it.text, it.ai?.s, it.ai?.l === "major" ? "important" : it.ai?.l, labelsOf(it).join(" ")].join(" ").toLowerCase();
     return words().every(w => hay.includes(w));
   };
   const plural = (n, one, many) => `<b>${n.toLocaleString("en-IN")}</b> ${n === 1 ? one : many}`;
@@ -501,6 +521,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
             <button class="cbtn rm" type="button" title="Delete this note" aria-label="Delete this note">${BIN}</button></div>
         </article>`;
       }
+      const lv = it.ai?.l === "major" ? "hot" : it.ai?.l === "notable" ? "soft" : "";
+      const aiS = lv && it.ai.s ? String(it.ai.s) : "";
       const d = new Date(it.published);
       const when = isNaN(d) ? "" : it.dateOnly ? fDate.format(d) : fWhen.format(d);
       const note = it.note
@@ -508,8 +530,9 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
         : `<button class="addnt" type="button" data-act="edit">${PEN}Add note</button>`;
       return `<article class="item" data-id="${esc(it.id)}"><div>
         <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
-        ${it.summary ? `<p>${hl(it.summary)}</p>` : ""}
-        <div class="meta"><span><b>${hl(siteOf(it))}</b>${when ? " · " + esc(when) : ""}</span><button type="button" class="shbtn" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
+        ${it.summary && !(sumOpen.has(it.id) && aiS) ? `<p>${hl(it.summary)}</p>` : ""}
+        ${sumOpen.has(it.id) && aiS ? `<div class="aisum ${lv}"><span class="aitag">✦ AI summary</span>${hl(aiS)}</div>` : ""}
+        <div class="meta"><span class="who"><span><b>${hl(siteOf(it))}</b>${when ? " · " + esc(when) : ""}</span>${lv ? `<span class="lvl ${lv}" title="Marked ${lv === "hot" ? "Important" : "Notable"} on the live feed">${lv === "hot" ? "Important" : "Notable"}</span>` : ""}${aiS ? `<button type="button" class="aibtn" data-act="aisum" aria-expanded="${sumOpen.has(it.id)}" title="The AI summary written for this headline on the live feed">✦ AI summary <span class="ch" aria-hidden="true">▾</span></button>` : ""}</span><button type="button" class="shbtn" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
         <div class="nslot">${note}</div>
         ${lrow}
       </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
@@ -704,6 +727,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
         if (it && it.link && window.MKTShare) { MKTShare.toast = m => toast(m); MKTShare.open(a, { title: it.title, link: it.link, copied: "Headline and link copied", card: () => MKTShare.storedHeadline(it) }); }
         return;
       }
+      if (act === "aisum") { if (!sumOpen.delete(id)) sumOpen.add(id); render(); return; }
       if (act === "edit") openEditor(art);
       else if (act === "nsave") closeEditor(true);
       else if (act === "ncancel") closeEditor(false);

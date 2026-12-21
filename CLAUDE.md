@@ -627,6 +627,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   while an editor is open. sync.js now also sends EDITED bookmarks (scan compares the whole item, apply replaces it);
   join keeps the copy with a note when both devices have the same headline. Test: /tmp-style local Playwright with
   routes to worker/sync.js on node:sqlite (102 checks incl. two-device note/label sync); not in the repo.
+  **Important/Notable + AI summary on saved headlines (owner, 21 Dec: "already generated, 0 cost"; page-only):** bookmarks keep
+  `ai` {l, s, sv} (`nbAi`); index.html `nbFreshen()` (from renderFeed, 1.5 s debounce) updates saved copies from headlines on the
+  page when the rating/summary arrives later (never removes a mark; synced). Notebook: red "Important" / bronze "Notable" dot-word
+  in the meta row + "✦ AI summary ▾" button that opens the summary in place of the site's (`sumOpen`, whole, never clamped).
   **Five tabs (owner, 20 Dec):** Headlines | Notes | PIB | Policy | Insights (`tabOf`): Policy = notes with src "policy:…"
   (still note cards: edit/pin/colour), Insights = id "read:…"; links notebook#pib / #policy / #insights open that tab;
   the tab's own label (Policy / Insights) isn't offered as a chip there; phones: one full-width row, count only on the open tab.

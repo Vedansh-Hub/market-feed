@@ -1704,12 +1704,37 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const syncOn = () => !!window.MKTSync?.code || !!store("syncCode");
   const nbLoad = () => { try { const a = JSON.parse(localStorage.getItem(NB_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } };
   let nbIds = new Set(nbLoad().map(x => x.id));
+  // What the Notebook keeps of the AI's work on a saved headline: level + summary (owner, 21 Dec: "already
+  // generated, 0 cost"). nbFreshen() brings saved copies up to date when the rating or the summary arrives later
+  // (or for bookmarks made before this), using only headlines already on this page: no extra requests.
+  const nbAi = it => it.hot || it.soft ? { l: it.hot ? "major" : "notable", s: aiSumOf(it)?.s || "", sv: 3 } : undefined;
+  let nbFreshT = 0;
+  function nbFreshen() {
+    if (!nbIds.size || nbFreshT) return;
+    nbFreshT = setTimeout(() => {
+      nbFreshT = 0;
+      const list = nbLoad(); let changed = false;
+      for (const x of list) {
+        const it = byId.get(x.id); if (!it) continue;
+        const g = it.group || it, ai = nbAi(g.hot || g.soft ? g : it);
+        const was = x.ai || null;
+        if (!ai) continue; // never take a mark away (a story can lose its group on a refresh)
+        if (was && was.l === ai.l && (was.s || "") === ai.s) continue;
+        if (was && !ai.s && was.s) ai.s = was.s; // keep a summary we already have
+        if (was && was.l === ai.l && (was.s || "") === ai.s) continue;
+        x.ai = ai; changed = true;
+      }
+      if (!changed) return;
+      try { localStorage.setItem(NB_KEY, JSON.stringify(list)); } catch { return; }
+      window.MKTSync?.now();
+    }, 1500);
+  }
   function nbToggle(it) {
     const list = nbLoad(), i = list.findIndex(x => x.id === it.id);
     if (i >= 0) list.splice(i, 1);
     else list.unshift({ id: it.id, title: it.title, link: it.link, summary: it.summary || "", site: it.site,
       published: it.date.toISOString(), dateOnly: !!it.dateOnly, tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString(),
-      ai: it.hot || it.soft ? { l: it.hot ? "major" : "notable", s: aiSumOf(it)?.s || "", sv: 3 } : undefined }); // ai: so a share from the Notebook keeps its Important/Notable card
+      ai: nbAi(it) }); // ai: the Notebook shows the Important/Notable mark + AI summary, and a share keeps its card
     try { localStorage.setItem(NB_KEY, JSON.stringify(list)); }
     catch { toast("Couldn't save: this browser's storage is full"); return; }
     nbIds = new Set(list.map(x => x.id));
@@ -1778,6 +1803,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function renderFeed() {
     const wasSkel = !!$("#feed > .skel");
     paintCounts();
+    nbFreshen(); // saved headlines pick up a rating/summary that arrived after the bookmark (1.5 s later, at most once)
     const keep = readingPos();
     const trayScroll = $(".justin ul.all")?.scrollTop || 0;
     const list = shown();
