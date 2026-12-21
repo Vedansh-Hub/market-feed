@@ -264,15 +264,15 @@ mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
   .mfind:focus-visible{outline:2px solid var(--ink)}
   .sopenm .mfind{display:none}}
 .skel{height:14px;border-radius:7px;background:var(--soft);margin:10px 0}
-/* Owner's marks (21 Dec; admin device only): Hide / ★ / ★★ / ★★★ / AI on every pick; the newest marks teach Opus. */
+/* Owner's marks (21 Dec; admin device only): ★ / ★★ / ★★★ + one Hide button per reason, one click each; marks teach Opus. */
 .own{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 2px;font-size:12.5px;color:var(--grey)}
 .own .seg button{min-height:32px;padding:4px 10px;font-size:13px}
 .own .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.own .seg button.hide[aria-pressed=true]{background:var(--red);color:#fff}
 .own .ai{font-variant-numeric:tabular-nums}
-.own .rs{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+.own .rs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:100%}
+.own .rs .hl{font-size:12px;color:var(--grey);margin-right:2px}
 .own .rs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:30px;padding:3px 10px;border:1px solid var(--chipline);border-radius:15px;font-size:12px;color:var(--body)}
-.own .rs button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.own .rs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .own button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 article.hid{opacity:.45}
 </style>
@@ -395,12 +395,15 @@ article.hid{opacity:.45}
   // Owner's marks (21 Dec, admin device only): Hide / 1-3 stars / back to the AI. o = the mark, if any.
   const REASONS = ["Plain news / recap", "Generic explainer", "Weak or no data", "Not for investors", "Too niche"];
   const isAdm = () => !!window.MKTAdmin?.is();
+  // One click per choice (owner, 21 Dec: "just 1 click on an article, no toggles"): three star buttons and one
+  // Hide button per reason; the chosen one is filled; tapping it again does nothing ("Back to AI" undoes).
   const ownHtml = it => {
     if (!isAdm()) return "";
-    const o = it.o ?? null, b = (v, txt, cls = "") => `<button type="button" class="${cls}" data-own="${v}" data-oid="${esc(it.id)}" aria-pressed="${o === v}">${txt}</button>`;
-    return `<div class="own">${window.MKTAdmin.tag()}<span class="seg">${b(0, "Hide", "hide")}${b(1, "★")}${b(2, "★★")}${b(3, "★★★")}</span>` +
+    const o = it.o ?? null, b = (v, txt) => `<button type="button" data-own="${v}" data-oid="${esc(it.id)}" aria-pressed="${o === v}">${txt}</button>`;
+    const h = (r, txt) => `<button type="button" data-hide="${esc(r)}" data-oid="${esc(it.id)}" aria-pressed="${o === 0 && (it.r || "") === r}">${esc(txt)}</button>`;
+    return `<div class="own">${window.MKTAdmin.tag()}<span class="seg">${b(1, "★")}${b(2, "★★")}${b(3, "★★★")}</span>` +
       `<span class="ai">AI ${esc(String(it.score ?? "–"))}</span>${o != null ? `<button type="button" class="tbtn2" data-own="ai" data-oid="${esc(it.id)}" style="min-height:30px;padding:2px 10px">Back to AI</button>` : ""}` +
-      (o === 0 ? `<div class="rs">${REASONS.map(r => `<button type="button" data-ownr="${esc(r)}" data-oid="${esc(it.id)}" aria-pressed="${it.r === r}">${esc(r)}</button>`).join("")}</div>` : "") + `</div>`;
+      `<div class="rs"><span class="hl">Hide:</span>${REASONS.map(r => h(r, r)).join("")}${h("", "Other")}</div></div>`;
   };
   // admin.js loads deferred: a list drawn before it ran gets its mark controls now.
   document.addEventListener("DOMContentLoaded", () => { if (isAdm() && data && !sOpen) render(); });
@@ -638,8 +641,9 @@ article.hid{opacity:.45}
     const ow = e.target.closest("[data-own]");
     if (ow) { const v = ow.dataset.own === "ai" ? "ai" : +ow.dataset.own, it = data?.items.find(x => x.id === ow.dataset.oid);
       if (it && v !== "ai" && it.o === v) return; setOwn(ow.dataset.oid, v); return; }
-    const owr = e.target.closest("[data-ownr]");
-    if (owr) { const it = data?.items.find(x => x.id === owr.dataset.oid); setOwn(owr.dataset.oid, 0, it?.r === owr.dataset.ownr ? null : owr.dataset.ownr); return; }
+    const hd = e.target.closest("[data-hide]");
+    if (hd) { const it = data?.items.find(x => x.id === hd.dataset.oid), r = hd.dataset.hide || null;
+      if (it && it.o === 0 && (it.r || null) === r) return; setOwn(hd.dataset.oid, 0, r); return; }
     const sh = e.target.closest("[data-share]");
     if (sh) { const it = findIt(sh.dataset.share); if (it && window.MKTShare) sharePick(sh, it); return; }
     const s = e.target.closest("[data-save]");
