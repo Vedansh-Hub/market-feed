@@ -71,14 +71,14 @@ button{font:inherit;color:inherit}
    each a small icon with its name underneath. Search opens the box in place of the icons (✕ closes and clears). */
 .tiles{display:flex;align-items:center;justify-content:center;gap:6px}
 .tile{position:relative;flex:none;display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:56px;padding:4px 8px 3px;border:0;border-radius:10px;background:none;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}
-.tile:hover{background:var(--chip)}
+@media(hover:hover){.tile:hover{background:var(--chip)}}
 .tile .ic{position:relative;display:block;width:21px;height:21px}
 .tile .ic svg{display:block;width:21px;height:21px}
 .tile .tl{font-size:11px;line-height:1.1;font-weight:600;color:var(--grey);white-space:nowrap;letter-spacing:.01em}
 .sbox{display:flex;align-items:center;gap:6px;flex:1;max-width:620px}
 .sbox[hidden],.tiles[hidden]{display:none}
 .qclose{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--grey);cursor:pointer}
-.qclose:hover{background:var(--chip);color:var(--ink)}
+@media(hover:hover){.qclose:hover{background:var(--chip);color:var(--ink)}}
 .qclose svg{width:16px;height:16px}
 /* Sync cloud (owner, 18 Dec: sync is the login for everything, so it sits in the top bar next to ⓘ and opens the
    sync panel in place, docs/syncpanel.js). Green check = synced; red cross = sync off with saved headlines or a chat
@@ -140,7 +140,7 @@ button{font:inherit;color:inherit}
 .madeby{display:flex;align-items:center;gap:7px;padding:4px 20px 28px;font-size:13px;font-weight:800;letter-spacing:-.02em} /* "Made by" like MKT in the logo */
 .madeby a{display:inline-flex;align-items:center;background:#c0392f;color:#fff;border-radius:6px;padding:3px 8px;font-weight:800;font-size:13px;letter-spacing:.03em;line-height:1.2;text-decoration:none}
 .madeby a svg{width:11px;height:11px;margin-left:4px;flex:none}
-.madeby a:hover{filter:brightness(1.12);cursor:pointer}
+@media(hover:hover){.madeby a:hover{filter:brightness(1.12);cursor:pointer}}
 .madeby a:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
 /* "How MKT Flash works" guide at the end of the page (ⓘ button in the top bar) */
 .guide{margin:8px 20px 4px;padding:20px 0 8px;scroll-margin-top:calc(var(--toph,64px) + 8px);outline:none}
@@ -154,7 +154,7 @@ button{font:inherit;color:inherit}
 .gnewhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-4px -6px 2px 0}
 .gnewhead h3{margin:0}
 .ghistbtn{display:inline-flex;align-items:center;gap:5px;height:30px;min-width:30px;justify-content:center;padding:0;border:0;border-radius:15px;background:none;color:var(--grey);cursor:pointer}
-.ghistbtn:hover,.ghistbtn[aria-expanded=true]{background:light-dark(#dde8fa,#22324a);color:var(--ink)}
+.ghistbtn[aria-expanded=true]{background:light-dark(#dde8fa,#22324a);color:var(--ink)}@media(hover:hover){.ghistbtn:hover{background:light-dark(#dde8fa,#22324a);color:var(--ink)}}
 .ghistbtn svg{width:17px;height:17px}
 .ghist{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:-6px 0 14px;font-size:14px;color:var(--grey)}
 .ghist[hidden]{display:none}
@@ -182,7 +182,7 @@ button{font:inherit;color:inherit}
 .vsep{width:1px;height:16px;background:var(--line);flex:none} /* the same thin line as between Live and the people count */
 /* Refresh button (after the people count); a blue dot = a newer version of the site is out */
 .refresh{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-4px -5px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
-.refresh:hover{background:var(--chip);color:var(--ink)}
+@media(hover:hover){.refresh:hover{background:var(--chip);color:var(--ink)}}
 .refresh:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:1px}
 .refresh svg{width:17.25px;height:17.25px}
 .conbtn[hidden]{display:none} /* Console shield: only on devices with the master key (owner, 19 Dec) */
@@ -222,7 +222,7 @@ button{font:inherit;color:inherit}
 .switch input:checked+.track::after{transform:translateX(18px)}
 .switch input:focus-visible+.track{outline:2px solid var(--red);outline-offset:2px}
 .icon{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--grey)}
-.icon:hover{background:var(--chip);color:var(--ink)}
+@media(hover:hover){.icon:hover{background:var(--chip);color:var(--ink)}}
 .icon[aria-pressed=true]{color:var(--red)}
 .icon svg{width:21px;height:21px}
 /* Share menu: its CSS lives in docs/share.js (one menu for every page, owner 20 Dec) */
@@ -231,7 +231,7 @@ button{font:inherit;color:inherit}
 .filters{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 20px;border-bottom:1px solid var(--line)} /* centred (owner, 19 Dec) */
 .tpk .pill{white-space:nowrap}
 .pill{min-height:38px;padding:6px 16px;border:0;border-radius:19px;background:var(--chip);cursor:pointer;white-space:nowrap}
-.pill:hover{background:var(--line)}
+@media(hover:hover){.pill:hover{background:var(--line)}}
 .pill.on{background:var(--ink);color:var(--panel)}
 /* Topic picker */
 .tpk{position:relative}
@@ -289,7 +289,7 @@ html.inapp .abadge{display:none}
 @media(min-width:721px){#sitePanel{width:min(580px,calc(100vw - 32px))}}
 .srows{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
 .srow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 20px;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:14px}
-.srow:hover{background:var(--chip)}
+@media(hover:hover){.srow:hover{background:var(--chip)}}
 .srow i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.02em}
 .srow i.slogo{background:#fff;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .srow i.slogo img{width:100%;height:100%;object-fit:contain;display:block}
@@ -314,13 +314,13 @@ html.inapp .abadge{display:none}
 .tp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .tchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1.5px solid transparent;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;letter-spacing:.02em}
 .tchip small{font-weight:500;opacity:.7}
-.tchip:hover{filter:brightness(.97)}
+@media(hover:hover){.tchip:hover{filter:brightness(.97)}}
 .tchip[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
 .tchip[aria-pressed=true]::before{content:"✓";font-size:12px}
 /* Sections: one choice, a plain list with counts */
 .secrows{display:grid;gap:2px;padding:8px 0 4px}
 .secrow{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:15px}
-.secrow:hover{background:var(--chip)}
+@media(hover:hover){.secrow:hover{background:var(--chip)}}
 .secrow span{font-weight:600}
 .secrow small{color:var(--grey);font-variant-numeric:tabular-nums}
 .secrow::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--grey);box-sizing:border-box}
@@ -345,11 +345,11 @@ html.inapp .abadge{display:none}
 .aw-title{font-size:15px}
 .aw-time{color:var(--grey);font-size:13px}
 .aw-x{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--grey);font-size:20px;line-height:1;cursor:pointer}
-.aw-x:hover{background:var(--panel);color:var(--ink)}
+@media(hover:hover){.aw-x:hover{background:var(--panel);color:var(--ink)}}
 .aw-sum{margin:0}
 .aw-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
 .aw-list button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--red);font:inherit;font-weight:600;text-align:left;cursor:pointer}
-.aw-list button:hover,.aw-list button:focus-visible{background:var(--panel)}
+.aw-list button:focus-visible{background:var(--panel)}@media(hover:hover){.aw-list button:hover{background:var(--panel)}}
 .aw-list time{color:var(--grey);font-weight:500;font-variant-numeric:tabular-nums}
 .aw-list span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aw-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px;font-size:13px;color:var(--grey)}
@@ -365,10 +365,10 @@ html.inapp .abadge{display:none}
 .ji-head b{font-size:14px}
 .ji-n{min-width:22px;padding:1px 7px;border-radius:10px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:12px;font-weight:700;text-align:center}
 .ji-x{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--grey);font-size:19px;line-height:1;cursor:pointer}
-.ji-x:hover{background:var(--panel);color:var(--ink)}
+@media(hover:hover){.ji-x:hover{background:var(--panel);color:var(--ink)}}
 .justin ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:1px}
 .justin li button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;padding:5px 6px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer;transition:opacity .6s}
-.justin li button:hover,.justin li button:focus-visible{background:var(--panel)}
+.justin li button:focus-visible{background:var(--panel)}@media(hover:hover){.justin li button:hover{background:var(--panel)}}
 .justin li.hot button{color:var(--red)}
 .justin li.seen button{opacity:.5;font-weight:500}
 .justin time{color:var(--grey);font-weight:500;font-variant-numeric:tabular-nums}
@@ -513,7 +513,7 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
 /* New headlines while you read: a floating pill (takes no space, so the page never moves) */
 #more{position:fixed;left:50%;top:calc(var(--toph,64px) + 10px);transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);min-height:40px;padding:8px 18px 8px 14px;border:0;border-radius:22px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:pillIn .25s ease-out}
-#more:hover{filter:brightness(1.08)}
+@media(hover:hover){#more:hover{filter:brightness(1.08)}}
 #more:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:2px}
 #more svg{width:16px;height:16px;flex:none}
 #more .imp{padding:1px 8px;border-radius:10px;background:#fff;color:var(--red);font-size:12px;font-weight:700}
@@ -533,12 +533,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .day.today .dchip .dw{font-weight:700}
 .day .dn{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .item{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
-.item:hover{background:var(--chip)}
+@media(hover:hover){.item:hover{background:var(--chip)}}
 .item.hot{border-left-color:var(--red);background:var(--hot)}
 .t{color:var(--grey);font-variant-numeric:tabular-nums;padding-top:1px}
 .item h3{margin:0;font-size:16.5px;font-weight:600;line-height:1.45}
 .item h3 a{color:inherit;text-decoration:none}
-.item h3 a:hover{text-decoration:underline}
+@media(hover:hover){.item h3 a:hover{text-decoration:underline}}
 .item.hot h3{color:var(--red);font-weight:700}
 .item.soft{border-left-color:var(--amber);background:var(--soft)}
 .item.soft h3{color:var(--amberText);font-weight:700}
@@ -558,7 +558,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .lag{display:block;font-size:12px;font-weight:600;color:#1f8a4c;margin-top:2px}
 .first{font-size:11px;font-weight:700;color:#1f8a4c;background:light-dark(#e9f6ee,#16261d);padding:1px 6px;border-radius:4px;margin-left:2px}
 .dupbtn{margin-top:8px;padding:4px 10px;min-height:30px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--grey);font-size:13px;cursor:pointer}
-.dupbtn:hover{color:var(--ink);border-color:var(--grey)}
+@media(hover:hover){.dupbtn:hover{color:var(--ink);border-color:var(--grey)}}
 /* SEBI appeal filings bundled into one row (tap to show them) */
 .item.bundle{cursor:pointer}
 .bundlett{all:unset;cursor:pointer;font:inherit;color:inherit}
@@ -570,7 +570,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .dups{margin:8px 0 0;padding:0;list-style:none;border-left:2px solid var(--line)}
 .dups li{padding:4px 0 4px 12px;font-size:14px}
 .dups a{color:var(--grey);text-decoration:none}
-.dups a:hover{color:var(--ink)}
+@media(hover:hover){.dups a:hover{color:var(--ink)}}
 .dups b{color:var(--ink)}
 .later{font-size:12px}
 .tag{padding:2px 8px;border-radius:4px;background:var(--chip);font-weight:600;letter-spacing:.02em}
@@ -587,7 +587,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .acts{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;align-self:center;opacity:.55} /* one centred column on every screen (owner, 18 Dec) */
 /* :has(:focus-visible), not :focus-within: after a mouse click the icons fade back at once when the
    cursor leaves (owner, 18 Dec); keyboard users still see them while tabbing. */
-.item:hover .acts,.acts:has(:focus-visible){opacity:1}
+.acts:has(:focus-visible){opacity:1}@media(hover:hover){.item:hover .acts{opacity:1}}
 .acts .icon{width:36px;height:36px}
 .acts .icon svg{width:18px;height:18px}
 .acts .save.on{color:var(--ink)}
@@ -713,7 +713,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .aa{font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:16px;letter-spacing:-.01em;line-height:1;font-stretch:normal}
 .vopts{display:grid;gap:6px;padding:12px 0 4px}
 .vopt{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:none;cursor:pointer}
-.vopt:hover{background:var(--chip)}
+@media(hover:hover){.vopt:hover{background:var(--chip)}}
 .vopt[aria-pressed=true]{border-color:var(--ink)}
 .vopt::before{content:"";grid-row:span 2;width:16px;height:16px;border-radius:50%;border:2px solid var(--grey)}
 .vopt[aria-pressed=true]::before{border:5px solid var(--ink)}
@@ -726,7 +726,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 /* Notifications menu v2 (owner, 18 Dec: tick boxes were hard to see): icon, text, a clear on/off switch */
 .nopts{display:grid;gap:8px;padding:12px 0 4px}
 .nopt{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:none;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-.nopt:hover{background:var(--chip)}
+@media(hover:hover){.nopt:hover{background:var(--chip)}}
 .nopt[aria-checked=true]{border-color:light-dark(#9fd0ad,#2f6a42);background:light-dark(#f1faf3,#15241a)}
 .nopt:disabled{opacity:.55;cursor:default}
 .nopt .ni{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--chip);color:var(--grey)}
@@ -742,7 +742,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .nfoot{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:8px 0 2px}
 .nfoot .bnote{flex:1 1 200px;margin:0}
 .nfoot .ntest{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1.5px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
-.nfoot .ntest:hover{background:var(--chip)}
+@media(hover:hover){.nfoot .ntest:hover{background:var(--chip)}}
 .nfoot .ntest svg{width:16px;height:16px}
 /* Phone notifications (owner, 19 Dec): a preview card, then one switch per kind, then the sounds */
 .nsec{margin:14px 2px 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--grey)}
@@ -770,7 +770,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .nstate.on svg{color:#2f9e57}
 .nstate button{margin-left:auto;flex:none;align-self:center;min-height:30px;padding:0 12px;border:1.5px solid var(--line);border-radius:15px;background:var(--panel,none);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .nopt.busy .sw{opacity:.5}
-.vopt:disabled:hover{background:none}
+@media(hover:hover){.vopt:disabled:hover{background:none}}
 .bnote{margin:10px 2px 0;color:var(--grey);font-size:12.5px;line-height:1.45}
 .vopt b{font-weight:600}
 .vopt small{color:var(--grey);font-size:13px}
@@ -2751,6 +2751,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   window.addEventListener("pagehide", () => { saveReturnCopy(); parkLive(); });
   window.addEventListener("pageshow", e => {
     if (!e.persisted) return; // a fresh load: start() handles it
+    // Back from Archive/Notebook/Paper…: let go of the icon that was tapped, so it doesn't stay lit (owner, 21 Dec)
+    try { const a = document.activeElement; if (a && a !== document.body) a.blur(); } catch {}
     try { sessionStorage.removeItem(RETURN_KEY); } catch {} // not needed: the page itself was kept
     resumeQuietly();
     lastCheck = 0; poll(); // catch up over HTTP at once…
