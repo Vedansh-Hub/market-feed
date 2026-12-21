@@ -541,7 +541,8 @@ export const starsOf = (score, c = [6, 7, 8]) => score == null ? 0 : score >= c[
 // piece, 1-3 = its stars, whatever Opus scored; null = the score decides. SHOWN = "is on the page" (bind c[0]).
 // Sources that need more than 1 star to show (owner's marks of 21 Dec: of the 19 one-star pieces found on Economic
 // Times' own site, 16 were dropped). Their 2- and 3-star pieces show as usual. Owner's marks still win.
-export const SITE_MIN = Object.freeze({ "Economic Times": 7 });
+// Per-site minimum score, e.g. { "Economic Times": 7 }. Empty: the owner chose flags instead (21 Dec).
+export const SITE_MIN = Object.freeze({});
 const siteMinSql = Object.entries(SITE_MIN).map(([k, v]) => ` AND (site <> '${k.replace(/'/g, "''")}' OR score >= ${+v})`).join("");
 export const SHOWN = `(own >= 1 OR (own IS NULL AND score >= ?${siteMinSql}))`;
 export const starsFor = (r, c = [6, 7, 8]) => r.own != null ? Math.max(0, Math.min(3, r.own)) : r.score < (SITE_MIN[r.site] ?? 0) ? 0 : starsOf(r.score, c);

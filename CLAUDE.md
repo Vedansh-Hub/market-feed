@@ -1050,7 +1050,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   separate them, 6.6 = 15 keep/17 drop):** admin device (docs/admin.js) gets Hide / ★ / ★★ / ★★★ (+ reason chips on Hide) and
   "Back to AI" on every shown pick → POST /ai/reads/mark {id, own, r} (`markRead`; drops this location's /reads cache) → columns
   own (0-3, null = AI) / owna / ownr. The mark wins (`SHOWN`, `starsFor`, `pickOut` adds `o`). No "below the bar" list (owner:
-  too much volume). `SITE_MIN`: Economic Times' own-site pieces need 7 (2★) (16 of its 19 1★ were dropped). Non-English titles
+  too much volume). `SITE_MIN` (per-site minimum score) is EMPTY: an Economic Times ★★ rule was offered (16 of its 19 1★
+dropped) and the owner declined: "I am training these models" (flags instead). Non-English titles
   skipped (`NOT_ENGLISH`). The 88 marks are seeded once (worker/reads-seed.js, meta reads_seed_21dec). Tested and NOT live:
   `READS_SYSTEM_STRICT` (stricter 1★ wording) and the marks as Opus examples (`teachRows`/`examplesText`, var READS_TEACH="1"):
   2-fold test on the 88 (workflow "Important AI check", models = reads-1star-test, compare = A,B,C,D): separation 0.50 (old) →
