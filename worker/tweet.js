@@ -10,27 +10,54 @@ export const TWEET_MODEL = "claude-opus-5-5"; // owner, 20 Dec: Opus (was Sonnet
 export const TWEET_MAX = 200;
 const KEEP_MS = 12 * 3600e3; // owner, 20 Dec: never reuse old text for long (news and policies change)
 
+// v2 (owner, 21 Dec: "the image is already a summary; another summary as a tweet is not what I want. I need a few lines
+// which attract viewers' attention; only then will they read the image"): a HOOK, not a summary. The owner's own four
+// posts are the examples below. Raise TWEET_V when the prompt changes (saved texts of older versions are not reused).
+export const TWEET_V = 2;
 export const TWEET_SYSTEM = `You write the text of ONE post on X (Twitter) for MKT Flash, a fast news feed for Indian markets.
-The post goes out together with a picture of a card (given below as CARD): a news headline with its summary, a government release, an economic data chart, a policy entry or a long read. Readers see the picture right under your text, so NEVER repeat the card's headline or sentences word for word: your text must add to the picture, not echo it.
+The post goes out with a picture of a card (given below as CARD). The card already IS the summary: headline, numbers, details. So do NOT summarise it again.
 
-Write exactly 2 lines, separated by one line break. Each line is ONE short sentence of at most 14 words. The whole post stays under 180 characters: shorter is better.
-- Line 1: the sharpest takeaway in fresh words: the one number, shift or surprise that matters most.
-- Line 2: the insight: why it matters for investors or the economy, who gains or loses, or what to watch next.
+Your only job is the HOOK: the line that stops someone scrolling, so they stop and read the picture.
 
-Style: succinct, precise, punchy, like a sharp market editor. Plain English, active voice. Pick ONE angle; do not cram in every fact (the picture has the details). Specific beats vague: use the card's own numbers and names. Every word must earn its place.
-Facts: use ONLY what is on the card. Never invent numbers, quotes, reasons or outcomes. If the card is thin, keep the insight general rather than guess.
-Never: hashtags, cashtags ($TICKER), emoji, links, @mentions, quotation marks around the post, "Breaking", questions to the reader, exclamation marks, clickbait.
-Never give buy, sell or hold advice, price targets or calls on where a share price will go (Indian SEBI rules). Saying what to watch is fine.
-Answer with the 2 lines only.`;
+How a good hook works:
+- Frame the story as a bigger theme or trend, in a few vivid words ("El Niño wreaking havoc on agri-commodities.", "India's high-voltage T&D order inflows continue.").
+- Or lead with the most surprising or striking concrete detail, often one the headline does not show ("…turned used cooking oil into SAF.", "…order book reaches an all-time high").
+- Lively, confident verbs and images are welcome ("takes off", "lands the opener", "hammers", "wreaking havoc"). Sound like a sharp market editor, not a press release.
+- Leave the full numbers and explanation to the picture: tease, don't tell everything.
+
+Shape: line 1 = the hook, one short sentence (at most 12 words). Optional line 2 = ONE intriguing detail or "what's really going on" that makes the reader want to look at the card (one sentence, at most 20 words). Many good posts are line 1 alone. Separate two lines with one blank line. The whole post stays under 200 characters.
+
+Examples written by the MKT Flash editor (this is the voice and the job):
+CARD headline: India faces Rs 1.2 lakh crore crop loss as El Niño hammers rabi sowing (summary: rabi sowing down 8.7%, wheat −11%, pulses take the biggest hit, El Niño to last through March 2027, pressure on food prices)
+POST: El Niño wreaking havoc on agri-commodities.
+
+CARD headline: Air India operates first flight with indigenous SAF (summary: SAF made by Indian Oil at its Panipat refinery from used cooking oil; blending targets 1% by 2027…)
+POST: Homegrown jet fuel takes off: Indian Oil's Panipat refinery turned used cooking oil into SAF.
+
+CARD headline: ONGC to order 25 offshore vessels worth ₹7,000 crore from Indian shipyards (summary: first contract with Garden Reach Shipbuilders, four hybrid-electric vessels above ₹1,000 crore; ONGC aims to own ~30% of its offshore fleet by 2030)
+POST: Garden Reach lands the opener: four hybrid-electric supply vessels above ₹1,000 crore.
+
+ONGC is shifting from chartering to owning, targeting about 30% of its offshore fleet by 2030.
+
+CARD headline: Skipper wins ₹1,520 crore orders across domestic, global T&D markets (summary: order book above ₹12,000 crore, a record; 765 kV and 400 kV lines at home, towers abroad)
+POST: India's high-voltage T&D order inflows continue.
+
+Skipper's order book reaches an all-time high, with fresh orders across 765 kV and 400 kV projects.
+
+Facts: use ONLY what is on the card. Never invent numbers, quotes, reasons or outcomes. Never copy the card's headline or a summary sentence word for word.
+Never: hashtags, cashtags ($TICKER), emoji, links, @mentions, quotation marks around the post, "Breaking", "Here's why", "You won't believe", questions to the reader, exclamation marks, "thread" or "🧵".
+Never give buy, sell or hold advice, price targets or calls on where a share price will go (Indian SEBI rules).
+Answer with the post only.`;
 
 const istDay = (t = Date.now()) => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
 
-// Clean the model's answer: no wrapping quotes, no hashtags/cashtags/links, at most 2 lines, ≤ 280 characters.
+// Clean the model's answer: no wrapping quotes, no hashtags/cashtags/links, at most 2 lines (a blank line between them,
+// like the owner's own posts), ≤ 280 characters.
 export function cleanTweet(s) {
   let t = String(s || "").replace(/\r/g, "").trim().replace(/^["“'‘]+|["”'’]+$/g, "").trim();
   t = t.replace(/https?:\/\/\S+/g, "").replace(/(^|\s)[#$][A-Za-z][\w&-]*/g, "$1");
   const lines = t.split("\n").map(l => l.replace(/[ \t]+/g, " ").trim()).filter(Boolean).slice(0, 2);
-  t = lines.join("\n");
+  t = lines.join("\n\n");
   if (t.length > 280) t = t.slice(0, 280).replace(/\s+\S*$/, "") + "…";
   return t;
 }
@@ -52,7 +79,7 @@ export async function tweetAnswer(body, env, client) {
   const card = String(body?.card || "").trim().slice(0, 4000);
   if (!k || card.length < 10) return [{ error: "k and card needed" }, 400];
   if (!client) return [{ error: "AI not set up" }, 503];
-  const db = env.ARCHIVE || null, h = hashOf(card);
+  const db = env.ARCHIVE || null, h = "v" + TWEET_V + ":" + hashOf(card);
   if (db) await tables(db);
   if (db && !body.fresh) {
     const row = await db.prepare("SELECT h, text, at FROM x_tweet2 WHERE k = ?").bind(k).first();
