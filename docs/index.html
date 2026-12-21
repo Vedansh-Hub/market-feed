@@ -856,10 +856,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .search > .sbox,.search > .tiles:not(.tmore){grid-column:2;grid-row:1}
   .search > .sbox{width:min(620px,46vw)}
   .search > .tmore{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center}
+  /* Search open (owner, 21 Dec: the box ran under Chat and hid its ✕, so search couldn't be closed): the box takes only the
+     space between the filters and the right-hand icons */
+  html.sopen .search{grid-template-columns:auto minmax(0,1fr) auto}
+  html.sopen .search > .sbox{width:100%;justify-self:center}
 }
 @media(max-width:600px){
   html.bnav .search{display:none}
   html.bnav.sopen .search{display:flex}
+  /* the right-hand pages live in the bottom bar on phones: hide their emptied group (owner, 21 Dec: its lines showed beside the box) */
+  html.bnav .search > .tmore{display:none}
   /* 20 Dec (owner): Search / Archive / Notebook show their names under the icon, like the bottom bar */
   .filters .ficon{flex:none;min-width:0;padding:2px 0 1px;gap:2px;border-radius:8px;color:var(--ink)}
   .filters .ficon .tl{font-size:9px;font-weight:500;letter-spacing:0}
