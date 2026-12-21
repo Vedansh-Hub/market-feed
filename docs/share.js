@@ -464,8 +464,8 @@ p.twdone{margin:0}
       }
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
       const it = cur.item, k = b.dataset.sh;
-      if (k === "x") { paintX(); return; }
-      if (k === "back") { paintMain(); return; }
+      if (k === "x") { holdPage(true); paintX(); return; }
+      if (k === "back") { holdPage(false); cur.y = scrollY; paintMain(); return; }
       close();
       const text = it.copy || [it.title, it.link].filter(Boolean).join("\n");
       if (k === "copy") { try { await navigator.clipboard.writeText(text); say(it.copied || "Link copied"); } catch { say("Couldn't copy"); } }
@@ -483,12 +483,21 @@ p.twdone{margin:0}
       const n = menu.querySelector(".twn"); if (n) { const c = [...s.text].length; n.textContent = c + "/280"; n.classList.toggle("over", c > 280); }
     });
     document.addEventListener("click", e => { if (cur && e.target.isConnected && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
-    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40 && !/twedit/.test(document.activeElement?.className || "")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
-    addEventListener("resize", () => { if (!/twedit/.test(document.activeElement?.className || "")) close(); }); // a phone keyboard opening for the post text must not close it
+    addEventListener("scroll", () => { if (cur && !held && Math.abs(scrollY - cur.y) > 40 && !/twedit/.test(document.activeElement?.className || "")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
+    addEventListener("resize", () => { if (held && cur) return place(); if (!/twedit/.test(document.activeElement?.className || "")) close(); }); // a phone keyboard opening for the post text must not close it
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     return menu;
   }
-  function close() { if (!menu || menu.hidden) return; menu.hidden = true; cur?.btn?.setAttribute("aria-expanded", "false"); cur = null; }
+  // The X card is tall (picture + post text): while it is open the PAGE is held still (owner, 21 Dec: "scrolling screen and
+  // card don't go well": the wheel moved the page under the card, which then closed itself, or the card wouldn't scroll).
+  // Wheel/swipe now scroll the card only; it closes on Esc, a tap outside it or a share choice, never by scrolling. Back releases the page.
+  let held = null;
+  function holdPage(on) {
+    const de = document.documentElement;
+    if (on && !held) { held = { o: de.style.overflow, p: de.style.paddingRight }; const g = innerWidth - de.clientWidth; de.style.overflow = "hidden"; if (g > 0) de.style.paddingRight = g + "px"; }
+    else if (!on && held) { de.style.overflow = held.o; de.style.paddingRight = held.p; held = null; }
+  }
+  function close() { if (!menu || menu.hidden) return; holdPage(false); menu.hidden = true; cur?.btn?.setAttribute("aria-expanded", "false"); cur = null; }
   function open(btn, item) {
     const m = ensure();
     if (!m.hidden && cur?.btn === btn) return close();

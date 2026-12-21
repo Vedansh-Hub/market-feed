@@ -1271,6 +1271,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **ONE box (owner, 21 Dec 17:45 UTC: "no need for 2 separate boxes"; page-only):** Share → X on an admin device = one
   "Post for @mktFlashfeed" box: X-sized picture, the AI post text right under it (in the old "Note to yourself" place; the
   note input is gone, `note` sent as ""), Copy / New version, Send to review (picture + text together). `paintQ` = `paintTweet`.
+  **Page held still while the X card is open (owner, 21 Dec: "scrolling screen and card don't go well"):** `holdPage(true)` on
+  the X button (html overflow hidden + scrollbar gap padding), released by close() or Back; the scroll-closer skips while `held`;
+  wheel/swipe scroll the card only. The main share menu still closes when the page scrolls >40 px.
   **Post to X from the site (owner, 21 Dec, thread "Connecting with X"; Worker code 155):** worker/xpost.js. The owner made an
   X developer app at console.x.com for @mktFlashfeed (pay-per-use: ~$0.015 a post, ~$0.20 with a link). New X apps can't use
   OAuth 1.0a, so it is OAuth 2.0 + PKCE: Cloudflare secrets X_CLIENT_ID + X_CLIENT_SECRET; app settings "Read and write",
