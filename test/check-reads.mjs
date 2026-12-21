@@ -161,6 +161,17 @@ ok((await sq("routine")).total === 0, "a piece below the cut-off is never found"
   ok(!(await M.teachRows(db2, 120, new Date("2026-12-21T18:00:00Z"))).some(r => r.title.startsWith("Is the US")), "a mark made today is not used today (23:30 IST)");
   ok((await M.teachRows(db2, 120, new Date("2026-12-21T18:31:00Z"))).some(r => r.title.startsWith("Is the US")), "it is used from 00:00 IST the next day");
   ok(M.dayStartIst(new Date("2026-12-21T18:31:00Z")) === "2026-12-21T18:30:00.000Z", "IST midnight in UTC");
+  // Nightly taste guide (owner, 21 Dec: "learn patterns" instead of hundreds of raw lines).
+  let asked = 0, prompt = "";
+  const writer = { messages: { create: async p => { asked++; prompt = p.messages[0].content; return { stop_reason: "end_turn", content: [{ type: "text", text: "1. Hide\n- plain news recaps\n" + "pattern ".repeat(60) }] }; } } };
+  ok((await M.writeTaste(db2, writer, { t: new Date("2030-01-01T00:00:00Z") })).ok, "guide written after midnight");
+  ok(asked === 1 && /HIDDEN|1 star|stars/.test(prompt) && /\| AI /.test(prompt), "writer sees the owner's marks with the AI's score");
+  ok(!(await M.writeTaste(db2, writer, { t: new Date("2030-01-01T00:05:00Z") })).ok && asked === 1, "only one guide a day");
+  const tt = await M.teachText(db2, new Date("2030-01-01T01:00:00Z"));
+  ok(tt.includes("THE SITE OWNER'S TASTE") && tt.includes("plain news recaps"), "scoring gets the guide");
+  ok((await M.teachRows(db2, M.TEACH_RECENT, new Date("2026-12-23T00:00:00Z"))).length <= M.TEACH_RECENT, "only the newest few raw marks go along");
+  ok(!(await M.writeTaste(db2, writer, { t: new Date("2030-01-02T00:00:00Z") })).ok && asked === 1, "no new flags the day before = yesterday's guide stays, no AI call");
+  ok((await M.tasteAnswer(db2)).guide?.day === "2030-01-01", "Console answer has the guide");
   await M.markRead(db2, { id: top, own: null });
   ok(skipTitle("आपका डेटा लीक हुआ तो कंपनी पर लगेगा जुर्माना") && !skipTitle("India’s ₹250 crore data fine — who gets paid?"), "non-English titles skipped, English with ₹ kept");
   ok(/at least ONE thing the day's headlines don't/.test(M.READS_SYSTEM_STRICT) && !/at least ONE thing/.test(READS_SYSTEM), "stricter rule kept aside, not live");

@@ -1056,7 +1056,13 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **Learning from flags is ON (owner, 21 Dec evening, Worker code 162):** the newest 120 marks are Opus's examples
   (`teachRows`/`examplesText`), but only marks made BEFORE today's IST midnight (`dayStartIst`): a flag acts on the page at
   once and teaches the AI from the next day, so the owner can judge each day's ratings. Already-scored pieces keep their
-  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops. Tested and NOT live:
+  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops.
+  **Taste guide (owner, 21 Dec: "it should just learn patterns", Worker code 163):** at the first tick after IST midnight
+  `writeTaste` (Opus, effort medium, ≤3 tries 15 min apart, meta reads_taste_try_<day>) reads up to 400 marks made before
+  that midnight (stars + reason + the AI's score) + the previous guide and writes a ≤600-word guide (`TASTE_WRITER`) into D1
+  `reads_guide` (day, v; every version kept); no new marks since the last guide = no call. Scoring (`teachText`) = that guide
+  + the newest `TEACH_RECENT` (20) marks, in the cached system part. Console → Content & AI → "Taste guide" (GET
+  /ai/reads/guide?v=, `tasteAnswer`). Extra cost told to the owner: ~$2-4/month (was ~$5-10 with 120 raw marks). Tested and NOT live:
   `READS_SYSTEM_STRICT` (stricter 1★ wording). Earlier test of the marks as examples (then var READS_TEACH="1"):
   2-fold test on the 88 (workflow "Important AI check", models = reads-1star-test, compare = A,B,C,D): separation 0.50 (old) →
   0.61 (strict) → 0.67 (strict + marks), marks alone ~none; both pulled most ★★ picks to ★ (models = reads-top-test).

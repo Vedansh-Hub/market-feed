@@ -513,6 +513,71 @@ export async function teachRows(db, n = EXAMPLES_MAX, t = null) {
   const cut = t ? dayStartIst(t) : "9999";
   try { return await db.all("SELECT site, title, own, ownr FROM reads WHERE own IS NOT NULL AND owna < ? ORDER BY owna DESC LIMIT ?", cut, n); } catch { return []; }
 }
+// The taste guide (owner, 21 Dec: "it should just learn patterns"): every night after IST midnight Opus reads ALL the
+// owner's marks made before that midnight once and writes a short guide of the patterns (table reads_guide, every version
+// kept, readable in the Console). Scoring then gets that guide + the newest TEACH_RECENT marks, not hundreds of raw lines.
+export const TEACH_RECENT = 20, TASTE_MARKS = 400;
+export const TASTE_WRITER = `You keep the "taste guide" for Insights, a page on MKT FLASH (a site for Indian stock market investors) that lists analysis worth reading, not news. Another AI reads this guide before it scores every new piece 0-10 (6-6.9 = 1 star, 7-7.9 = 2 stars, 8+ = 3 stars, below 6 = not shown). That AI may be a different model from you, so the guide must be complete on its own.
+
+You get the scoring rules, the current guide (if any) and the site owner's own marks: for each piece the stars the owner gave (HIDDEN = should not have been shown) and the score the AI had given before. Work out the owner's TASTE as patterns, not a list of titles:
+- What the owner hides, what they keep at 1 star, and what they lift to 2 or 3 stars. Name kinds of pieces, sources and topics, with 1-2 short example titles each.
+- Where the AI's score disagreed with the owner, write the rule that fixes it.
+- Keep lessons from the current guide that the marks still support; drop or fix the rest. If the marks are few or mixed, say what is still unclear instead of guessing.
+- Sections: 1. Hide (not worth showing)  2. 1 star  3. 2-3 stars  4. Sources and topics  5. Tricky cases  6. What changed in this version (2-4 bullets).
+- Plain text, short headings and bullets, at most 600 words. Write only the guide.`;
+async function tasteTable(db) {
+  await db.run("CREATE TABLE IF NOT EXISTS reads_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, at INTEGER, model TEXT, text TEXT, marks INTEGER, note TEXT)");
+}
+// The guide in force on the IST day of t (the newest one written on or before that day).
+export async function tasteGuide(db, t = new Date()) {
+  try { await tasteTable(db); return (await db.all("SELECT v, day, at, model, text, marks, note FROM reads_guide WHERE day <= ? ORDER BY v DESC LIMIT 1", istDay(t)))[0] || null; }
+  catch { return null; }
+}
+// What scoring gets: the guide + the newest marks made before today's IST midnight.
+export async function teachText(db, t = new Date()) {
+  const g = await tasteGuide(db, t), rows = await teachRows(db, TEACH_RECENT, t);
+  const parts = [];
+  if (g?.text) parts.push("THE SITE OWNER'S TASTE (a guide written from all their marks; follow it):\n" + g.text);
+  if (rows.length) parts.push(examplesText(rows));
+  return parts.join("\n\n");
+}
+// Once a day, at the first tick after IST midnight: write today's guide from every mark made before that midnight.
+export async function writeTaste(db, client, { t = new Date(), model = READS_MODEL } = {}) {
+  await tasteTable(db);
+  const day = istDay(t), cut = dayStartIst(t);
+  if ((await db.all("SELECT v FROM reads_guide WHERE day = ?", day)).length) return { ok: false, reason: "done" };
+  const tryK = `reads_taste_try_${day}`, tries = (await getMeta(db, tryK) || "").split(",").filter(Boolean);
+  if (tries.length >= 3 || (tries.length && t.getTime() - Date.parse(tries.at(-1)) < 15 * 60e3)) return { ok: false, reason: "waiting" };
+  const marks = await db.all("SELECT site, title, own, ownr, score FROM reads WHERE own IS NOT NULL AND owna < ? ORDER BY owna DESC LIMIT ?", cut, TASTE_MARKS);
+  if (!marks.length) return { ok: false, reason: "no marks" };
+  const changed = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE own IS NOT NULL AND owna < ?", cut))[0]?.n || 0;
+  const prev = (await db.all("SELECT day, text, marks FROM reads_guide ORDER BY v DESC LIMIT 1"))[0];
+  if (prev && prev.marks === changed && !(await db.all("SELECT id FROM reads WHERE own IS NOT NULL AND owna >= ? AND owna < ? LIMIT 1", dayStartIst(new Date(`${prev.day}T12:00:00+05:30`)), cut)).length)
+    return { ok: false, reason: "no new marks" }; // no flags since the last guide: it stays in force, no AI call
+  await setMeta(db, tryK, [...tries, t.toISOString()].join(","));
+  const word = ["HIDDEN", "1 star", "2 stars", "3 stars"];
+  const user = [
+    "THE SCORING RULES (fixed):\n" + READS_SYSTEM,
+    "THE CURRENT GUIDE:\n" + (prev ? prev.text : "(none yet: write the first version)"),
+    `THE OWNER'S MARKS (${marks.length}, newest first; "AI" = the AI's score before the owner's mark):\n` +
+      marks.map(m => `- ${word[Math.max(0, Math.min(3, m.own))]}${m.own === 0 && m.ownr ? ` (${m.ownr})` : ""} | AI ${m.score == null ? "?" : Number(m.score).toFixed(1)} | ${m.site} · ${m.title}`).join("\n"),
+  ].join("\n\n");
+  let res;
+  try { res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "medium" }, system: TASTE_WRITER, messages: [{ role: "user", content: user }] }, { timeout: 180e3 }); }
+  catch (e) { await setMeta(db, "reads_taste_error", `${t.toISOString()} ${e.message.slice(0, 150)}`); return { ok: false, reason: e.message.slice(0, 80) }; }
+  const text = textOf(res).trim();
+  if (res.stop_reason === "refusal" || text.length < 200) { await setMeta(db, "reads_taste_error", `${t.toISOString()} answer too short`); return { ok: false, reason: "answer too short" }; }
+  await db.batch([["INSERT INTO reads_guide (day, at, model, text, marks, note) VALUES (?, ?, ?, ?, ?, ?)", [day, t.getTime(), model, text.slice(0, 12000), changed, prev ? "nightly" : "first version"]]]);
+  return { ok: true, day, marks: changed, words: text.split(/\s+/).length };
+}
+// Console: GET /ai/reads/guide (?v=) = that version + the list.
+export async function tasteAnswer(db, v = 0) {
+  await tasteTable(db);
+  const g = v ? (await db.all("SELECT v, day, at, model, text, marks, note FROM reads_guide WHERE v = ?", v))[0] : (await db.all("SELECT v, day, at, model, text, marks, note FROM reads_guide ORDER BY v DESC LIMIT 1"))[0];
+  const versions = await db.all("SELECT v, day, at, marks, note FROM reads_guide ORDER BY v DESC LIMIT 60");
+  const marks = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE own IS NOT NULL"))[0]?.n || 0;
+  return { guide: g || null, versions, marks, error: await getMeta(db, "reads_taste_error") };
+}
 export function scoreParams(piece, shownToday = [], model = READS_MODEL, examples = "") {
   const lines = [`Source: ${piece.site}`, `Title: ${piece.title}`];
   if (piece.descr) lines.push(`Description: ${piece.descr}`);
@@ -597,7 +662,7 @@ export async function ratePending(db, client, opts = {}) {
     const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
     const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
     let got = null, err = "";
-    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, opts.teach ? examplesText(await teachRows(db, EXAMPLES_MAX, opts.t || new Date())) : ""); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
+    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, opts.teach ? await teachText(db, opts.t || new Date()) : ""); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
     used++;
     if (got) {
       const old = r.ai ? JSON.parse(r.ai) : {};
@@ -714,7 +779,7 @@ export async function submitScores(db, client, opts = {}) {
   if (!rows.length) return 0;
   const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
   const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
-  const ex = opts.teach ? examplesText(await teachRows(db, EXAMPLES_MAX, opts.t || new Date())) : "";
+  const ex = opts.teach ? await teachText(db, opts.t || new Date()) : "";
   let b;
   try {
     b = await client.batches.create(rows.map(r => ({ custom_id: "s_" + r.id, params: scoreParams({ ...r, text: r.txt }, shown.filter(x => x !== r.title), model, ex) })));
@@ -1058,6 +1123,9 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   }
   if (!client) return log;
   const c = cuts(env), check = opts.check || checkArticle, m = t.getUTCMinutes();
+  if (env.READS_TEACH !== "0") { // the nightly taste guide (first tick after IST midnight; retries 15 min apart, 3 tries)
+    try { const g = await writeTaste(db, client, { t, model: env.READS_MODEL || READS_MODEL }); if (g.ok) log.taste = g; } catch (e) { log.tasteError = e.message.slice(0, 160); }
+  }
   try { log.sifted = await siftPending(db, client, { t, model: env.READS_SIFT_MODEL || SIFT_MODEL, dayMax: +env.READS_SIFT_MAX || SIFT_DAY_MAX }); }
   catch (e) { log.siftError = e.message.slice(0, 160); }
   if (env.READS_BATCH === "0" || !client.batches) { // the old way: one by one, full price
