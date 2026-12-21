@@ -661,7 +661,7 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       log.mix = `${await savePoints(db, pts, t)} changed`; await ok("mix", log.mix);
     }
   } catch (e) { await fail("mix", e); }
-  if ((await getMeta(db, "alt_vahan_mtd")) !== istDay(t) // any minute: once a day, as soon as today's snapshot exists
+  if ((min === 23 || opts.force === "vehicles") && (await getMeta(db, "alt_vahan_mtd")) !== istDay(t)
     && (await db.all("SELECT 1 FROM alt WHERE series = 'vehicles_snap' AND period = ?", istDay(t))).length) try {
     // Vahan updated today (a new year-so-far snapshot exists): its month-by-month counts now run to yesterday.
     // Owner, 21 Dec: a part month must compare like for like, so each month = registrations ÷ days counted (per day),
