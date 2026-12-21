@@ -2941,6 +2941,19 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const pushState = () => !PUSH_OK ? (IOS ? "ios" : "no") : Notification.permission === "denied" ? "denied" : "ok";
   const setBell = () => $("#bell").setAttribute("aria-pressed", alerts || (alertChat && chatMember()) || pushAny());
   setBell();
+  // App icon number (owner, 21 Dec: the Android icon showed "22" right after opening the app): Android's launcher counts
+  // our headline notifications still sitting in the notification panel. Opening the live feed = they're seen, so close
+  // them (tags "h-<id>" + the test one) and clear any app badge. Chat replies ("c-…") are left for chat.html.
+  function clearShown() {
+    if (document.hidden) return;
+    try { navigator.clearAppBadge?.().catch(() => {}); } catch {}
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then(r => r.getNotifications()).then(ns => {
+      for (const n of ns || []) if (/^(h-|test$)/.test(n.tag || "")) n.close();
+    }).catch(() => {});
+  }
+  clearShown();
+  document.addEventListener("visibilitychange", clearShown);
   const sw = (on, n, cls, icon, title, sub, dis) => `<button class="nopt${cls}${pushBusy === n ? " busy" : ""}" role="switch" data-n="${n}" aria-checked="${on}"${dis ? " disabled" : ""}><span class="ni" aria-hidden="true">${icon}</span><span class="nt"><b>${title}</b><small>${sub}</small></span><span class="sw" aria-hidden="true"></span></button>`;
   const IC = {
     bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
