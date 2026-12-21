@@ -231,6 +231,16 @@
   const say = msg => (api.toast || ownToast)(msg);
   // Toast with a "Copy link" button (computers, Picture + Link): the clipboard holds one thing, so the link is a 2nd step.
   const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  function xToast(msg, url) {
+    let t = document.getElementById("mktShareLink");
+    if (!t) { t = document.createElement("div"); t.id = "mktShareLink"; t.setAttribute("role", "status"); document.body.append(t); }
+    t.innerHTML = `<span></span><button type="button">Open X</button><button type="button" class="x" aria-label="Close">✕</button>`;
+    t.firstChild.textContent = msg;
+    const hide = () => { t.classList.remove("on"); clearTimeout(t._h); };
+    t.querySelector("button").onclick = () => { window.open(url, "_blank", "noopener"); hide(); };
+    t.querySelector(".x").onclick = hide;
+    t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(hide, 30000);
+  }
   function linkToast(msg, caption, paste) {
     let t = document.getElementById("mktShareLink");
     if (!t) { t = document.createElement("div"); t.id = "mktShareLink"; t.setAttribute("role", "status"); document.body.append(t); }
@@ -262,8 +272,10 @@
       let ok = false; try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); ok = true; } } catch {}
       if (!ok) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
       const post = [tweetOf(item), withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n"); // admin's suggested post (if any) typed in
-      window.open("https://x.com/intent/post" + (post ? "?text=" + encodeURIComponent(post) : ""), "_blank", "noopener");
-      say(ok ? `Picture copied. Paste it in the X post with ${paste}` : "Picture saved to Downloads. Add it to the X post");
+      // X's website can't take a picture from another site, so the reader pastes it. Say so BEFORE X opens
+      // (owner, 21 Dec: a toast left behind on our tab was never seen, X showed only the text).
+      xToast(ok ? `Picture copied. In X's post box, press ${paste} to add it.` : "Picture saved to Downloads. Add it in X's post box.",
+        "https://x.com/intent/post" + (post ? "?text=" + encodeURIComponent(post) : ""));
       return;
     }
     const caption = withLink && item.link ? `Read more: ${item.link}` : "";

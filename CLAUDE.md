@@ -1187,8 +1187,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `askTweet`/`paintTweet`, `cardText` = the card's words) with Copy / Reject (Reject = a fresh one told what was rejected).
   POST /ai/tweet {k, card, fresh, rejected} → worker/tweet.js: OPUS 5.5 since code 149 (owner, 20 Dec; was Sonnet; var TWEET_MODEL), owner's brief: no hashtags,
   succinct/punchy/insightful, adds to the picture instead of repeating it, 2 lines; saved per card only while its text is identical (hash) and ≤12 h (owner: policies/news change; D1 x_tweet2),
-  cap 200/day (var AI_TWEET_MAX, meta tweet_n_<day>); Console AI costs page "X posts". Computers: the X post box opens with
-  the suggestion typed in (picture on the clipboard). Phones (owner picked, 20 Dec): Share on X → Picture hands the share sheet the picture AND
+  cap 200/day (var AI_TWEET_MAX, meta tweet_n_<day>); Console AI costs page "X posts". Computers (owner, 21 Dec: X opened with text only, no picture): X's website can't take a picture from another site, so the picture is
+  copied first and a card says "press Ctrl+V in X's post box" with an "Open X" button (`xToast`) that opens the post box with the suggestion typed in. Phones (owner picked, 20 Dec): Share on X → Picture hands the share sheet the picture AND
   the suggestion together (Android's X fills both; an app that drops the text still has Copy). Real test 20 Dec (workflow "Important AI check", models = tweet-test):
   11 live headlines, Sonnet 188-229 chars ~$0.0024 each; Opus (code 149) 151-214 chars ~$0.0047 each, ~1.2 s, 11/11 (max_tokens 2000: at 400 Opus once left no text). Test: test/check-tweet.mjs (in deploy-worker.yml).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
