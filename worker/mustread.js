@@ -117,8 +117,9 @@ const PAY_OF = Object.fromEntries(READ_FEEDS.filter(f => f.pay).map(f => [f.site
 const PAGE_SITES = new Set(READ_FEEDS.filter(f => f.page).map(f => f.site));
 // Sources read only by a once-a-day AI web search (Swarajya moved to its news sitemap, 20 Dec). The same search
 // is the LAST fallback for a source whose own reads AND its Google News list both fail (see `fallback`).
-export const SEARCH_SOURCES = Object.freeze([ // owner, 20 Dec: sites that block us everywhere = daily AI search, Insights only
-  { site: "Moneycontrol", domain: "moneycontrol.com", hourUtc: 13 }, { site: "ETAuto", domain: "auto.economictimes.indiatimes.com", hourUtc: 13 },
+export const SEARCH_SOURCES = Object.freeze([ // owner, 20 Dec: sites that block us everywhere = AI search, Insights only
+  // owner, 21 Dec: 3 times a day (9:37 AM, 1:37 PM, 6:37 PM IST) instead of once, so pieces arrive the same morning/afternoon
+  { site: "Moneycontrol", domain: "moneycontrol.com", hourUtc: [4, 8, 13] }, { site: "ETAuto", domain: "auto.economictimes.indiatimes.com", hourUtc: [4, 8, 13] },
 ].map(Object.freeze));
 
 // Whole-site sweep (owner, 20 Dec: "read everything ... we don't leave anything"): the home and section pages of
@@ -1017,7 +1018,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     }
   }
   if (client && t.getUTCMinutes() === 7) for (const s of opts.searchSources || [...SEARCH_SOURCES, ...(t.getUTCHours() === 13 ? await searchFallbacks(db, [...feeds, ...(opts.sweep || SWEEP_PAGES)], t) : [])]) {
-    if (t.getUTCHours() !== s.hourUtc) continue;
+    if (![].concat(s.hourUtc).includes(t.getUTCHours())) continue;
     try {
       const items = await searchSource(client, s, t, opts.searchModel || env.READS_SEARCH_MODEL || SEARCH_MODEL);
       log.searched = s.site; log.found = (log.found || 0) + items.length;
