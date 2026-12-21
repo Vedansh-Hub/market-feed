@@ -31,7 +31,7 @@ const BATCH_MAX = 100;      // requests per batch
 const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored but never rated
 // Raise READS_V when READS_SYSTEM changes: pieces of the last 3 days are scored again once (owner, 19 Dec:
 // the first prompt was far too strict, 8 of 58 passed).
-export const READS_V = 2;
+export const READS_V = 2; // NOT raised for the 21 Dec 1★ rule: it applies to new pieces only (a rescore costs ~1,000 Opus calls)
 const SLOTS = 30;           // minute of the day mod 30 → sources i, i+30, … are read: each source every 30 minutes
 
 // The owner's shortlist (19 Dec), feeds found by the 19 Dec probe (test/reads-probe-result*.md on the probe branch).
@@ -52,6 +52,7 @@ export function parseBing(xml) {
   }
   return out;
 }
+import { SEED_21DEC } from "./reads-seed.js";
 export const READ_FEEDS = Object.freeze([
   { site: "Project Syndicate", url: "https://www.project-syndicate.org/rss" },
   { site: "Mint Opinion", url: "https://www.livemint.com/rss/opinion" },
@@ -171,13 +172,16 @@ const SCHEMA = [
 let schemaDone = false;
 // Added 20 Dec (the chain): txt = the article's opening (kept for the Opus batch), bst = key-points state
 // (null = not asked · ready · b:<batch id> · done · prev (from the free preview) · none · fail), full = article text waiting for Sonnet, bul = key points (JSON).
-const COLUMNS = ["txt TEXT", "bst TEXT", "full TEXT", "bul TEXT"];
+// Added 21 Dec (owner's marks): own = the owner's own stars (0 = hidden, 1-3), wins over the score; owna = when
+// marked (newest marks become Opus's examples); ownr = the owner's reason for hiding, if given.
+const COLUMNS = ["txt TEXT", "bst TEXT", "full TEXT", "bul TEXT", "own INTEGER", "owna TEXT", "ownr TEXT"];
 export async function readsSchema(db) {
   if (schemaDone) return;
   for (const s of SCHEMA) await db.run(s);
   const have = new Set((await db.all("PRAGMA table_info(reads)")).map(r => r.name));
   for (const c of COLUMNS) if (!have.has(c.split(" ")[0])) await db.run(`ALTER TABLE reads ADD COLUMN ${c}`);
   await db.run("CREATE INDEX IF NOT EXISTS reads_bst ON reads (bst)");
+  await db.run("CREATE INDEX IF NOT EXISTS reads_owna ON reads (owna)");
   schemaDone = true;
 }
 export function readsSchemaReset() { schemaDone = false; } // tests: a second, empty database
@@ -323,7 +327,9 @@ export function readId(link) {
 // Clean-up (owner: "anything below is left out"; these never need the AI): letters, daily round-ups, deals and
 // shopping lists, quizzes, newsletters' housekeeping, podcasts/videos without text.
 const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quick edit|\bquiz\b|crossword|horoscope|\bdeals?\b.*\b(today|sale|off)\b|\bbest .{0,40}\b(to buy|deals|gifts?)\b|\b\d+ (things|gifts|best|products)\b|gift guide|\bsponsored\b|\bpodcast\b|\bvideo:|^watch:|\bwebinar\b|\bevent calendar\b|\bjob(s)? board\b|this week in pictures|^(bullion cues|crude check|index outlook|movers (&|and) shakers|f&o strategy|bandu|tax query|us market outlook|stock picks?|stocks to buy|big trade|mutual fund (corner|query)|investment query|technical analysis)\b|^chart of the week/i;
-export const skipTitle = title => SKIP.test(title);
+// Not in English (owner, 21 Dec: Hindi pieces from Business Today's site): a title with Indian-script words.
+const NOT_ENGLISH = /[\u0900-\u0DFF]{2,}/;
+export const skipTitle = title => SKIP.test(title) || NOT_ENGLISH.test(title);
 
 // Save a feed's pieces. Known ones are left alone (the first sighting decides the day).
 // sift = whole-site pieces: they wait for Haiku's title check (state "sift") before the usual "new";
@@ -450,9 +456,9 @@ Score the piece from 0 to 10. 10 = a super, one-of-a-kind piece. Judge it on the
 Scale (the site shows 8.0+ as 3 stars, 7.0-7.9 as 2 stars, 6.0-6.9 as 1 star, below 6 is hidden):
 - 8.0-10: a big idea or original insight you won't find in the news; strong on most qualities; you'd forward it to a friend.
 - 7.0-7.9: a clear explainer or a well-argued view backed by facts; you learn something real.
-- 6.0-6.9: a decent analysis, opinion or explainer on a topic that matters to business, the economy, markets, policy, energy, technology, science or defence, even on familiar ground.
-- below 6: a plain news report (who said or did what today), a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle, or anything with nothing to learn.
-How to calibrate: the sources were hand-picked by the site owner for quality, so a typical analysis, explainer or opinion piece from them deserves 6-7, and a good one 7-8. For example, "Why does India's biggest state discom want to go public?" (a plain explainer of discom finances) ≈ 7.2; "Trade deals won't save India from the China shock, but here's what might" (an argued column with facts) ≈ 7.5; "Is the US running out of people to build datacenters?" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
+- 6.0-6.9: a solid piece on business, the economy, markets, policy, energy, technology, science or defence that gives an investor at least ONE thing the day's headlines don't: its own data or numbers, a clear argument backed by facts, expert or insider knowledge, or a link between separate events. A competent piece on familiar ground with none of these is below 6.
+- below 6: a plain news report (who said or did what today), even with a few lines of background or "what it means" added (a regulator's move, a company's plan, fund flows, a market or crypto outlook, an outage, a court ruling); a recap of a known event; an interview or quote story where an executive, fund manager or official mostly gives views or an outlook; a generic essay ("the way to…", "how India can…", "a test for 2027", "X needs to…") with no new facts and no sharp argument; a social or workplace trend story with no investing angle; a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle; a piece not in English; or anything with nothing to learn.
+How to calibrate: the sources were hand-picked by the site owner for quality, so a real analysis or explainer from them that teaches something deserves 6-7, and a good one 7-8; a news story written up as analysis deserves 5-5.9. The owner's own marks (when listed below these rules) show their taste: follow them. For example, "Why does India's biggest state discom want to go public?" (a plain explainer of discom finances) ≈ 7.2; "Trade deals won't save India from the China shock, but here's what might" (an argued column with facts) ≈ 7.5; "Is the US running out of people to build datacenters?" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
 
 Answer with only JSON: {"score": <0-10, one decimal>, "why": "<only if score >= 6: one plain sentence, at most 22 words, on what the reader will learn or why it matters; no hype, never 'this article'>", "topic": "<only if score >= 6: 1-3 words, e.g. AI, Power, Trade, Defence, Mining, Markets, Banking, Climate>"}`;
 
@@ -466,7 +472,19 @@ export function readScore(text) {
   if (score < 6) return { score };
   return { score, w: String(x.why || "").trim().slice(0, 220), t: String(x.topic || "").trim().slice(0, 30) };
 }
-export function scoreParams(piece, shownToday = [], model = READS_MODEL) {
+// The owner's newest marks as examples for Opus (21 Dec, like the live feed's Important flags): one line each.
+// They go after the fixed rules, in the cached part, so repeat calls pay ~1/10 for them.
+export const EXAMPLES_MAX = 120;
+const MARK_WORD = ["HIDDEN", "1 STAR", "2 STARS", "3 STARS"];
+export function examplesText(rows) {
+  if (!rows?.length) return "";
+  return ["The site owner's own marks on recent pieces (their taste; follow it). HIDDEN = not worth showing; STARS = what it deserves:",
+    ...rows.map(r => `- ${MARK_WORD[Math.max(0, Math.min(3, r.own))]}${r.own === 0 && r.ownr ? ` (${r.ownr})` : ""}: ${r.site} · ${r.title}`)].join("\n");
+}
+export async function teachRows(db, n = EXAMPLES_MAX) {
+  try { return await db.all("SELECT site, title, own, ownr FROM reads WHERE own IS NOT NULL ORDER BY owna DESC LIMIT ?", n); } catch { return []; }
+}
+export function scoreParams(piece, shownToday = [], model = READS_MODEL, examples = "") {
   const lines = [`Source: ${piece.site}`, `Title: ${piece.title}`];
   if (piece.descr) lines.push(`Description: ${piece.descr}`);
   if (piece.text) lines.push(`Opening of the article: ${piece.text.slice(0, 1200)}`);
@@ -474,13 +492,15 @@ export function scoreParams(piece, shownToday = [], model = READS_MODEL) {
   return {
     model, max_tokens: 1500, output_config: { effort: "low" },
     // The fixed instructions are cached (owner, 20 Dec: "caching"): repeat calls pay ~1/10 for that part.
-    system: [{ type: "text", text: READS_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
+    system: examples
+      ? [{ type: "text", text: READS_SYSTEM }, { type: "text", text: examples, cache_control: { type: "ephemeral", ttl: "1h" } }]
+      : [{ type: "text", text: READS_SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: lines.join("\n") }],
   };
 }
 const textOf = res => (res?.content || []).filter(b => b.type === "text").map(b => b.text).join("");
-export async function scoreOne(client, piece, shownToday = [], model = READS_MODEL) {
-  const res = await client.messages.create(scoreParams(piece, shownToday, model));
+export async function scoreOne(client, piece, shownToday = [], model = READS_MODEL, examples = "") {
+  const res = await client.messages.create(scoreParams(piece, shownToday, model, examples));
   if (res.stop_reason === "refusal") return { score: 0 };
   return readScore(textOf(res));
 }
@@ -491,6 +511,16 @@ export function cuts(env = {}) {
   return c.length === 3 && c.every(Number.isFinite) ? c : [6, 7, 8];
 }
 export const starsOf = (score, c = [6, 7, 8]) => score == null ? 0 : score >= c[2] ? 3 : score >= c[1] ? 2 : score >= c[0] ? 1 : 0;
+// The owner's marks (21 Dec, owner: "a toggle which lets you make any change, drop, promote, demote"): own = 0 hides a
+// piece, 1-3 = its stars, whatever Opus scored; null = the score decides. SHOWN = "is on the page" (bind c[0]).
+export const SHOWN = "(own >= 1 OR (own IS NULL AND score >= ?))";
+export const starsFor = (r, c = [6, 7, 8]) => r.own != null ? Math.max(0, Math.min(3, r.own)) : starsOf(r.score, c);
+// One pick as the page gets it. o = the owner's mark (only when set: the admin's page shows it as "your mark").
+function pickOut(r, c) {
+  const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
+  return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsFor(r, c),
+    w: a.w || "", t: a.t || "", m: a.m || null, ...(r.own != null ? { o: r.own } : {}), ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) };
+}
 
 // Open the article once: paywall mark, opening text, and for page/search pieces the article's own title and date.
 // → the check's answer, or null when the piece was dropped here (too old, or its real title is a clean-up rule).
@@ -531,9 +561,9 @@ export async function ratePending(db, client, opts = {}) {
     if (!art) continue;
     tried++;
     const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
-    const shown = (await db.all("SELECT title FROM reads WHERE state = 'done' AND score >= ? AND seen >= ? ORDER BY score DESC LIMIT 30", c[0], since)).map(x => x.title);
+    const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
     let got = null, err = "";
-    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
+    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, examplesText(await teachRows(db))); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
     used++;
     if (got) {
       const old = r.ai ? JSON.parse(r.ai) : {};
@@ -649,10 +679,11 @@ export async function submitScores(db, client, opts = {}) {
   const rows = await db.all("SELECT id, site, title, descr, txt FROM reads WHERE state = 'ready' ORDER BY published DESC LIMIT ?", room);
   if (!rows.length) return 0;
   const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
-  const shown = (await db.all("SELECT title FROM reads WHERE state = 'done' AND score >= ? AND seen >= ? ORDER BY score DESC LIMIT 30", c[0], since)).map(x => x.title);
+  const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
+  const ex = examplesText(await teachRows(db));
   let b;
   try {
-    b = await client.batches.create(rows.map(r => ({ custom_id: "s_" + r.id, params: scoreParams({ ...r, text: r.txt }, shown.filter(x => x !== r.title), model) })));
+    b = await client.batches.create(rows.map(r => ({ custom_id: "s_" + r.id, params: scoreParams({ ...r, text: r.txt }, shown.filter(x => x !== r.title), model, ex) })));
   } catch (e) { await setMeta(db, "reads_ai_error", `${t.toISOString()} batch: ${e.message.slice(0, 150)}`); return 0; }
   const list = await openBatches(db);
   list.push({ id: b.id, k: "s", at: t.toISOString(), n: rows.length });
@@ -689,7 +720,7 @@ const PREVIEW = "FREE PREVIEW (paywalled article; only this part is public):";
 export async function prepPoints(db, opts = {}) {
   const { t = new Date(), c = [6, 7, 8], n = 3, text = fetchArticleText } = opts;
   const from = istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5));
-  const rows = await db.all("SELECT id, link, pay, descr FROM reads WHERE state = 'done' AND score >= ? AND bst IS NULL AND day >= ? ORDER BY score DESC, published DESC LIMIT ?", c[0], from, n);
+  const rows = await db.all(`SELECT id, link, pay, descr FROM reads WHERE state = 'done' AND ${SHOWN} AND bst IS NULL AND day >= ? ORDER BY COALESCE(own, 0) DESC, score DESC, published DESC LIMIT ?`, c[0], from, n);
   for (const r of rows) {
     const full = isGnews(r.link) ? "" : await text(r.link);
     if (r.pay !== "paid" && full.length >= 800) { await db.batch([["UPDATE reads SET bst = 'ready', full = ? WHERE id = ?", [full, r.id]]]); continue; }
@@ -890,6 +921,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     await setMeta(db, "reads_v", READS_V);
     log.rescore = from;
   }
+  try { const n = await seedMarks(db); if (n) log.seeded = n; } catch (e) { log.seedError = e.message.slice(0, 120); }
   if (!(await getMeta(db, "reads_pts_prev"))) { // one-off (20 Dec): pieces that got no key points before the free-preview rule try again
     await db.batch([["UPDATE reads SET bst = NULL WHERE bst = 'none' AND day >= ?", [istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5))]]]);
     await setMeta(db, "reads_pts_prev", t.toISOString());
@@ -1011,6 +1043,30 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   return log;
 }
 
+// ---- the owner's marks (21 Dec) ----------------------------------------------------------------------------------
+// POST /ai/reads/mark {id, own, r} (master key): own null = back to the AI's stars, 0 = hidden, 1-3 = stars; r = the
+// reason for hiding (optional, ≤40 chars). The newest marks become Opus's examples (teachRows).
+export async function markRead(db, body = {}, t = new Date()) {
+  await readsSchema(db);
+  const { id, own, r } = body;
+  if (typeof id !== "string" || !/^[0-9a-f]{16}$/.test(id)) return { error: "bad id" };
+  const v = own === null || own === undefined || own === "ai" ? null : Number(own);
+  if (v !== null && !(Number.isInteger(v) && v >= 0 && v <= 3)) return { error: "bad mark" };
+  const row = (await db.all("SELECT id, day FROM reads WHERE id = ?", id))[0];
+  if (!row) return { error: "not found" };
+  const why = v === 0 && r ? String(r).replace(/\s+/g, " ").trim().slice(0, 40) || null : null;
+  await db.batch([["UPDATE reads SET own = ?, owna = ?, ownr = ? WHERE id = ?", [v, v === null ? null : t.toISOString(), why, id]]]);
+  return { ok: true, id, own: v, day: row.day };
+}
+export const SEED_LEN = SEED_21DEC.length;
+async function seedMarks(db) {
+  if (await getMeta(db, "reads_seed_21dec")) return 0;
+  const sets = SEED_21DEC.map(([id, own, r], i) => ["UPDATE reads SET own = ?, owna = ?, ownr = ? WHERE id = ? AND own IS NULL",
+    [own, new Date(Date.UTC(2026, 11, 21, 11, 20, 0, i)).toISOString(), own === 0 && r ? r : null, id]]);
+  await db.batch([...sets, ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["reads_seed_21dec", String(sets.length)]]]);
+  return sets.length;
+}
+
 // ---- the page's question ----------------------------------------------------------------------------------------
 // GET /reads?d=YYYY-MM-DD (default: the newest day with picks) →
 //   { day, items: [{ id, site, title, link, published, pay, score, stars, w, t, m }], days: [[day, picks, threeStar]], cut, updated }
@@ -1020,13 +1076,12 @@ export async function readsAnswer(db, params, env = {}) {
   // ?last=1: only "when did the newest pick appear" (the main page's dot on the Must read button; tiny answer).
   if (params.has("last")) return { last: await getMeta(db, "reads_last_shown") };
   if (params.has("q")) return readsSearch(db, params.get("q"), c);
-  const days = (await db.all("SELECT day, COUNT(*) AS n, SUM(CASE WHEN score >= ? THEN 1 ELSE 0 END) AS top FROM reads WHERE state = 'done' AND score >= ? GROUP BY day ORDER BY day DESC LIMIT 400", c[2], c[0]))
+  const days = (await db.all(`SELECT day, COUNT(*) AS n, SUM(CASE WHEN own = 3 OR (own IS NULL AND score >= ?) THEN 1 ELSE 0 END) AS top FROM reads WHERE state = 'done' AND ${SHOWN} GROUP BY day ORDER BY day DESC LIMIT 400`, c[2], c[0]))
     .map(r => [r.day, r.n, r.top || 0]);
   const want = params.get("d");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());
-  const items = (await db.all("SELECT id, site, title, link, published, pay, score, ai, bul, bst FROM reads WHERE day = ? AND state = 'done' AND score >= ? ORDER BY score DESC, published DESC LIMIT 100", day, c[0]))
-    .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
-      return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
+  const items = (await db.all(`SELECT id, site, title, link, published, pay, score, own, ai, bul, bst FROM reads WHERE day = ? AND state = 'done' AND ${SHOWN} ORDER BY COALESCE(own, 0) DESC, score DESC, published DESC LIMIT 150`, day, c[0]))
+    .map(r => pickOut(r, c)).sort((a, b) => b.stars - a.stars || b.score - a.score).slice(0, 100);
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, feeds: READ_FEEDS.length + SWEEP_SITES.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
 }
@@ -1039,12 +1094,11 @@ export async function readsSearch(db, q, c) {
   if (!ws.length) return { q: "", items: [], total: 0, cap: READS_SEARCH_CAP };
   const esc = w => "%" + w.replace(/[\\%_]/g, x => "\\" + x) + "%";
   const one = "(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(site) LIKE ? ESCAPE '\\' OR LOWER(CASE WHEN json_valid(ai) THEN COALESCE(json_extract(ai, '$.w'), '') || ' ' || COALESCE(json_extract(ai, '$.t'), '') ELSE '' END) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(bul, '')) LIKE ? ESCAPE '\\')";
-  const where = "state = 'done' AND score >= ? AND " + ws.map(() => one).join(" AND ");
+  const where = `state = 'done' AND ${SHOWN} AND ` + ws.map(() => one).join(" AND ");
   const args = [c[0], ...ws.flatMap(w => [esc(w), esc(w), esc(w), esc(w)])];
   const total = (await db.all(`SELECT COUNT(*) AS n FROM reads WHERE ${where}`, ...args))[0]?.n || 0;
-  const items = (await db.all(`SELECT id, day, site, title, link, published, pay, score, ai, bul, bst FROM reads WHERE ${where} ORDER BY day DESC, score DESC, published DESC LIMIT ${READS_SEARCH_CAP}`, ...args))
-    .map(r => { const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
-      return { id: r.id, day: r.day, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsOf(r.score, c), w: a.w || "", t: a.t || "", m: a.m || null, ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) }; });
+  const items = (await db.all(`SELECT id, day, site, title, link, published, pay, score, own, ai, bul, bst FROM reads WHERE ${where} ORDER BY day DESC, COALESCE(own, 0) DESC, score DESC, published DESC LIMIT ${READS_SEARCH_CAP}`, ...args))
+    .map(r => ({ day: r.day, ...pickOut(r, c) }));
   return { q: ws.join(" "), items, total, cap: READS_SEARCH_CAP };
 }
 const PROBE_URLS = [
@@ -1095,7 +1149,7 @@ export async function readsStatus(db, params) {
     }
   }
   const n = (await db.all("SELECT state, COUNT(*) AS n FROM reads GROUP BY state")).reduce((o, r) => (o[r.state] = r.n, o), {});
-  const shown = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND score >= 6"))[0].n;
+  const shown = (await db.all(`SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND ${SHOWN}`, 6))[0].n;
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'reads_%' ORDER BY k")).map(r => [r.k, r.v]));
   const recent = (await db.all("SELECT score, site, title FROM reads WHERE state = 'done' ORDER BY rowid DESC LIMIT 40")).map(r => [r.score, r.site, r.title.slice(0, 90)]);
   const points = (await db.all("SELECT CASE WHEN bst LIKE 'b:%' THEN 'batch' ELSE bst END AS s, COUNT(*) AS n FROM reads WHERE bst IS NOT NULL GROUP BY s")).reduce((o, r) => (o[r.s] = r.n, o), {});

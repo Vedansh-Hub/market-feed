@@ -264,6 +264,17 @@ mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
   .mfind:focus-visible{outline:2px solid var(--ink)}
   .sopenm .mfind{display:none}}
 .skel{height:14px;border-radius:7px;background:var(--soft);margin:10px 0}
+/* Owner's marks (21 Dec; admin device only): Hide / ★ / ★★ / ★★★ / AI on every pick; the newest marks teach Opus. */
+.own{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 2px;font-size:12.5px;color:var(--grey)}
+.own .seg button{min-height:32px;padding:4px 10px;font-size:13px}
+.own .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.own .seg button.hide[aria-pressed=true]{background:var(--red);color:#fff}
+.own .ai{font-variant-numeric:tabular-nums}
+.own .rs{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+.own .rs button{all:unset;box-sizing:border-box;cursor:pointer;min-height:30px;padding:3px 10px;border:1px solid var(--chipline);border-radius:15px;font-size:12px;color:var(--body)}
+.own .rs button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.own button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+article.hid{opacity:.45}
 </style>
 </head>
 <body>
@@ -381,6 +392,26 @@ mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
   const LOCKED = new Set(["ET Prime", "FT Opinion", "FT Big Read", "Financial Times"]);
   // Key points (owner, 20 Dec): shown only on devices where the Console is unlocked until the owner says so.
   const KP_ON = true; // key points for everyone (owner, 20 Dec)
+  // Owner's marks (21 Dec, admin device only): Hide / 1-3 stars / back to the AI. o = the mark, if any.
+  const REASONS = ["Plain news / recap", "Generic explainer", "Weak or no data", "Not for investors", "Too niche"];
+  const isAdm = () => !!window.MKTAdmin?.is();
+  const ownHtml = it => {
+    if (!isAdm()) return "";
+    const o = it.o ?? null, b = (v, txt, cls = "") => `<button type="button" class="${cls}" data-own="${v}" data-oid="${esc(it.id)}" aria-pressed="${o === v}">${txt}</button>`;
+    return `<div class="own">${window.MKTAdmin.tag()}<span class="seg">${b(0, "Hide", "hide")}${b(1, "★")}${b(2, "★★")}${b(3, "★★★")}</span>` +
+      `<span class="ai">AI ${esc(String(it.score ?? "–"))}</span>${o != null ? `<button type="button" class="tbtn2" data-own="ai" data-oid="${esc(it.id)}" style="min-height:30px;padding:2px 10px">Back to AI</button>` : ""}` +
+      (o === 0 ? `<div class="rs">${REASONS.map(r => `<button type="button" data-ownr="${esc(r)}" data-oid="${esc(it.id)}" aria-pressed="${it.r === r}">${esc(r)}</button>`).join("")}</div>` : "") + `</div>`;
+  };
+  const cutStars = sc => { const c = data?.cut || [6, 7, 8]; return sc >= c[2] ? 3 : sc >= c[1] ? 2 : sc >= c[0] ? 1 : 0; };
+  async function setOwn(id, v, r) {
+    const it = data?.items.find(x => x.id === id); if (!it || !isAdm()) return;
+    const prev = { o: it.o, stars: it.stars, r: it.r, hid: it.hid };
+    if (v === "ai") { delete it.o; delete it.r; it.stars = cutStars(it.score); it.hid = it.stars === 0; }
+    else { it.o = v; it.stars = v; it.hid = v === 0; if (v === 0) it.r = r || null; else delete it.r; }
+    render();
+    try { await window.MKTAdmin.call("ai/reads/mark", { id, own: v === "ai" ? null : v, r: v === 0 ? r || null : null }); toast(v === "ai" ? "Back to the AI's stars" : v === 0 ? "Hidden for readers" : `Marked ${"★".repeat(v)} for readers`); }
+    catch (e) { Object.assign(it, prev); if (prev.o === undefined) delete it.o; render(); toast("Couldn't save: " + e.message); }
+  }
   const kp = it => KP_ON && it.b?.length ? `<div class="kph">Key points${it.bp ? " · from the free preview" : ""}</div><ul class="kp">${it.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
   const ALL_SRC = GROUPS.flatMap(g => g[2]);
   let off = new Set((() => { try { const v = JSON.parse(store("readsOff") || "[]"); return Array.isArray(v) ? v.filter(x => ALL_SRC.includes(x)) : []; } catch { return []; } })());
@@ -432,7 +463,7 @@ mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
       let el = b.querySelector(".n"); if (!el) { el = document.createElement("span"); el.className = "n"; b.append(el); }
       el.textContent = c;
     }
-    const list = data.items.filter(i => i.stars >= filter && shownSrc(i)), mine = saved();
+    const list = data.items.filter(i => (i.stars >= filter || (i.hid && isAdm())) && shownSrc(i)), mine = saved();
     if (!list.length && off.size && data.items.some(i => i.stars >= filter)) {
       $("#list").innerHTML = `<div class="empty"><p class="serif">Nothing from your chosen sources</p><div>${off.size >= ALL_SRC.length ? "Every source is switched off. Tap Sources and tick the ones you want." : `${ALL_SRC.length - off.size} of ${ALL_SRC.length} sources are switched on.`}</div><button type="button" class="chip" id="srcReset">Show all sources</button></div>`;
       return;
@@ -454,12 +485,12 @@ mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
       : `<div class="meta">${logo(it.site)}<span class="nm">${esc(it.site)}</span>${it.m ? `<span aria-hidden="true">·</span><span>${it.m} min</span>` : ""}${lateTag(it)}${pill(it.pay)}<span class="sp"></span>${shareBtn(it)}${saveBtn(it, mine)}</div>`;
     const [lead, ...rest] = list;
     $("#list").innerHTML =
-      `<article class="lead" data-id="${esc(lead.id)}"><div class="big serif" aria-hidden="true">01</div><div><div class="head"><div class="topic">${lead.t ? esc(lead.t) + " · " : ""}Top pick</div></div>` +
+      `<article class="lead${lead.hid ? " hid" : ""}" data-id="${esc(lead.id)}"><div class="big serif" aria-hidden="true">01</div><div><div class="head"><div class="topic">${lead.t ? esc(lead.t) + " · " : ""}Top pick</div></div>` +
       `<span class="st" role="img" aria-label="${starsLabel(lead.stars)}">${stars(lead.stars)}</span>` +
-      `<h2 class="serif"><a href="${esc(safeUrl(lead.link))}" target="_blank" rel="noopener">${esc(lead.title)}</a></h2>${lead.w ? `<p class="why serif">${esc(lead.w)}</p>` : ""}${kp(lead)}</div>${meta(lead, true)}</article>` +
-      (rest.length ? `<div class="grid">${rest.map((it, i) => `<article class="pick" data-id="${esc(it.id)}"><div class="no serif" aria-hidden="true">${two(i + 2)}</div><div>` +
+      `<h2 class="serif"><a href="${esc(safeUrl(lead.link))}" target="_blank" rel="noopener">${esc(lead.title)}</a></h2>${lead.w ? `<p class="why serif">${esc(lead.w)}</p>` : ""}${kp(lead)}${ownHtml(lead)}</div>${meta(lead, true)}</article>` +
+      (rest.length ? `<div class="grid">${rest.map((it, i) => `<article class="pick${it.hid ? " hid" : ""}" data-id="${esc(it.id)}"><div class="no serif" aria-hidden="true">${two(i + 2)}</div><div>` +
         `<div class="tp"><span class="st" role="img" aria-label="${starsLabel(it.stars)}">${stars(it.stars)}</span>${it.t ? `<span class="topic">${esc(it.t)}</span>` : ""}</div>` +
-        `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>${it.w ? `<p class="why">${esc(it.w)}</p>` : ""}${kp(it)}${meta(it, false)}</div></article>`).join("")}</div>` : "");
+        `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>${it.w ? `<p class="why">${esc(it.w)}</p>` : ""}${kp(it)}${ownHtml(it)}${meta(it, false)}</div></article>`).join("")}</div>` : "");
   }
   // Share (owner, 20 Dec): the same menu as the live feed; the picture keeps this page's magazine look (docs/share.js).
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
@@ -602,6 +633,11 @@ mark{background:var(--pick);color:inherit;border-radius:3px;padding:0 1px}
     if (dd) { load(dd.dataset.d).then(() => scrollTo({ top: 0 })); return; }
     const f = e.target.closest("[data-f]");
     if (f) { filter = +f.dataset.f; store("readsFilter", String(filter)); render(); return; }
+    const ow = e.target.closest("[data-own]");
+    if (ow) { const v = ow.dataset.own === "ai" ? "ai" : +ow.dataset.own, it = data?.items.find(x => x.id === ow.dataset.oid);
+      if (it && v !== "ai" && it.o === v) return; setOwn(ow.dataset.oid, v); return; }
+    const owr = e.target.closest("[data-ownr]");
+    if (owr) { const it = data?.items.find(x => x.id === owr.dataset.oid); setOwn(owr.dataset.oid, 0, it?.r === owr.dataset.ownr ? null : owr.dataset.ownr); return; }
     const sh = e.target.closest("[data-share]");
     if (sh) { const it = findIt(sh.dataset.share); if (it && window.MKTShare) sharePick(sh, it); return; }
     const s = e.target.closest("[data-save]");

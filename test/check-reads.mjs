@@ -133,6 +133,35 @@ ok((await sq("ELECTRICIANS")).items.length === 1 && (await sq("electricians")).i
 ok((await sq("test")).total === 3, "search by source name finds all 3 shown");
 ok((await sq("you learn")).total === 3 && (await sq("ai")).total === 3, "search the note and topic");
 ok((await sq("routine")).total === 0, "a piece below the cut-off is never found");
+// Owner's marks (21 Dec): hide / 1-3 stars / back to the AI; the mark wins over the score and teaches Opus.
+{
+  const M = await import("../worker/mustread.js");
+  const idOf = async p => (await db2.all("SELECT id FROM reads WHERE title LIKE ?", p + "%"))[0].id;
+  const top = await idOf("Is the US"), low = await idOf("Some routine"), mid = await idOf("The AI Productivity");
+  ok((await M.markRead(db2, { id: "nope", own: 1 })).error && (await M.markRead(db2, { id: top, own: 5 })).error && (await M.markRead(db2, { id: "0123456789abcdef", own: 1 })).error, "bad id / bad mark / unknown piece refused");
+  ok((await M.markRead(db2, { id: top, own: 0, r: "Plain news / recap" }, new Date("2026-12-19T13:00:00Z"))).ok, "hide a 3-star pick");
+  await M.markRead(db2, { id: low, own: 3 }, new Date("2026-12-19T13:01:00Z"));
+  await M.markRead(db2, { id: mid, own: 2 }, new Date("2026-12-19T13:02:00Z"));
+  const m = await readsAnswer(db2, new URLSearchParams("d=2026-12-19"), {});
+  ok(!m.items.some(i => i.id === top), "hidden pick gone from the page");
+  ok(m.items[0].id === low && m.items[0].stars === 3 && m.items[0].o === 3, "a piece below the bar promoted to 3 stars leads the day: " + JSON.stringify(m.items.map(i => [i.stars, i.score])));
+  ok(m.items.find(i => i.id === mid).stars === 2 && !m.items.find(i => i.title.startsWith("Why are foreign")).o, "promoted 1→2; unmarked has no o");
+  ok(m.days[0].join() === "2026-12-19,3,1", "days list counts by the marks: " + m.days[0]);
+  ok((await sq("datacenters")).total === 0 && (await sq("routine")).total === 1, "search follows the marks");
+  const ex = M.examplesText(await M.teachRows(db2));
+  ok(/^The site owner's own marks/.test(ex) && ex.indexOf("2 STARS: Test · The AI Productivity") < ex.indexOf("HIDDEN (Plain news / recap): Test · Is the US"), "examples newest first, hide reason kept:\n" + ex);
+  const pr = M.scoreParams({ site: "S", title: "T" }, [], "m", ex);
+  ok(pr.system.length === 2 && pr.system[1].text === ex && pr.system[1].cache_control && !pr.system[0].cache_control, "examples ride in the cached system part");
+  ok(M.scoreParams({ site: "S", title: "T" }).system.length === 1, "no marks = old single block");
+  await M.markRead(db2, { id: top, own: null });
+  ok((await readsAnswer(db2, new URLSearchParams("d=2026-12-19"), {})).items.some(i => i.id === top && i.stars === 3 && i.o === undefined), "Back to AI restores the score's stars");
+  ok(!(await M.teachRows(db2)).some(r => r.title.startsWith("Is the US")), "an undone mark is no longer an example");
+  ok(skipTitle("आपका डेटा लीक हुआ तो कंपनी पर लगेगा जुर्माना") && !skipTitle("India’s ₹250 crore data fine — who gets paid?"), "non-English titles skipped, English with ₹ kept");
+  ok(/news report .*even with a few lines of background/.test(READS_SYSTEM) && /at least ONE thing the day's headlines don't/.test(READS_SYSTEM), "stricter 1-star rule in the prompt");
+  const before = JSON.stringify(await db2.all("SELECT id, own FROM reads ORDER BY id"));
+  await readsTick(db2, { READS_OFF: "" }, new Date("2026-12-21T12:00:00Z"), { fetch: async () => [], feeds: [], sweep: [] });
+  ok(JSON.stringify(await db2.all("SELECT id, own FROM reads ORDER BY id")) === before && (await db2.all("SELECT v FROM meta WHERE k = 'reads_seed_21dec'"))[0]?.v === String(M.SEED_LEN), "seed of 21 Dec runs once, touches only its own pieces");
+}
 ok((await sq("datacenters foreign")).total === 0, "every word must match");
 ok((await sq("fw")).total === 0, "JSON field names are not searched");
 ok((await sq("%")).total === 0 && (await sq("x")).q === "", "% is literal; 1-letter words ignored");

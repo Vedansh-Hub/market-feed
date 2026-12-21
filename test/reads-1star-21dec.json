@@ -1,0 +1,886 @@
+{
+"note": "Insights 1-star picks of 21 Dec 2026 with the owner's keep (K) / drop (D) marks; oldSystem = READS_SYSTEM before the 21 Dec rule (Worker code 160).",
+"oldSystem": "You pick \"must reads\" for MKT FLASH, a site read by Indian stock market investors: analysis, explainers, research and big ideas worth an investor's time. Not news.\n\nScore the piece from 0 to 10. 10 = a super, one-of-a-kind piece. Judge it on these ten qualities:\n1. Interesting: a reader would want to read it to the end.\n2. Knowledge-rich: facts, data or explanation the reader didn't have before.\n3. Eye-opening: it changes how you see a company, sector, market, policy or the economy.\n4. Forward-looking: it says what is coming next, not just what happened.\n5. Trend-catching: it spots a shift early (a new technology, a policy turn, a move in money flows).\n6. Original data or research: its own numbers, surveys, field reporting or charts, not a summary of others' work.\n7. Contrarian with evidence: it challenges what most people believe and backs that up with facts.\n8. Connects the dots: it links things across sectors, countries or time.\n9. Expert voice: written by someone who really knows the field (practitioner, researcher, insider).\n10. Clarity: it explains something complex in simple words.\n\nScale (the site shows 8.0+ as 3 stars, 7.0-7.9 as 2 stars, 6.0-6.9 as 1 star, below 6 is hidden):\n- 8.0-10: a big idea or original insight you won't find in the news; strong on most qualities; you'd forward it to a friend.\n- 7.0-7.9: a clear explainer or a well-argued view backed by facts; you learn something real.\n- 6.0-6.9: a decent analysis, opinion or explainer on a topic that matters to business, the economy, markets, policy, energy, technology, science or defence, even on familiar ground.\n- below 6: a plain news report (who said or did what today), a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle, or anything with nothing to learn.\nHow to calibrate: the sources were hand-picked by the site owner for quality, so a typical analysis, explainer or opinion piece from them deserves 6-7, and a good one 7-8. For example, \"Why does India's biggest state discom want to go public?\" (a plain explainer of discom finances) ≈ 7.2; \"Trade deals won't save India from the China shock, but here's what might\" (an argued column with facts) ≈ 7.5; \"Is the US running out of people to build datacenters?\" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.\n\nAnswer with only JSON: {\"score\": <0-10, one decimal>, \"why\": \"<only if score >= 6: one plain sentence, at most 22 words, on what the reader will learn or why it matters; no hype, never 'this article'>\", \"topic\": \"<only if score >= 6: 1-3 words, e.g. AI, Power, Trade, Defence, Mining, Markets, Banking, Climate>\"}",
+"pieces": [
+{
+"n": 1,
+"id": "1ff4605709e38961",
+"site": "Economic Times",
+"title": "Accounting red flags: In a bullish market, companies use a simple trick to look more profitable and take investors for a ride",
+"link": "https://economictimes.indiatimes.com/intelligent-investing/finding-red-flag/in-a-bullish-market-companies-use-a-simple-trick-to-look-more-profitable-and-take-investors-for-a-ride/articleshow/136858480.cms",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 2,
+"id": "99cc59a06208e258",
+"site": "Business Standard",
+"title": "Preparing Indian industry for Quality 5.0 to compete in global markets",
+"link": "https://www.business-standard.com/opinion/columns/preparing-indian-industry-for-quality-5-0-to-compete-in-global-markets-126122000646_1.html",
+"score": 6.2,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 3,
+"id": "44697c56227b32ce",
+"site": "The Hindu Data",
+"title": "India’s missing young women: neither learning nor earning",
+"link": "https://www.thehindu.com/data/indias-missing-young-women-neither-learning-nor-earning/article71838931.ece",
+"score": 6.8,
+"mark": "D",
+"reason": "Not for investors"
+},
+{
+"n": 4,
+"id": "08c546c5efda9635",
+"site": "Business Standard",
+"title": "The way to make India economically indispensable in a changing world",
+"link": "https://www.business-standard.com/opinion/columns/the-way-to-make-india-economically-indispensable-in-a-changing-world-126122000754_1.html",
+"score": 6.6,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 5,
+"id": "df532e267d20d1fe",
+"site": "Business Standard",
+"title": "Polavaram project: An 85-year-old dream flows towards its defining moment",
+"link": "https://www.business-standard.com/politics/polavaram-project-an-85-year-old-dream-flows-towards-its-defining-moment-126122000806_1.html",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 6,
+"id": "009f78a3c44d86c5",
+"site": "Business Standard",
+"title": "Exim Matters: Assessing the gains from bilateral trade agreements",
+"link": "https://www.business-standard.com/opinion/columns/exim-matters-assessing-the-gains-from-bilateral-trade-agreements-126122000813_1.html",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 7,
+"id": "3c174a2815b072fc",
+"site": "Business Standard",
+"title": "RBI's high entry bar may shut out most urban cooperative bank hopefuls",
+"link": "https://www.business-standard.com/finance/news/rbi-s-high-entry-bar-may-shut-out-most-urban-cooperative-bank-hopefuls-126122000835_1.html",
+"score": 6.3,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 8,
+"id": "1c35b355684b3d35",
+"site": "Business Standard",
+"title": "Manufacturing, infra to draw more private capital: Srini Sriniwasan",
+"link": "https://www.business-standard.com/markets/interviews/manufacturing-infra-to-draw-more-private-capital-srini-sriniwasan-126122000495_1.html",
+"score": 6.4,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 9,
+"id": "d3ae8293e10a1f71",
+"site": "ET Opinion",
+"title": "Indian airline industry: Make more money off those who are already in it",
+"link": "https://economictimes.indiatimes.com/opinion/et-commentary/indian-airline-industry-make-more-money-off-those-who-are-already-in-it/articleshow/136902397.cms",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 10,
+"id": "181e4ea95d57bd17",
+"site": "ET Opinion",
+"title": "Why just a triopoly? More players, lower costs and fairer rules are vital for growth for India’s airlines",
+"link": "https://economictimes.indiatimes.com/opinion/et-commentary/why-just-a-triopoly-more-players-lower-costs-and-fairer-rules-are-vital-for-growth-for-indias-airlines/articleshow/136902460.cms",
+"score": 6.8,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 11,
+"id": "b9c9d7f3781b5007",
+"site": "Economic Times",
+"title": "Amid liquidity crunch, banks want RBI to free up funds under FERR",
+"link": "https://economictimes.indiatimes.com/industry/banking/finance/banking/amid-liquidity-crunch-banks-want-rbi-to-free-up-funds-under-ferr/articleshow/136902961.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 12,
+"id": "7305f8248cf788fc",
+"site": "Economic Times",
+"title": "Chinakuri's Safety Paradox: A slogan, several warnings and a deadly blast in the Bengal coal mine",
+"link": "https://economictimes.indiatimes.com/news/india/chinakuris-safety-paradox-a-slogan-several-warnings-and-a-deadly-blast-in-the-bengal-coal-mine/articleshow/136903159.cms",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 13,
+"id": "54c7433189506c77",
+"site": "Business Standard",
+"title": "Growth amid uncertainty: A three-way test for India's economy in 2027",
+"link": "https://www.business-standard.com/economy/news/growth-amid-uncertainty-a-three-way-test-for-india-s-economy-in-2027-126122100005_1.html",
+"score": 6.6,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 14,
+"id": "924712e71fcdf949",
+"site": "Economic Times",
+"title": "There's nothing Lupin won't do..India best is yet to come: Nilesh Gupta, MD",
+"link": "https://economictimes.indiatimes.com/industry/healthcare/biotech/pharmaceuticals/theres-nothing-lupin-wont-do-india-best-is-yet-to-come-nilesh-gupta-md/articleshow/136903517.cms",
+"score": 6.4,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 15,
+"id": "deb5506882ffb514",
+"site": "Economic Times",
+"title": "What does GST ruling mean for commercial realty?",
+"link": "https://economictimes.indiatimes.com/industry/indl-goods/svs/construction/what-does-gst-ruling-mean-for-commercial-realty/articleshow/136903702.cms",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 16,
+"id": "6c64faa368dfc4c7",
+"site": "The Hindu Lead",
+"title": "Population policies need clarity, sensitivity, realism",
+"link": "https://www.thehindu.com/opinion/lead/population-policies-need-clarity-sensitivity-realism/article71838716.ece",
+"score": 6.1,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 17,
+"id": "5bd7c63685fff304",
+"site": "ET Opinion",
+"title": "Reforms first, deals later: Why a decade of domestic reforms paved the way for global market access",
+"link": "https://economictimes.indiatimes.com/opinion/et-commentary/reforms-first-deals-later-why-a-decade-of-domestic-reforms-paved-the-way-for-global-market-access/articleshow/136904496.cms",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 18,
+"id": "ff464317759612e5",
+"site": "ETGovernment",
+"title": "Can India achieve defence self-reliance while critical R&D funding and technology gaps persist?",
+"link": "https://government.economictimes.indiatimes.com/blog/can-india-achieve-defence-self-reliance-while-critical-rd-funding-and-technology-gaps-persist/136898110",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 19,
+"id": "2e9af970d752aa04",
+"site": "Economic Times",
+"title": "Amid FTA traffic, govt lens on jumping of tariff lines",
+"link": "https://economictimes.indiatimes.com/news/economy/foreign-trade/amid-fta-traffic-govt-lens-on-jumping-of-tariff-lines/articleshow/136903950.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 20,
+"id": "8a5e202fc1556a67",
+"site": "Livemint",
+"title": "Luxury brands are now following the Indian shopper home | Company Business News",
+"link": "https://www.livemint.com/companies/news/luxury-brands-are-now-following-the-indian-shopper-home-11797688235258.html",
+"score": 6.3,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 21,
+"id": "f3cf92ac447b3328",
+"site": "Livemint",
+"title": "Hackers expose weak links in India's banking",
+"link": "https://www.livemint.com/industry/banking/cyber-attacks-india-banks-bank-of-maharashtra-bank-of-india-ai-11797764481850.html",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 22,
+"id": "7778096917a9c57b",
+"site": "Economic Times",
+"title": "AI push by banks threatens up to $2.2 billion in Indian IT services revenue",
+"link": "https://economictimes.indiatimes.com/tech/artificial-intelligence/ai-push-by-banks-threatens-up-to-2-2-billion-in-indian-it-services-revenue/articleshow/136898415.cms",
+"score": 6.6,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 23,
+"id": "be8158de1dab1c42",
+"site": "BusinessLine",
+"title": "Our problem isn’t exports but exporters",
+"link": "https://www.thehindubusinessline.com/opinion/our-problem-isnt-exports-but-exporters/article71838644.ece",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 24,
+"id": "2c5d094a3c13d6d0",
+"site": "The Core",
+"title": "Indian Markets Fight The Oil Overhang",
+"link": "https://www.thecore.in/podcasts/indian-markets-fight-the-oil-overhang-875875",
+"score": 6.3,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 25,
+"id": "2b8cbf43a14ca9e3",
+"site": "Economic Times",
+"title": "Meta outage exposes D2C brands’ dependence on digital platforms",
+"link": "https://economictimes.indiatimes.com/tech/technology/meta-outage-exposes-d2c-brands-dependence-on-digital-platforms/articleshow/136899106.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 26,
+"id": "cc8d7fc28c3430bc",
+"site": "Business Today",
+"title": "BT Big Story | Kotak to SBI: Why Indian banks are under growing cyber threat",
+"link": "https://www.businesstoday.in/industry/banks/story/bt-big-story-kotak-to-sbi-why-indian-banks-are-under-growing-cyber-threat-574590-2026-12-21",
+"score": 6.4,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 27,
+"id": "cfb1e1a85c2eb764",
+"site": "Inc42 Features",
+"title": "Lending Tech Startups Tap Public Markets, But Will Investors Buy In?",
+"link": "https://inc42.com/features/lending-tech-startups-tap-public-markets-but-will-investors-buy-in/",
+"score": 6.6,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 28,
+"id": "faa6ceffdd83bd9b",
+"site": "The Core",
+"title": "The Employee Who Ran L&T Like He Owned It",
+"link": "https://www.thecore.in/opinion/the-employee-who-ran-lt-like-he-owned-it-875877",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 29,
+"id": "be1c0f2ac06daa28",
+"site": "BusinessLine",
+"title": "Unease over entry of new bank bonds",
+"link": "https://www.thehindubusinessline.com/specials/current-account/unease-over-entry-of-new-bank-bonds/article71838846.ece",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 30,
+"id": "7f7e6714e9ac45ec",
+"site": "BusinessLine",
+"title": "SEBI rethinks the broker’s error account",
+"link": "https://www.thehindubusinessline.com/opinion/sebi-rethinks-the-brokers-error-account/article71838754.ece",
+"score": 6.6,
+"mark": "D",
+"reason": "Not for investors"
+},
+{
+"n": 31,
+"id": "99737412771d5248",
+"site": "Financial Times",
+"title": "Has Australia’s economic luck finally run out?",
+"link": "https://www.ft.com/content/e3e83639-086c-47c1-97d6-02b31f2eb291?syn-25a6b1a6=1",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 32,
+"id": "fc61e734b2da631c",
+"site": "BusinessLine",
+"title": "Transmission line buildout falls short of target",
+"link": "https://www.thehindubusinessline.com/specials/clean-tech/transmission-line-buildout-falls-short-of-target/article71839020.ece",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 33,
+"id": "33c28ac1b4f03d73",
+"site": "BusinessLine",
+"title": "Solar panels have heat to spare. Is it time to put it to use?",
+"link": "https://www.thehindubusinessline.com/specials/clean-tech/solar-panels-have-heat-to-spare-is-it-time-to-put-it-to-use/article71838888.ece",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 34,
+"id": "6ab7d8753bebdd0b",
+"site": "ETBFSI",
+"title": "PhonePe listing could reset Paytm's valuation benchmark as fintech rivals converge on revenue",
+"link": "https://bfsi.economictimes.indiatimes.com/articles/phonepe-listing-could-reset-paytms-valuation-benchmark-as-fintech-rivals-converge-on-revenue/136904516",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 35,
+"id": "64a02517e5786c9f",
+"site": "Economic Times",
+"title": "Corporate lending gets the shine as yields catch up to home rates",
+"link": "https://economictimes.indiatimes.com/markets/stocks/news/corporate-lending-gets-the-shine-as-yields-catch-up-to-home-rates/articleshow/136907507.cms",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 36,
+"id": "29de4d3dc5387665",
+"site": "BusinessLine",
+"title": "Solar is just a hop away from 200 GW",
+"link": "https://www.thehindubusinessline.com/specials/clean-tech/solar-is-just-a-hop-away-from-200-gw/article71838898.ece",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 37,
+"id": "b33c1d7c10581944",
+"site": "BusinessLine",
+"title": "How India Inc’s talent weathered 2026",
+"link": "https://www.thehindubusinessline.com/specials/corporate-file/how-india-incs-talent-weathered-2026/article71839042.ece",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 38,
+"id": "48c050ce97d418b0",
+"site": "Economic Times",
+"title": "Tokenisation of financial assets: How India’s Demat 2.0 pilot works and what investors should know",
+"link": "https://economictimes.indiatimes.com/wealth/invest/tokenisation-of-financial-assets-how-indias-demat-2-0-pilot-works-and-what-investors-should-know/articleshow/136854233.cms",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 39,
+"id": "b00b885b34beac35",
+"site": "Economic Times",
+"title": "Bitcoin price outlook: Is the worst over after a 65% crash, or could crypto fall further?",
+"link": "https://economictimes.indiatimes.com/wealth/invest/bitcoin-price-outlook-is-the-worst-over-after-a-65-crash-or-could-crypto-fall-further/articleshow/136856233.cms",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 40,
+"id": "25c7f5fc788e5da2",
+"site": "Economic Times",
+"title": "Equity mutual fund outflows in November: Why investors sold after waiting 27 months for the market to recover",
+"link": "https://economictimes.indiatimes.com/wealth/invest/equity-mutual-fund-outflows-in-november-why-investors-sold-after-waiting-27-months-for-the-market-to-recover/articleshow/136855453.cms",
+"score": 6.6,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 41,
+"id": "5fb5c2f66999b6ea",
+"site": "TechCrunch",
+"title": "In India, astrology apps have overtaken dating apps, with a boost from AI",
+"link": "https://techcrunch.com/2026/12/20/in-india-astrology-apps-have-overtaken-dating-apps-with-a-boost-from-ai/",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 42,
+"id": "9531fa4bd8d6a2f3",
+"site": "Economic Times",
+"title": "IRDAI's 10% premium hike cap: Why are seniors paying up to 50% more for health insurance?",
+"link": "https://economictimes.indiatimes.com/wealth/insure/irdais-10-premium-hike-cap-why-are-seniors-paying-up-to-50-more-for-health-insurance/articleshow/136854821.cms",
+"score": 6.1,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 43,
+"id": "7794a681949b749b",
+"site": "Livemint",
+"title": "India targets 78% oilseed output growth to curb edible oil imports | Today News",
+"link": "https://www.livemint.com/news/india-targets-78-oilseed-output-growth-to-curb-edible-oil-imports-11797742137233.html",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 44,
+"id": "ef7d667c560c5dda",
+"site": "BusinessLine",
+"title": "Despite wars, world stood resilient on most counts",
+"link": "https://www.thehindubusinessline.com/specials/corporate-file/despite-wars-world-stood-resilient-on-most-counts/article71839057.ece",
+"score": 6.1,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 45,
+"id": "dbb8bd4b4d613103",
+"site": "Livemint",
+"title": "Big pharma is betting on AI. It still needs a dose of reality.",
+"link": "https://www.livemint.com/global/big-pharma-is-betting-on-ai-it-still-needs-a-dose-of-reality-11797815055979.html",
+"score": 6.3,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 46,
+"id": "f0ac4c4362eaaf09",
+"site": "BusinessLine",
+"title": "Delivering propellant in outer space",
+"link": "https://www.thehindubusinessline.com/specials/emerging-entrepreneurs/delivering-propellant-in-outer-space/article71839075.ece",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 47,
+"id": "28348b1695c30918",
+"site": "Livemint",
+"title": "Nevada has an abundance of empty land—but nowhere to build",
+"link": "https://www.livemint.com/global/nevada-has-an-abundance-of-empty-land-but-nowhere-to-build-11797816235731.html",
+"score": 6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 48,
+"id": "6c600c4ae9524052",
+"site": "BusinessLine",
+"title": "Startups training AI to judge clinically",
+"link": "https://www.thehindubusinessline.com/specials/emerging-entrepreneurs/startups-training-ai-to-judge-clinically/article71839097.ece",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 49,
+"id": "091b8e6e1a6248fa",
+"site": "Finshots",
+"title": "What happened to India's Smart City dreams?",
+"link": "https://finshots.in/archive/what-happened-to-indias-smart-city-dreams/",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 50,
+"id": "752d89874ad686f9",
+"site": "Livemint",
+"title": "America is obsessed with protein. These charts show meatpackers are missing out.",
+"link": "https://www.livemint.com/global/america-is-obsessed-with-protein-these-charts-show-meatpackers-are-missing-out-11797817603618.html",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 51,
+"id": "4a03e6ac67e91690",
+"site": "ThePrint",
+"title": "3 more Scorpene subs likely cleared this week; lithium-ion batteries replace AIP, combat brain is Indian",
+"link": "https://theprint.in/defence/3-more-scorpene-subs-likely-cleared-this-week-lithium-ion-batteries-replace-aip-combat-brain-is-indian/3131980/",
+"score": 6.4,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 52,
+"id": "bab1c999ac0728d3",
+"site": "Mint Opinion",
+"title": "Why EPFO needs to redo its financial plumbing",
+"link": "https://www.livemint.com/opinion/online-views/why-epfo-needs-to-redo-its-financial-plumbing-11797779023379.html",
+"score": 6.6,
+"mark": "D",
+"reason": "Not for investors"
+},
+{
+"n": 53,
+"id": "0c920ab382648fd9",
+"site": "The Hindu Business",
+"title": "AI in 2026: When agents went off script",
+"link": "https://www.thehindu.com/sci-tech/technology/ai-in-2026-when-agents-went-off-script/article71830288.ece",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 54,
+"id": "1ae7ea98bbfc346a",
+"site": "Livemint",
+"title": "Indian IT has paid the price of AI—2027 must deliver the payoff",
+"link": "https://www.livemint.com/industry/infotech/indian-it-services-software-experts-ai-pricing-pain-2027-cybersecurity-outsourcing-11796923274073.html",
+"score": 6.8,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 55,
+"id": "57eb07d9cb7ce557",
+"site": "Livemint",
+"title": "India Inc’s KRA: Solve the great employment paradox",
+"link": "https://www.livemint.com/mint-lounge/ideas/india-inc-s-kra-solve-the-great-employment-paradox-11797778322430.html",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 56,
+"id": "9b9a6f7b9c321bf3",
+"site": "The Hindu Business",
+"title": "What does the Chinakuri tragedy reveal about the state of mine safety in India? | Explained",
+"link": "https://www.thehindu.com/news/national/what-does-the-chinakuri-tragedy-reveal-about-the-state-of-mine-safety-in-india-explained/article71837981.ece",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 57,
+"id": "a91d206e39008180",
+"site": "Livemint",
+"title": "From promise to execution: India to add 1GW data centre capacity in 2027",
+"link": "https://www.livemint.com/industry/infotech/data-centres-capacity-addition-2027-power-infrastructure-challenges-gpus-ai-11797422442801.html",
+"score": 6.6,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 58,
+"id": "7dbc2fbe4e87af1a",
+"site": "Business Standard",
+"title": "India's $68 billion M&A surge sets stage for stronger dealmaking in 2027",
+"link": "https://www.business-standard.com/economy/news/india-s-68-billion-m-a-surge-sets-stage-for-stronger-dealmaking-in-2027-126122100075_1.html",
+"score": 6.2,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 59,
+"id": "db1a9264a22c8292",
+"site": "Economic Times",
+"title": "India’s Gen Z hustle for a second paycheck in booming economy",
+"link": "https://economictimes.indiatimes.com/news/india/indias-gen-z-hustle-for-a-second-paycheck-in-booming-economy/articleshow/136908613.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 60,
+"id": "66282615f480c761",
+"site": "Business Standard",
+"title": "India leads global second-job trend as young workers seek extra income",
+"link": "https://www.business-standard.com/industry/news/india-leads-global-second-job-trend-as-young-workers-seek-extra-income-126122100084_1.html",
+"score": 6.3,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 61,
+"id": "846119d4136c7056",
+"site": "Economic Times",
+"title": "Stock market in 2027: Kotak AMC's Harsha Upadhyaya on 4 big investment themes and the smallcap trap",
+"link": "https://economictimes.indiatimes.com/markets/expert-view/stock-market-in-2027-kotak-amcs-harsha-upadhyaya-on-4-big-investment-themes-and-the-smallcap-trap/articleshow/136905136.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 62,
+"id": "c832cf5bda39058b",
+"site": "Economic Times",
+"title": "Buying stocks, shorting Nifty: Inside the contradictory playbook of foreign investors",
+"link": "https://economictimes.indiatimes.com/markets/stocks/news/buying-stocks-shorting-nifty-inside-the-contradictory-playbook-of-foreign-investors/articleshow/136909946.cms",
+"score": 6.3,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 63,
+"id": "5ee8a89a56cbef96",
+"site": "Business Today",
+"title": "From Texmati to FFNS Act 2026: How India's basmati battle with the US has returned",
+"link": "https://www.businesstoday.in/india/story/from-texmati-to-ffns-act-2026-how-indias-basmati-battle-with-the-us-has-returned-574614-2026-12-21",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 64,
+"id": "7099c79c07bbed3a",
+"site": "ThePrint",
+"title": "Punjab’s treasury is not a bottomless well. Parties must show the math behind poll promises",
+"link": "https://theprint.in/opinion/punjab-treasury-parties-math-poll-promises/3132106/",
+"score": 6.2,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 65,
+"id": "6afd627e95d17f14",
+"site": "Business Today",
+"title": "भारत और अमेरिका के बीच फिर छिड़ा बासमती चावल का विवाद, क्या ट्रेड डील पर पड़ेगा असर? - India US Basmati Rice Dispute Returns After 29 Years as New US Farm Bill Raises Export Concerns -",
+"link": "https://bazaar.businesstoday.in/business-news/story/india-us-basmati-rice-dispute-returns-after-29-years-as-new-us-farm-bill-raises-export-concerns-1490115-2026-12-21",
+"score": 6.3,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 66,
+"id": "62d07e4ea2fe2abc",
+"site": "Swarajya",
+"title": "Before Choosing ISRO's Next Chief, India Must Change The Job",
+"link": "https://swarajyamag.com/tech/before-choosing-isros-next-chief-india-must-change-the-job",
+"score": 6.8,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 67,
+"id": "3fc873dfbee6ad63",
+"site": "Mercom India",
+"title": "Proposed ALMM Mandate for Solar Inverters Could Raise Project Costs",
+"link": "https://www.mercomindia.com/proposed-almm-mandate-solar-inverters-could-raise-project-costs",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 68,
+"id": "792f545a0722b436",
+"site": "Financial Times",
+"title": "The new age of every nation for itself",
+"link": "https://www.ft.com/content/89f2b611-a420-43ae-9972-32396f5e834e?syn-25a6b1a6=1",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 69,
+"id": "6ca620aa69e6cbc4",
+"site": "Financial Times",
+"title": "Abramovich helped Kremlin build sanctions-busting network, say insiders",
+"link": "https://www.ft.com/content/81145e9f-60c9-48e9-9015-5d350969cbbc?syn-25a6b1a6=1",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 70,
+"id": "ec5c65b1a824c6c9",
+"site": "Financial Times",
+"title": "One-share-one-vote is a luxury EU airlines can’t easily afford",
+"link": "https://www.ft.com/content/347c47dd-63f1-4bab-bee3-36730f9a55a6?syn-25a6b1a6=1",
+"score": 6.4,
+"mark": "D",
+"reason": "Plain news / recap"
+},
+{
+"n": 71,
+"id": "49a513c9e5ed2ae9",
+"site": "Economic Times",
+"title": "Turning farm waste into fuel: Praj, JK India eAgriTech bet on compressed biogas",
+"link": "https://economictimes.indiatimes.com/small-biz/sustainability/turning-farm-waste-into-fuel-praj-jk-india-eagritech-bet-on-compressed-biogas/articleshow/136910748.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 72,
+"id": "74bf0f3b48032f65",
+"site": "Business Today",
+"title": "Why is clean coal in India’s climate finance taxonomy a red flag for foreign investors?",
+"link": "https://www.businesstoday.in/india/story/why-is-clean-coal-in-indias-climate-finance-taxonomy-a-red-flag-for-foreign-investors-574626-2026-12-21",
+"score": 6.7,
+"mark": "D",
+"reason": "Weak or no data"
+},
+{
+"n": 73,
+"id": "1c17cebc375e8706",
+"site": "Livemint",
+"title": "Mint Explainer | Why are grain-based ethanol makers worried?",
+"link": "https://www.livemint.com/industry/maize-shortage-india-ethanol-blending-target-11797823544489.html",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 74,
+"id": "efe46c027ef7d02a",
+"site": "ThePrint",
+"title": "We sabotaged nuclear power. Let's not do the same to AI and data centres",
+"link": "https://theprint.in/opinion/india-nuclear-power-ai-data-centres/3132171/",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 75,
+"id": "3502d76c9bc64fac",
+"site": "FT Opinion",
+"title": "Dealing with the stronger dollar",
+"link": "https://www.ft.com/content/0f6086bf-9eaf-485a-9f51-38ca17e00553?syn-25a6b1a6=1",
+"score": 6.4,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 76,
+"id": "3e6f0d1682ba2642",
+"site": "Livemint",
+"title": "Why India would benefit from an independent evaluator of public expenditure",
+"link": "https://www.livemint.com/opinion/online-views/why-india-would-benefit-from-an-independent-evaluator-of-public-expenditure-11797623517248.html",
+"score": 6.6,
+"mark": "D",
+"reason": "Not for investors"
+},
+{
+"n": 77,
+"id": "732f04c7b108f047",
+"site": "Business Standard",
+"title": "What is Artex, the AI hacking tool linked to global surge in cyberattacks?",
+"link": "https://www.business-standard.com/technology/artificial-intelligence/what-is-artex-the-ai-hacking-tool-linked-to-global-surge-in-cyberattacks-126122100265_1.html",
+"score": 6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 78,
+"id": "dfd19598a632fd08",
+"site": "Business Today",
+"title": "India fines data breaches. It does not pay the people who suffer them",
+"link": "https://www.businesstoday.in/opinion/story/india-fines-data-breaches-it-does-not-pay-the-people-who-suffer-them-574666-2026-12-21",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 79,
+"id": "baa4e9e14468926d",
+"site": "ETBFSI",
+"title": "Drought stress puts public sector banks under pressure, Motilal Oswal warns",
+"link": "https://bfsi.economictimes.indiatimes.com/articles/drought-stress-puts-public-sector-banks-under-pressure-motilal-oswal-warns/136912759",
+"score": 6.3,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 80,
+"id": "d4003bbd15f90085",
+"site": "ThePrint",
+"title": "RBI’s recent reforms are the most coherent push for the bond market in years",
+"link": "https://theprint.in/opinion/rbis-bond-reforms-repo-market/3132033/",
+"score": 6.7,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 81,
+"id": "e7047c94333efe7e",
+"site": "The Core",
+"title": "Rakesh Gangwal's Possible Return Shows Why Experience Still Flies In Business",
+"link": "https://www.thecore.in/opinion/the-take/rakesh-gangwals-possible-return-shows-why-experience-still-flies-in-business-875903",
+"score": 6.4,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 82,
+"id": "57f49afe36d56560",
+"site": "PV Magazine India",
+"title": "The next storage challenge: Battery life, performance and reliability at grid scale",
+"link": "https://www.pv-magazine-india.com/2026/12/21/the-next-storage-challenge-battery-life-performance-and-reliability-at-grid-scale/",
+"score": 6.6,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 83,
+"id": "702bbe1b9c3b4f51",
+"site": "Mining Technology",
+"title": "Managing the hidden legal risks of mineral export controls",
+"link": "https://www.mining-technology.com/opinion/managing-the-hidden-legal-risks-of-mineral-export-controls/",
+"score": 6.1,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 84,
+"id": "80c8c1050cd93d5f",
+"site": "Economic Times",
+"title": "European banks lack continental scale. Can they bulk up?",
+"link": "https://economictimes.indiatimes.com/european-banks-lack-continental-scale-can-they-bulk-up/articleshow/136915180.cms",
+"score": 6.6,
+"mark": "D",
+"reason": "Generic explainer"
+},
+{
+"n": 85,
+"id": "bc9cdd4fb6012e2b",
+"site": "Business Today",
+"title": "आपका डेटा लीक हुआ तो कंपनी पर लगेगा ₹250 करोड़ तक का जुर्माना, लेकिन आपको क्या मिलेगा? - India Can Fine Companies Up to Rs 250 Crore for Data Breaches but Victims Have No Direct Compensation Under the New Law -",
+"link": "https://bazaar.businesstoday.in/technology/story/india-can-fine-companies-up-to-rs-250-crore-for-data-breaches-but-victims-have-no-direct-compensation-under-the-new-law-1490236-2026-12-21",
+"score": 6.1,
+"mark": "D",
+"reason": "Other"
+},
+{
+"n": 86,
+"id": "5ec1b66cb510a502",
+"site": "Livemint",
+"title": "India needs a new fund for battery power as renewables ramp up",
+"link": "https://www.livemint.com/opinion/online-views/india-needs-a-new-fund-for-battery-power-as-renewables-ramp-up-11797623828123.html",
+"score": 6.9,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 87,
+"id": "b65ceebb9efc06cf",
+"site": "Business Standard",
+"title": "Data centre policies creating financial stress for power discoms: Report",
+"link": "https://www.business-standard.com/industry/news/data-centre-policies-financial-stress-power-discoms-csep-report-126122100439_1.html",
+"score": 6.4,
+"mark": "K",
+"reason": ""
+},
+{
+"n": 88,
+"id": "e198ed4f3cdc6807",
+"site": "Economic Times",
+"title": "Rakesh Gangwal helped build IndiGo. Now he may help Adani rival it",
+"link": "https://economictimes.indiatimes.com/industry/transportation/airlines-/-aviation/rakesh-gangwal-helped-build-indigo-now-he-may-help-adani-rival-it/articleshow/136915582.cms",
+"score": 6.2,
+"mark": "D",
+"reason": "Plain news / recap"
+}
+]
+}

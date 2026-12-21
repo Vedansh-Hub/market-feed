@@ -15,7 +15,7 @@ import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
-import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
+import { readsTick, readsAnswer, readsStatus, markRead } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { paperTick, paperAnswer, paperStatus } from "./paper.js";
 import { groupIndex, groupCandidates } from "./group.js";
@@ -348,7 +348,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21zs (Signals ?last=1 for the live page icon)";
+const CODE = "2026-12-21zt (Insights: owner marks + stricter 1★ rule)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -356,7 +356,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 160; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 161; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1123,6 +1123,18 @@ async function aiAnswer(request, env, url) {
     // Live feed readers come from the hub (it holds their connections); the other pages from Stats.
     // (code 142: visitors.live.home now comes from Stats itself: the live feed keeps a counter connection too)
     return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost });
+  }
+  // Insights marks (21 Dec, owner: hide / 1-3 stars / back to the AI on any pick; the newest marks teach Opus).
+  // POST /ai/reads/mark {id, own, r}.
+  if (url.pathname === "/ai/reads/mark") {
+    if (!env.ARCHIVE || request.method !== "POST") return out({ error: "not set up" }, 503);
+    const body = await request.json().catch(() => ({}));
+    const db = d1(env.ARCHIVE);
+    const res = await markRead(db, body);
+    if (res.error) return out(res, 400);
+    // Readers see it on their next load: drop this location's cached copies of that day (and the newest day).
+    for (const q of ["d=" + res.day, "d="]) await caches.default.delete(`https://edge-cache.mktflash.in/reads?${q}`).catch(() => {});
+    return out(res);
   }
   // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
   // POST {"action":"rewrite"} = the model rewrites it now (takes up to a minute or two).
