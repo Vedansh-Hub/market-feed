@@ -326,7 +326,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   let toastT = 0;
   function toast(text, nb) {
     const t = $("#toast");
-    t.innerHTML = `<span style="white-space:nowrap">${esc(text)}</span>` + (nb ? `<a href="notebook">Notebook →</a>` : "");
+    t.innerHTML = `<span style="white-space:nowrap">${esc(text)}</span>` + (nb ? `<a href="notebook#paper">Notebook →</a>` : "");
     t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600);
   }
 
@@ -437,7 +437,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
         <div class="big"><div><b>${read}</b>of ${all.length} read</div><div><b>${mine.length}</b>saved</div><div><b>${mine.filter(x => x.note).length}</b>notes</div>${k >= 1 ? `<div><b>${k}</b>day${k === 1 ? "" : "s"} in a row</div>` : ""}</div>
         <p class="k">Your saved stories and notes are in the Notebook, under Headlines${window.MKTSync ? ", on every device you've synced" : ""}.</p>
         <div class="btns"><button type="button" class="pill dark" data-a="sharepaper">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>'}Share today's paper</button>
-        <a class="pill" href="notebook">Open Notebook</a><button type="button" class="pill" data-a="again">Start again</button></div>`;
+        <a class="pill" href="notebook#paper">Open Notebook</a><button type="button" class="pill" data-a="again">Start again</button></div>`;
     }
     const saved = nbGet(c), note = saved?.note;
     const mine = stories().filter(x => x.paper === c.paper), n = mine.indexOf(c) + 1, total = mine.length; // counted per paper

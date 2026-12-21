@@ -631,7 +631,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `ai` {l, s, sv} (`nbAi`); index.html `nbFreshen()` (from renderFeed, 1.5 s debounce) updates saved copies from headlines on the
   page when the rating/summary arrives later (never removes a mark; synced). Notebook: red "Important" / bronze "Notable" dot-word
   in the meta row + "✦ AI summary ▾" button that opens the summary in place of the site's (`sumOpen`, whole, never clamped).
-  **Five tabs (owner, 20 Dec):** Headlines | Notes | PIB | Policy | Insights (`tabOf`): Policy = notes with src "policy:…"
+  **Six tabs (owner, 21 Dec: + Paper):** Headlines | Notes | Paper | PIB | Policy | Insights (`tabOf`; Paper = id "paper:…" saved
+  from /paper, notebook#paper; its "ET"/"Mint" site names count as Economic Times / Livemint via `siteOf`; phone tabs are
+  tighter so all six fit at 320/360). Before that, five tabs (owner, 20 Dec): Policy = notes with src "policy:…"
   (still note cards: edit/pin/colour), Insights = id "read:…"; links notebook#pib / #policy / #insights open that tab;
   the tab's own label (Policy / Insights) isn't offered as a chip there; phones: one full-width row, count only on the open tab.
   **Two tabs (owner, same evening: "no need for All"):** "Saved headlines" | "Notes" (`tab`, localStorage "nbTab");
