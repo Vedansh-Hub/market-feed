@@ -1034,7 +1034,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Search (owner, 21 Dec, Worker code 154; no AI):** GET /reads?q=words (`readsSearch`, edge-cached 30 s per query, under
   the scraping guard like all /reads) = every SHOWN pick (score ≥ cut) of every day whose title, source, note (ai.w),
   topic (ai.t) or key points (bul) hold every word (2+ letters, ≤8; LIKE), newest day first, ≤100 + total. Page: toolbar
-  "Search" button (>600 px) / full-width "Search every day's picks" box under the date line (phones: the toolbar has no
+  "Archive search" button (>600 px) / full-width "Archive search · all days" box (owner, 21 Dec: plain "Search" read like this page only) ("Archive" alone ≤700 px and 901-1100 px; the 4 day buttons now hide ≤900 px, not ≤700: they ran off the screen at 701-820 px) under the date line (phones: the toolbar has no
   room, the day button shrank to "T…") → the toolbar becomes the box + ✕ (Esc closes); results grouped by day with
   "Open day →", matches marked; save/share work on results. Test: check-reads.mjs (search checks).
   **The chain (owner, 20 Dec, Worker code 97): "read everything" + batch mode + key points for every starred piece.**
