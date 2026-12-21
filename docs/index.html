@@ -407,7 +407,7 @@ html.inapp .abadge{display:none}
 :is(#instBan,#tourBan) .ibsteps svg{width:15px;height:15px;vertical-align:-3px}
 :is(#instBan,#tourBan) .ibsteps .inote{margin:4px 0 0;color:var(--grey)}
 @media(max-width:600px){:is(#instBan,#tourBan){margin:8px 12px}}
-/* DRAFT (owner, 21 Dec): guide + install side by side from the first visit. #banRow = two half cards; one left = full width. */
+/* Guide + install side by side from the first visit (owner, 21 Dec). #banRow = two half cards; one left = full width. */
 #banRow:empty{display:none}
 #banRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 20px}
 #banRow:has(>.bc:only-of-type){grid-template-columns:1fr}
@@ -1314,7 +1314,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let banOpen = false;
   const banShow = () => !banApp && banReturning && !store("instDone") && !(+store("instBanOff") > Date.now());
   // First visit (owner, 19 Dec night): a "How MKT Flash works" card in the same spot, ⓘ in blue here and in the top bar.
-  // Draft 21 Dec: guide card on a reader's first 3 visits (until ✕ or "Show me"); readers from before = never (count 99).
+  // Owner, 21 Dec: guide card on a reader's first 3 visits (until ✕ or "Show me"); readers from before = never (count 99).
   const banVisit = +(store("banVisits") || (banReturning ? 99 : 0)) + 1; store("banVisits", String(Math.min(banVisit, 99)));
   const tourShow = () => banVisit <= 3 && !store("tourBanOff");
   if (tourShow()) document.documentElement.classList.add("tourblue");

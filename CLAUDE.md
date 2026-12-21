@@ -932,6 +932,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **First visit = "How MKT Flash works" card instead (owner, 19 Dec night):** `#tourBan`, same card look + blue ⓘ, in the
   same spot, only while lastSeen didn't exist at load (`tourShow`); "Show me" = `openGuide()`; ✕ = "tourBanOff" for good.
   During that first visit the top ⓘ is blue too (html.tourblue) so the reader learns where the guide lives.
+  **Side by side from the first visit (owner, 21 Dec; replaces "first visit = guide, second = install"):** `#banRow` holds both
+  cards (`.bc`), two half-width columns; a closed one leaves the other full width. Guide card: first 3 visits (localStorage
+  "banVisits"; readers from before = 99 = never), gone for good on ✕ or "Show me" ("tourBanOff"). Install card: from the first
+  visit, same rules as before (✕ = 30 days, never after install / in the app). Phones: title + short line + full-width button with
+  icon. While both show, "Install app" without Chrome's box opens the install sheet (`#instPanel`) instead of steps in the card.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.
