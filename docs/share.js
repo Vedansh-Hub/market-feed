@@ -261,9 +261,8 @@
     // picture goes on the clipboard AS AN IMAGE (owner, 20 Dec). Phones keep the share sheet.
     const desktop = matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
     if (!desktop && navigator.canShare?.({ files: [f] })) {
-      // Share on X with an admin's suggested post: picture AND text in one go (Android's X fills in both; an app
-      // that drops the text still has the Copy button).
-      const say2 = [forX ? tweetOf(item) : "", withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
+      // Picture + Link: picture and the "Read more" line in one go.
+      const say2 = [withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
       try { await navigator.share(say2 ? { files: [f], text: say2 } : { files: [f] }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
@@ -271,7 +270,7 @@
     if (forX && desktop) { // computers: picture on the clipboard, then X's post box opens (with the link when asked)
       let ok = false; try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); ok = true; } } catch {}
       if (!ok) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-      const post = [tweetOf(item), withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n"); // admin's suggested post (if any) typed in
+      const post = [withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
       // X's website can't take a picture from another site, so the reader pastes it. Say so BEFORE X opens
       // (owner, 21 Dec: a toast left behind on our tab was never seen, X showed only the text).
       xToast(ok ? `Picture copied. In X's post box, press ${paste} to add it.` : "Picture saved to Downloads. Add it in X's post box.",
@@ -302,7 +301,7 @@
     say("Picture saved to your Downloads");
   }
 
-  // ---------- suggested X post (ADMIN-ONLY, owner 20 Dec; docs/admin.js + worker/tweet.js) ----------
+  // ---------- X review queue (ADMIN-ONLY, owner 21 Dec; docs/admin.js + worker/xpost.js) ----------
   // The card as plain text for the AI: every words field of every block (colours, sizes and chart numbers left out).
   const SKIP = new Set(["k", "c", "bg", "edge", "fill", "dot", "fmt", "w", "s", "i", "serif", "lh", "ls", "kw", "a", "b", "del"]);
   function cardText(item) {
@@ -323,53 +322,40 @@
     for (const b of spec.blocks || []) if (b && b.k !== "gap") { const t = (b.k === "chart" ? b.la || "" : words(b)).replace(/[ \t]+/g, " ").trim(); if (t) lines.push(t); }
     return lines.join("\n").slice(0, 4000);
   }
-  const tweets = new Map(); // card key → {text, rejected: [], busy, error, copied}
-  // Remembered on this page per card AND its exact text: a card whose text changed (summary arrived, policy updated) gets a fresh post.
-  const fnv = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
-  const twKey = it => { const id = String(it.link || it.title || "").slice(0, 500); return id && id + "#" + fnv(cardText(it)); };
-  async function askTweet(it, fresh) {
-    const k = twKey(it); if (!k) return;
-    const s = tweets.get(k) || { rejected: [] }; tweets.set(k, s);
-    if (s.busy || (s.text && !fresh)) return paintTweet();
-    s.busy = true; s.error = ""; s.copied = false; paintTweet();
-    try { const j = await window.MKTAdmin.call("ai/tweet", { k: String(it.link || it.title || "").slice(0, 500), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
-    catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
-    s.busy = false; paintTweet();
+  // X review queue (ADMIN-ONLY, owner 21 Dec; worker/xpost.js): Share → X → "Send to review" sends the X-sized picture + the
+  // card's words to the Console's X queue. There the AI writes the post text, the owner edits it, asks for another version,
+  // and approves (now or at a time) or rejects. Nothing is posted from here and no AI runs here.
+  const queued = new Map(); // card key → {busy, done, err, waiting, note}
+  const qKey = it => String(it.link || it.title || "").slice(0, 500);
+  function xPicture(it) { // the X-sized picture as a data URL (PNG; JPEG when the PNG is over X's limit)
+    if (cur && cur.item === it && cur.xImg) return cur.xImg;
+    const c = canvas(it.card(), true);
+    let img = c.toDataURL("image/png");
+    if (img.length * 0.75 > 4.5e6) img = c.toDataURL("image/jpeg", 0.92);
+    if (cur && cur.item === it) cur.xImg = img;
+    return img;
   }
-  // Post to MKT Flash's own X account (owner, 21 Dec; worker/xpost.js): picture + this text, two taps. Only once the
-  // Console's X account page has connected @mktFlashfeed; the Worker refuses links (X charges ~13x for them) and keeps a daily cap.
-  let xAcct = null, xAsked = false;
-  async function askX() {
-    if (xAsked) return; xAsked = true;
-    try { xAcct = await window.MKTAdmin.call("ai/x/status"); } catch { xAcct = null; }
-    paintTweet();
-  }
-  async function postX(it) {
-    const s = tweets.get(twKey(it)); if (!s || !s.text || s.posting) return;
-    s.posting = true; s.postErr = ""; s.armed = false; paintTweet();
+  async function sendQ(it, again) {
+    const k = qKey(it), s = queued.get(k) || {}; queued.set(k, s);
+    if (s.busy) return;
+    s.busy = true; s.err = ""; s.waiting = false; paintQ();
     try {
-      const c = canvas(it.card(), true);
-      let img = c.toDataURL("image/png");
-      if (img.length * 0.75 > 4.5e6) img = c.toDataURL("image/jpeg", 0.92); // X takes pictures up to 5 MB
-      const j = await window.MKTAdmin.call("ai/x/post", { k: String(it.link || it.title || "").slice(0, 500), text: s.text, image: img, again: !!s.again });
-      s.posted = j.url || "";
-      if (xAcct) xAcct.today = j.today;
-    } catch (e) { s.postErr = e.message || "Couldn't post"; s.again = /Already posted/.test(s.postErr); }
-    s.posting = false; paintTweet();
+      await window.MKTAdmin.call("ai/x/queue", { k, title: it.title || "", link: it.link || "", card: cardText(it), note: s.note || "", image: xPicture(it), again: !!again });
+      s.done = true;
+    } catch (e) { s.err = e.message || "Couldn't send"; s.waiting = /already waiting/i.test(s.err); }
+    s.busy = false; paintQ();
   }
-  const tweetOf = it => { const s = it && tweets.get(twKey(it)); return s && !s.busy && s.text ? s.text : ""; };
-  function paintTweet() {
+  function paintQ() {
     const box = menu?.querySelector(".shtw"); if (!box || !cur) return;
-    const s = tweets.get(twKey(cur.item)) || {};
-    const canPost = !!(xAcct && xAcct.connected && !xAcct.broken);
-    const body = s.busy ? `<p class="twbusy">Writing a post…</p>` : s.error ? `<p class="twerr">${esc(s.error)}</p>` : s.text ? (canPost && !s.posted ? `<textarea class="twtext twedit" rows="4" maxlength="280" aria-label="Post text">${esc(s.text)}</textarea>` : `<p class="twtext">${esc(s.text)}</p>`) : `<p class="twbusy">Writing a post…</p>`;
-    const ready = s.text && !s.busy;
-    const post = !canPost ? "" : s.posted ? `<a class="twdone" href="${esc(s.posted)}" target="_blank" rel="noopener">Posted ✓ Open on X</a>`
-      : `<button type="button" data-tw="post" class="${s.armed ? "sure" : ""}"${ready && !s.posting ? "" : " disabled"}>${s.posting ? "Posting…" : s.armed ? (s.again ? "Tap again: post again" : "Tap again to post") : "Post to @" + esc(xAcct.user || "X")}</button>`;
-    box.innerHTML = `<div class="twhead">Suggested post ${window.MKTAdmin.tag()}<span class="twn">${ready ? s.text.length + "/280" : ""}</span></div>${body}` +
-      `<div class="twbtns${post ? " three" : ""}"><button type="button" data-tw="copy"${ready ? "" : " disabled"}>${s.copied ? "Copied ✓" : "Copy"}</button>` +
-      `<button type="button" data-tw="reject"${s.busy || s.posting ? " disabled" : ""}>${s.error && !s.text ? "Try again" : "Reject"}</button>${post}</div>` +
-      (s.postErr ? `<p class="twerr">${esc(s.postErr)}</p>` : canPost && !s.posted ? `<p class="twnote">Posts this text with the X-sized picture to @${esc(xAcct.user || "")} · today ${xAcct.today || 0} of ${xAcct.max || 20}</p>` : "");
+    const s = queued.get(qKey(cur.item)) || {};
+    let img = ""; try { img = xPicture(cur.item); } catch {}
+    const q = `<a class="twq" href="console#xq">Open X queue →</a>`;
+    box.innerHTML = `<div class="twhead">Post to @mktFlashfeed ${window.MKTAdmin.tag()}</div>` +
+      (img ? `<img class="twimg" src="${img}" alt="The picture that will be posted">` : "") +
+      (s.done ? `<p class="twdone">Sent for review ✓</p><p class="twnote">Write or pick the post text and approve it in the Console. ${q}</p>`
+        : `<input class="twnoteIn" type="text" maxlength="300" placeholder="Note to yourself (optional)" value="${esc(s.note || "")}" aria-label="Note">` +
+          `<div class="twbtns one"><button type="button" data-tw="send"${s.busy ? " disabled" : ""}>${s.busy ? "Sending…" : s.waiting ? "Send again anyway" : "Send to review"}</button></div>` +
+          (s.err ? `<p class="twerr">${esc(s.err)}${s.waiting ? " " + q : ""}</p>` : `<p class="twnote">The AI writes the post text in the Console's X queue; nothing is posted until you approve it there.</p>`));
     place();
   }
 
@@ -420,6 +406,12 @@
 .twdone{grid-column:1/-1;display:block;padding:7px 0;border-radius:8px;background:light-dark(#e3f5ea,#1f3a2c);color:light-dark(#1a7a42,#5ad48a);font-size:13px;font-weight:700;text-align:center;text-decoration:none}
 textarea.twtext{display:block;width:100%;box-sizing:border-box;resize:vertical;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:inherit;font-size:14px;line-height:1.45}
 .twnote{margin:6px 0 0;font-size:11.5px;color:var(--grey)}
+.twimg{display:block;width:100%;max-height:220px;object-fit:contain;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
+input.twnoteIn{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px}
+.twbtns.one{grid-template-columns:1fr}
+.shmenu .twbtns button[data-tw=send]{background:#1d9bf0;color:#fff}
+.twq{color:#1d9bf0;font-weight:700;text-decoration:none;white-space:nowrap}
+p.twdone{margin:0}
 .shbtn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
 .shbtn:hover{background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
 .shbtn svg{width:19px;height:19px}`;
@@ -431,10 +423,7 @@ textarea.twtext{display:block;width:100%;box-sizing:border-box;resize:vertical;p
     menu.addEventListener("click", async e => {
       const tw = e.target.closest("[data-tw]");
       if (tw && cur) {
-        const s = tweets.get(twKey(cur.item)) || {};
-        if (tw.dataset.tw === "copy" && s.text) { try { await navigator.clipboard.writeText(s.text); s.copied = true; paintTweet(); } catch { say("Couldn't copy"); } }
-        else if (tw.dataset.tw === "reject") { if (s.text) s.rejected = [...(s.rejected || []), s.text].slice(-5); s.text = ""; s.posted = ""; s.postErr = ""; s.armed = false; askTweet(cur.item, true); }
-        else if (tw.dataset.tw === "post") { if (!s.armed) { s.armed = true; paintTweet(); } else postX(cur.item); }
+        if (tw.dataset.tw === "send") { const s = queued.get(qKey(cur.item)); sendQ(cur.item, !!s?.waiting); }
         return;
       }
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
@@ -451,15 +440,13 @@ textarea.twtext{display:block;width:100%;box-sizing:border-box;resize:vertical;p
       else if (k === "xlink") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
       else if (k === "more") { try { await navigator.share({ title: it.title, text: it.link ? undefined : text, url: it.link || undefined }); } catch {} }
     });
-    menu.addEventListener("input", e => { // the owner edits the suggestion before posting
-      if (!e.target.classList.contains("twedit") || !cur) return;
-      const s = tweets.get(twKey(cur.item)); if (!s) return;
-      s.text = e.target.value; s.armed = false;
-      const n = menu.querySelector(".twn"); if (n) n.textContent = [...s.text].length + "/280";
+    menu.addEventListener("input", e => { // the note to yourself, kept per card on this page
+      if (!e.target.classList.contains("twnoteIn") || !cur) return;
+      const k = qKey(cur.item), s = queued.get(k) || {}; queued.set(k, s); s.note = e.target.value;
     });
     document.addEventListener("click", e => { if (cur && e.target.isConnected && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
-    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40 && !document.activeElement?.classList?.contains("twedit")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
-    addEventListener("resize", () => { if (!document.activeElement?.classList?.contains("twedit")) close(); }); // a phone keyboard opening for the post text must not close it
+    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40 && !document.activeElement?.classList?.contains("twnoteIn")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
+    addEventListener("resize", () => { if (!document.activeElement?.classList?.contains("twnoteIn")) close(); }); // a phone keyboard opening for the post text must not close it
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     return menu;
   }
@@ -488,9 +475,9 @@ textarea.twtext{display:block;width:100%;box-sizing:border-box;resize:vertical;p
     m.innerHTML = `<div class="shx"><button type="button" class="shback" data-sh="back" aria-label="Back">${ic('<path d="M15 18l-6-6 6-6"/>')}</button><span class="ci">${XLOGO}</span>Share on X</div>` +
       `<div class="sh2">${b("xpic", PIC, "Picture")}${b("xpiclink", PICLINK, "Picture + Link")}${b("xlink", LINK, "Link")}</div>` +
       `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>` +
-      (window.MKTAdmin?.is() ? `<div class="shtw"></div>` : ""); // admin-only: suggested post (readers: nothing, no request)
+      (window.MKTAdmin?.is() ? `<div class="shtw"></div>` : ""); // admin-only: send to the X review queue (readers: nothing, no request)
     place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
-    if (window.MKTAdmin?.is()) { askTweet(cur.item); askX(); }
+    if (window.MKTAdmin?.is()) setTimeout(paintQ, 0); // the picture is drawn after the menu shows
   }
   function paintMain() {
     const m = menu, item = cur.item;

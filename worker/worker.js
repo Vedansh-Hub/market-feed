@@ -13,7 +13,7 @@ import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
-import { xConnect, xCallback, xStatus, xPost, xDisconnect } from "./xpost.js";
+import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
 import { altTick, altAnswer, altStatus } from "./altdata.js";
@@ -348,7 +348,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21v157 (Signals: Vahan month counts back on the :23 UTC slot)";
+const CODE = "2026-12-21zq (X review queue: Share → X goes to the Console, approve/schedule/reject)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -356,7 +356,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 157; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 158; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1178,6 +1178,15 @@ async function aiAnswer(request, env, url) {
       if (what === "connect") return out(await xConnect(env, env.ARCHIVE, b.back));
       if (what === "disconnect") return out(await xDisconnect(env, env.ARCHIVE));
       if (what === "post" && request.method === "POST") { const [o, status] = await xPost(env, env.ARCHIVE, b); return out(o, status); }
+      // The review queue (owner, 21 Dec): Share → X sends here, the Console reviews, approves (now or at a time) or rejects.
+      const client = env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "X posts" }) : null;
+      const suggest = client ? async (card, rejected) => { const [o, st] = await tweetAnswer({ k: "queue", card, fresh: true, rejected }, env, client); if (st !== 200 || !o.text) throw new Error(o.error || "no text"); return o.text; } : null;
+      if (what === "queue") { if (request.method !== "POST") return out(await xQueueList(env, env.ARCHIVE)); const [o, status] = await xQueueAdd(env, env.ARCHIVE, b, suggest); return out(o, status); }
+      if (what === "qpic") { const [o, status] = await xQueuePic(env.ARCHIVE, b.id ?? url.searchParams.get("id")); return out(o, status); }
+      if (what === "qsuggest" && request.method === "POST") { if (!suggest) return out({ error: "AI not set up" }, 503); const [o, status] = await xQueueSuggest(env.ARCHIVE, b, suggest); return out(o, status); }
+      if (what === "approve" && request.method === "POST") { const [o, status] = await xQueueApprove(env, env.ARCHIVE, b); return out(o, status); }
+      if (what === "qedit" && request.method === "POST") { const [o, status] = await xQueueEdit(env.ARCHIVE, b); return out(o, status); }
+      if (what === "qcount") return out(await xQueueCounts(env.ARCHIVE));
     } catch (e) { return out({ error: String(e.message || e).slice(0, 200) }, e.status || 502); }
     return out({ error: "not here" }, 404);
   }
@@ -1522,6 +1531,9 @@ export default {
     if (env.ARCHIVE && env.PAPER_OFF !== "1")
       ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Paper" }) : null, readArticle: fetchArticle })
         .then(l => console.log("paper:", JSON.stringify(l))).catch(e => console.log("paper failed:", e.message)));
+    // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.
+    if (env.ARCHIVE && env.X_CLIENT_ID)
+      ctx.waitUntil(xQueueTick(env, env.ARCHIVE, event.scheduledTime).then(l => { if (l && (l.posted || l.error)) console.log("x queue:", JSON.stringify(l)); }).catch(e => console.log("x queue failed:", e.message)));
     // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
     // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
     // worker/rate.js rewriteGuide.

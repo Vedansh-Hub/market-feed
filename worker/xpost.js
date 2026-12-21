@@ -149,3 +149,157 @@ export async function xPost(env, db, body) {
   await db.prepare("INSERT INTO x_posts (at, day, k, text, tweet, user) VALUES (?, ?, ?, ?, ?, ?)").bind(Date.now(), day, k, text, j.data.id, a.user).run();
   return [{ ok: true, id: j.data.id, url: `https://x.com/${a.user || "i"}/status/${j.data.id}`, today: n + 1, max }, 200];
 }
+
+// ---------- The X review queue (owner, 21 Dec: "share → it goes to the Console, I review and approve, then it posts") ----------
+// Share → X on an admin device sends the X-sized picture + the card's words → POST /ai/x/queue. The AI writes a first post
+// text at once (worker/tweet.js, the same Opus brief), the owner edits it / asks for another / approves (post now or at a
+// time) / rejects in Console → X queue. Scheduled ones go out from the minute cron (xQueueTick, one a minute).
+// Pictures are kept in D1 in pieces (a D1 value is at most ~2 MB) and deleted once the post went out or was rejected.
+const PIC_PART = 700000;
+const Q_KEEP_DAYS = 30;
+let qReady = null;
+function qTables(db) {
+  return (qReady ||= tables(db).then(() => db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS x_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, k TEXT, title TEXT, link TEXT, card TEXT, note TEXT, text TEXT, versions TEXT, state TEXT NOT NULL, due INTEGER, tweet TEXT, url TEXT, err TEXT, done INTEGER)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS x_queue_state ON x_queue (state, due)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS x_qpic (q INTEGER NOT NULL, i INTEGER NOT NULL, part TEXT NOT NULL, PRIMARY KEY (q, i))"),
+  ])).catch(e => { qReady = null; throw e; }));
+}
+const OPEN = "('wait','sched','posting','failed')";
+const picOf = async (db, id) => ((await db.prepare("SELECT part FROM x_qpic WHERE q = ? ORDER BY i").bind(id).all()).results || []).map(r => r.part).join("");
+const dropPic = (db, id) => db.prepare("DELETE FROM x_qpic WHERE q = ?").bind(id).run();
+const getQ = (db, id) => db.prepare("SELECT * FROM x_queue WHERE id = ?").bind(+id || 0).first();
+const versionsOf = r => { try { return JSON.parse(r?.versions || "[]"); } catch { return []; } };
+const checkText = text => [...text].length > 280 ? "Text is longer than 280 characters"
+  : hasLink(text) ? "Remove the link from the text: X charges ~13x more for a post with a link" : "";
+
+// suggest(card, rejected) → text (throws on failure). Kept outside so tests can stand in for the AI.
+async function addVersion(db, id, suggest, card, rejected) {
+  const text = await suggest(card, rejected);
+  const r = await getQ(db, id);
+  const versions = [...versionsOf(r), text].slice(-10);
+  await db.prepare("UPDATE x_queue SET text = ?, versions = ? WHERE id = ?").bind(text, JSON.stringify(versions), id).run();
+  return { text, versions };
+}
+
+// body = {k, title, link, card (the card's words for the AI), note?, image (data URL or base64), again?}
+export async function xQueueAdd(env, db, body, suggest) {
+  await qTables(db);
+  const k = String(body?.k || "").slice(0, 500), card = String(body?.card || "").trim().slice(0, 4000);
+  const image = String(body?.image || "").replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+  const mime = /^data:image\/jpeg/.test(String(body?.image || "")) ? "jpeg" : "png";
+  if (!k || !image) return [{ error: "Picture and card needed" }, 400];
+  if (image.length * 0.75 > MAX_IMAGE) return [{ error: "Picture is bigger than X's 5 MB limit" }, 413];
+  if (!body.again) {
+    const w = await db.prepare(`SELECT id FROM x_queue WHERE k = ? AND state IN ${OPEN} LIMIT 1`).bind(k).first();
+    if (w) return [{ error: "This card is already waiting in the X queue", waiting: true, id: w.id }, 409];
+  }
+  const r = await db.prepare("INSERT INTO x_queue (at, k, title, link, card, note, text, versions, state) VALUES (?, ?, ?, ?, ?, ?, '', '[]', 'wait') RETURNING id")
+    .bind(Date.now(), k, String(body.title || "").slice(0, 500), String(body.link || "").slice(0, 500), card, String(body.note || "").trim().slice(0, 300)).first();
+  const id = r.id, parts = [];
+  for (let i = 0, n = 0; i < image.length; i += PIC_PART, n++) parts.push(db.prepare("INSERT INTO x_qpic (q, i, part) VALUES (?, ?, ?)").bind(id, n, (n ? "" : mime + ":") + image.slice(i, i + PIC_PART)));
+  await db.batch(parts);
+  let text = "", aiErr = "";
+  if (suggest && card) { try { text = (await addVersion(db, id, suggest, card, [])).text; } catch (e) { aiErr = String(e.message || e).slice(0, 160); } }
+  return [{ ok: true, id, text, aiErr }, 200];
+}
+
+// The queue for the Console: everything open + the newest 20 finished. No pictures (asked one by one: /ai/x/qpic).
+export async function xQueueList(env, db) {
+  await qTables(db);
+  const open = (await db.prepare(`SELECT id, at, k, title, link, note, text, versions, state, due, err FROM x_queue WHERE state IN ${OPEN} ORDER BY COALESCE(due, at)`).all()).results || [];
+  const done = (await db.prepare("SELECT id, at, title, link, text, state, url, done FROM x_queue WHERE state IN ('posted','rejected') ORDER BY done DESC LIMIT 20").all()).results || [];
+  const since = Date.now() - 864e5;
+  for (const r of open) {
+    r.versions = versionsOf(r);
+    const p = r.k ? await db.prepare("SELECT tweet, user FROM x_posts WHERE k = ? AND at > ? ORDER BY id DESC LIMIT 1").bind(r.k, since).first() : null;
+    r.postedBefore = p ? `https://x.com/${p.user || "i"}/status/${p.tweet}` : "";
+    delete r.k;
+  }
+  return { open, done, x: await xStatus(env, db) };
+}
+
+export async function xQueuePic(db, id) {
+  await qTables(db);
+  const s = await picOf(db, +id || 0);
+  if (!s) return [{ error: "No picture (already posted or rejected)" }, 404];
+  const m = /^(png|jpeg):/.exec(s);
+  return [{ image: `data:image/${m ? m[1] : "png"};base64,` + (m ? s.slice(m[0].length) : s) }, 200];
+}
+
+export async function xQueueSuggest(db, body, suggest) {
+  await qTables(db);
+  const r = await getQ(db, body?.id);
+  if (!r || !["wait", "failed"].includes(r.state)) return [{ error: "Not waiting in the queue" }, 404];
+  const rejected = [...versionsOf(r), ...(body.current ? [String(body.current)] : [])].slice(-5);
+  try { return [await addVersion(db, r.id, suggest, r.card, rejected), 200]; }
+  catch (e) { return [{ error: "AI error: " + String(e.message || e).slice(0, 160) }, 502]; }
+}
+
+// The actual post of a queue item (now, or from the cron when it is due).
+async function postQueued(env, db, r, text) {
+  await db.prepare("UPDATE x_queue SET state = 'posting', text = ?, err = '', due = ? WHERE id = ?").bind(text, Date.now(), r.id).run();
+  const s = await picOf(db, r.id);
+  const [o, status] = await xPost(env, db, { k: r.k, text, image: s.replace(/^(png|jpeg):/, ""), again: true });
+  if (status !== 200) {
+    await db.prepare("UPDATE x_queue SET state = 'failed', err = ? WHERE id = ?").bind(String(o.error || "Couldn't post"), r.id).run();
+    return [o, status];
+  }
+  await db.prepare("UPDATE x_queue SET state = 'posted', tweet = ?, url = ?, done = ? WHERE id = ?").bind(o.id, o.url, Date.now(), r.id).run();
+  await dropPic(db, r.id);
+  return [o, 200];
+}
+
+// body = {id, text, due?: ms (later = scheduled; missing / past = post now)}
+export async function xQueueApprove(env, db, body) {
+  await qTables(db);
+  const r = await getQ(db, body?.id);
+  if (!r || !["wait", "sched", "failed"].includes(r.state)) return [{ error: "Not waiting in the queue" }, 404];
+  const text = String(body.text ?? r.text ?? "").replace(/\r/g, "").trim();
+  const bad = checkText(text); if (bad) return [{ error: bad }, 400];
+  const due = +body.due || 0;
+  if (due > Date.now() + 60e3) {
+    if (due > Date.now() + 14 * 864e5) return [{ error: "Pick a time within the next 14 days" }, 400];
+    await db.prepare("UPDATE x_queue SET state = 'sched', due = ?, text = ?, err = '' WHERE id = ?").bind(due, text, r.id).run();
+    return [{ ok: true, scheduled: due }, 200];
+  }
+  return postQueued(env, db, r, text);
+}
+
+// body = {id, action: "reject" | "unschedule" | "save", text?, note?}
+export async function xQueueEdit(db, body) {
+  await qTables(db);
+  const r = await getQ(db, body?.id);
+  if (!r || !["wait", "sched", "failed"].includes(r.state)) return [{ error: "Not waiting in the queue" }, 404];
+  if (body.action === "reject") {
+    await db.prepare("UPDATE x_queue SET state = 'rejected', done = ? WHERE id = ?").bind(Date.now(), r.id).run();
+    await dropPic(db, r.id);
+  } else if (body.action === "unschedule") {
+    await db.prepare("UPDATE x_queue SET state = 'wait', due = NULL WHERE id = ?").bind(r.id).run();
+  } else if (body.action === "save") {
+    const text = String(body.text ?? r.text ?? "").replace(/\r/g, "").trim().slice(0, 1000);
+    await db.prepare("UPDATE x_queue SET text = ? WHERE id = ?").bind(text, r.id).run();
+  } else return [{ error: "action must be reject, unschedule or save" }, 400];
+  return [{ ok: true }, 200];
+}
+
+// Minute cron: one due scheduled post a minute; a post stuck in "posting" for 10 min goes to failed; old rows go.
+export async function xQueueTick(env, db, now = Date.now()) {
+  if (!setUp(env)) return null;
+  await qTables(db);
+  await db.prepare("UPDATE x_queue SET state = 'failed', err = 'Posting was cut off: check X before trying again' WHERE state = 'posting' AND due < ?").bind(now - 600e3).run();
+  if (new Date(now).getUTCMinutes() === 11) {
+    const old = (await db.prepare("SELECT id FROM x_queue WHERE state IN ('posted','rejected') AND done < ?").bind(now - Q_KEEP_DAYS * 864e5).all()).results || [];
+    for (const o of old) { await dropPic(db, o.id); await db.prepare("DELETE FROM x_queue WHERE id = ?").bind(o.id).run(); }
+  }
+  const r = await db.prepare("SELECT * FROM x_queue WHERE state = 'sched' AND due <= ? ORDER BY due LIMIT 1").bind(now).first();
+  if (!r) return { due: 0 };
+  const [o, status] = await postQueued(env, db, r, r.text || "");
+  return { posted: status === 200 ? o.id : null, error: status === 200 ? "" : o.error };
+}
+
+export async function xQueueCounts(db) {
+  await qTables(db);
+  const r = await db.prepare("SELECT SUM(state = 'wait') AS wait, SUM(state = 'sched') AS sched, SUM(state = 'failed') AS failed FROM x_queue WHERE state IN ('wait','sched','failed')").first();
+  return { wait: r?.wait || 0, sched: r?.sched || 0, failed: r?.failed || 0 };
+}

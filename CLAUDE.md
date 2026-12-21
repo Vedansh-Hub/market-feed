@@ -1214,8 +1214,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   share pages) = `MKTAdmin.is()`, `MKTAdmin.call(path, body)` (POST to the Worker with the key; the Worker's adminOk is the
   real lock), `MKTAdmin.tag()` (amber "Admin" tag), class `adminonly` hidden unless html.isadmin. Build every new admin-only
   feature on it; Worker side goes under /ai/* (aiAnswer checks the key, LIMIT_ADMIN).
-  **First one: suggested X post (Worker code 148):** Share → X on any card shows admins a "Suggested post" box (share.js
-  `askTweet`/`paintTweet`, `cardText` = the card's words) with Copy / Reject (Reject = a fresh one told what was rejected).
+  **First one: suggested X post (Worker code 148; since code 158 the box lives in the Console's X queue, below):** Share → X on any card showed admins a "Suggested post" box (share.js
+  `askTweet`/`paintTweet` (removed), `cardText` = the card's words) with Copy / Reject (Reject = a fresh one told what was rejected).
   POST /ai/tweet {k, card, fresh, rejected} → worker/tweet.js: OPUS 5.5 since code 149 (owner, 20 Dec; was Sonnet; var TWEET_MODEL), owner's brief: no hashtags,
   succinct/punchy/insightful, adds to the picture instead of repeating it, 2 lines; saved per card only while its text is identical (hash) and ≤12 h (owner: policies/news change; D1 x_tweet2),
   cap 200/day (var AI_TWEET_MAX, meta tweet_n_<day>); Console AI costs page "X posts". Computers (owner, 21 Dec: X opened with text only, no picture): X's website can't take a picture from another site, so the picture is
@@ -1230,12 +1230,21 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   one use) → X → GET /x/callback (public; swaps the code, keeps {access, refresh, exp, user} in D1 meta x_auth; back to
   console#x=ok|denied|expired|failed; console.html keeps the hash when it cleans the address). Access token 2 h; refreshed
   when <2 min left, X replaces the refresh token each time (keep the newest); refused refresh = "Reconnect X" (x_auth.broken).
-  Posting = admin device, Share → X: the Suggested post box gets an editable text + "Post to @mktFlashfeed" (two taps;
-  share.js `askX`/`postX`) → POST /ai/x/post {k, text, image = the X-sized picture as PNG, JPEG if >4.5 MB} → media/upload
-  (JSON base64, tweet_image) + POST /2/tweets; D1 table x_posts (day, k, text, tweet id). Refused: links incl. bare domains
-  (`hasLink`; cost), >280 chars, X_POST_MAX (default 20/day), same card again within 24 h unless confirmed. Nothing posts
-  by itself (owner to decide later: automatic vs one tap, how many, which hours; automatic would need pictures drawn on
-  the server, today they are drawn on the device). Disconnect = token revoked. Test: test/check-xpost.mjs (stand-in X).
+  Posting itself = `xPost` → media/upload (JSON base64, tweet_image) + POST /2/tweets; D1 table x_posts (day, k, text,
+  tweet id). Refused: links incl. bare domains (`hasLink`; cost), >280 chars, X_POST_MAX (default 20/day). Disconnect =
+  token revoked. Test: test/check-xpost.mjs (stand-in X).
+  **X review queue (owner, 21 Dec, Worker code 158; replaces the share menu's Suggested post box + direct Post):** admin
+  device, Share → X → picture preview + optional note + "Send to review" (share.js `paintQ`/`sendQ`; NO AI on the page) →
+  POST /ai/x/queue {k, title, link, card = `cardText`, note, image = X-sized PNG (JPEG if >4.5 MB)} → D1 x_queue (state
+  wait/sched/posting/posted/rejected/failed) + x_qpic (picture in 700k-char pieces, deleted once posted/rejected); the AI
+  (tweet.js brief, Opus, cap shared with AI_TWEET_MAX) writes the first text at once; the same card can't wait twice
+  (409, "Send again anyway"). Console → System → **X queue** (`xqHtml`, link console#xq): picture, title, "Queued N ago" +
+  "news may be old by now" after 3 h, note, "already posted in the last 24 h" warning, editable text (saved on blur,
+  qedit save), AI versions 1..n (`qver`), New AI version (/ai/x/qsuggest, told every earlier version), Post now (two taps,
+  /ai/x/approve), Schedule… (datetime-local + Today 3:45 PM / Tomorrow 9:00 AM; ≤14 days; minute cron `xQueueTick`
+  posts one due item a minute; Cancel schedule), Reject (two taps). Dashboard "Needs you": X posts to review / didn't go
+  out (/ai/x/qcount). A post stuck "posting" 10 min = failed (never re-posted by itself). Finished rows kept 30 days.
+  Nothing posts by itself except what the owner scheduled.
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line

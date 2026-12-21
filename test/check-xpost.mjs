@@ -3,13 +3,13 @@
 // Run: node test/check-xpost.mjs
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
-import { xConnect, xCallback, xStatus, xPost, xDisconnect, hasLink } from "../worker/xpost.js";
+import { xConnect, xCallback, xStatus, xPost, xDisconnect, hasLink, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts } from "../worker/xpost.js";
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok  " : "FAIL") + "  " + m); if (!c) fails++; };
 
 const sq = new DatabaseSync(":memory:");
-const stmt = q => { const st = sq.prepare(q); let p = []; const o = {
+const stmt = q => { let st0 = null; const st = { run: (...a) => (st0 ||= sq.prepare(q)).run(...a), all: (...a) => (st0 ||= sq.prepare(q)).all(...a), get: (...a) => (st0 ||= sq.prepare(q)).get(...a) }; let p = []; const o = { // prepared when run, like D1
   bind: (...a) => { p = a; return o; },
   run: async () => { st.run(...p); return {}; },
   all: async () => ({ results: st.all(...p) }),
@@ -111,6 +111,62 @@ refuseRefresh = true;
 ok(s === 409 && /Reconnect X/.test(o.error), "X refuses our refresh = 'Reconnect X'");
 st = await xStatus(env, db);
 ok(st.broken && st.today === 3 && st.month === 3 && st.recent.length === 3, "status shows it's broken + today's posts");
+
+// 5b. The review queue (owner, 21 Dec): share → queue → Console approves (now / later) or rejects.
+refuseRefresh = false;
+sq.prepare("UPDATE meta SET v = ? WHERE k = 'x_auth'").run(JSON.stringify({ ...meta("x_auth"), broken: "", access: "a9", exp: Date.now() + 3600e3 }));
+let aiN = 0, aiSeen = null;
+const suggest = async (card, rejected) => { aiN++; aiSeen = { card, rejected }; if (card.includes("AIFAIL")) throw new Error("AI down"); return "Take " + aiN + ": " + card.slice(0, 20); };
+const BIG = "x".repeat(1500000); // bigger than one stored piece (700k)
+[o, s] = await xQueueAdd(env, db, { k: "q1", title: "RBI cuts", link: "https://e.com/a", card: "RBI cuts repo rate by 25 bp", note: "after 3:30", image: "data:image/jpeg;base64," + BIG }, suggest);
+ok(s === 200 && o.id && o.text === "Take 1: RBI cuts repo rate b", "queued + first AI text written at once");
+const q1 = o.id;
+ok(sq.prepare("SELECT COUNT(*) AS n FROM x_qpic WHERE q = ?").get(q1).n === 3, "big picture kept in 3 pieces");
+[o, s] = await xQueuePic(db, q1);
+ok(s === 200 && o.image === "data:image/jpeg;base64," + BIG, "picture comes back whole, as JPEG");
+[o, s] = await xQueueAdd(env, db, { k: "q1", card: "RBI cuts repo rate by 25 bp", image: IMG }, suggest);
+ok(s === 409 && o.waiting, "same card already waiting = refused");
+[o, s] = await xQueueAdd(env, db, { k: "q2", title: "AIFAIL", card: "AIFAIL card text here", image: IMG }, suggest);
+ok(s === 200 && !o.text && /AI down/.test(o.aiErr), "AI failing still queues it (text empty, error shown)");
+const q2 = o.id;
+[o, s] = await xQueueSuggest(db, { id: q1, current: "my edit" }, suggest);
+ok(s === 200 && o.text.startsWith("Take 3") && o.versions.length === 2 && aiSeen.rejected.includes("Take 1: RBI cuts repo rate b") && aiSeen.rejected.includes("my edit"), "another version: told what came before, versions kept");
+let L = await xQueueList(env, db);
+ok(L.open.length === 2 && L.open[0].note === "after 3:30" && !("card" in L.open[0]) && !("k" in L.open[0]) && L.x.connected, "list: open items with notes, no card/picture data");
+ok((await xQueueCounts(db)).wait === 2, "counts: 2 waiting");
+[o, s] = await xQueueApprove(env, db, { id: q1, text: "See mktflash.in" });
+ok(s === 400 && /link/.test(o.error), "approve refuses links");
+const due = Date.now() + 3600e3;
+[o, s] = await xQueueApprove(env, db, { id: q1, text: "Rates down.\nEMIs ease.", due });
+ok(s === 200 && o.scheduled === due && (await xQueueCounts(db)).sched === 1, "approve with a time = scheduled");
+let T = await xQueueTick(env, db, Date.now());
+ok(T.due === 0, "cron: not due yet = nothing posted");
+const before2 = calls.length;
+T = await xQueueTick(env, db, due + 1000);
+const up = calls.slice(before2).find(c => c.url.endsWith("/media/upload"));
+ok(T.posted && up && JSON.parse(up.init.body).media === BIG, "cron posts it when due, with the whole picture");
+L = await xQueueList(env, db);
+ok(L.done[0].state === "posted" && /status\/t/.test(L.done[0].url) && L.done[0].text === "Rates down.\nEMIs ease.", "posted: link + text kept");
+ok(sq.prepare("SELECT COUNT(*) AS n FROM x_qpic WHERE q = ?").get(q1).n === 0, "picture deleted once posted");
+[o, s] = await xQueueAdd(env, db, { k: "q1", card: "RBI cuts repo rate by 25 bp", image: IMG }, suggest);
+L = await xQueueList(env, db);
+ok(s === 200 && L.open.find(r => r.id === o.id).postedBefore, "queued again after posting = marked 'posted earlier'");
+await xQueueEdit(db, { id: o.id, action: "reject" });
+[o, s] = await xQueueApprove(env, db, { id: q2, text: "" });
+ok(s === 200 && o.ok, "approve now posts at once (picture-only text allowed)");
+[o, s] = await xQueueApprove(env, db, { id: q2, text: "x" });
+ok(s === 404, "can't approve twice");
+[o, s] = await xQueueAdd(env, db, { k: "q3", card: "Some card words", image: IMG }, null);
+[, s] = await xQueueApprove(env, db, { id: o.id, text: "Later", due: Date.now() + 7200e3 });
+await xQueueEdit(db, { id: o.id, action: "unschedule" });
+ok((await xQueueCounts(db)).wait === 1, "unschedule = back to waiting");
+await xQueueEdit(db, { id: o.id, action: "save", text: "Edited" });
+ok(sq.prepare("SELECT text FROM x_queue WHERE id = ?").get(o.id).text === "Edited", "save keeps the edited text");
+await xQueueEdit(db, { id: o.id, action: "reject" });
+ok((await xQueueCounts(db)).wait === 0 && sq.prepare("SELECT state FROM x_queue WHERE id = ?").get(o.id).state === "rejected", "reject = out of the queue");
+sq.prepare("UPDATE x_queue SET state = 'posting', due = ? WHERE id = ?").run(Date.now() - 700e3, q2);
+await xQueueTick(env, db);
+ok(sq.prepare("SELECT state FROM x_queue WHERE id = ?").get(q2).state === "failed", "a post stuck for 10 min = failed (not posted twice by itself)");
 
 // 6. Disconnect.
 await xDisconnect(env, db);
