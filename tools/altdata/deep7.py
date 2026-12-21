@@ -5,7 +5,7 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)", "Accept": "*/
 out = []
 def get(u, n=3_000_000):
     try:
-        r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=30)
+        r = urllib.request.urlopen(urllib.request.Request(u, headers={**UA, **({"Origin": "https://mktflash.in"} if "api.mktflash.in" in u else {})}), timeout=30)
         return r.status, r.headers.get("content-type"), r.read(n)
     except Exception as e:
         return 0, str(e), b""

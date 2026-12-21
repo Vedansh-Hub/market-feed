@@ -347,7 +347,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21zl (Signals: no 0-vehicle days while Vahan has not updated)";
+const CODE = "2026-12-21zm (scraping guard: bulk data for our own pages only, Archive daily allowance, heavy users)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -355,7 +355,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 151; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 152; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1190,6 +1190,14 @@ const chatRoom = env => env.CHATROOM.get(env.CHATROOM.idFromName("main"), { loca
 
 // The front door: which websites may ask, and how often one address may ask.
 const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").split(/[\s,]+/).filter(Boolean));
+// Bulk data addresses → their kind for the scraping guard (see the entry's fetch).
+const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/paper": "paper", "/alt": "alt" };
+const ARCHIVE_DAY_MAX = 1500;
+async function guardCount(env, ip, kind, cf) {
+  const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "" });
+  const r = await statsDO(env).fetch("https://stats/guard?" + q, { method: "POST", headers: { "CF-Connecting-IP": ip } });
+  return r.ok ? ((await r.json()).n || 0) : 0;
+}
 async function overLimit(binding, ip) {
   if (!binding) return false; // no limiter configured (e.g. some local tests)
   try { return !(await binding.limit({ key: ip })).success; } catch { return false; }
@@ -1235,11 +1243,34 @@ export default {
     const ok = !origin || allowedOrigins(env).includes(origin);
     if (!ok) return new Response("This feed is for MKT Flash's own website.", { status: 403 });
     if (request.method === "OPTIONS") return stamp(new Response(null, { headers: { "Access-Control-Allow-Headers": "*, Authorization" } }), origin);
+    if (url.pathname === "/robots.txt") return new Response("# MKT Flash's data service: for https://mktflash.in only.\nUser-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "max-age=86400" } });
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai" || url.pathname === "/console") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const kind = url.pathname === "/live/ws" ? env.LIMIT_LIVE : url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") || url.pathname.startsWith("/paper") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
+    // Scraping guard (21 Dec, owner: "our pages don't have this security"). The bulk data (Archive, PIB, Insights,
+    // Paper, Signals) answers only our own pages: a browser on mktflash.in always sends its Origin, plain copying
+    // scripts usually don't. (A script can fake it; this stops the lazy ones. /pib/rss and the */status checks stay
+    // open.) Each such request is counted per address per IST day in Stats (Console → Visitors → Heavy users),
+    // and the Archive has a daily allowance per address (var ARCHIVE_DAY_MAX, default 1,500 = ~150,000 headlines;
+    // generous: phone networks put many readers behind one address). Stats down = no cap, never a refusal.
+    const bulk = BULK_PATHS[url.pathname];
+    if (bulk) {
+      if (!origin) {
+        if (env.STATS) ctx.waitUntil(guardCount(env, ip, "refused", request.cf).catch(() => {}));
+        return refuse(403, "This data is for MKT Flash's own website: https://mktflash.in", origin);
+      }
+      if (env.STATS) {
+        if (bulk === "archive") {
+          const n = await guardCount(env, ip, "archive", request.cf).catch(() => 0);
+          if (n > (Number(env.ARCHIVE_DAY_MAX) || ARCHIVE_DAY_MAX)) {
+            ctx.waitUntil(guardCount(env, ip, "capped", request.cf).catch(() => {}));
+            return refuse(429, "Daily Archive limit reached for this address. Please try again tomorrow.", origin);
+          }
+        } else ctx.waitUntil(guardCount(env, ip, bulk, request.cf).catch(() => {}));
+      }
+    }
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     // Site analytics (20 Dec, worker/stats.js): side pages keep a sleeping connection (/live/ws?p=), the live feed
     // sends one GET /live/hit per open. Totals only; never the hub.

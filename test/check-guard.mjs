@@ -1,0 +1,77 @@
+// Scraping guard (21 Dec, owner): bulk data (Archive, PIB, Insights, Paper, Signals) only for our own pages,
+// a daily Archive allowance per address, and the Console's "heavy users" list (worker/stats.js).
+// The real Worker entry + the real Stats class on node:sqlite; D1 and the edge cache are stand-ins.
+//   node test/check-guard.mjs
+import { DatabaseSync } from "node:sqlite";
+import { Stats } from "../worker/stats.js";
+
+const sql = new DatabaseSync(":memory:");
+const stmt = (q, p = []) => ({ bind: (...a) => stmt(q, a), first: async () => { try { return sql.prepare(q).get(...p) ?? null; } catch { return null; } }, all: async () => { try { return { results: sql.prepare(q).all(...p) }; } catch { return { results: [] }; } }, run: async () => { try { return sql.prepare(q).run(...p); } catch { return {}; } } });
+const db = { prepare: q => stmt(q), batch: async l => Promise.all(l.map(s => s.run())), exec: async () => ({}) };
+const store = new Map();
+globalThis.caches = { default: { match: async k => store.has(k) ? new Response(store.get(k)) : undefined, put: async (k, r) => store.set(k, await r.text()), delete: async k => store.delete(k) } };
+
+const sdb = new DatabaseSync(":memory:");
+const state = {
+  storage: { sql: { exec: (q, ...p) => { const st = sdb.prepare(q); const rows = /^\s*SELECT|RETURNING/i.test(q) ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows }; } } },
+  getWebSockets: () => [], getTags: () => [], getWebSocketAutoResponseTimestamp: () => null, setWebSocketAutoResponse() {},
+};
+const S = new Stats(state, {});
+let statsDown = false;
+const env = {
+  ARCHIVE: db, ARCHIVE_DAY_MAX: "3",
+  HUB: { idFromName: n => n, get: () => ({ fetch: async () => Response.json({ items: [], oldest: null }) }) },
+  STATS: { idFromName: n => n, get: () => ({ fetch: async (u, o) => { if (statsDown) throw new Error("down"); return S.fetch(new Request(u, o)); } }) },
+};
+const waits = [];
+const ctx = { waitUntil: p => waits.push(p) };
+const { default: w } = await import("../worker/worker.js");
+const ORIGIN = { Origin: "https://mktflash.in" };
+const call = async (path, headers = {}, ip = "1.2.3.4") => {
+  const r = await w.fetch(new Request("https://api.mktflash.in" + path, { headers: { "CF-Connecting-IP": ip, ...headers } }), env, ctx);
+  await Promise.all(waits.splice(0)); return r;
+};
+let bad = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); if (!c) bad++; };
+
+// 1. No Origin = a script, not our page: refused on the bulk addresses.
+for (const p of ["/archive", "/pib", "/pib?q=steel", "/pib/judge?d=2026-12-01", "/reads", "/paper", "/alt"]) {
+  const r = await call(p);
+  ok(r.status === 403, `${p} without Origin → 403`);
+}
+// 2. With our page's Origin: answered (whatever the stand-in database gives, but never 403/429).
+for (const p of ["/pib", "/reads", "/paper", "/alt"]) {
+  const r = await call(p, ORIGIN);
+  ok(r.status !== 403 && r.status !== 429, `${p} from mktflash.in → answered (${r.status})`);
+}
+// 3. Health checks, the PIB feed and the live feed stay open to scripts.
+for (const p of ["/pib/status", "/reads/status", "/paper/status", "/alt/status", "/pib/rss"]) {
+  const r = await call(p);
+  ok(r.status !== 403, `${p} without Origin → still open (${r.status})`);
+}
+// 4. Other sites stay refused as before.
+ok((await call("/archive", { Origin: "https://copycat.example" })).status === 403, "another website's Origin → 403 (as before)");
+// 5. robots.txt on the API host: no crawling.
+let r = await call("/robots.txt"); const rt = await r.text();
+ok(r.status === 200 && /User-agent: \*/.test(rt) && /Disallow: \//.test(rt), "api robots.txt says Disallow: /");
+// 6. Archive allowance: 3 a day in this test (ARCHIVE_DAY_MAX), then 429; another address is unaffected.
+const codes = [];
+for (let i = 0; i < 4; i++) codes.push((await call("/archive", ORIGIN, "9.9.9.9")).status);
+ok(codes.slice(0, 3).every(c => c !== 429 && c !== 403) && codes[3] === 429, `Archive: 3 answered, 4th → 429 (${codes.join(",")})`);
+ok((await call("/archive", ORIGIN, "8.8.8.8")).status !== 429, "another address still gets the Archive");
+// 7. Stats down = no cap, never a refusal.
+statsDown = true;
+ok((await call("/archive", ORIGIN, "9.9.9.9")).status !== 429, "Stats unreachable → Archive answered anyway (no cap)");
+statsDown = false;
+// 8. Heavy users report: tags (never the address), counts per kind, capped and refused.
+const rep = S.report();
+const top = rep.heavy[0], all = JSON.stringify(rep.heavy);
+ok(Array.isArray(rep.heavy) && rep.heavy.length >= 3, `heavy users listed (${rep.heavy.length})`);
+ok(!/9\.9\.9\.9|1\.2\.3\.4|8\.8\.8\.8/.test(all) && /^[0-9a-f]{12}$/.test(top.h), "only short tags stored, never the address");
+const nine = rep.heavy.find(x => x.k.capped);
+ok(nine && nine.k.archive === 4 && nine.k.capped === 1, "the capped address shows 4 Archive requests, 1 capped");
+const one = rep.heavy.find(x => x.k.refused);
+ok(one && one.k.refused === 7 && one.k.pib >= 1, "the script address shows 7 refused + its allowed requests");
+ok(top.total >= rep.heavy[rep.heavy.length - 1].total, "busiest first");
+
+console.log(bad ? `\n${bad} FAILED` : "\nAll guard checks passed");
+process.exit(bad ? 1 : 0);

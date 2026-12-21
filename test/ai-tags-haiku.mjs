@@ -7,7 +7,7 @@ const WANT = +(process.argv[2] || 1000), MODEL = process.argv[3] || "claude-haik
 const set = [], seen = new Set();
 let after = null;
 while (set.length < WANT) {
-  const d = await (await fetch("https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : ""))).json();
+  const d = await (await fetch("https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : ""), { headers: { Origin: "https://mktflash.in" } })).json();
   for (const it of d.items || []) {
     const k = it.title.trim().toLowerCase();
     if (seen.has(k)) continue;

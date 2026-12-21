@@ -784,6 +784,16 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <tr><td>AI daily caps</td><td>2,500 ratings · 1,500 repeat checks · 3,000 tag calls · 80 red + 400 bronze summaries</td><td>A runaway day can't cost more than a few dollars.</td></tr>
 </table>
 
+<h2>14.1 Protection against copying (scrapers), 21 December</h2>
+<p>A <b>scraper</b> is a program that asks a website for its pages or data again and again, much faster than a person, to copy everything. A free site with no login can't be made scrape-proof: anything a reader's browser can see, a program pretending to be a browser can copy too. What MKT Flash does is make bulk copying slow, noisy and not worth the effort, without slowing real readers:</p>
+<ul>
+<li><b>Bulk data only for our own website.</b> When your browser on mktflash.in asks api.mktflash.in for Archive, PIB, Insights, Paper or Signals data, it always adds a label ("Origin: https://mktflash.in"). Plain copying scripts usually don't, and now get "This data is for MKT Flash's own website" instead. The live headlines, the health checks and the PIB RSS feed stay open (our UptimeRobot monitor uses them). A determined scraper can fake the label: this stops the lazy ones.</li>
+<li><b>A daily Archive allowance.</b> Each internet address may ask for 1,500 Archive pages a day (about 150,000 headlines); a heavy reader uses 20–200. After that: "try again tomorrow". Generous on purpose, because phone networks put many readers behind one address.</li>
+<li><b>robots.txt.</b> A small public file telling automatic visitors what they may read: search engines and link previews (Google, Bing, X, WhatsApp) are welcome; crawlers that collect pages to train AI models are not. Honest bots obey it; rogue ones don't.</li>
+<li><b>Heavy users in the Console</b> (Visitors page): today's busiest addresses on the bulk data, with country and network name, as a scrambled tag (never the real address). Phone networks with big numbers are normal; a cloud network (Amazon, Google Cloud…) with hundreds of requests is a script.</li>
+<li><b>Already there before:</b> other websites can't use our data (403), per-address speed limits, and the "Flood Guard" rule at Cloudflare. <b>Possible later:</b> Cloudflare's Bot Fight Mode (once the website itself moves to Cloudflare) and an invisible "are you human" check (Turnstile) on Archive search, only if abuse shows up. The biggest open door is the public code repository, which becomes private with the Cloudflare move.</li>
+</ul>
+
 <!-- ============ 15 ============ -->
 <h1><span class="num">15</span>Glossary and code basics</h1>
 <h2>15.1 Reading JavaScript: the minimum</h2>

@@ -14,7 +14,7 @@ const oldTags = title => TOPICS.filter(([, re]) => re.test(title)).map(([l]) => 
 const set = [], seen = new Set();
 let after = null;
 while (set.length < WANT) {
-  const d = await (await fetch("https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : ""))).json();
+  const d = await (await fetch("https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : ""), { headers: { Origin: "https://mktflash.in" } })).json();
   for (const it of d.items || []) {
     const k = it.title.trim().toLowerCase();
     if (seen.has(k)) continue;

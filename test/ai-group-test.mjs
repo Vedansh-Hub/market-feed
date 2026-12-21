@@ -15,7 +15,7 @@ const PRICE = { "claude-haiku-5-5": [0.10, 0.50], "claude-sonnet-5-5": [2, 10], 
 const set = [], seen = new Set();
 let after = null;
 while (set.length < WANT) {
-  const d = await (await fetch("https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : ""))).json();
+  const d = await (await fetch("https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : ""), { headers: { Origin: "https://mktflash.in" } })).json();
   for (const it of d.items || []) {
     const k = it.title.trim().toLowerCase();
     if (seen.has(k) || !it.published || it.dateOnly) continue;

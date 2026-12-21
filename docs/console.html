@@ -633,7 +633,17 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <div><h2>Speed: time to first headlines</h2><div class="box">${spd.n ? vbars(spd.b.filter(x => x[1]).map(([k, n]) => [k === "more" ? "over 60 s" : fSec(k), n]), "") : `<div class="vb"><span class="tx" style="color:var(--grey)">Measured on the live feed from its next opens.</span></div>`}</div></div></div>
       <h2>Page opens by hour today (IST)</h2><div class="box">${hoursHtml(T)}</div>
       <h2>Devices today</h2><div class="box">${vbars([["Phones", T.phone || 0, pct(T.phone || 0)], ["Computers", T.computer || 0, pct(T.computer || 0)], ["Installed app", T.app || 0, pct(T.app || 0)], ["New devices", T.new || 0, pct(T.new || 0)]], "")}</div>
+      <h2>Heavy users today · possible scrapers</h2>${heavyHtml(v.heavy)}
       <p class="vnote">How it's counted: a device = one browser on one phone or computer (a cleared browser or private window counts as new). Each browser makes its own random number; nothing personal is sent or kept, only totals. "On the site now" counts open pages, so one person with two tabs counts twice; phones that went to sleep drop out within about 2.5 minutes. Your own devices with the Console key are left out of the daily numbers (but show in "now"). Counting started ${v.since ? esc(dayName(v.since)) : "today"}.</p></div>`;
+  }
+  // Scraping guard (21 Dec, owner): today's busiest addresses on the bulk data. Only a short scrambled tag per address
+  // (never the address), its country and network. Phone networks (Jio, Airtel…) put many readers behind one address,
+  // so big numbers there are normal; a cloud network (Amazon, Google Cloud, DigitalOcean…) pulling hundreds is a script.
+  function heavyHtml(list) {
+    if (!list) return `<div class="box"><div class="vb"><span class="tx" style="color:var(--grey)">Counted from the next Worker update.</span></div></div>`;
+    const rows = list.filter(x => x.total || x.k.refused).map(x => `<tr><td><code>${esc(x.h.slice(0, 6))}</code></td><td style="text-align:left">${esc(x.net || "–")}</td><td>${esc(x.cc ? cname(x.cc) : "–")}</td>${["archive", "pib", "reads", "paper", "alt"].map(k => `<td>${num(x.k[k] || 0)}</td>`).join("")}<td>${(x.k.refused || 0) + (x.k.capped || 0) ? `<span class="bad">${num((x.k.refused || 0) + (x.k.capped || 0))}</span>` : "0"}</td><td><b>${num(x.total)}</b></td></tr>`).join("");
+    return `<div class="vscroll"><table class="vt"><tr><th>Tag</th><th style="text-align:left">Network</th><th>Country</th><th>Archive</th><th>PIB</th><th>Insights</th><th>Paper</th><th>Signals</th><th>Turned away</th><th>Total</th></tr>${rows || `<tr><td colspan="10" style="text-align:left;color:var(--grey)">Nothing counted yet today.</td></tr>`}</table></div>
+      <p class="vnote">Requests for the bulk data per internet address today, busiest first. Phone networks (Jio, Airtel, Vi) put many readers behind one address, so large numbers there are normal. A cloud network (Amazon, Google Cloud, Microsoft, DigitalOcean, Hetzner…) with hundreds of requests is almost certainly a script. Turned away = asked without our website's label, or over the Archive's daily allowance (1,500 per address). Only a scrambled tag is kept, never the address; kept 7 days.</p>`;
   }
   function vdaysHtml() {
     const v = data.c?.visitors;

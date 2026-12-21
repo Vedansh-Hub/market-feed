@@ -27,6 +27,11 @@ const SAMPLE_DAYS = 30;          // minute samples kept
 const SEEN_DAYS = 35;            // device fingerprints per day kept (for 7- and 30-day unique devices)
 const DEV_DAYS = 400;            // "seen before?" memory for new vs returning devices
 const MAX_PER_IP = 250;          // like the hub's live connections (mobile networks share addresses)
+// Scraping guard (21 Dec, owner): requests for the bulk data (Archive, PIB, Insights, Paper, Signals) are
+// counted per address per IST day, so the Console can show "heavy users" and the Worker can cap the Archive.
+// The address itself is never stored: only a short SHA-256 tag, the country and the network's name.
+export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "capped", "refused"];
+const GUARD_DAYS = 7;            // heavy-user counts kept
 
 const IST = 5.5 * 3600e3;
 export const istDay = t => new Date(t + IST).toISOString().slice(0, 10);
@@ -56,6 +61,11 @@ export const EVENTS = ["read", "share", "save", "unsave", "search", "imp1", "imp
 export const SPEED = [500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000, 20000, 60000];
 const istHour = t => new Date(t + IST).getUTCHours();
 
+async function ipTag(ip) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-guard:" + ip));
+  return [...new Uint8Array(b).slice(0, 6)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
 async function fingerprint(d) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-stats:" + d));
   return [...new Uint8Array(b).slice(0, 8)].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -72,6 +82,7 @@ export class Stats {
     this.sql.exec("CREATE TABLE IF NOT EXISTS seen (day TEXT, d TEXT, PRIMARY KEY (day, d))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS devs (d TEXT PRIMARY KEY, first TEXT, last TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS hl (day TEXT, id TEXT, title TEXT, site TEXT, n INTEGER, PRIMARY KEY (day, id))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS guard (day TEXT, h TEXT, k TEXT, n INTEGER, cc TEXT, net TEXT, PRIMARY KEY (day, h, k))");
   }
   rows(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
   add(day, k, n = 1) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n", day, k, n); }
@@ -179,6 +190,28 @@ export class Stats {
     this.sql.exec("DELETE FROM devs WHERE last < ?", dayBefore(day, DEV_DAYS));
     this.sql.exec("DELETE FROM daily WHERE day < ?", dayBefore(day, 800));
     this.sql.exec("DELETE FROM hl WHERE day < ?", dayBefore(day, 35));
+    this.sql.exec("DELETE FROM guard WHERE day < ?", dayBefore(day, GUARD_DAYS));
+  }
+
+  // One bulk-data request from an address (kind = archive/pib/reads/paper/alt, or capped/refused).
+  // Answers today's count for that address and kind (the Worker caps the Archive with it).
+  async guard(ip, kind, cc, net, now = Date.now()) {
+    if (!GUARD_KINDS.includes(kind)) return 0;
+    const day = istDay(now), h = await ipTag(ip || "unknown");
+    this.sql.exec(`INSERT INTO guard (day, h, k, n, cc, net) VALUES (?, ?, ?, 1, ?, ?)
+      ON CONFLICT (day, h, k) DO UPDATE SET n = n + 1`, day, h, kind, String(cc || "").slice(0, 2), String(net || "").slice(0, 60));
+    return this.rows("SELECT n FROM guard WHERE day = ? AND h = ? AND k = ?", day, h, kind)[0]?.n || 0;
+  }
+  // Today's busiest addresses (by tag), most requests first.
+  heavy(day, limit = 15) {
+    const by = new Map();
+    for (const r of this.rows("SELECT h, k, n, cc, net FROM guard WHERE day = ?", day)) {
+      if (!by.has(r.h)) by.set(r.h, { h: r.h, cc: r.cc, net: r.net, total: 0, k: {} });
+      const x = by.get(r.h); x.k[r.k] = r.n;
+      if (r.k !== "capped" && r.k !== "refused") x.total += r.n;
+      if (!x.net && r.net) x.net = r.net;
+    }
+    return [...by.values()].sort((a, b) => b.total - a.total).slice(0, limit);
   }
 
   // Everything the Console's "Visitors" section shows, in one answer.
@@ -206,7 +239,7 @@ export class Stats {
     }
     const top = this.rows("SELECT id, title, site, n FROM hl WHERE day = ? ORDER BY n DESC, rowid LIMIT 20", day);
     const first = this.rows("SELECT MIN(day) AS d FROM daily")[0]?.d || null;
-    return { at: now, day, live: this.live(now), liveTotal: this.total(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first };
+    return { at: now, day, live: this.live(now), liveTotal: this.total(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first, heavy: this.heavy(day) };
   }
 
   async fetch(request) {
@@ -236,6 +269,10 @@ export class Stats {
       const r = this.sample(b.home ?? null);
       this.tell(true); // every minute: the number goes to EVERY open page even if unchanged (owner: fixed interval, safety net); silent sockets (phone asleep) drop off here
       return Response.json(r);
+    }
+    if (url.pathname === "/guard" && request.method === "POST") {
+      const n = await this.guard(request.headers.get("CF-Connecting-IP"), url.searchParams.get("k"), url.searchParams.get("cc"), url.searchParams.get("net"));
+      return Response.json({ n });
     }
     if (url.pathname === "/report") return Response.json(this.report());
     return new Response("not here", { status: 404 });

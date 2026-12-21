@@ -50,7 +50,7 @@ if (data.v) {
 // The archive (90 days, frozen at a moment): a first page, newest first, nothing after the snapshot.
 if (data.code) {
   const until = new Date().toISOString();
-  const a = await (await fetch(`${url}archive?until=${encodeURIComponent(until)}`)).json();
+  const a = await (await fetch(`${url}archive?until=${encodeURIComponent(until)}`, { headers: { Origin: "https://mktflash.in" } })).json();
   const okA = Array.isArray(a.items) && a.items.length > 0 && a.items.every((it, i) => it.published <= until && (!i || a.items[i - 1].published >= it.published));
   console.log(`Archive: ${a.items?.length} headlines on the first page, goes back to ${a.oldest}, more: ${!!a.after} → ${okA ? "ok" : "PROBLEM"}`);
   // Since TODO 1.1 (18 Dec) the archive has its own database (D1); the hub answers only until the first copy is done.

@@ -17,7 +17,7 @@ const set = [], seen = new Set();
 let after = null;
 while (set.length < WANT) {
   const u = "https://api.mktflash.in/archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : "");
-  const d = await (await fetch(u)).json();
+  const d = await (await fetch(u, { headers: { Origin: "https://mktflash.in" } })).json();
   for (const it of d.items || []) {
     const k = it.title.trim().toLowerCase();
     if (seen.has(k) || labelled.has(k)) continue;

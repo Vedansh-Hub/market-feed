@@ -1,0 +1,24 @@
+# MKT Flash (https://mktflash.in) — 21 Dec 2026, owner's scraping-protection steps.
+# Search engines and link previews (Google, Bing, X, WhatsApp, Facebook, LinkedIn…) are welcome.
+# Crawlers that collect pages to train AI models are not. The data service (api.mktflash.in)
+# is for this website only and has its own robots.txt (Disallow: /).
+
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: omgili
+User-agent: ImagesiftBot
+User-agent: Timpibot
+Disallow: /
+
+User-agent: *
+Disallow: /console
+Allow: /

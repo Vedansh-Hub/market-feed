@@ -188,6 +188,19 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
     workflow (local hub on GitHub, limits off in the test copy) measured at 10,000
     joining in a rush: before 8,989 connected and headlines didn't reach everyone;
     after: all 10,000 connected, catch-up ≤2.6 s, each headline to all in <1 s.
+  - **Scraping guard (21 Dec, owner; Worker code 152):** the bulk data (`BULK_PATHS`: /archive, /pib, /pib/judge,
+    /reads, /paper, /alt) answers only requests WITH an Origin (browsers always send it cross-origin; plain scripts
+    don't) → else 403 "for MKT Flash's own website". Still open without Origin: the live feed (/, ?since, ?v; UptimeRobot),
+    */status, /pib/rss, /saved. Our own scripts (check-live, ai-*.mjs, check-merges, tools/altdata/deep7.py) send
+    `Origin: https://mktflash.in`: any NEW script reading those addresses must too. Each bulk request is counted per
+    address per IST day in Stats (`guardCount` → Stats POST /guard; table guard(day, h = 12-hex SHA-256 tag, never
+    the IP, k, n, cc, net = Cloudflare asOrganization), 7 days) → report `heavy` → Console Visitors "Heavy users today ·
+    possible scrapers". Archive = daily allowance per address `ARCHIVE_DAY_MAX` 1,500 (var; Stats down = no cap) → 429;
+    the archive check awaits Stats (one DO round trip on Archive answers only). k "refused"/"capped" = turned away.
+    api.mktflash.in/robots.txt = Disallow: / ; docs/robots.txt welcomes search + previews, blocks AI-training crawlers
+    (GPTBot, CCBot, ClaudeBot, Google-Extended…), Disallow /console. Test: test/check-guard.mjs (in deploy-worker.yml).
+    Not done (owner to decide): Bot Fight Mode / Cloudflare "block AI bots" (after the Cloudflare Pages move: until then
+    the website is "DNS only", Cloudflare doesn't see it), Turnstile on Archive search (only if abuse shows up).
   - Live connections: max `MAX_LIVE_PER_IP` 250 per IP (was 40; sockets tagged by IP);
     max 10 messages/min and 1000 bytes per message (pings are auto-answered and
     don't count) → closed with 1008/1009. Archive search capped at 100 chars.

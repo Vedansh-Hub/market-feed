@@ -9,7 +9,7 @@ const PAGES = +process.argv[2] || 60;
 const items = []; let after = null;
 for (let p = 0; p < PAGES; p++) {
   const u = new URL("https://api.mktflash.in/archive"); u.searchParams.set("until", new Date().toISOString()); if (after) u.searchParams.set("after", JSON.stringify(after));
-  const res = await fetch(u); if (!res.ok) { console.log("archive answered", res.status); break; }
+  const res = await fetch(u, { headers: { Origin: "https://mktflash.in" } }); if (!res.ok) { console.log("archive answered", res.status); break; }
   const d = await res.json(); items.push(...d.items); after = d.after; if (!after) break;
   await new Promise(r => setTimeout(r, 1100));
 }
