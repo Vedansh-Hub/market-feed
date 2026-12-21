@@ -156,6 +156,12 @@ ok((await sq("routine")).total === 0, "a piece below the cut-off is never found"
   await M.markRead(db2, { id: top, own: null });
   ok((await readsAnswer(db2, new URLSearchParams("d=2026-12-19"), {})).items.some(i => i.id === top && i.stars === 3 && i.o === undefined), "Back to AI restores the score's stars");
   ok(!(await M.teachRows(db2)).some(r => r.title.startsWith("Is the US")), "an undone mark is no longer an example");
+  // Next-day rule (owner, 21 Dec): a mark counts as an example only from the next IST midnight.
+  await M.markRead(db2, { id: top, own: 3 }, new Date("2026-12-21T17:00:00Z")); // 22:30 IST on the 21st
+  ok(!(await M.teachRows(db2, 120, new Date("2026-12-21T18:00:00Z"))).some(r => r.title.startsWith("Is the US")), "a mark made today is not used today (23:30 IST)");
+  ok((await M.teachRows(db2, 120, new Date("2026-12-21T18:31:00Z"))).some(r => r.title.startsWith("Is the US")), "it is used from 00:00 IST the next day");
+  ok(M.dayStartIst(new Date("2026-12-21T18:31:00Z")) === "2026-12-21T18:30:00.000Z", "IST midnight in UTC");
+  await M.markRead(db2, { id: top, own: null });
   ok(skipTitle("आपका डेटा लीक हुआ तो कंपनी पर लगेगा जुर्माना") && !skipTitle("India’s ₹250 crore data fine — who gets paid?"), "non-English titles skipped, English with ₹ kept");
   ok(/at least ONE thing the day's headlines don't/.test(M.READS_SYSTEM_STRICT) && !/at least ONE thing/.test(READS_SYSTEM), "stricter rule kept aside, not live");
   // No per-site rule (owner, 21 Dec: flags teach instead); an owner's Hide still wins.

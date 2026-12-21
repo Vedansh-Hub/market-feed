@@ -1052,8 +1052,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   own (0-3, null = AI) / owna / ownr. The mark wins (`SHOWN`, `starsFor`, `pickOut` adds `o`). No "below the bar" list (owner:
   too much volume). `SITE_MIN` (per-site minimum score) is EMPTY: an Economic Times ★★ rule was offered (16 of its 19 1★
 dropped) and the owner declined: "I am training these models" (flags instead). Non-English titles
-  skipped (`NOT_ENGLISH`). The 88 marks are seeded once (worker/reads-seed.js, meta reads_seed_21dec). Tested and NOT live:
-  `READS_SYSTEM_STRICT` (stricter 1★ wording) and the marks as Opus examples (`teachRows`/`examplesText`, var READS_TEACH="1"):
+  skipped (`NOT_ENGLISH`). The 88 marks are seeded once (worker/reads-seed.js, meta reads_seed_21dec).
+  **Learning from flags is ON (owner, 21 Dec evening, Worker code 162):** the newest 120 marks are Opus's examples
+  (`teachRows`/`examplesText`), but only marks made BEFORE today's IST midnight (`dayStartIst`): a flag acts on the page at
+  once and teaches the AI from the next day, so the owner can judge each day's ratings. Already-scored pieces keep their
+  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops. Tested and NOT live:
+  `READS_SYSTEM_STRICT` (stricter 1★ wording). Earlier test of the marks as examples (then var READS_TEACH="1"):
   2-fold test on the 88 (workflow "Important AI check", models = reads-1star-test, compare = A,B,C,D): separation 0.50 (old) →
   0.61 (strict) → 0.67 (strict + marks), marks alone ~none; both pulled most ★★ picks to ★ (models = reads-top-test).
   **Search (owner, 21 Dec, Worker code 154; no AI):** GET /reads?q=words (`readsSearch`, edge-cached 30 s per query, under

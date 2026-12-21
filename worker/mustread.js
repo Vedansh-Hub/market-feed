@@ -498,8 +498,9 @@ export function readScore(text) {
   return { score, w: String(x.why || "").trim().slice(0, 220), t: String(x.topic || "").trim().slice(0, 30) };
 }
 // The owner's newest marks as examples for Opus (21 Dec, like the live feed's Important flags): one line each, after the
-// fixed rules, in the cached part. OFF unless var READS_TEACH="1": on 21 Dec's 88 marks they barely helped (test D) and
-// lowered 2-star picks; marks are kept so a later test with hundreds of them can decide.
+// fixed rules, in the cached part. ON since 21 Dec evening (owner: "all my clicks go to the AI, acting from the next
+// day"): only marks made BEFORE today's IST midnight count, so a day's ratings use a fixed set and the owner can judge
+// each day against the last. Var READS_TEACH="0" = pause. (Test 21 Dec, 88 marks: little separation, lowered some 2-star picks.)
 export const EXAMPLES_MAX = 120;
 const MARK_WORD = ["HIDDEN", "1 STAR", "2 STARS", "3 STARS"];
 export function examplesText(rows) {
@@ -507,8 +508,10 @@ export function examplesText(rows) {
   return ["The site owner's own marks on recent pieces (their taste; follow it). HIDDEN = not worth showing; STARS = what it deserves:",
     ...rows.map(r => `- ${MARK_WORD[Math.max(0, Math.min(3, r.own))]}${r.own === 0 && r.ownr ? ` (${r.ownr})` : ""}: ${r.site} · ${r.title}`)].join("\n");
 }
-export async function teachRows(db, n = EXAMPLES_MAX) {
-  try { return await db.all("SELECT site, title, own, ownr FROM reads WHERE own IS NOT NULL ORDER BY owna DESC LIMIT ?", n); } catch { return []; }
+export const dayStartIst = t => new Date(`${istDay(t)}T00:00:00+05:30`).toISOString();
+export async function teachRows(db, n = EXAMPLES_MAX, t = null) {
+  const cut = t ? dayStartIst(t) : "9999";
+  try { return await db.all("SELECT site, title, own, ownr FROM reads WHERE own IS NOT NULL AND owna < ? ORDER BY owna DESC LIMIT ?", cut, n); } catch { return []; }
 }
 export function scoreParams(piece, shownToday = [], model = READS_MODEL, examples = "") {
   const lines = [`Source: ${piece.site}`, `Title: ${piece.title}`];
@@ -594,7 +597,7 @@ export async function ratePending(db, client, opts = {}) {
     const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
     const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
     let got = null, err = "";
-    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, opts.teach ? examplesText(await teachRows(db)) : ""); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
+    try { got = await scoreOne(client, { ...r, text: art.text }, shown, model, opts.teach ? examplesText(await teachRows(db, EXAMPLES_MAX, opts.t || new Date())) : ""); if (!got) err = "unreadable answer"; } catch (e) { err = e.message; }
     used++;
     if (got) {
       const old = r.ai ? JSON.parse(r.ai) : {};
@@ -711,7 +714,7 @@ export async function submitScores(db, client, opts = {}) {
   if (!rows.length) return 0;
   const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
   const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
-  const ex = opts.teach ? examplesText(await teachRows(db)) : "";
+  const ex = opts.teach ? examplesText(await teachRows(db, EXAMPLES_MAX, opts.t || new Date())) : "";
   let b;
   try {
     b = await client.batches.create(rows.map(r => ({ custom_id: "s_" + r.id, params: scoreParams({ ...r, text: r.txt }, shown.filter(x => x !== r.title), model, ex) })));
@@ -1058,13 +1061,13 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   try { log.sifted = await siftPending(db, client, { t, model: env.READS_SIFT_MODEL || SIFT_MODEL, dayMax: +env.READS_SIFT_MAX || SIFT_DAY_MAX }); }
   catch (e) { log.siftError = e.message.slice(0, 160); }
   if (env.READS_BATCH === "0" || !client.batches) { // the old way: one by one, full price
-    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH === "1" }); }
+    try { log.rated = await ratePending(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, check, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH !== "0" }); }
     catch (e) { log.aiError = e.message.slice(0, 160); }
     return log;
   }
   try {
     log.prepped = await prepPending(db, { t, check });
-    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH === "1" });
+    if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: env.READS_TEACH !== "0" });
     if (env.READS_POINTS !== "0") {
       log.points = await prepPoints(db, { t, c, text: opts.text || fetchArticleText });
       if (m % 10 === 9) log.pointsBatched = await submitPoints(db, client, { t, model: env.READS_POINTS_MODEL || BULLET_MODEL, dayMax: +env.READS_POINTS_MAX || BULLET_DAY_MAX });
