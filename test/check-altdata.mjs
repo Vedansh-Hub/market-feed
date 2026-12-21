@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { OWNER_HIST, OWNER_HIST_V } from "../worker/owner-history.js";
 import { BACKFILL, BACKFILL_V } from "../worker/hist-backfill.js";
-import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, readPulse, PULSE_V, editionMonth, latest,
+import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, vehicleFix, readPulse, PULSE_V, editionMonth, latest,
   monthly, altTick, altAnswer, altStatus, altSchemaReset, altSchema, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
   nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, newsPmiLines, readNewsFigures, readHist, HIST_JOBS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
@@ -138,6 +138,20 @@ await altTick(db, {}, T("2026-12-20", 19, 23), { fetchIt: fake }); // 00:53 IST 
 const snaps = await db.all("SELECT period, value FROM alt WHERE series = 'vehicles_snap' ORDER BY period");
 const veh = await db.all("SELECT period, value FROM alt WHERE series = 'vehicles'");
 ok(snaps.length === 2 && veh.length === 1 && veh[0].period === "2026-12-20" && veh[0].value === snaps[1].value - snaps[0].value, "vehicles: one day from two first snapshots");
+{ // Vahan not updated yet (20 Dec, a "0" day showed as -100%): no snapshot, no 0 day; the next change counts
+  const vdb = nodeDb(new DatabaseSync(":memory:")); altSchemaReset(); await altSchema(vdb);
+  await vdb.batch([["INSERT INTO meta (k, v) VALUES ('alt_owner_hist', ?)", [String(OWNER_HIST_V)]], ["INSERT INTO meta (k, v) VALUES ('alt_backfill', ?)", [String(BACKFILL_V)]]]);
+  let ytd = 5000; const vf = async url => { if (url.includes("vahanyearwise")) return { labels: [2026], data: [ytd] }; throw new Error("unexpected"); };
+  await altTick(vdb, {}, T("2026-12-20", 5, 23), { fetchIt: vf });
+  await altTick(vdb, {}, T("2026-12-20", 19, 23), { fetchIt: vf }); // 21 Dec IST, same figure
+  const z = await vdb.all("SELECT period, value FROM alt WHERE series IN ('vehicles', 'vehicles_snap')");
+  ok(z.length === 1, "vehicles: unchanged Vahan figure = no new snapshot, no 0 day");
+  ytd = 5600; await altTick(vdb, {}, T("2026-12-20", 22, 23), { fetchIt: vf }); // Vahan updated later that night
+  const v2 = await vdb.all("SELECT period, value FROM alt WHERE series = 'vehicles'");
+  ok(v2.length === 1 && v2[0].period === "2026-12-20" && v2[0].value === 600, "vehicles: first changed figure of the day counts");
+  await vdb.batch([["INSERT INTO alt (series, period, value, at) VALUES ('vehicles_snap', '2026-12-22', 5600, 'x')", []], ["INSERT INTO alt (series, period, value, at) VALUES ('vehicles', '2026-12-21', 0, 'x')", []]]);
+  ok(await vehicleFix(vdb) === 1 && !(await vdb.all("SELECT 1 FROM alt WHERE series = 'vehicles' AND value = 0")).length, "vehicles: one-off clean-up of 0 days");
+}
 const g1 = await altTick(db, {}, T("2026-12-20", 3, 33), { fetchIt: fake });
 ok(/ewb2026: 4 points, 4 changed/.test(g1.gst), "minute 33: this year's e-way file");
 const g2 = await altTick(db, {}, T("2026-12-20", 4, 33), { fetchIt: fake });

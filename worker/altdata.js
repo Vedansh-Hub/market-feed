@@ -272,9 +272,28 @@ export function vehicleDays(snaps, id = "vehicles") {
   const m = new Map(snaps), out = [];
   for (const [day, v] of snaps) {
     const prev = m.get(addDays(day, -1));
-    if (prev != null && day.slice(0, 4) === addDays(day, -1).slice(0, 4) && v >= prev) out.push([id, addDays(day, -1), v - prev]);
+    // v > prev: an unchanged figure means Vahan hadn't updated yet (20 Dec: a "0" day showed as −100%), never a real 0
+    if (prev != null && day.slice(0, 4) === addDays(day, -1).slice(0, 4) && v > prev) out.push([id, addDays(day, -1), v - prev]);
   }
   return out;
+}
+// A year-so-far figure is a new snapshot only if it is higher than the newest stored one (or a new year began).
+async function snapIsNew(db, series, day, v) {
+  const last = (await db.all("SELECT period, value FROM alt WHERE series = ? AND period < ? ORDER BY period DESC LIMIT 1", series, day))[0];
+  return !last || last.period.slice(0, 4) !== day.slice(0, 4) || v > last.value;
+}
+// One-off (20 Dec): remove the "0" days and the unchanged snapshots behind them.
+export async function vehicleFix(db) {
+  const kinds = ["vehicles", "veh_2w", "veh_car", "veh_3w", "veh_goods", "ev", "evall"];
+  let n = 0;
+  for (const k of kinds) {
+    const snaps = (await db.all("SELECT period, value FROM alt WHERE series = ? ORDER BY period", k + "_snap"));
+    for (let i = 1; i < snaps.length; i++) if (snaps[i].period.slice(0, 4) === snaps[i - 1].period.slice(0, 4) && snaps[i].value <= snaps[i - 1].value) {
+      await db.batch([["DELETE FROM alt WHERE series = ? AND period = ?", [k + "_snap", snaps[i].period]]]); n++;
+    }
+  }
+  await db.batch([[`DELETE FROM alt WHERE series IN ('vehicles','veh_2w','veh_car','veh_3w','veh_goods') AND length(period) = 10 AND value = 0`, []]]);
+  return n;
 }
 // Vahan's two "so far this year" donut charts → year-so-far counts per kind (each kept as "<id>_snap" per day).
 const VAHAN_KINDS = { veh_2w: /^TWO WHEELER/, veh_car: /^LIGHT MOTOR VEHICLE$/, veh_3w: /^THREE WHEELER/, veh_goods: /GOODS VEHICLE$/ };
@@ -577,6 +596,9 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     await db.batch([[`DELETE FROM alt WHERE series IN (${DROPPED.map(() => "?").join()})`, DROPPED]]);
     await setMeta(db, "alt_dropped", DROPPED.join()); log.dropped = DROPPED.join(); await setMeta(db, "alt_changed", t.toISOString());
   } catch (e) { await fail("dropped", e); }
+  if ((await getMeta(db, "alt_vehfix")) !== "1") try {
+    log.vehfix = `${await vehicleFix(db)} unchanged snapshots removed`; await setMeta(db, "alt_vehfix", "1"); await setMeta(db, "alt_changed", t.toISOString());
+  } catch (e) { await fail("vehfix", e); }
   if ((await getMeta(db, "alt_owner_hist")) !== String(OWNER_HIST_V)) try {
     const n = await savePoints(db, OWNER_HIST.filter(x => !DROPPED.includes(x[0])).map(x => [...x]), t, true);
     await setMeta(db, "alt_owner_hist", OWNER_HIST_V); log.owner = `${n} of ${OWNER_HIST.length} filled`; await ok("owner", log.owner);
@@ -602,7 +624,10 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     if (ytd == null) throw new Error("no figure for this year");
     // The day's FIRST snapshot (~00:53 India time) is kept, never overwritten: registrations of day D =
     // first snapshot of D+1 − first snapshot of D (same calendar year only).
-    await db.batch([["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES ('vehicles_snap', ?, ?, ?)", [istDay(t), ytd, t.toISOString()]]]);
+    // Vahan updates its count in a batch, not live: a figure no higher than the last snapshot is not stored, so the
+    // day's snapshot is the first one taken after Vahan's update (the run every hour tries again).
+    if (await snapIsNew(db, "vehicles_snap", istDay(t), ytd))
+      await db.batch([["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES ('vehicles_snap', ?, ?, ?)", [istDay(t), ytd, t.toISOString()]]]);
     const snaps = (await db.all("SELECT period, value FROM alt WHERE series = 'vehicles_snap' ORDER BY period")).map(r => [r.period, r.value]);
     log.vehicles = `${ytd} so far this year; ${await savePoints(db, vehicleDays(snaps), t)} days`;
     await ok("vehicles", log.vehicles);
@@ -614,7 +639,8 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       const base = "https://analytics.parivahan.gov.in/analytics/publicdashboard/vahandashboard/";
       const mix = vahanMix(await fetchIt(base + "categoriesdonutchart", "json"), await fetchIt(base + "fueltypedonutchart", "json"));
       if (!mix.veh_2w) throw new Error("no vehicle mix");
-      await db.batch(Object.entries(mix).map(([k, v]) => ["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES (?, ?, ?, ?)", [k + "_snap", day, v, t.toISOString()]]));
+      if (!(await snapIsNew(db, "veh_2w_snap", day, mix.veh_2w))) { log.mix = "Vahan not updated yet"; await ok("mix", log.mix); }
+      else await db.batch(Object.entries(mix).map(([k, v]) => ["INSERT OR IGNORE INTO alt (series, period, value, at) VALUES (?, ?, ?, ?)", [k + "_snap", day, v, t.toISOString()]]));
       const snaps = async k => (await db.all("SELECT period, value FROM alt WHERE series = ? ORDER BY period", k + "_snap")).map(r => [r.period, r.value]);
       const pts = [];
       for (const k of Object.keys(VAHAN_KINDS)) pts.push(...vehicleDays(await snaps(k), k));
