@@ -336,14 +336,40 @@
     catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
     s.busy = false; paintTweet();
   }
+  // Post to MKT Flash's own X account (owner, 21 Dec; worker/xpost.js): picture + this text, two taps. Only once the
+  // Console's X account page has connected @mktFlashfeed; the Worker refuses links (X charges ~13x for them) and keeps a daily cap.
+  let xAcct = null, xAsked = false;
+  async function askX() {
+    if (xAsked) return; xAsked = true;
+    try { xAcct = await window.MKTAdmin.call("ai/x/status"); } catch { xAcct = null; }
+    paintTweet();
+  }
+  async function postX(it) {
+    const s = tweets.get(twKey(it)); if (!s || !s.text || s.posting) return;
+    s.posting = true; s.postErr = ""; s.armed = false; paintTweet();
+    try {
+      const c = canvas(it.card(), true);
+      let img = c.toDataURL("image/png");
+      if (img.length * 0.75 > 4.5e6) img = c.toDataURL("image/jpeg", 0.92); // X takes pictures up to 5 MB
+      const j = await window.MKTAdmin.call("ai/x/post", { k: String(it.link || it.title || "").slice(0, 500), text: s.text, image: img, again: !!s.again });
+      s.posted = j.url || "";
+      if (xAcct) xAcct.today = j.today;
+    } catch (e) { s.postErr = e.message || "Couldn't post"; s.again = /Already posted/.test(s.postErr); }
+    s.posting = false; paintTweet();
+  }
   const tweetOf = it => { const s = it && tweets.get(twKey(it)); return s && !s.busy && s.text ? s.text : ""; };
   function paintTweet() {
     const box = menu?.querySelector(".shtw"); if (!box || !cur) return;
     const s = tweets.get(twKey(cur.item)) || {};
-    const body = s.busy ? `<p class="twbusy">Writing a post…</p>` : s.error ? `<p class="twerr">${esc(s.error)}</p>` : s.text ? `<p class="twtext">${esc(s.text)}</p>` : `<p class="twbusy">Writing a post…</p>`;
-    box.innerHTML = `<div class="twhead">Suggested post ${window.MKTAdmin.tag()}<span class="twn">${s.text && !s.busy ? s.text.length + "/280" : ""}</span></div>${body}` +
-      `<div class="twbtns"><button type="button" data-tw="copy"${s.text && !s.busy ? "" : " disabled"}>${s.copied ? "Copied ✓" : "Copy"}</button>` +
-      `<button type="button" data-tw="reject"${s.busy ? " disabled" : ""}>${s.error && !s.text ? "Try again" : "Reject"}</button></div>`;
+    const canPost = !!(xAcct && xAcct.connected && !xAcct.broken);
+    const body = s.busy ? `<p class="twbusy">Writing a post…</p>` : s.error ? `<p class="twerr">${esc(s.error)}</p>` : s.text ? (canPost && !s.posted ? `<textarea class="twtext twedit" rows="4" maxlength="280" aria-label="Post text">${esc(s.text)}</textarea>` : `<p class="twtext">${esc(s.text)}</p>`) : `<p class="twbusy">Writing a post…</p>`;
+    const ready = s.text && !s.busy;
+    const post = !canPost ? "" : s.posted ? `<a class="twdone" href="${esc(s.posted)}" target="_blank" rel="noopener">Posted ✓ Open on X</a>`
+      : `<button type="button" data-tw="post" class="${s.armed ? "sure" : ""}"${ready && !s.posting ? "" : " disabled"}>${s.posting ? "Posting…" : s.armed ? (s.again ? "Tap again: post again" : "Tap again to post") : "Post to @" + esc(xAcct.user || "X")}</button>`;
+    box.innerHTML = `<div class="twhead">Suggested post ${window.MKTAdmin.tag()}<span class="twn">${ready ? s.text.length + "/280" : ""}</span></div>${body}` +
+      `<div class="twbtns${post ? " three" : ""}"><button type="button" data-tw="copy"${ready ? "" : " disabled"}>${s.copied ? "Copied ✓" : "Copy"}</button>` +
+      `<button type="button" data-tw="reject"${s.busy || s.posting ? " disabled" : ""}>${s.error && !s.text ? "Try again" : "Reject"}</button>${post}</div>` +
+      (s.postErr ? `<p class="twerr">${esc(s.postErr)}</p>` : canPost && !s.posted ? `<p class="twnote">Posts this text with the X-sized picture to @${esc(xAcct.user || "")} · today ${xAcct.today || 0} of ${xAcct.max || 20}</p>` : "");
     place();
   }
 
@@ -387,6 +413,13 @@
 .shmenu .twbtns button{padding:7px 0;border-radius:8px;background:var(--chip,light-dark(#f1efeb,#262a30));font-size:13px;font-weight:600}
 .shmenu .twbtns button[data-tw=copy]{background:var(--ink);color:var(--panel)}
 .shmenu .twbtns button:disabled{opacity:.45;cursor:default}
+.twbtns.three{grid-template-columns:1fr 1fr}
+.shmenu .twbtns.three>:last-child{grid-column:1/-1}
+.shmenu .twbtns button[data-tw=post]{background:#1d9bf0;color:#fff}
+.shmenu .twbtns button[data-tw=post].sure{background:#c0392f}
+.twdone{grid-column:1/-1;display:block;padding:7px 0;border-radius:8px;background:light-dark(#e3f5ea,#1f3a2c);color:light-dark(#1a7a42,#5ad48a);font-size:13px;font-weight:700;text-align:center;text-decoration:none}
+textarea.twtext{display:block;width:100%;box-sizing:border-box;resize:vertical;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:inherit;font-size:14px;line-height:1.45}
+.twnote{margin:6px 0 0;font-size:11.5px;color:var(--grey)}
 .shbtn{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--grey);cursor:pointer;flex:none}
 .shbtn:hover{background:var(--chip,light-dark(#f1efeb,#262a30));color:var(--ink)}
 .shbtn svg{width:19px;height:19px}`;
@@ -400,7 +433,8 @@
       if (tw && cur) {
         const s = tweets.get(twKey(cur.item)) || {};
         if (tw.dataset.tw === "copy" && s.text) { try { await navigator.clipboard.writeText(s.text); s.copied = true; paintTweet(); } catch { say("Couldn't copy"); } }
-        else if (tw.dataset.tw === "reject") { if (s.text) s.rejected = [...(s.rejected || []), s.text].slice(-5); s.text = ""; askTweet(cur.item, true); }
+        else if (tw.dataset.tw === "reject") { if (s.text) s.rejected = [...(s.rejected || []), s.text].slice(-5); s.text = ""; s.posted = ""; s.postErr = ""; s.armed = false; askTweet(cur.item, true); }
+        else if (tw.dataset.tw === "post") { if (!s.armed) { s.armed = true; paintTweet(); } else postX(cur.item); }
         return;
       }
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
@@ -417,9 +451,15 @@
       else if (k === "xlink") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
       else if (k === "more") { try { await navigator.share({ title: it.title, text: it.link ? undefined : text, url: it.link || undefined }); } catch {} }
     });
+    menu.addEventListener("input", e => { // the owner edits the suggestion before posting
+      if (!e.target.classList.contains("twedit") || !cur) return;
+      const s = tweets.get(twKey(cur.item)); if (!s) return;
+      s.text = e.target.value; s.armed = false;
+      const n = menu.querySelector(".twn"); if (n) n.textContent = [...s.text].length + "/280";
+    });
     document.addEventListener("click", e => { if (cur && e.target.isConnected && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
-    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
-    addEventListener("resize", () => close());
+    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40 && !document.activeElement?.classList?.contains("twedit")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
+    addEventListener("resize", () => { if (!document.activeElement?.classList?.contains("twedit")) close(); }); // a phone keyboard opening for the post text must not close it
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     return menu;
   }
@@ -450,7 +490,7 @@
       `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>` +
       (window.MKTAdmin?.is() ? `<div class="shtw"></div>` : ""); // admin-only: suggested post (readers: nothing, no request)
     place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
-    if (window.MKTAdmin?.is()) askTweet(cur.item);
+    if (window.MKTAdmin?.is()) { askTweet(cur.item); askX(); }
   }
   function paintMain() {
     const m = menu, item = cur.item;

@@ -1222,6 +1222,20 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   copied first and a card says "press Ctrl+V in X's post box" with an "Open X" button (`xToast`) that opens the post box with the suggestion typed in. Phones (owner picked, 20 Dec): Share on X → Picture hands the share sheet the picture AND
   the suggestion together (Android's X fills both; an app that drops the text still has Copy). Real test 20 Dec (workflow "Important AI check", models = tweet-test):
   11 live headlines, Sonnet 188-229 chars ~$0.0024 each; Opus (code 149) 151-214 chars ~$0.0047 each, ~1.2 s, 11/11 (max_tokens 2000: at 400 Opus once left no text). Test: test/check-tweet.mjs (in deploy-worker.yml).
+  **Post to X from the site (owner, 21 Dec, thread "Connecting with X"; Worker code 155):** worker/xpost.js. The owner made an
+  X developer app at console.x.com for @mktFlashfeed (pay-per-use: ~$0.015 a post, ~$0.20 with a link). New X apps can't use
+  OAuth 1.0a, so it is OAuth 2.0 + PKCE: Cloudflare secrets X_CLIENT_ID + X_CLIENT_SECRET; app settings "Read and write",
+  "Web App, Automated App or Bot", callback https://api.mktflash.in/x/callback (var X_REDIRECT), website https://mktflash.in.
+  Console → System → "X account" (`xHtml`): Connect X → POST /ai/x/connect (state + verifier in D1 meta x_oauth_pending, 15 min,
+  one use) → X → GET /x/callback (public; swaps the code, keeps {access, refresh, exp, user} in D1 meta x_auth; back to
+  console#x=ok|denied|expired|failed; console.html keeps the hash when it cleans the address). Access token 2 h; refreshed
+  when <2 min left, X replaces the refresh token each time (keep the newest); refused refresh = "Reconnect X" (x_auth.broken).
+  Posting = admin device, Share → X: the Suggested post box gets an editable text + "Post to @mktFlashfeed" (two taps;
+  share.js `askX`/`postX`) → POST /ai/x/post {k, text, image = the X-sized picture as PNG, JPEG if >4.5 MB} → media/upload
+  (JSON base64, tweet_image) + POST /2/tweets; D1 table x_posts (day, k, text, tweet id). Refused: links incl. bare domains
+  (`hasLink`; cost), >280 chars, X_POST_MAX (default 20/day), same card again within 24 h unless confirmed. Nothing posts
+  by itself (owner to decide later: automatic vs one tap, how many, which hours; automatic would need pictures drawn on
+  the server, today they are drawn on the device). Disconnect = token revoked. Test: test/check-xpost.mjs (stand-in X).
 - **Phone notifications (19 Dec, owner: "shows in the notification window of phones"; options Important / Notable /
   replies, any mix; Worker code 70):** Web Push. Bell menu (`renderBellPanel`): section "In your notification panel" =
   preview card (`.npv`) + switches `pi`/`pn`/`pr` (setting "pushPrefs" {i,n,r}, device only, NOT synced) + state line

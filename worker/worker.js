@@ -13,6 +13,7 @@ import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
+import { xConnect, xCallback, xStatus, xPost, xDisconnect } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
 import { altTick, altAnswer, altStatus } from "./altdata.js";
@@ -347,7 +348,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21zo (Insights: search all saved picks by title, source, note, key points)";
+const CODE = "2026-12-21zp (Connect X: post share pictures to @mktFlashfeed, admin only)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -355,7 +356,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 154; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 155; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1167,6 +1168,19 @@ async function aiAnswer(request, env, url) {
     try { const [o, status] = await tweetAnswer(b, env, client); return out(o, status); }
     catch (e) { return out({ error: "AI error: " + String(e.message || e).slice(0, 120) }, 502); }
   }
+  // Posting to our own X account (owner, 21 Dec): worker/xpost.js. status / connect / post / disconnect.
+  if (url.pathname.startsWith("/ai/x/")) {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    let b = {}; if (request.method === "POST") { try { b = await request.json(); } catch {} }
+    const what = url.pathname.slice(6);
+    try {
+      if (what === "status") return out(await xStatus(env, env.ARCHIVE));
+      if (what === "connect") return out(await xConnect(env, env.ARCHIVE, b.back));
+      if (what === "disconnect") return out(await xDisconnect(env, env.ARCHIVE));
+      if (what === "post" && request.method === "POST") { const [o, status] = await xPost(env, env.ARCHIVE, b); return out(o, status); }
+    } catch (e) { return out({ error: String(e.message || e).slice(0, 200) }, e.status || 502); }
+    return out({ error: "not here" }, 404);
+  }
   if (url.pathname !== "/ai/teach" || request.method !== "POST") return out({ error: "not here" }, 404);
   let b = {}; try { b = await request.json(); } catch {}
   const level = ["major", "notable", "normal"].includes(b.level) ? b.level : null;
@@ -1377,6 +1391,12 @@ export default {
         ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
         return stamp(json(text), origin);
       } catch (e) { console.log("paper failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
+    // X sends the owner's browser back here after "Authorize" (worker/xpost.js); the one-time state check is the lock.
+    if (url.pathname === "/x/callback") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try { return await xCallback(env, env.ARCHIVE, url); }
+      catch (e) { console.log("x callback failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
     if (url.pathname.startsWith("/ai/")) {
       try { return stamp(await aiAnswer(request, env, url), origin); }

@@ -327,7 +327,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
 <nav id="bnav" hidden aria-label="Console groups"></nav>
 <div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><div class="jtop"><input id="jq" type="search" placeholder="Search pages…" autocomplete="off" aria-label="Jump to"><button type="button" id="jumpX" title="Close" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="jl" id="jl"></div></div></div>
 <script>
-  history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console"));
+  history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console") + location.hash);
   const API = "https://api.mktflash.in/chat/admin/";
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -343,14 +343,14 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // each with its pages (menu look A "quiet list": nothing folds). Phones: the groups in a bar at the bottom + the group's pages as chips.
   // New page = one more [view, name] in its group (and its view in load()/render()).
   const IC = {today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>', audience: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', content: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>', community: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', system: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
-  const PIC = {summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
+  const PIC = {summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', xacct: '<path d="M5 4l14 16M19 4 5 20"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
   const pico = v => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[v] || ""}</svg>`;
   const SECTIONS = [
     ["today", "Today", [["summary", "Dashboard"]]],
     ["audience", "Audience", [["visitors", "Visitors"], ["vdays", "Day by day"]]],
     ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["cost", "AI costs"], ["guide", "Importance guide"]]],
     ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
-    ["system", "System", [["force", "Force update"]]],
+    ["system", "System", [["force", "Force update"], ["xacct", "X account"]]],
   ];
   const secOf = v => SECTIONS.find(s => s[2].some(x => x[0] === v)) || SECTIONS[0];
   const nameOf = v => (secOf(v)[2].find(x => x[0] === v) || [v, v])[1];
@@ -436,6 +436,26 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       ${forceMsg ? `<div class="it"><div class="txt">${esc(forceMsg)}</div></div>` : ""}
       ${FORCE.map(([k, l]) => `<div class="it row"><div class="who"><span class="nm">${esc(l)}</span><span class="meta">${f[k] ? "last forced " + esc(when(f[k])) : "never forced"}</span></div>
         <div class="acts"><button type="button" class="${forceArmed === k ? "main" : ""}" data-a="force" data-page="${k}">${forceArmed === k ? "Tap again to update everyone" : "Force update"}</button>${forceArmed === k ? ` <button type="button" data-a="forceCancel">Cancel</button>` : ""}</div></div>`).join("")}`;
+  }
+  // X account (owner, 21 Dec; worker/xpost.js): connect @mktFlashfeed once, then admins can post share pictures
+  // to it from Share → X on any card. X charges per post (~$0.015; with a link ~$0.20, so links are refused).
+  let xArmed = false, xMsg = (() => { const m = /^#x=(\w+)/.exec(location.hash); return m ? ({ ok: "Connected. Share → X → Post to X now works on admin devices.", denied: "Not connected: the app wasn't approved on X.", expired: "That approval took too long or was already used. Tap Connect X again.", failed: "X didn't accept the approval. Check the Client ID / Secret and the callback address, then try again." })[m[1]] || "" : ""; })();
+  if (xMsg) { view = "xacct"; history.replaceState(null, "", location.pathname); }
+  function xHtml() {
+    const x = data.x || {}, rows = x.recent || [];
+    const state = !x.setUp ? `<b>Not set up yet.</b> Add <code>X_CLIENT_ID</code> and <code>X_CLIENT_SECRET</code> as secrets in Cloudflare (Workers → our worker → Settings → Variables and Secrets).`
+      : !x.connected ? `<b>Not connected.</b> Tap Connect X, sign in on X as @mktFlashfeed and tap Authorize.`
+      : x.broken ? `<b>X stopped accepting our login</b> (${esc(x.broken)}). Tap Reconnect X.`
+      : `<b>Connected as @${esc(x.user || "?")}</b> since ${esc(when(x.since))}.`;
+    const btns = !x.setUp ? "" : !x.connected || x.broken
+      ? `<button type="button" class="main" data-a="xconnect">${x.connected ? "Reconnect X" : "Connect X"}</button>`
+      : `<button type="button" data-a="xconnect">Reconnect</button> <button type="button" class="${xArmed ? "sure" : "bad"}" data-a="xoff">${xArmed ? "Tap again to disconnect" : "Disconnect"}</button>`;
+    return `<div class="bar"><span>Post share pictures to MKT Flash's X account straight from the site: on any card, Share → X → Post to X (admin devices only). X charges about $${x.usd || 0.015} a post; a post with a link costs ~13 times more, so links are not allowed.</span></div>
+      ${xMsg ? `<div class="it"><div class="txt">${esc(xMsg)}</div></div>` : ""}
+      <div class="it"><div class="txt">${state}</div><div class="acts">${btns}</div>
+        ${x.setUp ? `<div class="meta">Callback address in X's app settings must be exactly: ${esc(x.callback || "")}</div>` : ""}</div>
+      <div class="it"><div class="l1"><span class="nm">Posts</span></div><div class="meta">Today ${x.today || 0} of ${x.max || 20} allowed · this month ${x.month || 0} (≈ $${((x.month || 0) * (x.usd || 0.015)).toFixed(2)})</div></div>
+      ${rows.map(r => `<div class="it"><div class="txt">${esc(r.text || "(picture only)")}</div><div class="meta">${esc(when(r.at))} · <a href="https://x.com/${encodeURIComponent(r.user || "i")}/status/${encodeURIComponent(r.tweet)}" target="_blank" rel="noopener noreferrer">open on X ↗</a></div></div>`).join("")}`;
   }
   function guideHtml() {
     const g = data.guide, vs = data.versions || [];
@@ -731,6 +751,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       }
       else if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
+      else if (view === "xacct") { data = { rows: [], x: await callAi("x/status") }; }
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
       else { data = await call(`list?view=${view}`); counts = data.counts || counts; if (!roomInfo) call("room").then(r => { roomInfo = r; paintSide(); }).catch(() => {}); }
       loaded = Date.now(); render();
@@ -788,6 +809,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       $("#app").innerHTML = `${subnav(n)}${forceHtml()}`;
       return;
     }
+    if (view === "xacct") { $("#app").innerHTML = xHtml(); return; }
     if (view === "guide") {
       $("#app").innerHTML = `${subnav(n)}
         <div class="bar"><span>What the AI has learnt about Important and Notable. It is kept in our database, so a new model gets it too.</span></div>${guideHtml()}
@@ -850,6 +872,19 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (!a) return;
     if (a === "guideV") { guideV = +b.dataset.v; return load(); }
     if (a === "forceCancel") { forceArmed = null; return render(); }
+    if (a === "xconnect") {
+      b.disabled = true; b.textContent = "Opening X…";
+      try { const r = await callAi("x/connect", { back: location.origin + location.pathname }); location.href = r.url; }
+      catch (err) { if (err.message !== "locked") { xMsg = err.message; render(); } }
+      return;
+    }
+    if (a === "xoff") {
+      if (!xArmed) { xArmed = true; return render(); }
+      xArmed = false; b.disabled = true;
+      try { await callAi("x/disconnect", {}); xMsg = "Disconnected. Nothing can post to X until you connect again."; await load(); }
+      catch (err) { if (err.message !== "locked") { xMsg = err.message; render(); } }
+      return;
+    }
     if (a === "force") {
       const k = b.dataset.page;
       if (forceArmed !== k) { forceArmed = k; forceMsg = ""; return render(); }

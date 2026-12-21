@@ -48,6 +48,7 @@ jobs:
           node test/check-stats.mjs
           node test/check-aicost.mjs
           node test/check-tweet.mjs
+          node test/check-xpost.mjs
           node test/check-guard.mjs
       - name: Archive database (Cloudflare D1, TODO 1.1)
         # Finds the archive's database, or creates it once in Asia-Pacific, and adds it to
