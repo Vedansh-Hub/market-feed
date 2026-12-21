@@ -147,6 +147,9 @@ main{padding:0 16px 40px}
 #sumBox .sumtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #sumBox .sumx{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 15px Inter;cursor:pointer}
 #sumBox .sk{font:italic 17px/1.42 Newsreader,Georgia,serif;margin:0 0 10px}
+#sumBox .sumol{margin:0;padding:0;list-style:none;counter-reset:b;display:flex;flex-direction:column;gap:10px}
+#sumBox .sumol li{counter-increment:b;display:grid;grid-template-columns:22px 1fr;gap:6px;font:16.5px/1.5 Newsreader,Georgia,serif;color:var(--body)}
+#sumBox .sumol li::before{content:counter(b);font:700 12px Inter;color:var(--faint);padding-top:4px}
 #sumBox .sby{font:13px Inter;color:var(--faint)}
 .card .o.fits{-webkit-mask-image:none;mask-image:none}
 /* AI summary (owner, 20 Dec: in place of the opening lines; Haiku): same calm body text, a small label in front */
@@ -460,7 +463,11 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       o.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read more ›</button>`);
     if (o) { o.classList.toggle("fits", o.scrollHeight <= o.clientHeight + 2); if (o.clientHeight < 40) o.style.visibility = "hidden"; }
     const k = $("#deck .c1 .k"); if (k) k.classList.toggle("cut", k.scrollHeight > k.clientHeight + 2);
-    const ol = $("#deck .c1.brief ol"); if (ol) ol.classList.toggle("cut", ol.scrollHeight > ol.clientHeight + 2);
+    const ol = $("#deck .c1.brief ol");
+    if (ol) { // owner (21 Dec): the brief gets the same "Read more ›" when its lines don't all fit
+      const cut = ol.scrollHeight > ol.clientHeight + 2; ol.classList.toggle("cut", cut);
+      if (cut) ol.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read more ›</button>`);
+    }
     $("#ctrl").hidden = false; $("#hint").hidden = false;
     for (const b of document.querySelectorAll("#ctrl [data-a=save],#ctrl [data-a=note],#ctrl [data-a=share]")) b.disabled = !story;
     $("#ctrl [data-a=undo]").disabled = !undo.length;
@@ -588,8 +595,14 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
 
   // ---- full AI summary (only when it can't fit on the card, e.g. short phone screens) ----
   function openSum() {
-    const c = cur(); if (c?.kind !== "story" || !c.s) return;
-    const b = $("#sumBox");
+    const c = cur(), b = $("#sumBox");
+    if (c?.kind === "brief") {
+      b.innerHTML = `<div class="sumin" role="dialog" aria-modal="true" aria-label="Today's paper in 5 lines">
+        <div class="sumtop"><div class="meta">Today's paper in 5 lines · AI</div><button type="button" class="sumx" data-a="sumx" aria-label="Close">✕</button></div>
+        <h3>Before you start</h3><ol class="sumol">${c.b.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
+      b.hidden = false; b.querySelector("[data-a=sumx]").focus(); return;
+    }
+    if (c?.kind !== "story" || !c.s) return;
     b.innerHTML = `<div class="sumin" role="dialog" aria-modal="true" aria-label="${esc(c.h)}">
       <div class="sumtop"><div class="meta">${esc(c.name)} · ${c.paper === "et" ? "" : `Page ${c.p} · `}${esc(c.sec || "")}</div><button type="button" class="sumx" data-a="sumx" aria-label="Close">✕</button></div>
       <h3>${esc(c.h)}</h3>${c.k ? `<p class="sk">${esc(c.k)}</p>` : ""}
