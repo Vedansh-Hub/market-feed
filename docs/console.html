@@ -440,7 +440,11 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
           + g[2].filter(([v]) => !shut || v === view).map(([v, l]) => `<button type="button" class="sd${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}">${pico(v)}<span>${esc(l)}</span>${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? `<span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join(""); }).join("") + `<div class="gap"></div><a class="lk" href="chat">Chat page ↗</a><a class="lk" href="./">Live feed ↗</a>`;
     const subs = secOf(view)[2];
     $("#ptabs").innerHTML = subs.length > 1 ? subs.map(([v, l]) => `<button type="button" class="pt${v === view ? " on" : ""}" data-view="${v}" aria-current="${v === view ? "page" : "false"}">${esc(l)}${bd[v] ? badgeHtml(bd[v]) : plainCount(v) != null ? ` <span class="c">${num(plainCount(v))}</span>` : ""}</button>`).join("") : "";
-    $("#ptabs .on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    { // bring the open page's chip into view SIDEWAYS only (owner, 21 Dec: scrollIntoView also scrolled the whole page back up
+      // to the chip row on every redraw, so working on a post far down the X queue jumped to the top on phones)
+      const pt = $("#ptabs"), on = $("#ptabs .on");
+      if (pt && on) { const l = on.offsetLeft - pt.offsetLeft, r = l + on.offsetWidth; if (l < pt.scrollLeft) pt.scrollLeft = l - 8; else if (r > pt.scrollLeft + pt.clientWidth) pt.scrollLeft = r - pt.clientWidth + 8; }
+    }
     $("#bnav").innerHTML = SECTIONS.map(g => `<button type="button" class="${g[0] === sec ? "on" : ""}" data-group="${g[0]}" aria-current="${g[0] === sec ? "page" : "false"}">${ico(g[0])}${esc(g[0] === "content" ? "Content" : g[1])}${badgeHtml(groupBadge(g, bd))}</button>`).join("");
     $("#h1").textContent = view === "summary" ? greet() : nameOf(view);
     document.title = `${view === "summary" ? "Console" : nameOf(view) + " · Console"} · MKT Flash`;
@@ -535,13 +539,19 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const qPics = new Map(), qText = new Map(), qBusy = new Map();
   let qArmed = "", qMsg = "", qSched = 0;
   const localInput = t => new Date(t - new Date(t).getTimezoneOffset() * 60e3).toISOString().slice(0, 16); // for <input type=datetime-local>
+  // Pictures keep their space while a redraw decodes them again (owner, 21 Dec: on phones the X queue jumped back to the top
+  // while working on a post: every redraw put each picture back at 0 px tall for a moment, the page got shorter and the
+  // browser pulled the scroll up). The shape is remembered per post (X pictures are ~4:5 until the first one loads).
+  const qRatio = new Map();
+  const picHtml = (id, src) => `<a class="xqimg" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="The picture that will be posted" style="aspect-ratio:${qRatio.get(id) || "4/5"}" onload="this.style.aspectRatio=this.naturalWidth+'/'+this.naturalHeight;MKTqRatio(${+id},this)"></a>`;
+  window.MKTqRatio = (id, im) => { if (im.naturalWidth) qRatio.set(id, im.naturalWidth + "/" + im.naturalHeight); };
   function qPic(id) {
     if (qPics.has(id)) return;
     qPics.set(id, "");
     callAi("x/qpic", { id }).then(r => {
       qPics.set(id, r.image || "");
       const im = document.querySelector(`.xq[data-q="${id}"] .xqimg`);
-      if (im && r.image) im.outerHTML = `<a class="xqimg" href="${r.image}" target="_blank" rel="noopener"><img src="${r.image}" alt="The picture that will be posted"></a>`;
+      if (im && r.image) im.outerHTML = picHtml(id, r.image);
     }).catch(() => {});
   }
   function xqItem(r) {
@@ -563,7 +573,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       <div class="meta">Quick: <button type="button" class="lnk" data-a="qquick" data-t="close">Today 3:45 PM</button> · <button type="button" class="lnk" data-a="qquick" data-t="morning">Tomorrow 9:00 AM</button></div></div>` : "";
     const title = esc(r.title || "(no title)");
     return `<div class="it xq" data-q="${id}">
-      ${pic ? `<a class="xqimg" href="${pic}" target="_blank" rel="noopener"><img src="${pic}" alt="The picture that will be posted"></a>` : `<div class="xqimg wait">Picture…</div>`}
+      ${pic ? picHtml(id, pic) : `<div class="xqimg wait">Picture…</div>`}
       <div class="xqb"><div class="l1"><span class="nm">${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${title}</a>` : title}</span>${st}</div>
         <div class="meta">Queued ${esc(ago(r.at))}${old ? ` · <b class="warnt">news may be old by now</b>` : ""}${r.note ? ` · Note: ${esc(r.note)}` : ""}</div>
         ${r.postedBefore ? `<div class="meta warnt">Already posted in the last 24 h · <a href="${esc(r.postedBefore)}" target="_blank" rel="noopener">see it</a></div>` : ""}
@@ -930,7 +940,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     $("#lockbox").hidden = false;
     $("#keyIn").focus();
   }
-  async function load() {
+  async function load(auto) {
     try {
       if (view === "summary" || view === "stats" || view === "visitors" || view === "vdays" || view === "cost") {
         const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null)]);
@@ -940,7 +950,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "xacct") { data = { rows: [], x: await callAi("x/status") }; }
-      else if (view === "xqueue") { data = { rows: [], q: await callAi("x/queue") }; }
+      else if (view === "xqueue") { const q = await callAi("x/queue"); if (auto && data?.q && JSON.stringify(q) === JSON.stringify(data.q)) return; data = { rows: [], q }; } // the minute refresh with nothing new = no redraw
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
       else { data = await call(`list?view=${view}`); counts = data.counts || counts; if (!roomInfo) call("room").then(r => { roomInfo = r; paintSide(); }).catch(() => {}); }
       loaded = Date.now(); render();
@@ -999,7 +1009,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       return;
     }
     if (view === "xacct") { $("#app").innerHTML = xHtml(); return; }
-    if (view === "xqueue") { $("#app").innerHTML = xqHtml(); document.querySelectorAll("textarea.xqt").forEach(fitQ); return; }
+    if (view === "xqueue") { const y = scrollY; $("#app").innerHTML = xqHtml(); document.querySelectorAll("textarea.xqt").forEach(fitQ); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); return; } // a redraw never moves the page
     if (view === "taste") {
       const g = data.guide, vs = data.versions || [];
       $("#app").innerHTML = `${subnav(n)}
@@ -1155,7 +1165,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   });
   document.addEventListener("input", e => { if (e.target.id === "jq") { jSel = 0; jumpList(); } });
   $("#jump").addEventListener("click", e => { if (e.target.id === "jump") jumpClose(); });
-  setInterval(() => { if (key && !document.hidden && view !== "guide" && view !== "taste" && view !== "force" && !(view === "xqueue" && (qSched || qBusy.size || document.activeElement?.classList?.contains("xqt"))) && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(); }, 60000);
+  setInterval(() => { if (key && !document.hidden && view !== "guide" && view !== "taste" && view !== "force" && !(view === "xqueue" && (qSched || qBusy.size || document.activeElement?.classList?.contains("xqt"))) && !$(".acts input, .bar input") && document.activeElement?.id !== "find" && !$("#postText")?.value) load(true); }, 60000);
   document.addEventListener("visibilitychange", () => { if (key && !document.hidden && Date.now() - loaded > 30000) load(); });
 
   key ? load() : lock();
