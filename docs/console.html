@@ -216,9 +216,17 @@ kbd{margin-left:auto;font:600 10.5px/1.5 Inter,system-ui,sans-serif;border:1px s
 .xqimg.wait{height:150px;display:grid;place-items:center;font-size:12px;color:var(--grey);background:var(--chip)}
 .xqb{flex:1;min-width:0}
 .xqb .nm a{color:var(--ink)}
-textarea.xqt{display:block;width:100%;box-sizing:border-box;margin:10px 0 4px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:15px;line-height:1.45;resize:vertical}
-textarea.xqt[readonly]{background:var(--chip)}
-.xqn{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--grey)}
+/* the post text = a composer card (owner, 21 Dec: the old 3-row box cut the text and looked off): grows with the text,
+   no inner scrollbar, AI versions + count in its own footer */
+.xqc{margin:10px 0 2px;border:1px solid var(--line);border-radius:12px;background:var(--panel);transition:border-color .15s,box-shadow .15s}
+.xqc:focus-within{border-color:#1d9bf0;box-shadow:0 0 0 3px light-dark(rgba(29,155,240,.14),rgba(29,155,240,.25))}
+.xqc.ro{background:var(--chip)}
+.xqlab{display:flex;align-items:center;gap:6px;padding:9px 14px 0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--grey)}
+.xqlab svg{width:12px;height:12px}
+textarea.xqt{display:block;width:100%;box-sizing:border-box;min-height:56px;margin:0;padding:6px 14px 10px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:15.5px;line-height:1.5;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea.xqt::placeholder{color:var(--grey)}
+.xqn{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:7px 10px 8px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--grey)}
+.xqn .cnt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 .xqv{display:inline-flex;align-items:center;gap:4px}
 .xqv button{min-height:26px;padding:0 9px;font-size:12px}
 .xqv button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
@@ -560,8 +568,9 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <div class="meta">Queued ${esc(ago(r.at))}${old ? ` · <b class="warnt">news may be old by now</b>` : ""}${r.note ? ` · Note: ${esc(r.note)}` : ""}</div>
         ${r.postedBefore ? `<div class="meta warnt">Already posted in the last 24 h · <a href="${esc(r.postedBefore)}" target="_blank" rel="noopener">see it</a></div>` : ""}
         ${r.err && r.state === "failed" ? `<div class="meta warnt">${esc(r.err)}</div>` : ""}
+        <div class="xqc${r.state === "sched" || r.state === "posting" ? " ro" : ""}"><div class="xqlab"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L2.8 2h6.3l4.4 5.8zm-1.1 18.1h1.7L7.3 3.8H5.5z"/></svg>Post text</div>
         <textarea class="xqt" data-q="${id}" rows="3" maxlength="1000" aria-label="Post text" placeholder="${busy === "ai" ? "The AI is writing…" : "Post text (empty = the picture alone)"}"${r.state === "sched" || r.state === "posting" ? " readonly" : ""}>${esc(text)}</textarea>
-        <div class="xqn"><span class="${n > 280 ? "warnt" : ""}" data-n="${id}">${n}/280</span>${vs}</div>
+        <div class="xqn">${vs}<span class="cnt ${n > 280 ? "warnt" : ""}" data-n="${id}">${n}/280</span></div></div>
         <div class="acts">${acts}</div>${sched}</div></div>`;
   }
   function xqHtml() {
@@ -576,6 +585,9 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       ${done.length ? `<div class="xqh">Recently done</div>` + done.map(r => `<div class="it"><div class="l1"><span class="nm">${esc(r.title || "(no title)")}</span><span class="st">${r.state === "posted" ? "Posted" : "Rejected"}</span></div>
         ${r.text ? `<div class="txt" style="white-space:pre-line">${esc(r.text)}</div>` : ""}<div class="meta">${esc(when(r.done))}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">open on X ↗</a>` : ""}</div></div>`).join("") : ""}`;
   }
+  // The post text box is exactly as tall as its text (no inner scrollbar, nothing cut off).
+  function fitQ(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+  addEventListener("resize", () => document.querySelectorAll("textarea.xqt").forEach(fitQ));
   const qRow = id => (data.q?.open || []).find(r => r.id === id);
   async function qAct(b, a) {
     const id = +b.closest(".xq")?.dataset.q; const r = qRow(id); if (!r) return;
@@ -620,7 +632,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (!e.target.classList?.contains("xqt")) return;
     const id = +e.target.dataset.q; qText.set(id, e.target.value);
     const n = [...e.target.value].length, el = document.querySelector(`[data-n="${id}"]`);
-    if (el) { el.textContent = n + "/280"; el.className = n > 280 ? "warnt" : ""; }
+    if (el) { el.textContent = n + "/280"; el.className = "cnt" + (n > 280 ? " warnt" : ""); }
+    fitQ(e.target);
     const pb = e.target.closest(".xq")?.querySelector("[data-a=qpost]"); if (pb && !qBusy.get(id)) pb.disabled = n > 280;
     const sb = e.target.closest(".xq")?.querySelector("[data-a=qschedAsk]"); if (sb && !qBusy.get(id)) sb.disabled = n > 280;
   });
@@ -986,7 +999,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       return;
     }
     if (view === "xacct") { $("#app").innerHTML = xHtml(); return; }
-    if (view === "xqueue") { $("#app").innerHTML = xqHtml(); return; }
+    if (view === "xqueue") { $("#app").innerHTML = xqHtml(); document.querySelectorAll("textarea.xqt").forEach(fitQ); return; }
     if (view === "taste") {
       const g = data.guide, vs = data.versions || [];
       $("#app").innerHTML = `${subnav(n)}

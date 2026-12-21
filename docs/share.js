@@ -261,8 +261,8 @@
     // picture goes on the clipboard AS AN IMAGE (owner, 20 Dec). Phones keep the share sheet.
     const desktop = matchMedia("(pointer: fine)").matches && !matchMedia("(pointer: coarse)").matches;
     if (!desktop && navigator.canShare?.({ files: [f] })) {
-      // Picture + Link: picture and the "Read more" line in one go.
-      const say2 = [withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
+      // Picture (+ Link): picture and text in one go; on X an admin's suggested post rides along (Android's X fills both).
+      const say2 = [forX ? tweetOf(item) : "", withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
       try { await navigator.share(say2 ? { files: [f], text: say2 } : { files: [f] }); return; }
       catch (e) { if (e?.name === "AbortError") return; } // closed the share sheet = fine
     }
@@ -270,7 +270,7 @@
     if (forX && desktop) { // computers: picture on the clipboard, then X's post box opens (with the link when asked)
       let ok = false; try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "image/png": f })]); ok = true; } } catch {}
       if (!ok) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); }
-      const post = [withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n");
+      const post = [tweetOf(item), withLink && item.link ? `Read more: ${item.link}` : ""].filter(Boolean).join("\n\n"); // admin's suggested post typed in
       // X's website can't take a picture from another site, so the reader pastes it. Say so BEFORE X opens
       // (owner, 21 Dec: a toast left behind on our tab was never seen, X showed only the text).
       xToast(ok ? `Picture copied. In X's post box, press ${paste} to add it.` : "Picture saved to Downloads. Add it in X's post box.",
@@ -325,6 +325,37 @@
   // X review queue (ADMIN-ONLY, owner 21 Dec; worker/xpost.js): Share → X → "Send to review" sends the X-sized picture + the
   // card's words to the Console's X queue. There the AI writes the post text, the owner edits it, asks for another version,
   // and approves (now or at a time) or rejects. Nothing is posted from here and no AI runs here.
+  // Suggested post (ADMIN-ONLY; owner 20 Dec, removed 21 Dec morning, BACK 21 Dec evening: "put it back"): the AI's
+  // hook line(s) for this card (worker/tweet.js), editable here, Copy / New version. Picture on X uses it (phones: the
+  // share sheet gets picture + text; computers: X's post box opens with it typed in), and Send to review carries it to
+  // the Console's X queue as the first version.
+  const tweets = new Map(); // card key + card text → {text, rejected: [], busy, error, copied}
+  const fnv = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
+  const twKey = it => { const id = String(it.link || it.title || "").slice(0, 500); return id && id + "#" + fnv(cardText(it)); };
+  async function askTweet(it, fresh) {
+    const k = twKey(it); if (!k) return;
+    const s = tweets.get(k) || { rejected: [] }; tweets.set(k, s);
+    if (s.busy || (s.text && !fresh)) return paintTweet();
+    s.busy = true; s.error = ""; s.copied = false; paintTweet();
+    try { const j = await window.MKTAdmin.call("ai/tweet", { k: String(it.link || it.title || "").slice(0, 500), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
+    catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
+    s.busy = false; paintTweet();
+  }
+  const tweetOf = it => { if (!it || !window.MKTAdmin?.is()) return ""; const s = tweets.get(twKey(it)); return s && !s.busy && s.text ? s.text.trim() : ""; };
+  const fitTw = t => { if (t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; } };
+  function paintTweet() {
+    const box = menu?.querySelector(".shai"); if (!box || !cur) return;
+    const s = tweets.get(twKey(cur.item)) || {};
+    const ready = !!(s.text && !s.busy), n = ready ? [...s.text].length : 0;
+    box.innerHTML = `<div class="twhead">Suggested post ${window.MKTAdmin.tag()}<span class="twn${n > 280 ? " over" : ""}">${ready ? n + "/280" : ""}</span></div>` +
+      (s.busy || (!s.text && !s.error) ? `<p class="twbusy"><span class="twdots"><i></i><i></i><i></i></span>Writing a hook…</p>`
+        : s.error && !s.text ? `<p class="twerr">${esc(s.error)}</p>`
+        : `<textarea class="twtext twedit" rows="2" maxlength="1000" aria-label="Suggested post text">${esc(s.text)}</textarea>`) +
+      `<div class="twbtns"><button type="button" data-tw="copy"${ready ? "" : " disabled"}>${s.copied ? "Copied ✓" : "Copy"}</button>` +
+      `<button type="button" data-tw="reject"${s.busy ? " disabled" : ""}>${s.error && !s.text ? "Try again" : "New version"}</button></div>` +
+      `<p class="twnote">Picture above uses this text. Edit it here if you like.</p>`;
+    fitTw(box.querySelector("textarea")); place();
+  }
   const queued = new Map(); // card key → {busy, done, err, waiting, note}
   const qKey = it => String(it.link || it.title || "").slice(0, 500);
   function xPicture(it) { // the X-sized picture as a data URL (PNG; JPEG when the PNG is over X's limit)
@@ -340,13 +371,13 @@
     if (s.busy) return;
     s.busy = true; s.err = ""; s.waiting = false; paintQ();
     try {
-      await window.MKTAdmin.call("ai/x/queue", { k, title: it.title || "", link: it.link || "", card: cardText(it), note: s.note || "", image: xPicture(it), again: !!again });
+      await window.MKTAdmin.call("ai/x/queue", { k, title: it.title || "", link: it.link || "", card: cardText(it), note: s.note || "", text: tweetOf(it), image: xPicture(it), again: !!again });
       s.done = true;
     } catch (e) { s.err = e.message || "Couldn't send"; s.waiting = /already waiting/i.test(s.err); }
     s.busy = false; paintQ();
   }
   function paintQ() {
-    const box = menu?.querySelector(".shtw"); if (!box || !cur) return;
+    const box = menu?.querySelector(".shtw:not(.shai)"); if (!box || !cur) return;
     const s = queued.get(qKey(cur.item)) || {};
     let img = ""; try { img = xPicture(cur.item); } catch {}
     const q = `<a class="twq" href="console#xq">Open X queue →</a>`;
@@ -355,13 +386,13 @@
       (s.done ? `<p class="twdone">Sent for review ✓</p><p class="twnote">Write or pick the post text and approve it in the Console. ${q}</p>`
         : `<input class="twnoteIn" type="text" maxlength="300" placeholder="Note to yourself (optional)" value="${esc(s.note || "")}" aria-label="Note">` +
           `<div class="twbtns one"><button type="button" data-tw="send"${s.busy ? " disabled" : ""}>${s.busy ? "Sending…" : s.waiting ? "Send again anyway" : "Send to review"}</button></div>` +
-          (s.err ? `<p class="twerr">${esc(s.err)}${s.waiting ? " " + q : ""}</p>` : `<p class="twnote">The AI writes the post text in the Console's X queue; nothing is posted until you approve it there.</p>`));
+          (s.err ? `<p class="twerr">${esc(s.err)}${s.waiting ? " " + q : ""}</p>` : `<p class="twnote">Goes to the Console's X queue with the suggested text above; nothing is posted until you approve it there.</p>`));
     place();
   }
 
   // ---------- the menu ----------
   const CSS = `
-.shmenu{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16);font:14px/1.4 Inter,system-ui,sans-serif;text-align:left}
+.shmenu{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16);font:14px/1.4 Inter,system-ui,sans-serif;text-align:left}
 .shmenu[hidden]{display:none}
 .shmenu button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
 .shmenu svg{width:19px;height:19px;flex:none}
@@ -391,7 +422,14 @@
 .shmenu .shback:hover{background:var(--chip,light-dark(#f1efeb,#262a30))}
 .shtw{margin:10px 2px 2px;padding:9px 10px 8px;border:1px solid light-dark(#ecd9bd,#4a3a26);border-radius:11px;background:light-dark(#fffaf2,#211b14)}
 .twhead{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--grey)}
-.twn{margin-left:auto;font-weight:500;letter-spacing:0;text-transform:none}
+.twn{margin-left:auto;font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
+.twn.over{color:light-dark(#9a3d2c,#e08a78)}
+.shai{margin-top:10px}.shai+.shtw{margin-top:8px}
+.twdots{display:inline-flex;gap:3px;margin-right:8px;vertical-align:middle}
+.twdots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35;animation:twd 1s infinite}
+.twdots i:nth-child(2){animation-delay:.15s}.twdots i:nth-child(3){animation-delay:.3s}
+@keyframes twd{50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.twdots i{animation:none}}
 .twtext{margin:6px 0 8px;white-space:pre-line;font-size:14px;line-height:1.45;color:var(--ink);user-select:text}
 .twbusy,.twerr{margin:8px 0 10px;font-size:13px;color:var(--grey)}
 .twerr{color:light-dark(#9a3d2c,#e08a78)}
@@ -404,9 +442,10 @@
 .shmenu .twbtns button[data-tw=post]{background:#1d9bf0;color:#fff}
 .shmenu .twbtns button[data-tw=post].sure{background:#c0392f}
 .twdone{grid-column:1/-1;display:block;padding:7px 0;border-radius:8px;background:light-dark(#e3f5ea,#1f3a2c);color:light-dark(#1a7a42,#5ad48a);font-size:13px;font-weight:700;text-align:center;text-decoration:none}
-textarea.twtext{display:block;width:100%;box-sizing:border-box;resize:vertical;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:inherit;font-size:14px;line-height:1.45}
+textarea.twtext:focus{border-color:#1d9bf0}
+textarea.twtext{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:8px 0;resize:none;overflow:hidden;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);outline:0;font:inherit;font-size:14px;line-height:1.45}
 .twnote{margin:6px 0 0;font-size:11.5px;color:var(--grey)}
-.twimg{display:block;width:100%;max-height:220px;object-fit:contain;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
+.twimg{display:block;width:100%;max-height:180px;object-fit:contain;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
 input.twnoteIn{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px}
 .twbtns.one{grid-template-columns:1fr}
 .shmenu .twbtns button[data-tw=send]{background:#1d9bf0;color:#fff}
@@ -424,6 +463,9 @@ p.twdone{margin:0}
       const tw = e.target.closest("[data-tw]");
       if (tw && cur) {
         if (tw.dataset.tw === "send") { const s = queued.get(qKey(cur.item)); sendQ(cur.item, !!s?.waiting); }
+        const t = tweets.get(twKey(cur.item)) || {};
+        if (tw.dataset.tw === "copy" && t.text) { try { await navigator.clipboard.writeText(t.text.trim()); t.copied = true; paintTweet(); } catch { say("Couldn't copy"); } }
+        else if (tw.dataset.tw === "reject") { if (t.text) t.rejected = [...(t.rejected || []), t.text].slice(-5); t.text = ""; askTweet(cur.item, true); }
         return;
       }
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
@@ -440,13 +482,19 @@ p.twdone{margin:0}
       else if (k === "xlink") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
       else if (k === "more") { try { await navigator.share({ title: it.title, text: it.link ? undefined : text, url: it.link || undefined }); } catch {} }
     });
+    menu.addEventListener("input", e => { // the owner edits the suggestion
+      if (!e.target.classList.contains("twedit") || !cur) return;
+      const s = tweets.get(twKey(cur.item)); if (!s) return;
+      s.text = e.target.value; s.copied = false; fitTw(e.target);
+      const n = menu.querySelector(".twn"); if (n) { const c = [...s.text].length; n.textContent = c + "/280"; n.classList.toggle("over", c > 280); }
+    });
     menu.addEventListener("input", e => { // the note to yourself, kept per card on this page
       if (!e.target.classList.contains("twnoteIn") || !cur) return;
       const k = qKey(cur.item), s = queued.get(k) || {}; queued.set(k, s); s.note = e.target.value;
     });
     document.addEventListener("click", e => { if (cur && e.target.isConnected && !e.target.closest("#shareMenu") && !cur.btn.contains(e.target)) close(); }, true);
-    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40 && !document.activeElement?.classList?.contains("twnoteIn")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
-    addEventListener("resize", () => { if (!document.activeElement?.classList?.contains("twnoteIn")) close(); }); // a phone keyboard opening for the post text must not close it
+    addEventListener("scroll", () => { if (cur && Math.abs(scrollY - cur.y) > 40 && !/twnoteIn|twedit/.test(document.activeElement?.className || "")) close(); }, { passive: true }); // the page itself scrolled away (not a row of chips, not a 1 px nudge)
+    addEventListener("resize", () => { if (!/twnoteIn|twedit/.test(document.activeElement?.className || "")) close(); }); // a phone keyboard opening for the post text must not close it
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     return menu;
   }
@@ -475,9 +523,9 @@ p.twdone{margin:0}
     m.innerHTML = `<div class="shx"><button type="button" class="shback" data-sh="back" aria-label="Back">${ic('<path d="M15 18l-6-6 6-6"/>')}</button><span class="ci">${XLOGO}</span>Share on X</div>` +
       `<div class="sh2">${b("xpic", PIC, "Picture")}${b("xpiclink", PICLINK, "Picture + Link")}${b("xlink", LINK, "Link")}</div>` +
       `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>` +
-      (window.MKTAdmin?.is() ? `<div class="shtw"></div>` : ""); // admin-only: send to the X review queue (readers: nothing, no request)
+      (window.MKTAdmin?.is() ? `<div class="shtw shai"></div><div class="shtw"></div>` : ""); // admin-only: suggested post + send to the X review queue (readers: nothing, no request)
     place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
-    if (window.MKTAdmin?.is()) setTimeout(paintQ, 0); // the picture is drawn after the menu shows
+    if (window.MKTAdmin?.is()) { askTweet(cur.item); setTimeout(paintQ, 0); } // the picture is drawn after the menu shows
   }
   function paintMain() {
     const m = menu, item = cur.item;

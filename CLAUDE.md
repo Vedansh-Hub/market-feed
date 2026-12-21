@@ -1262,6 +1262,12 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   most striking detail, lively verbs, ≤12 words) + optional line 2 = one intriguing detail, blank line between (`cleanTweet` joins
   with \n\n), and carries the owner's own 4 posts of 21 Dec (El Niño, SAF, ONGC/GRSE, Skipper) as examples. `TWEET_V` is part of
   the saved-text hash (raise it with any prompt change). Real test (tweet-test, 14 cards): 112-187 chars, ~$0.008 each (longer prompt).
+  **Suggested post BACK in Share → X (owner, 21 Dec evening: "put it back"; Worker code 168):** admin devices see a "Suggested post"
+  box (share.js `askTweet`/`paintTweet`/`tweetOf`, POST /ai/tweet) above "Post to @mktFlashfeed": editable (auto-height), count,
+  Copy / New version (= Reject, told what was rejected). X → Picture uses it (phones: share sheet picture + text; computers: X's post
+  box opens with it typed in). Send to review carries it as `text` → xQueueAdd stores it as version 1 (no second AI call). The menu
+  now scrolls inside itself (max-height 100dvh − 16 px). Console X queue text box = composer card (`.xqc`: "Post text" label, grows
+  with the text via `fitQ`, AI versions + count in its footer; owner: the old 3-row box "not very UI fit").
   **Post to X from the site (owner, 21 Dec, thread "Connecting with X"; Worker code 155):** worker/xpost.js. The owner made an
   X developer app at console.x.com for @mktFlashfeed (pay-per-use: ~$0.015 a post, ~$0.20 with a link). New X apps can't use
   OAuth 1.0a, so it is OAuth 2.0 + PKCE: Cloudflare secrets X_CLIENT_ID + X_CLIENT_SECRET; app settings "Read and write",

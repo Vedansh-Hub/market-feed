@@ -182,7 +182,7 @@ async function addVersion(db, id, suggest, card, rejected) {
   return { text, versions };
 }
 
-// body = {k, title, link, card (the card's words for the AI), note?, image (data URL or base64), again?}
+// body = {k, title, link, card (the card's words for the AI), note?, text? (the share menu's suggested post), image (data URL or base64), again?}
 export async function xQueueAdd(env, db, body, suggest) {
   await qTables(db);
   const k = String(body?.k || "").slice(0, 500), card = String(body?.card || "").trim().slice(0, 4000);
@@ -200,7 +200,11 @@ export async function xQueueAdd(env, db, body, suggest) {
   for (let i = 0, n = 0; i < image.length; i += PIC_PART, n++) parts.push(db.prepare("INSERT INTO x_qpic (q, i, part) VALUES (?, ?, ?)").bind(id, n, (n ? "" : mime + ":") + image.slice(i, i + PIC_PART)));
   await db.batch(parts);
   let text = "", aiErr = "";
-  if (suggest && card) { try { text = (await addVersion(db, id, suggest, card, [])).text; } catch (e) { aiErr = String(e.message || e).slice(0, 160); } }
+  // The share menu's suggested post (owner, 21 Dec evening: the AI box is back in Share → X) comes along as version 1:
+  // no second AI call. Without it the AI writes the first version here as before.
+  const given = String(body.text || "").replace(/\r/g, "").trim().slice(0, 1000);
+  if (given) { text = given; await db.prepare("UPDATE x_queue SET text = ?, versions = ? WHERE id = ?").bind(text, JSON.stringify([text]), id).run(); }
+  else if (suggest && card) { try { text = (await addVersion(db, id, suggest, card, [])).text; } catch (e) { aiErr = String(e.message || e).slice(0, 160); } }
   return [{ ok: true, id, text, aiErr }, 200];
 }
 

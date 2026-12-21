@@ -169,6 +169,13 @@ await xQueueTick(env, db);
 ok(sq.prepare("SELECT state FROM x_queue WHERE id = ?").get(q2).state === "failed", "a post stuck for 10 min = failed (not posted twice by itself)");
 
 // 6. Disconnect.
+// The share menu's suggested post rides along as version 1 (owner, 21 Dec evening): no extra AI call.
+{ const before = aiN;
+  const [o2, s2] = await xQueueAdd(env, db, { k: "q-given", card: "Some card words here", text: "Hook line.\n\nDetail line.", image: IMG }, suggest);
+  const row = sq.prepare("SELECT text, versions FROM x_queue WHERE id = ?").get(o2.id);
+  ok(s2 === 200 && o2.text === "Hook line.\n\nDetail line." && aiN === before && JSON.parse(row.versions).length === 1, "text from the share menu kept as version 1, no AI call");
+  await xQueueEdit(db, { id: o2.id, action: "reject" }); }
+
 await xDisconnect(env, db);
 ok(!meta("x_auth") && calls.some(c => c.url.endsWith("/oauth2/revoke")), "disconnect = token revoked on X and forgotten");
 
