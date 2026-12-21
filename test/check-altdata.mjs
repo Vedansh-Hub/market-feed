@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { OWNER_HIST, OWNER_HIST_V } from "../worker/owner-history.js";
 import { BACKFILL, BACKFILL_V } from "../worker/hist-backfill.js";
 import { readXlsx, ewbPoints, gstPoints, readFuel, fuelLinks, powerPoints, vahanYtd, vehicleDays, vehicleFix, readPulse, PULSE_V, editionMonth, latest,
-  monthly, altTick, altAnswer, altStatus, altSchemaReset, altSchema, savePoints, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
+  monthly, altTick, altAnswer, altStatus, altSchemaReset, altSchema, savePoints, altLast, ewbUrl, gstUrl, SERIES, vahanMix, evShare, iexPoints,
   nsePoints, rbiPoints, pibKind, readPibFigures, pibPageText, PIB_KINDS, rbiKind, rbiItems, newsPmiLines, readNewsFigures, readHist, HIST_JOBS, mospiPoints, ispPoint, mospiUrls } from "../worker/altdata.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
@@ -205,6 +205,14 @@ ok(p5.pulse === "2026-12 Steady", "pulse: next edition once its month is mostly 
 ok((await altAnswer(db)).pulse.notes.petrol === "Petrol up.", "/alt answer carries the pulse");
 { const pa = (await altAnswer(db)).pulse; ok(pa.head === "Prices are rising" && pa.v === PULSE_V, "pulse: headline kept (full stop dropped), version saved"); }
 { const s = (await altAnswer(db)).series.find(s => s.id === "cpi"); ok(s.seen === T("2027-01-14", 3, 0).toISOString(), "/alt answer: when the newest figure was stored"); }
+{ // /alt?last=1 (live page's Signals icon): newest monthly figure; daily rows and older months filled in later don't count
+  const l1 = (await altLast(db)).last;
+  await savePoints(db, [["power", "2027-01-20", 4100]], T("2027-01-20", 5, 0));
+  await savePoints(db, [[MON_IDS[0], "2025-01", 7]], T("2027-01-20", 6, 0));
+  const l2 = (await altLast(db)).last;
+  await savePoints(db, [[MON_IDS[0], "2027-01", 8]], T("2027-02-12", 6, 0));
+  ok(l1 === T("2027-01-14", 3, 0).toISOString() && l2 === l1 && (await altLast(db)).last === T("2027-02-12", 6, 0).toISOString(), "/alt?last=1: only a new monthly figure moves it");
+}
 await db.batch([["UPDATE meta SET v = ? WHERE k = 'alt_pulse'", [JSON.stringify({ ...(await altAnswer(db)).pulse, v: PULSE_V - 1 })]]]);
 const p4 = await altTick(db, {}, T("2027-01-14", 5, 53), { client: ai });
 ok(p4.pulse === "2026-12 Steady", "pulse: older prompt version = written again");

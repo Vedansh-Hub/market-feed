@@ -1031,6 +1031,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
   ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
+  **Icons move when something new lands (owner, 21 Dec, picked option A from project files icon-animation/options.html;
+  Worker code 160):** home `iconWake()` (8 s after opening, every 15 min, on return ≥2 min) asks /reads?last=1 (newest
+  shown pick) and /alt?last=1 (`altLast`: when the newest month of any monthly/quarterly series was stored; daily rows and
+  history fills don't count). Newer than localStorage "readsWake"/"signalsWake" → class `.wake` for 5 s: Signals line draws
+  itself 3× (`.wln`, wBeat), Insights cup steams 3× (`.wst`). No dot, no colour. First check on a device only remembers.
+  Phone bar slid away = waits until it's back. Reduced motion = nothing. `?last=1` asks need an Origin but aren't counted
+  by the scraping guard.
   **Search (owner, 21 Dec, Worker code 154; no AI):** GET /reads?q=words (`readsSearch`, edge-cached 30 s per query, under
   the scraping guard like all /reads) = every SHOWN pick (score ≥ cut) of every day whose title, source, note (ai.w),
   topic (ai.t) or key points (bul) hold every word (2+ letters, ≤8; LIKE), newest day first, ≤100 + total. Page: toolbar

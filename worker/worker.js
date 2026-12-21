@@ -16,7 +16,7 @@ import { tweetAnswer } from "./tweet.js";
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus } from "./mustread.js";
-import { altTick, altAnswer, altStatus } from "./altdata.js";
+import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { paperTick, paperAnswer, paperStatus } from "./paper.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
@@ -348,7 +348,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-21zr (X posts: daily cap 50)";
+const CODE = "2026-12-21zs (Signals ?last=1 for the live page icon)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -356,7 +356,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 159; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 160; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1279,6 +1279,8 @@ export default {
     // and the Archive has a daily allowance per address (var ARCHIVE_DAY_MAX, default 1,500 = ~150,000 headlines;
     // generous: phone networks put many readers behind one address). Stats down = no cap, never a refusal.
     const bulk = BULK_PATHS[url.pathname];
+    // "?last=1" = the live page's tiny "anything new?" checks (Insights / Signals icons): Origin still needed, but not
+    // counted as bulk use (they'd fill the heavy-users list with ordinary readers, every 15 min).
     if (bulk) {
       if (!origin) {
         if (env.STATS) ctx.waitUntil(guardCount(env, ip, "refused", request.cf).catch(() => {}));
@@ -1291,7 +1293,7 @@ export default {
             ctx.waitUntil(guardCount(env, ip, "capped", request.cf).catch(() => {}));
             return refuse(429, "Daily Archive limit reached for this address. Please try again tomorrow.", origin);
           }
-        } else ctx.waitUntil(guardCount(env, ip, bulk, request.cf).catch(() => {}));
+        } else if (!url.searchParams.has("last")) ctx.waitUntil(guardCount(env, ip, bulk, request.cf).catch(() => {}));
       }
     }
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
@@ -1378,10 +1380,11 @@ export default {
       try {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/alt/status") return stamp(json(JSON.stringify(await altStatus(db))), origin);
-        const key = "https://edge-cache.mktflash.in/alt";
+        const last = url.searchParams.has("last"); // tiny "anything new?" answer for the live page's Signals icon (21 Dec)
+        const key = "https://edge-cache.mktflash.in/alt" + (last ? "?last=1" : "");
         const hit = await caches.default.match(key).catch(() => null);
         if (hit) return stamp(json(await hit.text()), origin);
-        const text = JSON.stringify(await altAnswer(db));
+        const text = JSON.stringify(last ? await altLast(db) : await altAnswer(db));
         ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
         return stamp(json(text), origin);
       } catch (e) { console.log("alt failed:", e.message); return refuse(503, "Not available right now.", origin); }

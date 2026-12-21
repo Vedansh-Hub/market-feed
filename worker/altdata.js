@@ -849,6 +849,15 @@ export async function altAnswer(db) {
   const series = SERIES.map(s => ({ ...s, points: s.kind === "d" ? (by[s.id] || []).slice(-800) : by[s.id] || [], ...(seen[s.id] ? { seen: seen[s.id] } : {}) }));
   return { series, pulse: JSON.parse((await getMeta(db, "alt_pulse")) || "null"), updated: await getMeta(db, "alt_changed") };
 }
+// GET /alt?last=1 (21 Dec, owner: the live page's Signals icon moves for 5 s when a new figure lands): when the
+// newest figure of any monthly/quarterly series was stored (history filled in for older months doesn't count).
+export async function altLast(db) {
+  await altSchema(db);
+  const ids = SERIES.filter(s => s.kind === "m").map(s => s.id);
+  if (!ids.length) return { last: null };
+  const r = await db.all(`SELECT MAX(a.at) AS last FROM alt a JOIN (SELECT series, MAX(period) AS p FROM alt GROUP BY series) b ON a.series = b.series AND a.period = b.p WHERE a.series IN (${ids.map(() => "?").join(",")})`, ...ids);
+  return { last: r[0]?.last || null };
+}
 export async function altStatus(db) {
   await altSchema(db);
   const n = Object.fromEntries((await db.all("SELECT series, COUNT(*) AS n, MIN(period) AS a, MAX(period) AS b FROM alt GROUP BY series")).map(r => [r.series, `${r.n} (${r.a} … ${r.b})`]));
