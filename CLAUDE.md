@@ -1268,6 +1268,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   box opens with it typed in). Send to review carries it as `text` → xQueueAdd stores it as version 1 (no second AI call). The menu
   now scrolls inside itself (max-height 100dvh − 16 px). Console X queue text box = composer card (`.xqc`: "Post text" label, grows
   with the text via `fitQ`, AI versions + count in its footer; owner: the old 3-row box "not very UI fit").
+  **ONE box (owner, 21 Dec 17:45 UTC: "no need for 2 separate boxes"; page-only):** Share → X on an admin device = one
+  "Post for @mktFlashfeed" box: X-sized picture, the AI post text right under it (in the old "Note to yourself" place; the
+  note input is gone, `note` sent as ""), Copy / New version, Send to review (picture + text together). `paintQ` = `paintTweet`.
   **Post to X from the site (owner, 21 Dec, thread "Connecting with X"; Worker code 155):** worker/xpost.js. The owner made an
   X developer app at console.x.com for @mktFlashfeed (pay-per-use: ~$0.015 a post, ~$0.20 with a link). New X apps can't use
   OAuth 1.0a, so it is OAuth 2.0 + PKCE: Cloudflare secrets X_CLIENT_ID + X_CLIENT_SECRET; app settings "Read and write",
