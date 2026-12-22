@@ -4,8 +4,10 @@
 // It plays by itself (owner: "he is not going to toggle them all … he actually waits to see all connections"): each story shows its
 // headline and empty places first ("Which companies feel this?"), then the lines draw one by one; after the last story the whole web
 // lights up and the page moves down by itself to "Six ways…" (owner, 22 Dec: no closing panel here, the page's end has it). A thin bar in
-// 7 parts shows how far along it is (only to look at, not a control). Mouse over the story = pause. Slow on purpose, only dots and lines: no sweeping beam, no row of story buttons (owner, 22 Dec).
+// 8 parts shows how far along it is (only to look at, not a control). Mouse over the story = pause. Slow on purpose, only dots and lines: no sweeping beam, no row of story buttons (owner, 22 Dec).
 // One thing to look at (owner, 22 Dec): title, big radar, and the story with its companies UNDER the radar, sized to one screen.
+// It opens by filling an example watchlist, name by name, with its dots appearing on the radar (owner, 22 Dec: a new visitor must see that the
+// news is matched to THEIR companies, not a generic analysis of all stocks); the corner of the radar keeps saying "Your watchlist".
 // Load it in radar.html's <head>, not deferred. To open Radar to everyone: remove that tag (and see the page's MKTDevLocked).
 // The stories are examples with well-known companies, NEVER the owner's own list.
 (() => {
@@ -39,6 +41,9 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 .tz-all .tz-lk{opacity:.72;stroke-width:1.7;transition-duration:1.6s}
 .tz-co{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:12px;height:12px}
 .tz-co i{width:7px;height:7px;border-radius:50%;background:#6f6b70;transition:background .3s,width .3s,height .3s}.tz-co b{position:absolute;top:13px;left:50%;transform:translateX(-50%);font-size:12.5px;line-height:1.15;font-weight:600;color:#8d898e;white-space:nowrap;transition:color .3s;text-shadow:0 0 5px #181818,0 0 3px #181818,0 0 2px #181818}
+.tz-co{transition:opacity .3s}.tz-co.off{opacity:0}.tz-co.new i{animation:tznew .9s both}@keyframes tznew{from{background:#fff;transform:scale(2.6)}}
+.tz-own{position:absolute;top:2px;left:0;text-align:left;font-size:12.5px;line-height:1.35;color:#a5a29e;white-space:nowrap}.tz-own b{display:block;color:#f4f2ef;font-weight:700}.tz-own span{font-variant-numeric:tabular-nums}
+.tz-cs{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:5px 6px;max-width:1080px;margin:0 auto}.tz-cs span{padding:2px 10px;border:1px solid #4a464c;border-radius:14px;font-size:13px;line-height:1.4;font-weight:600;color:#f4f2ef;opacity:0}.tz-cs .in{opacity:1;animation:tzup .35s both}
 .tz-co.may i{animation:tzmay .95s ease-in-out infinite alternate;animation-delay:var(--d,0s)}@keyframes tzmay{to{background:#ffb9b1;transform:scale(1.7)}}
 .tz-co.met i{background:#b04a40}.tz-co.now{z-index:2}.tz-co.now i{width:13px;height:13px;background:var(--tr);animation:tzping 2.8s infinite}.tz-co.now b{color:#fff;font-weight:700;top:16px}
 .tz-all .tz-co.met i{width:10px;height:10px;background:var(--tr)}.tz-all .tz-co.met b{color:#f4f2ef}
@@ -56,9 +61,10 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 @media(max-height:790px){.tz-a{--rest:330px}}
 @media(max-width:350px){.tz h3{min-height:49px}}
 @media(max-width:820px){.tz-a{padding:14px 16px 22px}.tz h1{font-size:26px;margin-top:8px}.tz .tz-sub{display:none}.tz-tag{flex-wrap:wrap;justify-content:center;gap:5px 8px}.tz-lo{width:32px;height:32px;border-radius:9px}.tz-lo svg{width:22px;height:22px}
-.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
+.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-cs{gap:6px;margin-top:3px}.tz-cs span{padding:3px 10px}.tz-own{left:-34px;font-size:11.5px}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
 .tz-six{padding:32px 18px 0}.tz-ways{grid-template-columns:1fr}.tz-six h2{font-size:23px}.tz-w{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);font-size:15px;gap:0 10px}.tz-facts{grid-template-columns:1fr;gap:20px;padding:32px 18px 20px}.tz-end{padding:14px 18px 34px}}
 @media(max-width:820px) and (max-height:600px){.tz-l{font-size:14px;min-height:47px;padding:3px 0}.tz-s{min-height:262px}.tz-scr{width:clamp(200px,100svh - 353px,560px)}}
+@media(max-width:350px){.tz-cs{gap:5px}.tz-cs span{padding:2px 7px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.tz *,.tz *::before,.tz *::after{animation:none!important;transition:none!important}.tz-lk{stroke-dashoffset:0}.tz-bar{display:none}.tz-p i{left:calc(100% - 10px)}}`;
   document.head.appendChild(css);
 
@@ -88,10 +94,10 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const arrow = S('<path d="M4 12h15M13 6l6 6-6 6"/>');
     const root = document.createElement("div"); root.className = "tz";
     root.innerHTML = `<section class="tz-a" aria-label="What Radar will do">
-      <div class="tz-t"><div class="tz-tag"><span class="tz-lo"><svg class="tzi" viewBox="0 0 24 24" aria-hidden="true"><path class="tz-hand" d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><b>Radar</b><span class="tz-st"><i></i>Under development<em>Premium Feature</em></span></div><h1>A headline can move a company without naming it.</h1><p class="tz-sub">Radar will read every story and draw the line to the companies you follow.</p></div>
-      <div class="tz-r"><div class="tz-scr"><svg viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="#454247">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[30, 90, 150, 210, 270, 330].map(a => `<path d="M300 300 ${P(a, R).join(" ")}" stroke="#2f2d31"/>`).join("")}</g>${K.map((k, i) => { const p = P(i * 60, i === 3 ? 288 : 276); return `<text class="tz-src" data-k="${k}" x="${p[0]}" y="${p[1] + (i % 3 ? 6 : 0)}"${i % 3 ? ` transform="rotate(${i === 1 || i === 4 ? 60 : -60} ${p[0]} ${p[1]})"` : ""}>${NAME[k] || k}</text>`; }).join("")}<g class="tz-wire"></g></svg>${Object.entries(POS).map(([n, [a, r]]) => { const p = P(a, R * r); return `<span class="tz-co" data-n="${E(n)}" style="left:${p[0] / 6}%;top:${p[1] / 6}%"><i></i><b>${E(n)}</b></span>`; }).join("")}</div></div>
-      <div class="tz-bar" aria-hidden="true">${"<i></i>".repeat(WEB.length)}</div><div class="tz-h"></div><div class="tz-s"></div></section>
-      <section class="tz-six"><h2>Six ways a story can reach a company</h2><div class="tz-ways">${WAYS.map((w, i) => `<div class="tz-w"><span>${w[0]}</span><span class="tz-p">${w[1]}<i style="animation-delay:${i * .35}s"></i></span><span>${w[2]}</span><p>${w[3]}</p></div>`).join("")}</div></section>
+      <div class="tz-t"><div class="tz-tag"><span class="tz-lo"><svg class="tzi" viewBox="0 0 24 24" aria-hidden="true"><path class="tz-hand" d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><b>Radar</b><span class="tz-st"><i></i>Under development<em>Premium Feature</em></span></div><h1>You pick the companies. Radar watches the news for them.</h1><p class="tz-sub">Radar will read every story and draw the line to the companies you follow.</p></div>
+      <div class="tz-r"><div class="tz-scr"><svg viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="#454247">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[30, 90, 150, 210, 270, 330].map(a => `<path d="M300 300 ${P(a, R).join(" ")}" stroke="#2f2d31"/>`).join("")}</g>${K.map((k, i) => { const p = P(i * 60, i === 3 ? 288 : 276); return `<text class="tz-src" data-k="${k}" x="${p[0]}" y="${p[1] + (i % 3 ? 6 : 0)}"${i % 3 ? ` transform="rotate(${i === 1 || i === 4 ? 60 : -60} ${p[0]} ${p[1]})"` : ""}>${NAME[k] || k}</text>`; }).join("")}<g class="tz-wire"></g></svg>${Object.entries(POS).map(([n, [a, r]]) => { const p = P(a, R * r); return `<span class="tz-co" data-n="${E(n)}" style="left:${p[0] / 6}%;top:${p[1] / 6}%"><i></i><b>${E(n)}</b></span>`; }).join("")}<div class="tz-own"><b>Your watchlist</b><span></span></div></div></div>
+      <div class="tz-bar" aria-hidden="true">${"<i></i>".repeat(WEB.length + 1)}</div><div class="tz-h"></div><div class="tz-s"></div></section>
+      <section class="tz-six"><h2>Six ways a story can reach your companies</h2><div class="tz-ways">${WAYS.map((w, i) => `<div class="tz-w"><span>${w[0]}</span><span class="tz-p">${w[1]}<i style="animation-delay:${i * .35}s"></i></span><span>${w[2]}</span><p>${w[3]}</p></div>`).join("")}</div></section>
       <section class="tz-facts"><div><h2>Follow any listed company</h2><p>In India or anywhere else. Type the name and Radar learns what its business depends on.</p></div><div><h2>Six places, read for you</h2><p>Headlines, Policy, Insights, Newspaper, PIB and Signals. Every new story is checked against your list.</p></div><div><h2>Always with the reason</h2><p>One plain sentence on how the story reaches the company. It never tells you to buy or sell.</p></div></section>
       <div class="tz-end"><a class="tz-cta" href="${X}" target="_blank" rel="noopener">Hear about the launch on X</a><p>The companies and stories here are examples to show how Radar will work.</p></div>`;
     main.prepend(root);
@@ -99,14 +105,32 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const scr = $(".tz-scr"), wire = $(".tz-wire"), list = $(".tz-s"), six = $(".tz-six"), bar = $$(".tz-bar i");
     const node = Object.fromEntries($$(".tz-co").map(c => [c.dataset.n, c]));
 
+    const LIST = 700, ADD = 150; // ms: before the first name of the watchlist, between names
     const ASK = 1900, GAP = 850, HOLD = 4200, PUSH = 2800, END = 6500; // ms: question, between lines, reading time, all lines lit before moving down, start again (slow: owner, 22 Dec)
     let i = 0, el = 0, len = 1, hit = 0, group = null, finale = false, pushed = false, hover = false, seen = true, last = 0;
     const ang = k => K.indexOf(WEB[k][0]) * 60;
-    const clear = () => { $$(".tz-lk").forEach(l => l.classList.add("old")); $$(".tz-dt").forEach(d => d.remove()); $$(".tz-co").forEach(c => c.classList.remove("now", "may")); };
+    const clear = () => { $$(".tz-lk").forEach(l => l.classList.add("old")); $$(".tz-dt").forEach(d => d.remove()); $$(".tz-co").forEach(c => c.classList.remove("now", "may", "new")); };
     const wipe = () => { wire.innerHTML = ""; $$(".tz-co").forEach(c => c.classList.remove("met")); };
 
+    // First the watchlist fills up, name by name, each with its dot on the radar
+    const all = Object.keys(node), mine = all.map((_, n) => all[n * 7 % all.length]), own = $(".tz-own span");
+    const count = n => { own.textContent = n === 1 ? "1 company" : `${n} companies`; };
+    function intro() {
+      finale = false; scr.classList.remove("tz-all"); wipe(); clear();
+      i = -1; el = 0; hit = 0; len = LIST + mine.length * ADD + 2300;
+      $$(".tz-src").forEach(t => t.classList.remove("on"));
+      $$(".tz-co").forEach(c => c.classList.add("off"));
+      count(0);
+      $(".tz-h").innerHTML = `<div class="tz-n"><span>First, your watchlist</span></div><h3>Say you follow these ${mine.length}</h3>`;
+      list.style.setProperty("--n", 4);
+      list.innerHTML = `<p class="tz-q">Radar checks every story against them:</p><div class="tz-cs">${mine.map(n => `<span>${E(n)}</span>`).join("")}</div>`;
+    }
+    function add(n) {
+      list.querySelectorAll(".tz-cs span")[n].classList.add("in");
+      node[mine[n]].classList.remove("off"); node[mine[n]].classList.add("new"); count(n + 1);
+    }
+
     function play(k) {
-      if (finale) { finale = false; scr.classList.remove("tz-all"); wipe(); }
       const w = WEB[k], from = ang(k), p = P(from, R);
       i = k; el = 0; hit = 0; len = ASK + (w[2].length - 1) * GAP + HOLD;
       clear();
@@ -117,7 +141,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
       [...names, ...others].forEach(n => { node[n].style.setProperty("--d", (-Math.random()).toFixed(2) + "s"); node[n].classList.add("may"); });
       $(".tz-h").innerHTML = `<div class="tz-n">${S(ICON[w[0]])}<span>From ${NAME[w[0]] || w[0]}</span><span>Story ${k + 1} of ${WEB.length}</span></div><h3>${w[1]}</h3>`;
       list.style.setProperty("--n", w[2].length);
-      list.innerHTML = `<p class="tz-q">Which companies feel this?</p>` + w[2].map((c, j) => `<div class="tz-l wait" style="--w:${[62, 48, 70, 54][j]}%"></div>`).join("");
+      list.innerHTML = `<p class="tz-q">Which of your companies feel this?</p>` + w[2].map((c, j) => `<div class="tz-l wait" style="--w:${[62, 48, 70, 54][j]}%"></div>`).join("");
       if (calm) { while (hit < w[2].length) connect(hit++); }
     }
     function connect(j) {
@@ -137,12 +161,12 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     }
     const stay = b => { b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hover = true; }); b.addEventListener("pointerleave", () => { hover = false; }); };
     stay(list); stay($(".tz-h"));
-    play(0);
-    if (calm) return;
+    if (calm) { count(mine.length); play(0); return; }
+    intro();
     // Phones: the title is on top, so after a moment to read it the page moves by itself until the radar and all its companies fill
     // the screen (owner, 22 Dec: "within 3 seconds he is scrolled to perfect location"). Not while a finger is down or once past it.
     if (innerWidth <= 820) {
-      el = -1300; // the first line draws once we are there
+      el = -1700; // the first name lands once we are there
       let finger = false;
       addEventListener("touchstart", () => { finger = true; }, { passive: true });
       for (const t of ["touchend", "touchcancel"]) addEventListener(t, () => { finger = false; }, { passive: true });
@@ -156,17 +180,20 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; }, { threshold: .12 }).observe($(".tz-a")); // off screen = waits
     const frame = t => {
       const dt = Math.min(60, t - last); last = t;
-      if (seen && !(hover && !finale && (el > ASK + WEB[i][2].length * GAP))) {
+      if (seen && !(hover && !finale && i >= 0 && (el > ASK + WEB[i][2].length * GAP))) {
         el += dt;
         if (finale) {
           if (!pushed && el > PUSH) { pushed = true; if (six.getBoundingClientRect().top > 120) six.scrollIntoView({ behavior: "smooth", block: "start" }); }
-          if (el > END) play(0);
+          if (el > END) intro();
+        } else if (i < 0) {
+          while (hit < mine.length && el >= LIST + hit * ADD) add(hit++);
+          if (el >= len) play(0);
         }
         else {
           const w = WEB[i][2]; while (hit < w.length && el >= ASK + hit * GAP) connect(hit++);
           if (el >= len) i + 1 < WEB.length ? play(i + 1) : end();
         }
-        bar.forEach((b, n) => b.style.setProperty("--v", finale || n < i ? 1 : n > i ? 0 : Math.min(1, Math.max(0, el / len)).toFixed(3)));
+        bar.forEach((b, n) => b.style.setProperty("--v", finale || n < i + 1 ? 1 : n > i + 1 ? 0 : Math.min(1, Math.max(0, el / len)).toFixed(3)));
       }
       requestAnimationFrame(frame);
     };
