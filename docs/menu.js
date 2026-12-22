@@ -32,7 +32,7 @@
   // The live feed on phones already has these two at the top, so its list leaves them out (owner, 22 Dec; Paper moved into the list the same day)
   const ON_TOP = ["archive", "notebook"];
   // Phones keep the order they had before the menu (filter row, then the old bottom bar; owner, 22 Dec)
-  const PHONE = ["home", "archive", "notebook", "signals", "policy", "chat", "pib", "mustread", "radar", "paper"].filter(id => PAGES.some(p => p[0] === id)); // Paper last (owner, 22 Dec)
+  const PHONE = ["home", "archive", "notebook", "signals", "policy", "chat", "pib", "mustread", "paper", "radar"].filter(id => PAGES.some(p => p[0] === id)); // Paper, then Radar last (owner, 22 Dec)
   const page = document.querySelector('meta[name="mkt-ver"]')?.dataset.page || "", home = page === "home", chat = page === "chat";
   const inHead = chat || page === "paper";      // phones: button in the header, the bottom corner is taken there
   const html = document.documentElement, head = document.querySelector("header");
