@@ -1219,7 +1219,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
   item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
   days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:
-  test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json). No main-page tile yet.
+  test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json).
+  **Share on the card (owner, 22 Dec):** labelled "Share" pill in the footer of every story, the brief card and the Read-more
+  box (`SHARE()`, `.shr`); the round one under the deck stays (below the fold on laptops). Brief = the whole-paper card. A page
+  using share.js must define --panel, --grey, --chip, --line, --ink or the menu is see-through (`#shareMenu` rule here). No main-page tile yet.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console

@@ -162,6 +162,17 @@ main{padding:0 16px 40px}
 .card .by span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .by a{font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .card .by a svg{width:12px;height:12px}
+/* Colours the site's share menu (share.js) expects; without them it was see-through here (22 Dec) */
+#shareMenu{--panel:var(--card);--grey:var(--mute);--chip:var(--soft)}
+/* Share on the card itself (owner, 22 Dec: the round one under the deck sits below the screen on laptops): stories, the brief, the full-summary box */
+.acts{display:flex;align-items:center;gap:8px;flex:none}
+.shr{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font:700 12.5px Inter;color:var(--ink);padding:6px 11px;margin:-5px 0;border-radius:15px;background:var(--chip);border:1px solid var(--chipb);white-space:nowrap}
+.shr:hover{background:var(--soft)}
+.shr:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.shr svg{width:13px;height:13px}
+#sumBox .sumbar{gap:10px}
+#sumBox .sby{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sumBox .sumbar .acts{gap:12px;margin-left:auto}
 /* Swipe labels that appear while dragging */
 .lab{position:absolute;top:18px;padding:6px 14px;border:4px solid;border-radius:10px;font:900 26px Inter;letter-spacing:.08em;background:var(--card);box-shadow:0 6px 18px -8px rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:4;display:flex;align-items:center;gap:6px}
 .lab svg{width:22px;height:22px}
@@ -424,10 +435,12 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     const when = d === data.day ? "today" : d === addDay(data.day, -1) ? "yesterday" : fDM.format(t);
     return `<a class="flag fl" href="${safeUrl(f.l)}" target="_blank" rel="noopener" title="${esc(f.s + ": " + f.h)}">${BOLT}On MKT Flash at ${esc(fTime.format(t))} ${esc(when)}</a>`;
   }
+  const SHARE_SVG = $("#ctrl [data-a=share]").innerHTML; // the same share icon as the button under the deck
+  const SHARE = k => `<button type="button" class="shr" data-a="${k}" title="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}Share</button>`;
   function cardHtml(c) {
     if (c.kind === "brief") return `<div class="pg"><span>Today's paper in 5 lines</span><span class="ai">AI · from the paper</span></div>
       <h3>Before you start</h3><ol>${c.b.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
-      <div class="by"><span>Swipe to start reading</span><span>${stories().length} stories →</span></div>
+      <div class="by"><span>Swipe to start · ${stories().length} stories →</span>${SHARE("sharepaper")}</div>
       <span class="lab ls ln">NEXT ›</span><span class="lab lk ln">‹ NEXT</span>`;
     if (c.kind === "end") {
       const all = stories(), read = all.filter(s => st.read.has(s.id)).length, mine = nbLoad().filter(x => String(x.id).startsWith("paper:") && x.published?.startsWith(data.day));
@@ -447,7 +460,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       ${c.k ? `<p class="k${c.s ? " ks" : ""}">${esc(c.k)}</p>` : ""}
       ${c.s ? `<p class="o sum"><span class="ai">✦ AI summary</span>${esc(c.s)}</p>` : c.o ? `<p class="o">${esc(c.o)}</p>` : `<span class="o"></span>`}
       ${flags ? `<div class="flags">${flags}</div>` : ""}
-      <div class="by"><span>${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div>
+      <div class="by"><span>${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><div class="acts">${SHARE("share")}<a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div></div>
       <span class="lab ls">✓ SAVE</span><span class="lab lk">✕ SKIP</span><span class="lab lo">OPEN</span>
       ${saved ? `<div class="stamp">SAVED</div>` : ""}
       ${note ? `<div class="sticky" data-a="note" title="Your note: tap to edit">${esc(note)}</div>` : ""}`;
@@ -471,7 +484,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       if (cut) ol.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read more ›</button>`);
     }
     $("#ctrl").hidden = false; $("#hint").hidden = false;
-    for (const b of document.querySelectorAll("#ctrl [data-a=save],#ctrl [data-a=note],#ctrl [data-a=share]")) b.disabled = !story;
+    for (const b of document.querySelectorAll("#ctrl [data-a=save],#ctrl [data-a=note]")) b.disabled = !story;
     $("#ctrl [data-a=undo]").disabled = !undo.length;
     const svb = $("#ctrl [data-a=save]"); svb.setAttribute("aria-pressed", sv); svb.title = sv ? "Saved: tap to remove from Notebook" : "Save to Notebook (→)";
     // Up next: the following 4 stories.
@@ -484,7 +497,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   }
 
   // ---- actions ----
-  function go(i, anim = true) { st.pos = Math.max(0, Math.min(deck.length - 1, i)); draw(anim); }
+  function go(i, anim = true) { window.MKTShare?.close(); st.pos = Math.max(0, Math.min(deck.length - 1, i)); draw(anim); }
   function fly(dir, then) {
     const el = $("#deck .c1");
     if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return then();
@@ -563,7 +576,8 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   // ---- share (docs/share.js: the same menu + HD picture engine as the rest of the site) ----
   const PAPER_BG = "#fffaf1";
   function shareStory(btn) {
-    const c = cur(); if (c?.kind !== "story" || !window.MKTShare) return;
+    const c = cur(); if (!c || !window.MKTShare) return;
+    if (c.kind !== "story") return sharePaper(btn); // the brief and the last card share the whole paper
     MKTShare.toast = (t) => toast(t);
     MKTShare.open(btn, { title: c.h, link: c.l, copied: "Headline and link copied", card: () => ({ name: c.h, bg: PAPER_BG,
       footL: "Today's paper on MKT Flash", footR: "mktflash.in/paper", label: { t: c.paper === "et" ? `ET · ${String(c.sec).toUpperCase()}` : `${c.name.toUpperCase()} · PAGE ${c.p}`, c: "#221d16", fill: PAPER_BG },
@@ -601,7 +615,8 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (c?.kind === "brief") {
       b.innerHTML = `<div class="sumin" role="dialog" aria-modal="true" aria-label="Today's paper in 5 lines">
         <div class="sumtop"><div class="meta">Today's paper in 5 lines · AI</div><button type="button" class="sumx" data-a="sumx" aria-label="Close">✕</button></div>
-        <h3>Before you start</h3><ol class="sumol">${c.b.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
+        <h3>Before you start</h3><ol class="sumol">${c.b.map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+        <div class="sumbar"><div class="acts">${SHARE("sharepaper")}</div></div></div>`;
       b.hidden = false; b.querySelector("[data-a=sumx]").focus(); return;
     }
     if (c?.kind !== "story" || !c.s) return;
@@ -609,7 +624,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       <div class="sumtop"><div class="meta">${esc(c.name)} · ${c.paper === "et" ? "" : `Page ${c.p} · `}${esc(c.sec || "")}</div><button type="button" class="sumx" data-a="sumx" aria-label="Close">✕</button></div>
       <h3>${esc(c.h)}</h3>${c.k ? `<p class="sk">${esc(c.k)}</p>` : ""}
       <p><span class="ai">✦ AI summary</span>${esc(c.s)}</p>
-      <div class="sumbar"><span class="sby">${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div></div>`;
+      <div class="sumbar"><span class="sby">${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><div class="acts">${SHARE("share")}<a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div></div></div>`;
     b.hidden = false; b.querySelector("[data-a=sumx]").focus();
   }
   function closeSum() { $("#sumBox").hidden = true; $("#sumBox").innerHTML = ""; }
