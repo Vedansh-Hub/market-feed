@@ -75,7 +75,7 @@ for (const [name, opts] of [
   mp.on("pageerror", e => errors.push("pib page error: " + e.message));
   mp.on("console", m => { if (m.type() === "error") errors.push("pib console: " + m.text().slice(0, 160)); });
   await mp.goto(SITE);
-  await mp.waitForSelector("#pibBtn", { timeout: 15000 });
+  await mp.waitForSelector("#pibBtn", { state: "attached", timeout: 15000 }); await mp.waitForSelector("article.item", { timeout: 15000 });
   // Phones reach it through the round Pages button (docs/menu.js), computers through the icon row.
   const openPib = async () => {
     if (await mp.locator(".pg-mbtn").isVisible()) { await mp.click(".pg-mbtn"); await mp.click('.pg-mlist [data-m="pib"]'); } else await mp.click("#pibBtn");
