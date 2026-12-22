@@ -30,6 +30,6 @@ const F = await radarFeed(db, {}, new Date(T0 + 60 * 60e3), 0), nm = Object.from
 for (const c of F.cos) console.log("CO " + JSON.stringify(c));
 for (const e of F.events) console.log("EV " + JSON.stringify({ t: e.title, s: e.s.map(s => s.src + ": " + s.title), m: e.m.map(m => `${nm[m.cid]} [${m.c}${m.r}${m.p ? " price" : ""}] ${m.w}`) }));
 console.log("MONEY " + JSON.stringify(F.money) + " error " + F.error);
-for (const q of ["copper prices double", "the government bans Chinese CCTV and drone parts", "Coal India halves underground mining"]) console.log("IF " + JSON.stringify({ q, a: (await whatIf(db, client, q)).m?.map(m => `${nm[m.cid]} ${m.c} ${m.h}: ${m.w}`) }));
+for (const q of ["copper prices double", "the government bans Chinese CCTV and drone parts", "Coal India halves underground mining"]) console.log("IF " + JSON.stringify({ q, a: (await whatIf(db, client, q)).m?.map(m => `${nm[m.cid]} ${m.c}: ${m.w}`) }));
 console.log("MONEY " + JSON.stringify((await radarFeed(db, {}, new Date(), 0)).money));
 fs.writeFileSync("/tmp/radar-feed.json", JSON.stringify(F)); console.log("FEED " + Buffer.from((await import("node:zlib")).gzipSync(JSON.stringify(F))).toString("base64"));

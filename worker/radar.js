@@ -346,6 +346,7 @@ export async function notify(db, send, t) {
 // ---- 5. companies --------------------------------------------------------------------------------------------------------
 export const FIND_SYSTEM = `A reader adds companies to a news radar by typing a name. Work out which stock-exchange-listed company anywhere in the world they mean, and describe its business for another AI that matches news to it.
 - Sure who it is: {"ok":1,"name":"usual full name without Limited","place":"country · exchange","about":"at most 20 words: what it sells and to whom, main brands or important subsidiaries, main raw material or cost"}
+- Readers are mostly in India: a short odd word is often an NSE or BSE symbol (MSUMI is Motherson Sumi Wiring India), so think of that before a foreign name-alike.
 - More than one listed company fits: {"ok":0,"ask":"one short question","options":["2 to 4 full names, each with a word on what it does"]}
 - You don't know it, or can't say what it does: {"ok":0,"ask":"one short question that would help, such as its business, city or stock symbol","options":[]}
 Only facts you are sure of. Never guess a business from the name. No numbers, share price or opinion. If it isn't listed itself but its parent is, say so in "ask" and offer the parent. Answer with only the JSON object.`;
@@ -393,14 +394,14 @@ export async function whatIf(db, client, text, model = OPUS) {
   const sys = `${RADAR_SYSTEM.split("\n\n")[0].replace("For each story, on its own, decide which of these companies should see it.", "A reader asks what would happen if something came true. Say which of these companies' businesses it would reach, and how.")}
 
 ${RADAR_SYSTEM.split("\n\n")[1].split("\n")[0].replace("Match a company when the story is about it", "Name a company when it is about it")} Each link must be real and explainable in one sentence. The closest first, at most 12; none if it reaches none of them.
-"n" the company's number, "w" how it would reach the company, at most 30 words with the steps in between; never that a share, profit or sales will rise or fall. "c" what it touches: "self", "demand", "costs", "supply", "rules", "loans" or "competition". "h" 1 if it would ease things for the company, -1 if it would make things harder, 0 if both or unclear.
-Answer with only one JSON object: {"m":[{"n":1,"w":"","c":"costs","h":-1}]}
+"n" the company's number, "w" how it would reach the company, at most 30 words with the steps in between; never that a share, profit or sales will rise or fall. "c" what it touches: "self", "demand", "costs", "supply", "rules", "loans" or "competition".
+Answer with only one JSON object: {"m":[{"n":1,"w":"","c":"costs"}]}
 
 The radar list:
 ${cos.map((c, i) => `${i + 1}. ${c.name}: ${c.about}`).join("\n")}`;
   const res = await client.messages.create({ model, max_tokens: 6000, output_config: { effort: "medium" }, system: sys, messages: [{ role: "user", content: "What if: " + q }] }, { timeout: 90e3 });
   const o = jsonOf(textOf(res), "m"); if (!o || !Array.isArray(o.m)) return { error: "The answer couldn't be read. Try again." };
-  return { q, m: o.m.map(x => ({ cid: cos[x?.n - 1]?.cid, w: clean(x?.w, 320), c: CHANNELS.includes(x?.c) || x?.c === "self" ? x.c : "demand", h: Math.sign(+x?.h || 0) })).filter(x => x.cid && x.w).slice(0, 12) };
+  return { q, m: o.m.map(x => ({ cid: cos[x?.n - 1]?.cid, w: clean(x?.w, 320), c: CHANNELS.includes(x?.c) || x?.c === "self" ? x.c : "demand" })).filter(x => x.cid && x.w).slice(0, 12) };
 }
 
 // ---- 6. learning from Correct / Wrong ------------------------------------------------------------------------------------

@@ -40,7 +40,7 @@ const client = { batches: {
     if (s.startsWith("For an investor's")) return msg(JSON.stringify({ moves: [{ t: "Copper price", c: "costs", w: "raw material" }], sig: /Eimco/.test(p.messages[0].content) ? [{ id: "coal", c: "demand", w: "Mines buy its machines" }, { id: "nonsense", w: "x" }] : [] }));
     if (s.startsWith("A news radar")) { const l = [...p.messages[0].content.matchAll(/^S(\d+)\. (.*)$/gm)].filter(m => /copper/i.test(m[2])).map(m => +m[1]), e = p.messages[0].content.match(/^E(\d+)\..*copper/im); return msg(JSON.stringify({ g: l.length > 1 || (e && l.length) ? [{ ...(e ? { e: +e[1] } : {}), s: l, t: "Copper at a record" }] : [] })); }
     if (s.startsWith("You write a short guide")) return msg("Rules\n- " + "Copper links to Sunlite are wanted. ".repeat(4));
-    if (s.includes("What if") || p.messages[0].content.startsWith("What if")) return msg('{"m":[{"n":10,"w":"Its raw material","c":"costs","h":-1}]}');
+    if (s.includes("What if") || p.messages[0].content.startsWith("What if")) return msg('{"m":[{"n":10,"w":"Its raw material","c":"costs"}]}');
     return msg("{}"); } } };
 let bell = []; const run = min => radarTick(db, {}, at(min), { client, send: async l => bell.push(l), getPolicy });
 
@@ -87,7 +87,7 @@ await L("2027-01-05T10:06:00Z"); await L("2027-01-05T11:07:00Z"); const S = awai
 ok(sentReqs.length === n2 && S.today > 5 && (await radarFeed(db, {}, new Date("2027-01-05T11:08:00Z"))).money.capped, "past $5 nothing is sent");
 ok((await radarAnswer(db, {}, "whatif", { text: "x" }, { client, t: new Date("2027-01-05T11:08:00Z") }))[1] === 429, "nor asked from the page");
 await L("2027-01-05T18:37:00Z"); ok(sentReqs.length > n2, "the next day it goes on, nothing lost");
-const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.h === -1 && wi[0].m[0].cid, "What if");
+const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.cid, "What if");
 await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");
 await radarAnswer(db, {}, "add", { companies: [{ name: "Vadilal Industries Ltd.", about: "again" }, { name: "Nvidia", place: "US", about: "AI chips" }] }, { t: at(300) }); ok((await radarFeed(db, {}, at(300))).cos.length === 17, "the same company isn't added twice");
 // small pieces
