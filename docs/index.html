@@ -901,16 +901,17 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:600px){
   html.bnav .search{display:none}
   html.bnav.sopen .search{display:flex}
-  /* the right-hand pages are in the Pages button on phones: hide their emptied group (owner, 21 Dec: its lines showed beside the box) */
-  html.bnav .search > .tmore{display:none}
+  /* the right-hand pages are in the Pages button on phones: hide both icon groups (owner, 21 Dec: its lines showed beside the box) */
+  html.bnav .search > .tiles{display:none}
   /* 20 Dec (owner): Search / Archive / Notebook show their names under the icon */
   .filters .ficon{flex:none;min-width:0;padding:2px 0 1px;gap:2px;border-radius:8px;color:var(--ink)}
   .filters .ficon .tl{font-size:9px;font-weight:500;letter-spacing:0}
   .filters .ficon .ic,.filters .ficon .ic svg{width:24px;height:24px}
   .filters .ficon[aria-expanded=true]{background:var(--chip)}
   html.bnav .filters{gap:6px;padding:8px 10px;justify-content:space-between}
-  /* owner, 20 Dec: Categories left, Search Archive Notebook Paper together in the middle, Sources right */
-  .filters .ficons{display:flex;align-items:center;gap:10px;flex:none}
+  /* owner, 20 Dec: Categories left, Search Archive Notebook together in the middle, Sources right.
+     22 Dec (owner, draft A): Paper moved into the Pages button, the freed space goes between the icons */
+  .filters .ficons{display:flex;align-items:center;gap:16px;flex:none}
   .filters .fsep{display:block;flex:none;width:1px;height:22px;background:var(--line);margin:0 1px}
   html.bnav .filters .tpk,html.bnav .filters .tpk:first-child{flex:0 1 auto}
   html.bnav .filters .tpk .pill{width:auto;padding:5px 10px;font-size:13px;gap:4px}
@@ -921,12 +922,12 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   html.bnav #toTop,html.bnav #toast,html.bnav #trayBack{transition:bottom .22s ease}
 }
 /* No ▾ arrows on phones (owner, 20 Dec: tried small ones, "no need for arrows"); names under Search/Archive/Notebook */
-@media(max-width:440px){html.bnav .filters{gap:4px;padding:8px 12px}html.bnav .filters .tpk .pill{padding:5px 10px;gap:4px}.filters .ficons{gap:8px}}
+@media(max-width:440px){html.bnav .filters{gap:4px;padding:8px 12px}html.bnav .filters .tpk .pill{padding:5px 10px;gap:4px}}
 /* No arrows on phones (owner, 20 Dec: tried again, they squeezed the 4 middle icons) */
 @media(max-width:600px){html.bnav .filters .pill::after{display:none}}
 /* Smallest phones (≤350 px, owner 20 Dec): icons only, no names, slimmer pills so the row stays one line.
    Safari draws text a little wider than Chromium: keep >=15 px spare at every width (no chevrons <=440 px). */
-@media(max-width:350px){html.bnav .filters{gap:3px;padding:8px 10px}html.bnav .filters .ficon{padding:0 3px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:23px;height:23px}html.bnav .filters .ficon .tl{display:none}html.bnav .filters .tpk .pill{padding:5px 6px;font-size:12px;gap:3px}.filters .ficons{gap:6px}}
+@media(max-width:350px){html.bnav .filters{gap:3px;padding:8px 10px}html.bnav .filters .ficon{padding:0 3px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:23px;height:23px}html.bnav .filters .ficon .tl{display:none}html.bnav .filters .tpk .pill{padding:5px 6px;font-size:12px;gap:3px}.filters .ficons{gap:10px}}
 </style>
 </head>
 <body>
@@ -1006,7 +1007,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="gnew">
       <div class="gnewhead"><h3>What's new</h3><button id="gHistBtn" class="ghistbtn" type="button" aria-expanded="false" aria-controls="gHist" title="Earlier updates" aria-label="Earlier updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
       <ul class="gnow">
-        <li>Today's paper: the morning's Mint and Economic Times, story by story, each with short highlights. Swipe right to save, left to skip. Tap Paper in the icon row.</li>
+        <li>Today's paper: the morning's Mint and Economic Times, story by story, each with short highlights. Swipe right to save, left to skip. Tap Paper in the icon row (on a phone, in the round menu button).</li>
         <li>Signals: India's economy in real numbers (power, vehicles, GST, credit, inflation and more) against a year ago, with a monthly AI headline, six key numbers marked good or bad, and what's just out or coming up. Tap Signals (the pulse line).</li>
         <li>Insights: search every day's picks at once with Archive search.</li>
         <li>Notebook: a new Paper tab for stories saved from Today's paper, and saved headlines now show Important or Notable and their highlights.</li>
@@ -2160,7 +2161,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (nav.parentNode === row) $(".top").after(nav);
   }
   placeFilters(); wideRow.addEventListener("change", () => { openPicker(null, false); placeFilters(); placeMore(); });
-  // Phones: Search, Archive, Notebook, Paper into the filter row (owner, 19-20 Dec). The other pages are in the round
+  // Phones: Search, Archive, Notebook into the filter row (owner, 19-20 Dec; Paper left it on 22 Dec). The other pages are in the round
   // Pages button (docs/menu.js; owner, 22 Dec: replaces the bottom bar); their tiles stay in the page, hidden, as its masters.
   const phoneRow = matchMedia("(max-width: 600px)");
   function placeBottom() {
@@ -2171,9 +2172,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const sb = $("#searchBtn"), ab = $("#archiveBtn"), nb = $("#notebookBtn"), pb = $("#paperBtn");
     if (on) {
       if (!sep) { sep = document.createElement("span"); sep.className = "ficons"; }
-      [sb, ab, nb, pb].forEach(b => b.classList.add("ficon")); sep.replaceChildren(sb, ab, nb, pb); $("#siteBtn").parentNode.before(sep);
+      [sb, ab, nb].forEach(b => b.classList.add("ficon")); sep.replaceChildren(sb, ab, nb); $("#siteBtn").parentNode.before(sep);
     } else {
-      [sb, ab, nb, pb].forEach(b => b.classList.remove("ficon"));
+      [sb, ab, nb].forEach(b => b.classList.remove("ficon"));
       // back in their old order, each after a thin line
       // two groups (owner, 20 Dec): Search Archive Notebook Paper in the middle, the other pages on the right; Insights last
       const fill = (box, ids) => { box.textContent = ""; ids.forEach((id, i) => { if (i) { const l = document.createElement("span"); l.className = "vsep ssep"; l.setAttribute("aria-hidden", "true"); box.append(l); } box.append(document.getElementById(id) || [sb, ab, nb, pb].find(b => b.id === id)); }); };

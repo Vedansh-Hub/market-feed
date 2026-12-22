@@ -954,7 +954,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. **Order (owner, 22 Dec, "visual
   consistency"):** computers = Live Archive Notebook Paper Chat Policy PIB Insights Signals (`PAGES`; same as the live feed's icons), in three
   groups with a space + thin line between (`GROUPS`: Live | Archive Notebook Paper | the rest; owner picked draft B, page-menu/pc-groups-sheet.png); phone list =
-  the old phone order Live Archive Notebook Paper Signals Policy Chat PIB Insights (`PHONE`; the live feed's own list leaves out Archive, Notebook, Paper: they are at its top, `ON_TOP`). New
+  Live Archive Notebook Signals Policy Chat PIB Insights Paper (`PHONE`; Paper last: owner, 22 Dec; the live feed's own list leaves out Archive and Notebook: they are at its top, `ON_TOP`; Paper left the phone top row for the list on 22 Dec, owner's draft A: Categories · Search Archive Notebook, 16 px apart · Sources). New
   page = one line in `PAGES`, its name in `PHONE` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
