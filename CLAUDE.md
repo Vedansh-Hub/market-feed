@@ -910,7 +910,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `.tiles.tmore` = Chat | Policy | PIB | Signals | Insights at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
   601-1150 px: a thin line before the right group. Phones: filter row = Categories · [Search Archive Notebook Paper]
   (`.ficons`) · Sources; bottom bar unchanged (Signals Policy Chat PIB Insights).
-- **Bottom bar on phones (19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
+- **Bottom bar on phones (REPLACED 22 Dec by the round Pages button, see "Page menu on every page"; 19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
   `placeFilters`) sets html.bnav, moves #searchBtn/#archiveBtn/#notebookBtn (class `.ficon`; since 20 Dec 24 px icon + 9 px name underneath, ≤350 px icons only (23 px); NO ▾ arrows on phones (owner, 20 Dec, twice: they squeeze the middle icons), row 12 px from the screen edges) + a `.fsep` line to the start of
   `nav.filters`, and Notebook/Policy/Chat/PIB/Insights (owner's order, 19 Dec night) into a fixed `#bnav` at the bottom (safe-area padding). `.search` is hidden
   there; Search open (html.sopen) shows the box in the frozen top bar. `bnavScroll`: down >12 px = bar slides away, up = back,
@@ -941,6 +941,18 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "banVisits"; readers from before = 99 = never), gone for good on ✕ or "Show me" ("tourBanOff"). Install card: from the first
   visit, same rules as before (✕ = 30 days, never after install / in the app). Phones: title + short line + full-width button with
   icon. While both show, "Install app" without Chrome's box opens the install sheet (`#instPanel`) instead of steps in the card.
+- **Page menu on every page (owner, 22 Dec: "I have to toggle between pages many times"; picked from drafts in project files
+  page-menu/; docs/menu.js):** computers ≥821 px = icon row `.pg-mrow` in the header of the 8 side pages (Live Insights Paper PIB
+  Signals Policy Chat Archive Notebook; the live feed keeps its own icons; not pinned except on Chat). Phones/narrow = round button
+  `.pg-mbtn` bottom right → list `.pg-mlist` of all nine; slides away scrolling down, back on scrolling up (--mfh / --bnh = its room,
+  so ↑, toasts and Notebook's + sit above it); on Chat and Paper it sits in the header (`inHead`: their bottom corner is taken).
+  It REPLACED the live feed's phone bottom bar (`#bnav` is gone; the class html.bnav still means "phone layout"); the five tiles stay
+  in the page, hidden, as the masters of badges and clicks. "← Live feed" links are hidden while the menu runs. Badges on side pages:
+  PIB brief + unread chat (`refresh`, ≤1 ask / 2 min per tab, sessionStorage "menuNew"). Insights/Signals motion on phones plays when
+  the list opens next (`MKTMenu.wake`). **Every page opens in the SAME tab, computers too** (`openPage`; was a new tab; only the
+  Console still gets one); the feed returns to its place (returnCopy ≤30 min); Ctrl/⌘ + click = new tab. Known cost, told to the
+  owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. New
+  page = one line in `PAGES` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.
