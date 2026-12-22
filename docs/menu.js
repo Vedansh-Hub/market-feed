@@ -1,7 +1,7 @@
 // The page menu (owner, 22 Dec: "I have to toggle between pages many times, feels inefficient"; he picked the looks).
 //  - Computers and tablets (≥821 px): the live feed's icon row in the header of every other page, one click to any page.
-//  - Phones and narrow windows: a round button at the bottom, left of every page's share and bookmark buttons (owner,
-//    22 Dec evening: in the corner it sat over them and people pressed them by mistake), the same spot on every page;
+//  - Phones and narrow windows: a round button at the bottom, in the exact middle of every page (owner, 22 Dec evening:
+//    in the corner it sat over share and bookmark and people pressed them by mistake; anything in between looked awkward);
 //    it opens the list of pages. The ↑ sits beside it. It slides away while scrolling down, back on scrolling up. On Chat and Paper it sits in the header instead:
 //    the message box (Chat) and the card buttons (Paper) are in that corner.
 // Side pages load it right after their </header> (not deferred, so the row is there from the first paint) and their
@@ -53,7 +53,7 @@
 .pg-ms{flex:0 12 39px;min-width:5px;align-self:center;height:26px;background:linear-gradient(var(--line,#8885),var(--line,#8885)) center/1px 100% no-repeat}
 .pg-mrow .pg-mi{flex:0 1 66px;min-width:0;flex-direction:column;gap:3px;padding:5px 4px 4px}
 .pg-mrow .pg-mn{font-size:11px;line-height:1.1;font-weight:600;color:var(--mg);white-space:nowrap}
-.pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:118px;bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s;-webkit-tap-highlight-color:transparent}
+.pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:calc(50% - 26px);bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s;-webkit-tap-highlight-color:transparent}
 .pg-mbtn svg{width:23px;height:23px}.pg-mbtn .x,.pg-mbtn[aria-expanded=true] .g{display:none}.pg-mbtn[aria-expanded=true] .x{display:block}
 .pg-mbtn>.pg-mb{top:1px;right:1px;width:13px;height:13px;border:2px solid light-dark(#fff,#171a1e)}
 .pg-mbtn.away{transform:translateY(90px);opacity:0;pointer-events:none}
@@ -61,7 +61,7 @@
 .pg-mbtn.top{position:relative;right:auto;bottom:auto;z-index:auto;flex:none;width:38px;height:38px;box-shadow:none}
 .pg-mbtn.top svg{width:18px;height:18px}.pg-mbtn.top>.pg-mb{top:-2px;right:-2px}
 .pg-mveil2{position:fixed;inset:0;z-index:89;background:rgba(18,18,20,.34)}
-.pg-mlist{position:fixed;right:118px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);z-index:90;box-sizing:border-box;width:186px;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:18px;background:var(--mp);box-shadow:0 14px 40px rgba(0,0,0,.28);transform-origin:100% 100%;animation:pg-mpop .14s ease-out}
+.pg-mlist{position:fixed;right:calc(50% - 93px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);z-index:90;box-sizing:border-box;width:186px;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:18px;background:var(--mp);box-shadow:0 14px 40px rgba(0,0,0,.28);transform-origin:50% 100%;animation:pg-mpop .14s ease-out}
 .pg-mlist.top{right:14px;bottom:auto;top:62px;transform-origin:100% 0}
 .pg-mlist .pg-mi{gap:15px;min-height:47px;padding:0 14px}.pg-mlist .pg-mn{font-size:15px;font-weight:600}
 @keyframes pg-mpop{from{opacity:0;transform:scale(.94)}}
@@ -80,7 +80,7 @@ html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692p
 html.mchat header{position:sticky}
 html.mmenu:not(.mflat) header{background:var(--panel)}html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
 @media(min-width:821px) and (max-width:1130px){html.mchat header>.adm{display:none!important}} /* no room beside the row; the Console is one tap from the live feed */
-html.mfab body #toTop{right:180px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 3px)}
+html.mfab body #toTop{right:calc(50% + 38px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 3px)}
 html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
 @media(max-width:600px){html.mtop header{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.pg-mbtn,.pg-mlist,.pg-mwake .wln,.pg-mwake .wst{transition:none;animation:none}}`;
