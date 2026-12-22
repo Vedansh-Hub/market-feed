@@ -1313,6 +1313,8 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   posts one due item a minute; Cancel schedule), Reject (two taps). Dashboard "Needs you": X posts to review / didn't go
   out (/ai/x/qcount). A post stuck "posting" 10 min = failed (never re-posted by itself). Finished rows kept 30 days.
   Nothing posts by itself except what the owner scheduled.
+  **One card = title + link (`qKey`, owner, 22 Dec):** Mint stories on one printed page share a link; keyed by link alone, sending
+  one marked the others "Sent for review" and the queue refused them. "Sent ✓" also clears when the menu is opened again.
   **No jump to the top on phones (owner, 21 Dec):** every Console redraw ran `scrollIntoView` on the open page's chip in
   `#ptabs`, which also scrolled the WHOLE page up to the chip row; now only the chip row scrolls sideways. X queue redraws
   also keep scrollY, pictures keep their shape while re-decoding (`qRatio`, `picHtml`), and the minute refresh redraws

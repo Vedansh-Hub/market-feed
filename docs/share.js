@@ -331,13 +331,13 @@
   // the Console's X queue as the first version.
   const tweets = new Map(); // card key + card text → {text, rejected: [], busy, error, copied}
   const fnv = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
-  const twKey = it => { const id = String(it.link || it.title || "").slice(0, 500); return id && id + "#" + fnv(cardText(it)); };
+  const twKey = it => { const id = qKey(it); return id && id + "#" + fnv(cardText(it)); };
   async function askTweet(it, fresh) {
     const k = twKey(it); if (!k) return;
     const s = tweets.get(k) || { rejected: [] }; tweets.set(k, s);
     if (s.busy || (s.text && !fresh)) return paintTweet();
     s.busy = true; s.error = ""; s.copied = false; paintTweet();
-    try { const j = await window.MKTAdmin.call("ai/tweet", { k: String(it.link || it.title || "").slice(0, 500), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
+    try { const j = await window.MKTAdmin.call("ai/tweet", { k: qKey(it), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
     catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
     s.busy = false; paintTweet();
   }
@@ -365,7 +365,9 @@
   }
   const paintQ = paintTweet;
   const queued = new Map(); // card key → {busy, done, err, waiting, note}
-  const qKey = it => String(it.link || it.title || "").slice(0, 500);
+  // One card = its title AND link: all Mint stories on one printed page share a link, so with the link alone sending one made
+  // the others say "Sent for review" too, and the queue refused them as "already waiting" (owner, 22 Dec).
+  const qKey = it => [it.title, it.link].filter(Boolean).join(" | ").slice(0, 500);
   function xPicture(it) { // the X-sized picture as a data URL (PNG; JPEG when the PNG is over X's limit)
     if (cur && cur.item === it && cur.xImg) return cur.xImg;
     const c = canvas(it.card(), true);
@@ -502,6 +504,7 @@ p.twdone{margin:0}
     const m = ensure();
     if (!m.hidden && cur?.btn === btn) return close();
     close(); cur = { btn, item, y: scrollY };
+    if (queued.get(qKey(item))?.done) queued.delete(qKey(item)); // "Sent ✓" only right after sending: it may have been posted or rejected since; the queue itself refuses a double
     try { document.fonts?.load(`800 22px ${INTER}`, (item.title || "") + "₹"); document.fonts?.load(`600 25px ${SERIF}`, item.title || "a"); document.fonts?.load(`italic 400 15px ${SERIF}`, "a"); } catch {} // ready before Picture is tapped
     paintMain();
     m.hidden = false; place();
