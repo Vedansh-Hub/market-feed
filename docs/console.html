@@ -554,19 +554,36 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       if (im && r.image) im.outerHTML = picHtml(id, r.image);
     }).catch(() => {});
   }
+  // PIB's daily brief joins the queue by itself at 6 AM (owner, 22 Dec), without a picture: this page draws it (the same card
+  // as Share on /pib, X-sized) and saves it with the post.
+  let shareJs = null;
+  const loadShare = () => shareJs ||= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "share.js"; s.onload = ok; s.onerror = () => { shareJs = null; no(new Error("share.js")); }; document.head.append(s); });
+  async function qDraw(r) {
+    const id = r.id; if (qBusy.get(id)) return;
+    qBusy.set(id, "draw"); qPics.set(id, "");
+    try {
+      await loadShare();
+      await Promise.all(["400 16px Inter", "700 16px Inter", "800 22px Inter"].map(f => document.fonts.load(f, "A₹"))).catch(() => {});
+      const image = MKTShare.xImage(MKTShare.briefSpec(r.draw));
+      await callAi("x/qpicset", { id, image });
+      qPics.set(id, image); r.draw = null; if (qRow(id)) qRow(id).draw = null;
+    } catch (err) { if (err.message !== "locked") qMsg = `<span class="warnt">Couldn't draw the brief's picture. Tap Refresh to try again.</span>`; }
+    qBusy.delete(id);
+    if (view === "xqueue" && !document.activeElement?.classList?.contains("xqt")) render();
+  }
   function xqItem(r) {
     const id = r.id, text = qText.has(id) ? qText.get(id) : (r.text || ""), n = [...text].length, busy = qBusy.get(id) || "";
-    const old = Date.now() - r.at > 3 * 3600e3;
+    const old = Date.now() - r.at > (r.brief ? 24 : 3) * 3600e3; // the daily brief stays good all day
     const pic = qPics.get(id);
-    if (pic === undefined) qPic(id);
+    if (!r.draw && pic === undefined) qPic(id);
     const st = r.state === "sched" ? `<span class="st">Scheduled · ${esc(when(r.due))}</span>` : r.state === "failed" ? `<span class="st warnt">Didn't post</span>` : r.state === "posting" ? `<span class="st">Posting…</span>` : "";
     const vs = (r.versions || []).length > 1 ? `<span class="xqv"><span>AI versions</span>${r.versions.map((v, i) => `<button type="button" data-a="qver" data-i="${i}" aria-pressed="${v === text}">${i + 1}</button>`).join("")}</span>` : "";
     const sure = a => qArmed === a + ":" + id;
     const acts = r.state === "posting" ? ""
       : r.state === "sched"
       ? `<button type="button" class="${sure("post") ? "sure" : "main"}" data-a="qpost"${busy ? " disabled" : ""}>${busy === "post" ? "Posting…" : sure("post") ? "Tap again to post now" : "Post now"}</button><button type="button" data-a="qunsched">Cancel schedule</button>`
-      : `<button type="button" class="${sure("post") ? "sure" : "main"}" data-a="qpost"${busy || n > 280 ? " disabled" : ""}>${busy === "post" ? "Posting…" : sure("post") ? "Tap again to post" : "Post now"}</button>` +
-        `<button type="button" data-a="qschedAsk"${busy || n > 280 ? " disabled" : ""}>Schedule…</button>` +
+      : `<button type="button" class="${sure("post") ? "sure" : "main"}" data-a="qpost"${busy || r.draw || n > 280 ? " disabled" : ""}>${busy === "post" ? "Posting…" : sure("post") ? "Tap again to post" : "Post now"}</button>` +
+        `<button type="button" data-a="qschedAsk"${busy || r.draw || n > 280 ? " disabled" : ""}>Schedule…</button>` +
         `<button type="button" data-a="qnew"${busy ? " disabled" : ""}>${busy === "ai" ? "Writing…" : "New AI version"}</button>` +
         `<button type="button" class="${sure("rej") ? "sure" : "bad"}" data-a="qrej"${busy ? " disabled" : ""}>${sure("rej") ? "Tap again to reject" : "Reject"}</button>`;
     const sched = qSched === id ? `<div class="xqs"><input type="datetime-local" id="qWhen" value="${localInput(Date.now() + 3600e3)}" aria-label="When to post"><button type="button" class="main" data-a="qsched">Set</button><button type="button" data-a="qschedX">Cancel</button>
@@ -588,7 +605,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const head = !x.connected ? `<b>X isn't connected.</b> <button type="button" class="lnk" data-view="xacct">Connect it in X account</button> before posting.`
       : x.broken ? `<b>X stopped accepting our login.</b> <button type="button" class="lnk" data-view="xacct">Reconnect in X account</button>.`
       : `Posting as <b>@${esc(x.user)}</b> · today ${x.today || 0} of ${x.max || 20} · this month ${x.month || 0} (≈ $${((x.month || 0) * (x.usd || 0.015)).toFixed(2)})`;
-    return `<div class="bar"><span>Cards you sent with Share → X → Send to review. The AI's post text is ready: edit it, ask for another version, then post now or schedule. Links aren't allowed (X charges ~13× more for them).</span></div>
+    return `<div class="bar"><span>Cards you sent with Share → X → Send to review. The AI's post text is ready: edit it, ask for another version, then post now or schedule. PIB's daily brief comes here by itself every morning. Links aren't allowed (X charges ~13× more for them).</span></div>
       <div class="it"><div class="txt">${head}</div></div>
       ${qMsg ? `<div class="it"><div class="txt">${qMsg}</div></div>` : ""}
       ${open.length ? open.map(xqItem).join("") : `<div class="empty">Nothing waiting. On any card: Share → X → Send to review.</div>`}
@@ -644,8 +661,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const n = [...e.target.value].length, el = document.querySelector(`[data-n="${id}"]`);
     if (el) { el.textContent = n + "/280"; el.className = "cnt" + (n > 280 ? " warnt" : ""); }
     fitQ(e.target);
-    const pb = e.target.closest(".xq")?.querySelector("[data-a=qpost]"); if (pb && !qBusy.get(id)) pb.disabled = n > 280;
-    const sb = e.target.closest(".xq")?.querySelector("[data-a=qschedAsk]"); if (sb && !qBusy.get(id)) sb.disabled = n > 280;
+    const pb = e.target.closest(".xq")?.querySelector("[data-a=qpost]"); if (pb && !qBusy.get(id) && !qRow(id)?.draw) pb.disabled = n > 280;
+    const sb = e.target.closest(".xq")?.querySelector("[data-a=qschedAsk]"); if (sb && !qBusy.get(id) && !qRow(id)?.draw) sb.disabled = n > 280;
   });
   document.addEventListener("focusout", e => { // keep an edit on the server too (another device sees it)
     if (!e.target.classList?.contains("xqt") || e.target.readOnly) return;
@@ -950,7 +967,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "xacct") { data = { rows: [], x: await callAi("x/status") }; }
-      else if (view === "xqueue") { const q = await callAi("x/queue"); if (auto && data?.q && JSON.stringify(q) === JSON.stringify(data.q)) return; data = { rows: [], q }; } // the minute refresh with nothing new = no redraw
+      else if (view === "xqueue") { const q = await callAi("x/queue"); if (auto && data?.q && JSON.stringify(q) === JSON.stringify(data.q)) return; data = { rows: [], q }; (q.open || []).filter(r => r.draw).forEach(qDraw); } // the minute refresh with nothing new = no redraw
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
       else { data = await call(`list?view=${view}`); counts = data.counts || counts; if (!roomInfo) call("room").then(r => { roomInfo = r; paintSide(); }).catch(() => {}); }
       loaded = Date.now(); render();

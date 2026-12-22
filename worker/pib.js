@@ -322,6 +322,17 @@ export async function briefsDue(db, t) {
   return days.filter(d => !have.has(d) && !waiting.has(d) && (d < yest || (d === yest && yestReady))).slice(0, BRIEF_PER_RUN);
 }
 
+// The finished day's brief for the Console's X queue (owner, 22 Dec), once a morning: only when it is final (last look done,
+// nothing of that day waiting for the AI, no rewrite due). meta pib_x_queued = the day handed over.
+export async function briefForX(db, t) {
+  const h = istHour(t), yest = prevDay(istDay(t));
+  if (h < 6 || h >= 12 || (await getMeta(db, "pib_x_queued")) === yest) return null;
+  if (h === 6 && (await getMeta(db, "pib_last_look")) !== yest) return null;
+  const br = (await db.all("SELECT day, n, b FROM pib_brief WHERE day = ? AND n > 0", yest))[0];
+  if (!br || (await db.all("SELECT id FROM pib WHERE day = ? AND ai IS NULL AND tries < 3 LIMIT 1", yest)).length || (await briefsDue(db, t)).includes(yest)) return null;
+  return { day: br.day, n: br.n, b: JSON.parse(br.b) };
+}
+
 // --- Important releases into the live feed (owner, 19 Dec: step 5) -----------------------------------------
 // An RSS feed of today's Important releases, built straight from D1 for the hub (FEEDS entry with pib: true)
 // and served at /pib/rss. Time = when MKT Flash first saw the release (PIB gives no time), like SEBI.
@@ -400,6 +411,10 @@ export async function pibTick(db, env, t = new Date(), opts = {}) {
         if (n >= 3) await db.batch([["INSERT INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?) ON CONFLICT(day) DO UPDATE SET at = excluded.at", [d, "[]", t.toISOString()]]]).catch(() => {});
       }
     }
+    if (opts.queueBrief) try {
+      const br = await briefForX(db, t);
+      if (br) { await opts.queueBrief(br); await setMeta(db, "pib_x_queued", br.day); log.xQueued = br.day; }
+    } catch (e) { log.xError = e.message.slice(0, 160); }
   }
   return log;
 }

@@ -1353,6 +1353,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   posts one due item a minute; Cancel schedule), Reject (two taps). Dashboard "Needs you": X posts to review / didn't go
   out (/ai/x/qcount). A post stuck "posting" 10 min = failed (never re-posted by itself). Finished rows kept 30 days.
   Nothing posts by itself except what the owner scheduled.
+  **PIB's daily brief joins the queue by itself (owner, 22 Dec, Worker code 177):** once the 6 AM brief is final (`briefForX` in
+  pib.js, 6 AM-noon IST, meta pib_x_queued) → `xQueueBrief`: k "pib-brief:<day>", text "PIB BRIEF - 21st DECEMBER 2026" (owner's
+  wording, no AI call), once per day. The Worker can't draw: the Console draws the picture when the queue is opened (`draw` in the
+  list → `qDraw` → share.js `briefSpec` + `xImage`, same card as /pib's Share → /ai/x/qpicset); no Post / Schedule before that. Brief
+  rewritten while waiting = drawn again. Auto-sending was discussed: it would need a picture drawn without a browser.
   **One card = title + link (`qKey`, owner, 22 Dec):** Mint stories on one printed page share a link; keyed by link alone, sending
   one marked the others "Sent for review" and the queue refused them. "Sent ✓" also clears when the menu is opened again.
   **No jump to the top on phones (owner, 21 Dec):** every Console redraw ran `scrollIntoView` on the open page's chip in

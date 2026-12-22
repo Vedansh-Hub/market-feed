@@ -420,7 +420,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const tagsHtml = it => (it.ai.t || []).map(t => `<button type="button" class="tchip" data-tag="${esc(tagKey(t))}" title="Every release tagged ${esc(t)}">${esc(t)}</button>`).join("");
   // ---------- Share (owner, 20 Dec): the same menu + picture card as the live feed (docs/share.js) ----------
   const fCard = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
-  const fBriefDay = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "short", year: "numeric" });
   const PIB_FOOT = { footL: "Government releases, sorted daily", footR: "mktflash.in/pib" };
   function shareRelease(btn, it) {
     MKTShare.toast = toast;
@@ -436,15 +435,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   function shareBrief(btn, d) {
     MKTShare.toast = toast;
-    const url = `https://mktflash.in/pib?d=${d.day}#brief`, when = fBriefDay.format(noon(d.day));
-    const bullet = x => { const m = /^([^:]{2,48}):\s+(.*)$/s.exec(String(x)); return m ? [{ t: m[1] + ": ", w: 700, c: "#1d1f22" }, { t: m[2] }] : String(x); };
-    MKTShare.open(btn, { title: `PIB daily brief · ${when}`, link: url, copied: "Brief link copied", card: () => ({ name: "pib-brief-" + d.day,
-      footL: "Daily PIB brief", footR: "mktflash.in/pib", label: { t: "PIB BRIEF", c: "#2b2d31" },
-      blocks: [
-        { k: "meta", t: `${when} · from ${d.brief.n} important release${d.brief.n === 1 ? "" : "s"}` },
-        { k: "title", t: "What the government announced" },
-        { k: "bullets", items: d.brief.b.map(bullet), dot: "#b83a34" }
-      ] }) });
+    const url = `https://mktflash.in/pib?d=${d.day}#brief`, spec = MKTShare.briefSpec({ day: d.day, n: d.brief.n, b: d.brief.b });
+    MKTShare.open(btn, { title: `PIB daily brief · ${spec.when}`, link: url, copied: "Brief link copied", card: () => spec });
   }
   function relHtml(it, saved, withMin) {
     const s = saved.get(nbId(it));

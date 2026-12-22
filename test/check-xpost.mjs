@@ -3,7 +3,7 @@
 // Run: node test/check-xpost.mjs
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
-import { xConnect, xCallback, xStatus, xPost, xDisconnect, hasLink, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts } from "../worker/xpost.js";
+import { xConnect, xCallback, xStatus, xPost, xDisconnect, hasLink, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic, briefTitle } from "../worker/xpost.js";
 
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok  " : "FAIL") + "  " + m); if (!c) fails++; };
@@ -175,6 +175,24 @@ ok(sq.prepare("SELECT state FROM x_queue WHERE id = ?").get(q2).state === "faile
   const row = sq.prepare("SELECT text, versions FROM x_queue WHERE id = ?").get(o2.id);
   ok(s2 === 200 && o2.text === "Hook line.\n\nDetail line." && aiN === before && JSON.parse(row.versions).length === 1, "text from the share menu kept as version 1, no AI call");
   await xQueueEdit(db, { id: o2.id, action: "reject" }); }
+
+// PIB's daily brief (owner, 22 Dec): joins the queue by itself, drawn by the Console, never posted without its picture.
+{ ok(["2026-09-21", "2026-12-02", "2026-12-03", "2026-12-11", "2026-12-12", "2026-12-24"].map(briefTitle).join("|") === "PIB BRIEF - 21st SEPTEMBER 2026|PIB BRIEF - 2nd DECEMBER 2026|PIB BRIEF - 3rd DECEMBER 2026|PIB BRIEF - 11th DECEMBER 2026|PIB BRIEF - 12th DECEMBER 2026|PIB BRIEF - 24th DECEMBER 2026", "brief title: PIB BRIEF - 21st SEPTEMBER 2026");
+  sq.exec("CREATE TABLE IF NOT EXISTS pib_brief (day TEXT PRIMARY KEY, b TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL)");
+  const put = b => sq.prepare("INSERT OR REPLACE INTO pib_brief VALUES ('2026-12-22', ?, 2, 'x')").run(JSON.stringify(b)), br = { day: "2026-12-22", n: 2, b: ["Cabinet: ports", "Coal rises"] };
+  put(br.b);
+  ok(await xQueueBrief(db, br) && !(await xQueueBrief(db, br)), "one queue entry per brief");
+  const find = async () => (await xQueueList(env, db)).open.find(r => r.brief);
+  let r = await find();
+  ok(r.text === "PIB BRIEF - 22nd DECEMBER 2026" && r.draw?.b.length === 2 && !("card" in r), "waits with its text; the Console is asked to draw it");
+  const posts = () => calls.filter(c => c.url.endsWith("/2/tweets")).length, p0 = posts();
+  ok((await xQueueApprove(env, db, { id: r.id }))[1] === 409 && (await xQueueApprove(env, db, { id: r.id, due: Date.now() + 3600e3 }))[1] === 409 && posts() === p0, "no posting or scheduling without the picture");
+  ok((await xQueueSetPic(db, { id: r.id, image: IMG }))[1] === 200 && !(await find()).draw && (await xQueuePic(db, r.id))[1] === 200, "picture saved once");
+  put([...br.b, "Late: a third one"]);
+  r = await find(); ok(r.draw?.b.length === 3 && (await xQueuePic(db, r.id))[1] === 404, "brief written again while waiting = drawn again");
+  await xQueueSetPic(db, { id: r.id, image: IMG });
+  const [o3, s3] = await xQueueApprove(env, db, { id: r.id });
+  ok(s3 === 200 && posts() === p0 + 1 && !(await xQueueBrief(db, br)), `approved = posted, never queued again (${s3} ${o3.error || ""})`); }
 
 await xDisconnect(env, db);
 ok(!meta("x_auth") && calls.some(c => c.url.endsWith("/oauth2/revoke")), "disconnect = token revoked on X and forgotten");

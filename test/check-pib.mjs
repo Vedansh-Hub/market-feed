@@ -144,8 +144,8 @@ const jd = await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:
 ok(jd.judged === 1 && jd.brief === 1, `older day judged on request + its brief (${JSON.stringify(jd)})`);
 ok((await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:04:00Z"))).judged === 0, "asking again does nothing");
 // The day's brief (owner, 22 Dec): 6 AM IST the next morning, after one last look at the finished day.
-let looks = 0, pibDown = true; const lookedAt = [];
-const night = iso => pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date(iso), { client: judge, fetchToday: async () => ({ day: "2026-12-20", items: [] }), fetchText: async () => releaseText(page),
+let looks = 0, pibDown = true; const lookedAt = [], queuedX = [];
+const night = iso => pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date(iso), { client: judge, fetchToday: async () => ({ day: "2026-12-20", items: [] }), fetchText: async () => releaseText(page), queueBrief: async b => { queuedX.push(b); },
   fetchDay: async day => { looks++; if (pibDown) throw new Error("PIB answered 403"); lookedAt.push(day); return { day, items: day !== "2026-12-19" ? [] : [{ id: 13, title: "Cabinet approves container manufacturing scheme, part two", ministry: "Cabinet" }] }; } });
 ok(!(await night("2026-12-19T16:31:00Z")).brief && !(await night("2026-12-19T19:05:00Z")).brief && looks === 0, "no brief at 10 PM or just after midnight");
 await night("2026-12-19T23:35:00Z"); // 5:05 AM, PIB down
@@ -155,6 +155,7 @@ pibDown = false;
 const lb = await night("2026-12-20T00:35:00Z"); // 6:05 AM
 ok(looks === 2 && lb.added === 1 && lb.judged === 1 && lb.brief?.includes("2026-12-19"), `last look finds the late release, then the brief is written (${JSON.stringify(lb)})`);
 for (const m of ["00:45", "00:55", "01:05", "01:15"]) await night(`2026-12-20T${m}:00Z`);
+ok(queuedX.length === 1 && queuedX[0].day === "2026-12-19" && queuedX[0].n === 2 && queuedX[0].b.length === 1, `the final brief goes to the X queue once (${JSON.stringify(queuedX)})`);
 ok(lookedAt.join() === "2026-12-19,2026-12-18,2026-12-17,2026-12-16,2026-12-15", `then the 4 days before, one per slot (${lookedAt})`);
 for (const m of ["23:35", "23:45", "23:55"]) await night(`2026-12-20T${m}:00Z`);
 for (const m of ["00:05", "00:15", "00:25", "00:35"]) await night(`2026-12-21T${m}:00Z`);

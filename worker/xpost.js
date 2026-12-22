@@ -173,6 +173,51 @@ const versionsOf = r => { try { return JSON.parse(r?.versions || "[]"); } catch 
 const checkText = text => [...text].length > 280 ? "Text is longer than 280 characters"
   : hasLink(text) ? "Remove the link from the text: X charges ~13x more for a post with a link" : "";
 
+const savePic = (db, id, image, mime) => {
+  const parts = [db.prepare("DELETE FROM x_qpic WHERE q = ?").bind(id)];
+  for (let i = 0, n = 0; i < image.length; i += PIC_PART, n++) parts.push(db.prepare("INSERT INTO x_qpic (q, i, part) VALUES (?, ?, ?)").bind(id, n, (n ? "" : mime + ":") + image.slice(i, i + PIC_PART)));
+  return db.batch(parts);
+};
+const mimeOf = s => /^data:image\/jpeg/.test(String(s || "")) ? "jpeg" : "png";
+const rawOf = s => String(s || "").replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
+
+// ---------- PIB's daily brief (owner, 22 Dec): once the 6 AM brief is final it joins the queue by itself, text
+// "PIB BRIEF - 21st DECEMBER 2026"; the owner approves it whenever there is time. The Worker can't draw, so the picture is
+// drawn by the Console the first time the queue is opened (`draw` in the list → POST /ai/x/qpicset) and nothing can be
+// posted or scheduled before that. A brief written again while it waits = new picture.
+const BRIEF_K = "pib-brief:";
+const isBrief = r => String(r?.k || "").startsWith(BRIEF_K);
+export function briefTitle(day) {
+  const [y, m, d] = day.split("-").map(Number), th = d % 100 >= 11 && d % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][d % 10] || "th";
+  return `PIB BRIEF - ${d}${th} ${["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"][m - 1]} ${y}`;
+}
+const briefCard = br => ("PIB daily brief\n" + br.b.join("\n")).slice(0, 4000);
+export async function xQueueBrief(db, br) { // br = {day, n, b: [bullets]}
+  await qTables(db);
+  const k = BRIEF_K + br.day, title = briefTitle(br.day);
+  if (await db.prepare("SELECT id FROM x_queue WHERE k = ? LIMIT 1").bind(k).first()) return false; // once per day, also after a Reject
+  await db.prepare("INSERT INTO x_queue (at, k, title, link, card, note, text, versions, state) VALUES (?, ?, ?, ?, ?, '', ?, ?, 'wait')")
+    .bind(Date.now(), k, title, `https://mktflash.in/pib?d=${br.day}#brief`, briefCard(br), title, JSON.stringify([title])).run();
+  return true;
+}
+// For the list: the brief to draw, or null when its picture is there and still right.
+async function briefToDraw(db, r) {
+  const row = await db.prepare("SELECT day, n, b FROM pib_brief WHERE day = ? AND n > 0").bind(r.k.slice(BRIEF_K.length)).first().catch(() => null);
+  if (!row) return null;
+  const br = { day: row.day, n: row.n, b: JSON.parse(row.b) }, card = briefCard(br);
+  if (r.state === "wait" && card !== r.card) { await db.prepare("UPDATE x_queue SET card = ? WHERE id = ?").bind(card, r.id).run(); await dropPic(db, r.id); return br; }
+  return await db.prepare("SELECT i FROM x_qpic WHERE q = ? LIMIT 1").bind(r.id).first() ? null : br;
+}
+export async function xQueueSetPic(db, body) { // {id, image}: the Console's drawing of a waiting brief
+  await qTables(db);
+  const r = await getQ(db, body?.id), image = rawOf(body?.image);
+  if (!r || !isBrief(r) || !["wait", "failed"].includes(r.state)) return [{ error: "Not waiting in the queue" }, 404];
+  if (!image) return [{ error: "Picture needed" }, 400];
+  if (image.length * 0.75 > MAX_IMAGE) return [{ error: "Picture is bigger than X's 5 MB limit" }, 413];
+  await savePic(db, r.id, image, mimeOf(body.image));
+  return [{ ok: true }, 200];
+}
+
 // suggest(card, rejected) → text (throws on failure). Kept outside so tests can stand in for the AI.
 async function addVersion(db, id, suggest, card, rejected) {
   const text = await suggest(card, rejected);
@@ -186,8 +231,7 @@ async function addVersion(db, id, suggest, card, rejected) {
 export async function xQueueAdd(env, db, body, suggest) {
   await qTables(db);
   const k = String(body?.k || "").slice(0, 500), card = String(body?.card || "").trim().slice(0, 4000);
-  const image = String(body?.image || "").replace(/^data:[^,]*,/, "").replace(/\s+/g, "");
-  const mime = /^data:image\/jpeg/.test(String(body?.image || "")) ? "jpeg" : "png";
+  const image = rawOf(body?.image), mime = mimeOf(body?.image);
   if (!k || !image) return [{ error: "Picture and card needed" }, 400];
   if (image.length * 0.75 > MAX_IMAGE) return [{ error: "Picture is bigger than X's 5 MB limit" }, 413];
   if (!body.again) {
@@ -196,9 +240,8 @@ export async function xQueueAdd(env, db, body, suggest) {
   }
   const r = await db.prepare("INSERT INTO x_queue (at, k, title, link, card, note, text, versions, state) VALUES (?, ?, ?, ?, ?, ?, '', '[]', 'wait') RETURNING id")
     .bind(Date.now(), k, String(body.title || "").slice(0, 500), String(body.link || "").slice(0, 500), card, String(body.note || "").trim().slice(0, 300)).first();
-  const id = r.id, parts = [];
-  for (let i = 0, n = 0; i < image.length; i += PIC_PART, n++) parts.push(db.prepare("INSERT INTO x_qpic (q, i, part) VALUES (?, ?, ?)").bind(id, n, (n ? "" : mime + ":") + image.slice(i, i + PIC_PART)));
-  await db.batch(parts);
+  const id = r.id;
+  await savePic(db, id, image, mime);
   let text = "", aiErr = "";
   // The share menu's suggested post (owner, 21 Dec evening: the AI box is back in Share → X) comes along as version 1:
   // no second AI call. Without it the AI writes the first version here as before.
@@ -211,14 +254,15 @@ export async function xQueueAdd(env, db, body, suggest) {
 // The queue for the Console: everything open + the newest 20 finished. No pictures (asked one by one: /ai/x/qpic).
 export async function xQueueList(env, db) {
   await qTables(db);
-  const open = (await db.prepare(`SELECT id, at, k, title, link, note, text, versions, state, due, err FROM x_queue WHERE state IN ${OPEN} ORDER BY COALESCE(due, at)`).all()).results || [];
+  const open = (await db.prepare(`SELECT id, at, k, title, link, card, note, text, versions, state, due, err FROM x_queue WHERE state IN ${OPEN} ORDER BY COALESCE(due, at)`).all()).results || [];
   const done = (await db.prepare("SELECT id, at, title, link, text, state, url, done FROM x_queue WHERE state IN ('posted','rejected') ORDER BY done DESC LIMIT 20").all()).results || [];
   const since = Date.now() - 864e5;
   for (const r of open) {
     r.versions = versionsOf(r);
     const p = r.k ? await db.prepare("SELECT tweet, user FROM x_posts WHERE k = ? AND at > ? ORDER BY id DESC LIMIT 1").bind(r.k, since).first() : null;
     r.postedBefore = p ? `https://x.com/${p.user || "i"}/status/${p.tweet}` : "";
-    delete r.k;
+    if (isBrief(r)) { r.brief = true; r.draw = await briefToDraw(db, r); }
+    delete r.k; delete r.card;
   }
   return { open, done, x: await xStatus(env, db) };
 }
@@ -261,6 +305,7 @@ export async function xQueueApprove(env, db, body) {
   if (!r || !["wait", "sched", "failed"].includes(r.state)) return [{ error: "Not waiting in the queue" }, 404];
   const text = String(body.text ?? r.text ?? "").replace(/\r/g, "").trim();
   const bad = checkText(text); if (bad) return [{ error: bad }, 400];
+  if (isBrief(r) && !(await db.prepare("SELECT i FROM x_qpic WHERE q = ? LIMIT 1").bind(r.id).first())) return [{ error: "The picture isn't drawn yet: open the X queue again in a moment" }, 409];
   const due = +body.due || 0;
   if (due > Date.now() + 60e3) {
     if (due > Date.now() + 14 * 864e5) return [{ error: "Pick a time within the next 14 days" }, 400];

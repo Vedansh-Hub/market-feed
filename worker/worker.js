@@ -13,7 +13,7 @@ import { syncAnswer } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
-import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts } from "./xpost.js";
+import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
@@ -349,7 +349,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-22h (PIB: last 5 days checked again each morning)";
+const CODE = "2026-12-22i (PIB brief joins the X queue each morning)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -357,7 +357,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 176; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 177; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1201,6 +1201,7 @@ async function aiAnswer(request, env, url) {
       const suggest = client ? async (card, rejected) => { const [o, st] = await tweetAnswer({ k: "queue", card, fresh: true, rejected }, env, client); if (st !== 200 || !o.text) throw new Error(o.error || "no text"); return o.text; } : null;
       if (what === "queue") { if (request.method !== "POST") return out(await xQueueList(env, env.ARCHIVE)); const [o, status] = await xQueueAdd(env, env.ARCHIVE, b, suggest); return out(o, status); }
       if (what === "qpic") { const [o, status] = await xQueuePic(env.ARCHIVE, b.id ?? url.searchParams.get("id")); return out(o, status); }
+      if (what === "qpicset" && request.method === "POST") { const [o, status] = await xQueueSetPic(env.ARCHIVE, b); return out(o, status); }
       if (what === "qsuggest" && request.method === "POST") { if (!suggest) return out({ error: "AI not set up" }, 503); const [o, status] = await xQueueSuggest(env.ARCHIVE, b, suggest); return out(o, status); }
       if (what === "approve" && request.method === "POST") { const [o, status] = await xQueueApprove(env, env.ARCHIVE, b); return out(o, status); }
       if (what === "qedit" && request.method === "POST") { const [o, status] = await xQueueEdit(env.ARCHIVE, b); return out(o, status); }
@@ -1543,7 +1544,7 @@ export default {
     // backfill. Switch off with the var PIB_OFF = "1". The AI (Haiku: Important + tags, summaries, daily brief) is ON
     // since 19 Dec (owner: "build 1 to 5"); var PIB_AI = "0" switches it off.
     if (env.ARCHIVE && env.PIB_OFF !== "1")
-      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "PIB" }) : null })
+      ctx.waitUntil(pibTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PIB_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "PIB" }) : null, queueBrief: b => xQueueBrief(env.ARCHIVE, b) })
         .then(l => console.log("pib:", JSON.stringify(l))).catch(e => console.log("pib failed:", e.message)));
     // Must read (19 Dec): one of the 22 feeds a minute (each every 30 min), then up to 2 new pieces checked for a
     // paywall and scored by Claude Opus. Var READS_OFF = "1" stops it; READS_AI = "0" = collect only.

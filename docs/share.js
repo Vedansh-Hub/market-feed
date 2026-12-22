@@ -368,11 +368,13 @@
   // One card = its title AND link: all Mint stories on one printed page share a link, so with the link alone sending one made
   // the others say "Sent for review" too, and the queue refused them as "already waiting" (owner, 22 Dec).
   const qKey = it => [it.title, it.link].filter(Boolean).join(" | ").slice(0, 500);
+  function xImage(spec) {
+    const c = canvas(spec, true), img = c.toDataURL("image/png");
+    return img.length * 0.75 > 4.5e6 ? c.toDataURL("image/jpeg", 0.92) : img;
+  }
   function xPicture(it) { // the X-sized picture as a data URL (PNG; JPEG when the PNG is over X's limit)
     if (cur && cur.item === it && cur.xImg) return cur.xImg;
-    const c = canvas(it.card(), true);
-    let img = c.toDataURL("image/png");
-    if (img.length * 0.75 > 4.5e6) img = c.toDataURL("image/jpeg", 0.92);
+    const img = xImage(it.card());
     if (cur && cur.item === it) cur.xImg = img;
     return img;
   }
@@ -570,6 +572,17 @@ p.twdone{margin:0}
     const desc = !sum && it.summary && String(it.summary).trim() !== String(it.title).trim() ? String(it.summary).replace(/\s+/g, " ").trim() : "";
     return headlineSpec({ title: it.title, site: it.site, when, level, tags: Array.isArray(ai.t) ? ai.t : it.tags || [], ai: sum, desc });
   }
+  // PIB's daily brief (the PIB page's Share, and the Console's X queue, which draws it each morning): d = {day, n, b: [bullets]}.
+  function briefSpec(d) {
+    const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "short", year: "numeric" }).format(new Date(d.day + "T12:00:00+05:30"));
+    const bullet = x => { const m = /^([^:]{2,48}):\s+(.*)$/s.exec(String(x)); return m ? [{ t: m[1] + ": ", w: 700, c: "#1d1f22" }, { t: m[2] }] : String(x); };
+    return { name: "pib-brief-" + d.day, when, footL: "Daily PIB brief", footR: "mktflash.in/pib", label: { t: "PIB BRIEF", c: "#2b2d31" },
+      blocks: [
+        { k: "meta", t: `${when} · from ${d.n} important release${d.n === 1 ? "" : "s"}` },
+        { k: "title", t: "What the government announced" },
+        { k: "bullets", items: d.b.map(bullet), dot: "#b83a34" }
+      ] };
+  }
   { const st = document.createElement("style"); st.textContent = CSS; document.head.append(st); } // the share icon is styled from the start
-  const api = window.MKTShare = { open, close, canvas, file, button, ICON, headlineSpec, storedHeadline, toast: null, openPage: null };
+  const api = window.MKTShare = { open, close, canvas, file, button, ICON, headlineSpec, storedHeadline, briefSpec, xImage, toast: null, openPage: null };
 })();
