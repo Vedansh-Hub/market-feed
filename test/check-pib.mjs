@@ -164,5 +164,12 @@ ok(tagHit.total === 2, `tag search finds both (${tagHit.total})`);
 { await d3.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES ('2026-12-17', '[\"a\"]', 2, 'x')", []], ["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES ('2026-12-18', '[]', 0, 'x')", []]]);
   const lb2 = await pibAnswer(d3, new URLSearchParams("brief=1"));
   ok(lb2.brief === "2026-12-17", `brief=1 gives the newest day with a real brief, for the home page dot (${lb2.brief})`); }
+{ // Days with more than 100 releases (22 Dec): D1 refuses a question with over 100 values.
+  const base = nodeDb(new DatabaseSync(":memory:")), d6 = { ...base, batch: q => base.batch(q), all: (q, ...v) => { if (v.length > 100) throw new Error("too many SQL variables"); return base.all(q, ...v); } };
+  pibSchemaReset();
+  const many = Array.from({ length: 130 }, (_, i) => ({ id: 5000 + i, title: "Release " + i, ministry: "m" })), day = "2026-12-22";
+  const run = (items, m) => pibTick(d6, { PIB_BACK_TO: "2099-01-01" }, new Date(`2026-12-22T14:0${m}:00Z`), { fetchToday: async () => ({ day, items }) });
+  const a = await run(many.slice(0, 97), 0), b = await run(many, 1), c = await run(many, 2);
+  ok(a.added === 97 && b.added === 33 && c.added === 0 && !b.error, `a day with 130 releases is saved whole, none twice (${a.added}/${b.added}/${c.added} ${b.error || ""})`); pibSchemaReset(); }
 console.log(fails ? `${fails} of ${n} checks FAILED` : `All ${n} PIB checks passed`);
 process.exit(fails ? 1 : 0);

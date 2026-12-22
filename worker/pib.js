@@ -107,7 +107,12 @@ export async function fetchPibDay(day) {
 // from the list they came from (a past-day page is the authority on its date).
 export async function savePib(db, day, items, now = new Date().toISOString()) {
   if (!items.length) return 0;
-  const known = new Set((await db.all(`SELECT id FROM pib WHERE id IN (${items.map(() => "?").join(",")})`, ...items.map(i => i.id))).map(r => r.id));
+  // D1 takes at most 100 values per question: a day with more releases is looked up in parts (22 Dec: PIB passed 100).
+  const known = new Set();
+  for (let k = 0; k < items.length; k += 80) {
+    const part = items.slice(k, k + 80);
+    for (const r of await db.all(`SELECT id FROM pib WHERE id IN (${part.map(() => "?").join(",")})`, ...part.map(i => i.id))) known.add(r.id);
+  }
   await db.batch(items.map(it => known.has(it.id)
     ? ["UPDATE pib SET day = ?, title = ?, ministry = ? WHERE id = ?", [day, it.title, it.ministry, it.id]]
     : ["INSERT INTO pib (id, day, title, ministry, seen) VALUES (?, ?, ?, ?, ?)", [it.id, day, it.title, it.ministry, now]]));
