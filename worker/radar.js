@@ -268,7 +268,7 @@ export async function submit(db, client, env, t) {
 export async function poll(db, client, t) {
   const open = await db.all("SELECT bid, MIN(at) AS at, COUNT(*) AS n FROM radar_req WHERE bid IS NOT NULL GROUP BY bid");
   if (!open.length) return null;
-  let done = 0, again = 0, given = 0, found = 0;
+  let done = 0, again = 0, given = 0, found = 0; const readKs = new Set();
   for (const o of open) {
     const info = await client.batches.get(o.bid), stale = Date.parse(o.at) < t.getTime() - 26 * 3600e3;
     if (info.processing_status !== "ended" && !stale) continue;
@@ -282,12 +282,13 @@ export async function poll(db, client, t) {
         else { again++; st.push(["UPDATE radar_req SET bid = NULL, tries = tries + 1 WHERE id = ?", [r.id]]); }
         continue;
       }
-      done++; found += ms.length; st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]);
+      done++; found += ms.length; parse(r.ks, []).forEach(k => readKs.add(k)); st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]);
       for (const m of ms) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [m.k, m.cid, m.w, m.a, m.c, m.p, m.r, t.toISOString(), r.back]]);
     }
     for (const p of chunk(st, 80)) await db.batch(p);
     if (done) await setMeta(db, "radar_read_at", t.toISOString());
   }
+  if (readKs.size) { const d = istDay(t), was = parse(await getMeta(db, "radar_read_n"), {}); await setMeta(db, "radar_read_n", JSON.stringify({ d, n: (was?.d === d ? was.n : 0) + readKs.size })); } // the page's "stories read today"
   if (given) await setMeta(db, "radar_given_up", `${t.toISOString()} ${given} requests`);
   return done || again || given ? `${done} answers, ${found} matches, ${again} asked again, ${given} given up` : null;
 }
@@ -495,10 +496,10 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const events = [...evs.values()].filter(e => e.m.length && e.s.length);
   for (const e of events) { e.s.sort((a, b) => a.t < b.t ? 1 : -1); e.t = e.s[0].t; }
   events.sort((a, b) => a.t < b.t ? 1 : -1);
-  const money = await spent(db, t), day = istDay(t), read = await db.all("SELECT COUNT(*) AS n FROM radar_story WHERE day = ? AND st = 'read' AND src != 'signals'", day);
+  const money = await spent(db, t), day = istDay(t), read = parse(await getMeta(db, "radar_read_n"), null);
   const wait = (await db.all("SELECT (SELECT COUNT(*) FROM radar_story WHERE st = 'new') AS n, (SELECT COUNT(*) FROM radar_req) AS r, (SELECT COUNT(*) FROM radar_follow WHERE back > 0) AS b"))[0];
   const g = await guideFor(db, t), marks = (await db.all("SELECT SUM(mark = 1) AS y, SUM(mark = 0) AS n FROM radar_match WHERE mark IS NOT NULL AND lead = 1"))[0];
-  return { cos, events, money: { ...money, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === day }, readToday: read[0].n, waiting: wait.n, asking: wait.r, firstLook: wait.b,
+  return { cos, events, money: { ...money, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === day }, readToday: read?.d === day ? read.n : 0, waiting: wait.n, asking: wait.r, firstLook: wait.b,
     readAt: await getMeta(db, "radar_read_at"), error: await getMeta(db, "radar_error"), learn: { from: env?.RADAR_LEARN_FROM || LEARN_FROM, guide: g ? { day: g.day, text: g.text, marks: g.marks } : null, yes: marks?.y || 0, no: marks?.n || 0 } };
 }
 export async function radarAnswer(db, env, what, b, { client, bell, t = new Date() } = {}) {

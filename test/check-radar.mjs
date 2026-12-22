@@ -66,6 +66,7 @@ head("e", 10, "Afcom orders two freighters"); head("f", 11, "Copper slips from i
 await run(36); ok(sentReqs.length === before, "fewer than ten stories wait for company");
 broken = 1; await run(96); await run(97); await run(98); ok(raw.prepare("SELECT tries FROM radar_req").get()?.tries === 1, "an unreadable answer is asked again"); await run(101); await run(103);
 F = await radarFeed(db, {}, at(104));
+ok(F.readToday === 9, "stories read today are counted: " + F.readToday);
 ok(F.events.find(e => e.title === "Copper at a record").s.some(s => s.k === "h:f"), "a later story joins its card");
 ok(bell.flat().some(x => x.name === "Afcom Holdings" && x.a === 1) && !bell.flat().some(x => /Sunlite/.test(x.name)), "the bell: new news yes, a card already told about no");
 const n1 = sentReqs.length; await run(127); await run(157); ok(sentReqs.length === n1, "nothing is read twice");

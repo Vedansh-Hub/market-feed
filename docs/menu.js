@@ -20,9 +20,9 @@
     ["policy", "policy", "Policy", '<path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/>', "policyBtn"],
     ["pib", "pib", "PIB", '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/>', "pibBtn"],
     ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
+    ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
     // Admin devices only for now (owner, 22 Dec); a page not in this list for readers simply has no menu entry
     ["radar", "radar", "Radar", '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r=".6"/>', "radarBtn"],
-    ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
   ].filter(p => p[0] !== "radar" || (() => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } })());
   // Icon row: a space with a thin line before these = Live | Archive Notebook Paper | the rest (owner, 22 Dec)
   const GROUPS = ["archive", "chat"];
