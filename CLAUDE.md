@@ -1268,7 +1268,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Company, Circle; owner wanted all four) + a **Watchlist** tab (find / add / correct / take off with Undo).
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** red tile with the turning Red sweep logo and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), cost card (tap = details), big main tabs (`.vt`),
-  under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both). "Share-price talk" hidden until tapped. Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
+  under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both).
+  Same evening (owner): bell in the header beside light/dark, no Add stocks button at the top (it is in the Watchlist), Watchlist = FIRST tab (opens on Events),
+  "What if" = a wide question bar under the title. "Share-price talk" hidden until tapped. Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
   Tests: test/check-radar.mjs (deploy-worker.yml); real-AI rehearsal = workflow "Important AI check", models = radar-e2e (~$1.20).
   Later, after this works: YouTube business channels, exchange filings (owner, 22 Dec).
 - **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
