@@ -152,7 +152,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   background:var(--panel);font-size:13px;font-weight:600;color:var(--ink);line-height:1.2;-webkit-tap-highlight-color:transparent}
 .tbtn:hover{background:var(--chip);border-color:color-mix(in srgb,var(--grey) 45%,var(--line))}
 .tbtn svg{width:14px;height:14px;flex:none;color:var(--grey);transition:transform .15s}
-.tbtn[aria-expanded=true] svg{transform:rotate(180deg)}
+.tbtn[aria-expanded=true]:not(.psh) svg{transform:rotate(180deg)}
 .tbtn.past{color:var(--appr)}
 .tbtn.past svg{color:var(--appr)}
 .tbtn[hidden]{display:none}
@@ -604,24 +604,54 @@ html.ixopen{overflow:hidden}
   const BOOK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.8h8v12.4l-4-3-4 3z"/></svg>';
   // Share (owner, 20 Dec): the same menu + picture card as the live feed (docs/share.js); link = policy#p=<entry>.
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
-  const shBtn = key => `<button type="button" class="tbtn psh" data-pshare="${esc(key)}" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}<span>Share</span></button>`;
+  // from: where the button sits. "" = the full entry; "add:3" / "upd:3" = that line of the month shown in What's new; "watch" = Upcoming.
+  const shBtn = (key, from = "") => `<button type="button" class="tbtn psh" data-pshare="${esc(key)}" data-from="${from}" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}<span>Share</span></button>`;
   const KCOL = ["", "#1d7a72", "#4b57a8", "#9a6510", "#7d4ea3", "#3b7a2c", "#2a6aa3", "#ad4239"];
   // **bold** → bold segment, the rest plain (picture text).
   const rich = v => String(v ?? "").split(/\*\*([^*]+?)\*\*/).map((t, i) => i % 2 ? { t, w: 700, c: "#1d1f22" } : { t: plain(t) }).filter(x => x.t);
-  function sharePolicy(btn, key) {
-    const e = ENTRIES.find(x => x.key === key); if (!e) return;
+  const cleanName = v => plain(v).replace(/^[—–]\s*/, "");
+  const watchRows = () => { const w = D.sections.find(x => x.n === "10"); return w ? tables(w).flatMap(b => b.rows.map(r => ({ head: b.head, c: r.c }))) : []; };
+  const watchRow = key => watchRows().find(r => rowRef(r.c[0]) === key);
+  // Opens that entry on the page (All policies, or Upcoming for a watchlist item); gone from the tracker since = What's new.
+  const entryUrl = key => "https://mktflash.in/policy" + (ENTRIES.some(e => e.key === key) || watchRow(key) ? "#p=" + encodeURIComponent(key) : "#new");
+  // One field of an updated entry: short values as "last month → now", long ones with the new words marked, like the page.
+  function changeRich(was, now) {
+    const a = plain(was), b = plain(now);
+    if (a.length <= 40 && b.length <= 40) return [{ t: a || "–", del: true, c: "#a0a4aa" }, { t: " → " }, { t: b || "–", ins: true, c: "#2a5a20" }];
+    const un = t => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+    return wordDiff(was, now).now.split(/<ins>([^]*?)<\/ins>/).map((t, i) => i % 2 ? { t: un(t), ins: true, c: "#2a5a20" } : { t: un(t) }).filter(x => x.t);
+  }
+  function sharePolicy(btn, key, from) {
+    const [kindOf, n] = (from || "").split(":"), c = CH[month];
+    let e, title, when = "", rows = null, month_ = D.month, asOf = D.asOf;
+    if (kindOf === "add" || kindOf === "upd") { // a card in What's new: the picture says what changed that month
+      const x = c && (kindOf === "add" ? c.added : c.revised)[+n]; if (!x) return;
+      e = { s: x.s, sub: x.sub, p: x.p, head: x.head, c: x.c }; month_ = c.month; asOf = c.asOf || asOf;
+      title = cleanName(kindOf === "add" ? x.c[0] : x.name);
+      when = (kindOf === "add" ? "New in " : "Updated in ") + monthName(c.month);
+      if (kindOf === "upd") rows = x.fields.map(f => [plain(f.f), changeRich(f.was, f.now)]);
+    } else if (kindOf === "watch") {
+      const x = watchRow(key); if (!x) return;
+      e = { s: "10", sub: "", head: x.head, c: x.c }; title = cleanName(x.c[0]);
+      const d = nextDate(x.c.join(" "), asOfDate()), today = new Date(); today.setHours(0, 0, 0, 0);
+      when = d ? `${d < today ? "Date passed" : "Next date"}: ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}` : "No date given";
+    } else {
+      e = ENTRIES.find(x => x.key === key); if (!e) return;
+      title = cleanName(e.c[0]);
+      when = e.ch?.k === "new" ? `New in ${monthName(D.changes.month)}` : e.ch?.k === "upd" ? `Updated in ${monthName(D.changes.month)}: ${e.ch.fields.map(f => f.f).join(", ")}` : "";
+    }
     MKTShare.toast = toast;
-    const name = plain(e.c[0]).replace(/^[—–]\s*/, ""), url = `https://mktflash.in/policy#p=${encodeURIComponent(key)}`, col = KCOL[+e.s] || "#2b2d31";
-    const rows = e.c.slice(1).map((v, j) => [plain(e.head[j + 1]), v]).filter(([, v]) => plain(v) && plain(v) !== "—").map(([k, v]) => [k, /^outlay$/i.test(k) && money(v) && /^[~₹\s0-9,.]+$/.test(plain(v)) ? money(v) : rich(v)]);
-    const chg = e.ch?.k === "new" ? `New in ${monthName(D.changes.month)}` : e.ch?.k === "upd" ? `Updated in ${monthName(D.changes.month)}: ${e.ch.fields.map(f => f.f).join(", ")}` : "";
-    MKTShare.open(btn, { title: name, link: url, copy: `${name}\n${url}`, copied: "Policy and link copied", card: () => ({ name,
-      footL: "India's policies, tracked monthly", footR: "mktflash.in/policy", label: { t: "POLICY", c: col },
+    const url = entryUrl(key), hue = KCOL[+e.s] || "#2b2d31";
+    rows ||= e.c.slice(1).map((v, j) => [plain(e.head[j + 1]), v]).filter(([, v]) => plain(v) && plain(v) !== "—").map(([k, v]) => [k, /^outlay$/i.test(k) && money(v) && /^[~₹\s0-9,.]+$/.test(plain(v)) ? money(v) : rich(v)]);
+    const said = kindOf ? `${title} (${when.charAt(0).toLowerCase() + when.slice(1)})` : title; // the words sent with the picture
+    MKTShare.open(btn, { title: said, link: url, copy: `${said}\n${url}`, copied: "Policy and link copied", card: () => ({ name: title,
+      footL: "India's policies, tracked monthly", footR: "mktflash.in/policy", label: { t: kindOf === "watch" ? "UPCOMING" : "POLICY", c: hue },
       blocks: [
-        { k: "meta", t: loc(e.s, e.sub) + (e.p ? " · " + e.p : ""), dot: col },
-        { k: "title", t: name },
-        chg ? { k: "text", t: chg, w: 700, c: col, after: 12 } : null,
+        { k: "meta", t: (kindOf === "watch" ? "Policy watchlist" : loc(e.s, e.sub)) + (e.p ? " · " + e.p : ""), dot: hue },
+        { k: "title", t: title },
+        when ? { k: "text", t: when, w: 700, c: hue, after: 12 } : null,
         { k: "rows", rows, kw: 104 },
-        { k: "text", t: `Covers ${monthName(D.month)} · as of ${D.asOf}. Company names are exposure maps, not recommendations.`, s: 11, c: "#8f949b" }
+        { k: "text", t: `Covers ${monthName(month_)} · as of ${asOf}. Company names are exposure maps, not recommendations.`, s: 11, c: "#8f949b" }
       ] }) });
   }
   // This month's changes as one picture (owner, 20 Dec): every change, New / Updated / Removed. Short values show
@@ -648,7 +678,7 @@ html.ixopen{overflow:hidden}
         ] }) });
   }
   document.addEventListener("click", ev => {
-    const b = ev.target.closest("[data-pshare]"); if (b && window.MKTShare) { sharePolicy(b, b.dataset.pshare); return; }
+    const b = ev.target.closest("[data-pshare]"); if (b && window.MKTShare) { sharePolicy(b, b.dataset.pshare, b.dataset.from); return; }
     const mb = ev.target.closest("[data-mshare]"); if (mb && window.MKTShare) shareMonth(mb, mb.dataset.mshare);
   });
   const nbBtn = key => `<button type="button" class="tbtn nb" data-nb="${esc(key)}" aria-pressed="${saved.has(key)}">${BOOK}<span>${saved.has(key) ? "In your Notebook" : "Save to Notebook"}</span></button>`;
@@ -677,10 +707,11 @@ html.ixopen{overflow:hidden}
     }).join("");
     const title = plain(first).replace(/^[—–]\s*/, "");
     const key = rowRef(c[0], opts.p);
+    const share = opts.from ? shBtn(key, opts.from) : ENTRIES.some(e => e.key === key) ? shBtn(key) : watchRow(key) ? shBtn(key, "watch") : ""; // search results too; reference tables have none
     return `<article class="card${opts.hit ? " hit" : ""}">${opts.loc ? `<p class="loc">${esc(opts.loc)}</p>` : ""}` +
       (opts.p ? `<p class="par">${esc(opts.p)} ›</p>` : "") +
       `<h3>${hl(esc(title))}</h3>${badges.length ? `<div class="badges">${badges.join("")}</div>` : ""}` +
-      (kv ? `<div class="body clamp">${kv}</div>` : "") + `<div class="acts">${kv ? moreBtn() : ""}${ROWS.has(key) ? nbBtn(key) : ""}</div>` + `</article>`;
+      (kv ? `<div class="body clamp">${kv}</div>` : "") + `<div class="acts">${kv ? moreBtn() : ""}${share}${ROWS.has(key) ? nbBtn(key) : ""}</div>` + `</article>`;
   }
 
   // ---------- search highlighting ----------
@@ -805,14 +836,14 @@ html.ixopen{overflow:hidden}
     h += `<div class="chips" role="group" aria-label="Kind of change">${kinds.map(([k, l, n]) => `<button type="button" data-kind="${k}" class="${kind === k ? "on" : ""}" aria-pressed="${kind === k}">${l}<span>${n}</span></button>`).join("")}</div>`;
     if (!kind || kind === "added") {
       h += `<h2 class="gh">New in the tracker<span class="n">${c.added.length}</span></h2>`;
-      h += c.added.map(a => cardHtml(a.head, a.c, { loc: loc(a.s, a.sub), p: a.p, badge: `<span class="b new">New</span>` })).join("");
+      h += c.added.map((a, i) => cardHtml(a.head, a.c, { from: "add:" + i, loc: loc(a.s, a.sub), p: a.p, badge: `<span class="b new">New</span>` })).join("");
     }
     if (!kind || kind === "revised") {
       h += `<h2 class="gh">Updated<span class="n">${c.revised.length}</span></h2>`;
       h += c.revised.map((r, i) => {
         const ds = r.fields.map(f => { const d = wordDiff(f.was, f.now); return `<div class="delta"><div class="k">${esc(f.f)}</div><p class="now">${d.now}</p><p class="was" hidden><b>Last month:</b> ${d.was}</p></div>`; }).join("");
         return `<article class="card">${`<p class="loc">${esc(loc(r.s, r.sub))}</p>`}${r.p ? `<p class="par">${esc(r.p)} ›</p>` : ""}<h3>${esc(plain(r.name).replace(/^[—–]\s*/, ""))}</h3>` +
-          `<div class="body clamp">${ds}</div><div class="acts">${moreBtn()}${pastBtn()}${ROWS.has(rowRef(r.name, r.p)) ? nbBtn(rowRef(r.name, r.p)) : ""}</div></article>`;
+          `<div class="body clamp">${ds}</div><div class="acts">${moreBtn()}${pastBtn()}${shBtn(rowRef(r.name, r.p), "upd:" + i)}${ROWS.has(rowRef(r.name, r.p)) ? nbBtn(rowRef(r.name, r.p)) : ""}</div></article>`;
       }).join("");
     }
     if (!kind || kind === "removed") {
@@ -847,7 +878,7 @@ html.ixopen{overflow:hidden}
       const date = it.d ? `<div class="date${past ? " past" : ""}" title="${past ? "Passed since the last update" : "Next date mentioned"}"><b>${it.d.getDate()}</b><span>${MON[it.d.getMonth()]}</span></div>`
         : `<div class="date none" title="No date given"><span>Open</span></div>`;
       const rest = it.c.slice(1).map((v, j) => plain(v) ? `<div class="kv"><span class="k">${esc(it.head[j + 1])}</span><span class="v">${md(v)}</span></div>` : "").join("");
-      return `<article class="wcard">${date}<div><h3>${esc(plain(it.c[0]))}</h3>${it.d ? `<p class="due">${past ? "Date passed" : "Next date"}: ${it.d.getDate()} ${MON[it.d.getMonth()]} ${it.d.getFullYear()}</p>` : ""}<div class="body clamp">${rest}</div><div class="acts">${moreBtn()}${ROWS.has(rowRef(it.c[0])) ? nbBtn(rowRef(it.c[0])) : ""}</div></div></article>`;
+      return `<article class="wcard" data-key="${esc(rowRef(it.c[0]))}">${date}<div><h3>${esc(plain(it.c[0]))}</h3>${it.d ? `<p class="due">${past ? "Date passed" : "Next date"}: ${it.d.getDate()} ${MON[it.d.getMonth()]} ${it.d.getFullYear()}</p>` : ""}<div class="body clamp">${rest}</div><div class="acts">${moreBtn()}${shBtn(rowRef(it.c[0]), "watch")}${ROWS.has(rowRef(it.c[0])) ? nbBtn(rowRef(it.c[0])) : ""}</div></div></article>`;
   }
 
 
@@ -1064,6 +1095,10 @@ html.ixopen{overflow:hidden}
     const el = key ? [...view.querySelectorAll(".row")].find(r => r.dataset.key === key) : document.getElementById(elId);
     if (el) el.scrollIntoView({ block: "start" });
   }
+  function goToWatch(key) { // a shared link to one Upcoming item
+    tab = "watch"; setHash(); render(true);
+    [...view.querySelectorAll(".wcard")].find(x => x.dataset.key === key)?.scrollIntoView({ block: "start" });
+  }
   function pickRow(row) {
     const key = row.dataset.key, e = ENTRIES.find(x => x.key === key);
     if (!e) return;
@@ -1169,6 +1204,7 @@ html.ixopen{overflow:hidden}
     if (t.dataset.kind !== undefined) { kind = t.dataset.kind; render(true); return; }
     if (t.dataset.month !== undefined) { month = t.dataset.month; kind = ""; render(true); return; }
     if (t.dataset.nb !== undefined) { nbToggle(t.dataset.nb, t); return; }
+    if (t.dataset.pshare !== undefined) return; // Share has its own handler
     const card = t.closest(".card, .wcard");
     if (!card || !t.classList.contains("tbtn")) return;
     const body = card.querySelector(".body"), more = card.querySelector(".tbtn.more");
@@ -1328,7 +1364,7 @@ html.ixopen{overflow:hidden}
     if (!c && tab === "new") tab = "all";
     render(true);
     // A shared link to one entry (policy#p=<entry>, owner 20 Dec): open it.
-    if (location.hash.startsWith("#p=")) { let k = ""; try { k = decodeURIComponent(location.hash.slice(3)); } catch {} if (ENTRIES.some(x => x.key === k)) goTo("e:" + k); else history.replaceState(null, "", location.pathname); }
+    if (location.hash.startsWith("#p=")) { let k = ""; try { k = decodeURIComponent(location.hash.slice(3)); } catch {} if (ENTRIES.some(x => x.key === k)) goTo("e:" + k); else if (watchRow(k)) goToWatch(k); else history.replaceState(null, "", location.pathname); }
   })();
   // A new monthly update (owner, 19 Dec): a tab left open picks it up when you come back to it (never mid-reading).
   // One small no-cache request (a 304 when nothing changed), at most every 10 minutes; folds, theme and tab are kept.

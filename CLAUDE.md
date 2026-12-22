@@ -1252,7 +1252,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Where: live feed headlines; Archive results; PIB releases (`shareRelease`, "PIB · IMPORTANT" pill) + the day's brief
   (`shareBrief`, link pib?d=<day>#brief); Insights picks (`sharePick`, serif, warm paper, "INSIGHT ★★★"); Signals pulse
   (`sharePulse`) + one signal with its 12-month chart (`shareSignal`, link signals#<id> opens that row); Policy entries
-  (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Notebook
+  (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Share is also on
+  every card in What's new, Announced / Upcoming and the page's search (owner, 22 Dec; `sharePolicy(btn, key, from)`: "add:n" /
+  "upd:n" = that month's change, new words marked green; "watch" = "UPCOMING" pill + next date; policy#p=<item> opens Upcoming
+  for watchlist items; Removed lines have none, they are in "Share this month"); Notebook
   saved headlines (never the reader's note; saved items now keep `ai` {l,s,sv} for the card). **Owner: NO share for chat
   messages or private notes.** The menu closes on Esc, outside tap, or the page scrolling >40 px (not on inner chip rows).
   **X size (owner, 20 Dec: X cut a tall card in the post view):** the X button in the menu opens "Share on X" (Picture /
