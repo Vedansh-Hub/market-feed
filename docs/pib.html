@@ -451,7 +451,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return `<article class="rel${isMk(it) ? " mk" : ""}" data-id="${it.id}"><div class="b">` +
       `<h3${isCaps(it.title) ? ' class="caps"' : ""}><a href="${esc(link(it.id))}" target="_blank" rel="noopener" title="${esc(it.title)}">${hl(it.title)}</a></h3>` +
       (mt || isMk(it) || s ? `<div class="meta">${mt}${isMk(it) ? tagsHtml(it) : ""}${s ? `<span class="saved-dot">Saved</span>` : ""}</div>` : "") +
-      (isMk(it) && it.ai.s ? `<p class="sum"><i>AI summary</i>${hl(it.ai.s)}</p>` : isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
+      (isMk(it) && it.ai.s ? `<p class="sum"><i>Highlights</i>${hl(it.ai.s)}</p>` : isMk(it) && it.ai.w ? `<p class="why">${hl(it.ai.w)}</p>` : "") +
       `</div><div class="acts"><button type="button" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button><button type="button" data-act="save" aria-pressed="${!!s}" title="${s ? "Saved in Notebook: tap to remove" : "Save to Notebook"}" aria-label="Save to Notebook">${bookmark}</button></div></article>`;
   }
 

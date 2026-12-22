@@ -76,11 +76,11 @@
       for (const row of rows) { let rx = P; if (d) for (const [t, tw] of row) { x.fillStyle = "#f1efeb"; rr(x, rx, y, tw, 20, 5); x.fill(); x.font = `700 10px ${INTER}`; x.fillStyle = "#2b2d31"; x.fillText(t, rx + 8, y + 13.5); rx += tw + 5; } y += 25; }
       return y + 8;
     },
-    box(x, d, b, y) { // tinted box with a small caps label (AI summary / AI note)
+    box(x, d, b, y) { // tinted box with a small caps label (Highlights / AI note)
       const lines = lay(x, b.t, IN - 26, { s: 13, c: TXT }), bh = 34 + lines.length * 21 + 6;
       if (d) {
         x.fillStyle = b.bg || "#f6f5f2"; rr(x, P, y, IN, bh, 10); x.fill();
-        x.font = `700 10.5px ${INTER}`; spacing(x, ".5px"); x.fillStyle = b.c || "#686c72"; x.fillText(b.label || "✦ AI SUMMARY", P + 13, y + 22); spacing(x, "0px");
+        x.font = `700 10.5px ${INTER}`; spacing(x, ".5px"); x.fillStyle = b.c || "#686c72"; x.fillText(b.label || "HIGHLIGHTS", P + 13, y + 22); spacing(x, "0px");
         lines.forEach((l, i) => drawLine(x, l, P + 13, y + 22 + 21 * (i + 1)));
       }
       return y + bh + 12;

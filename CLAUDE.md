@@ -521,6 +521,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   morning summary re-ask, 36-h repeat check) did their job and were removed in code 68. Real check: workflow "Important AI check", models =
   summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
+- **Label = "Highlights" (owner, 22 Dec: "No AI tag, only Highlights"; replaces "✦ AI summary" on every page):** live feed,
+  Notebook, Paper, PIB, share pictures (share.js default box label), Console. No ✦, no "AI" beside it; notes in this file that
+  say "AI summary" pill/label mean this one. That AI writes them is still said in the ⓘ guide and the live feed's tooltip: keep
+  that. Insights "Key points", Signals "AI note" and the daily briefs keep their own labels.
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
