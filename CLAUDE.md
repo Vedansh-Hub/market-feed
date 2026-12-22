@@ -1271,7 +1271,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   or touches its business shows with a one-line reason. worker/radar.js + radar-seed.js (owner's first 17 companies, loaded once), tables `radar_*` in
   the archive's D1, minute cron `radarTick` (timetable at the top of the file), never the hub. **Opus 5.5 reads every story itself** (effort medium, 10
   stories a request, half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); it has FULL FREEDOM, only 3 rules (explain in one sentence;
-  skip links true for nearly every company / ordinary daily moves; never say up/down). **Tell the owner about ANY change to `RADAR_SYSTEM`** (he objected
+  skip links true for nearly every company / ordinary daily moves; never say up/down). **Reasons never read as advice (owner, 22 Dec: "yes", Worker code 179):**
+  `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
+  helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =
+  radar-wording, ~$0.70). "Not investment advice" line under the title too (`.adv`; the footer note stays). **Tell the owner about ANY change to `RADAR_SYSTEM`** (he objected
   to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. Repeats aren't read twice (`same`); Sonnet groups stories of one
   development (`group`); Haiku finds/describes a typed company and asks back (`findOne`); Opus writes each company's "what moves it" + its Signals links
   (`profile`) and "What if". New company = from the next story on, or with the tick "also today's stories and the Policy page". Limit $5/day (RADAR_DAY_USD);
