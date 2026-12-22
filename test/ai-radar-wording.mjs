@@ -12,10 +12,13 @@ const stories = [...a.slice(0, 80).map(x => ({ src: "h", site: x.site, title: x.
 const cos = RADAR_SEED.map((c, i) => ({ ...c, cid: i + 1 })), cids = cos.map(c => c.cid);
 console.log("stories", stories.length, "companies", cos.length);
 const ADVICE = /\b(buy|sell|hold|target price|price target|upside|downside|bullish|bearish|positive|negative|good (news )?for|bad (news )?for|help(s|ed|ing)?|hurt(s|ing)?|benefit\w*|favou?r\w*|boost\w*|lift(s|ing)?)\b/i;
+// Few at a time: the live site uses the same key, and the account has a limit on requests at once.
+let busy = 0; const queue = [];
+const ask = async p => { while (busy >= 4) await new Promise(r => queue.push(r)); busy++; try { for (let i = 0; ; i++) try { return await client.messages.create(p, { timeout: 180e3 }); } catch (e) { if (i >= 4) throw e; await new Promise(r => setTimeout(r, 15e3 * (i + 1))); } } finally { busy--; queue.shift()?.(); } };
 async function run(name, off) {
   const out = await Promise.all(Array.from({ length: Math.ceil(stories.length / 10) }, async (_, b) => {
     const st = stories.slice(b * 10, b * 10 + 10), p = readParams(st, cos); if (off) p.system = p.system.replace(WORDING + "\n", "");
-    const res = await client.messages.create(p, { timeout: 180e3 });
+    const res = await ask(p);
     const m = readMatches((res.content || []).filter(x => x.type === "text").map(x => x.text).join(""), st.map((_, i) => b * 10 + i), cids); if (!m) console.log("UNREADABLE", name, b); return m || []; }));
   const m = out.flat(); console.log(`RUN ${name}: ${m.length} matches, ${m.filter(x => ADVICE.test(x.w)).length} with flagged words`); return m;
 }
