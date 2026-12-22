@@ -72,7 +72,17 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .dtitle .sm{display:none}
 @media(max-width:600px){.dtitle .lg{display:none}.dtitle .sm{display:inline}.dnav{gap:6px}.month{padding:6px 4px;font-size:12.5px}}
 .month{flex:none;font-size:13px;font-weight:600;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:38px}
-.strip{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding:2px 2px 4px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.strip{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding:2px;scrollbar-width:none;scroll-snap-type:x proximity;
+  --fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.strip::-webkit-scrollbar{display:none}
+.strip.drag{scroll-snap-type:none}
+/* Short slider under the days (owner, 22 Dec: the browser's full-width scrollbar was "too long, not very aesthetic").
+   Drag it or tap either side; hidden when every day fits. The strip's edges fade where more days wait. */
+.sbar{display:block;width:72px;margin:4px auto -6px;padding:8px 0;cursor:pointer;touch-action:none}
+.sbar[hidden]{display:none}
+.sbar i{display:block;height:4px;border-radius:2px;background:var(--line)}
+.sbar i i{width:28px;background:var(--grey);transition:background .15s}
+.sbar:hover i i,.strip.drag+.sbar i i{background:var(--ink)}
 .strip button{all:unset;cursor:pointer;flex:none;scroll-snap-align:center;width:50px;padding:7px 0 6px;border-radius:10px;text-align:center;border:1px solid var(--line);line-height:1.15;font-variant-numeric:tabular-nums}
 .strip button small{display:block;font-size:10.5px;font-weight:600;color:var(--grey);text-transform:uppercase;letter-spacing:.04em}
 .strip button b{display:block;font-size:17px;margin:2px 0 1px}
@@ -272,6 +282,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <select class="month" id="month" aria-label="Month"></select>
     </div>
     <div class="strip" id="strip" aria-label="Days of the month"></div>
+    <div class="sbar" id="sbar" aria-hidden="true" hidden><i><i></i></i></div>
   </section>
   <p class="stats" id="stats" aria-label="This day at a glance"></p>
   <section class="tools">
@@ -584,6 +595,20 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `<small>${esc(fWd.format(noon(d)))}</small><b>${+d.slice(8)}</b><span>${aiOn && r ? `<em class="m">${r}</em>/` : ""}${n}</span></button>`).join("");
     const on = $("#strip .on");
     if (on) $("#strip").scrollLeft = on.offsetLeft - $("#strip").clientWidth / 2 + on.offsetWidth / 2;
+    paintSlider();
+  }
+  // The short slider under the day cards
+  const SLIDE = 72 - 28; // track minus thumb (CSS .sbar)
+  function paintSlider() {
+    const s = $("#strip"), max = s.scrollWidth - s.clientWidth;
+    $("#sbar").hidden = max < 4;
+    $("#sbar i i").style.transform = `translateX(${max < 4 ? 0 : Math.min(1, s.scrollLeft / max) * SLIDE}px)`;
+    s.style.setProperty("--fl", Math.min(28, Math.max(0, s.scrollLeft)) + "px");
+    s.style.setProperty("--fr", Math.min(28, Math.max(0, max - s.scrollLeft)) + "px");
+  }
+  function slideTo(e) {
+    const s = $("#strip"), x = e.clientX - $("#sbar").getBoundingClientRect().left - 14;
+    s.scrollLeft = Math.min(1, Math.max(0, x / SLIDE)) * (s.scrollWidth - s.clientWidth);
   }
   function renderLive() {
     const t = data.lastOk ? new Date(data.lastOk) : null, fresh = t && Date.now() - t < 45 * 60e3;
@@ -646,6 +671,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (e.key === "ArrowLeft") step(1); else if (e.key === "ArrowRight") step(-1);
   });
   $("#month").addEventListener("change", e => { const d = data.days.find(x => x[0].startsWith(e.target.value)); if (d) load(d[0]); });
+  $("#strip").addEventListener("scroll", paintSlider, { passive: true });
+  addEventListener("resize", () => { if (data) paintSlider(); });
+  $("#sbar").addEventListener("pointerdown", e => { e.preventDefault(); $("#sbar").setPointerCapture(e.pointerId); $("#strip").classList.add("drag"); slideTo(e); });
+  $("#sbar").addEventListener("pointermove", e => { if ($("#strip").classList.contains("drag")) slideTo(e); });
+  for (const t of ["pointerup", "pointercancel"]) $("#sbar").addEventListener(t, () => $("#strip").classList.remove("drag"));
   $("#strip").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b && b.dataset.d !== data?.day) load(b.dataset.d); });
   if (matchMedia("(max-width:460px)").matches) $("#q").placeholder = "Search all";
   const minOpen = open => {
