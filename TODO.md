@@ -60,6 +60,10 @@ Background on everything is in CLAUDE.md; latest saved version: **v23** (21 Dec,
 - **4.15** Insights: after 2-3 weeks of the nightly taste guide (first one 23 Dec IST), consider writing it weekly instead of daily (owner agreed to revisit)
 - **4.16** Scraping: Cloudflare Bot Fight Mode / "block AI bots" after the Cloudflare move; Turnstile on Archive search only if abuse shows up
 - **4.13** (early Jan) Compare real AI spend (/admin, Anthropic bill) with the ~$60-80/month estimate; check grouping links on busy market days
+- **4.17** Before Radar opens to paying users (owner, 22 Dec: "keep a note of this"): (a) its own database (today it shares the
+  archive's D1, which answers one request at a time); (b) its own timer, apart from the other pages' minute jobs; (c) its own AI key +
+  spending limit; (d) a watchlist, marks and notifications per user (today only the owner's list, `who = 'admin'`); then load-test it.
+  AI cost follows the number of DIFFERENT companies, not users (estimates: 60 ≈ $4/day, 600 ≈ $40/day; the $5/day limit is hit soon after 60)
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)
