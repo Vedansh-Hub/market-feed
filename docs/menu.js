@@ -19,20 +19,20 @@
     ["archive", "archive", "Archive", '<rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><rect class="rd" x="8.2" y="11.4" width="7.6" height="4.4" rx="1" fill="#c0392f" stroke="none"/>', "archiveBtn"],
     ["notebook", "notebook", "Notebook", '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path class="rd" d="M10.4 3.9h5v8.3l-2.5-2-2.5 2z" fill="#c0392f" stroke="none"/>', "notebookBtn"],
     ["paper", "paper", "Paper", '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path class="rd" d="M5.4 6.4h13.2v3.8H5.4z" fill="#c0392f" stroke="none"/><path d="M6.5 13.2h5M6.5 16.4h5M14.5 13.2h3M14.5 16.4h3"/>', "paperBtn"],
-    ["chat", "chat", "Chat", '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="none"/>', "chatBtn"],
     ["policy", "policy", "Policy", '<path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/>', "policyBtn"],
     ["pib", "pib", "PIB", '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/><path d="M7.5 14.6h5"/>', "pibBtn"],
     ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
     ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="wln rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/>', "signalsBtn"],
     // For everyone since 22 Dec (owner): readers get the teaser there (radar-teaser.js), admin devices the real page
     ["radar", "radar", "Radar", '<path d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="#c0392f" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>', "radarBtn"],
+    ["chat", "chat", "Chat", '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="none"/>', "chatBtn"],
   ];
   // Icon row: a space with a thin line before these = Live | Archive Notebook Paper | the rest (owner, 22 Dec)
-  const GROUPS = ["archive", "chat"];
+  const GROUPS = ["archive", "policy"];
   // The live feed on phones already has these two at the top, so its list leaves them out (owner, 22 Dec; Paper moved into the list the same day)
   const ON_TOP = ["archive", "notebook"];
   // Phones keep the order they had before the menu (filter row, then the old bottom bar; owner, 22 Dec)
-  const PHONE = ["home", "archive", "notebook", "signals", "policy", "chat", "pib", "mustread", "paper", "radar"].filter(id => PAGES.some(p => p[0] === id)); // Paper, then Radar last (owner, 22 Dec)
+  const PHONE = ["home", "archive", "notebook", "signals", "policy", "pib", "mustread", "paper", "radar", "chat"].filter(id => PAGES.some(p => p[0] === id)); // Paper, Radar, then Chat last, as in the icon row (owner, 22 Dec)
   const page = document.querySelector('meta[name="mkt-ver"]')?.dataset.page || "", home = page === "home", chat = page === "chat";
   const inHead = chat || page === "paper";      // phones: button in the header, the bottom corner is taken there
   const html = document.documentElement, head = document.querySelector("header");

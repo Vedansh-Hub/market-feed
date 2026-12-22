@@ -911,7 +911,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Two icon groups + Paper tile (20 Dec, owner's own layout):** the Categories (sections) dropdown is GONE (`.secpk` hidden,
   `sel` always "All"; code kept) and the old Topics pill is now called **Categories**. Paper tile `#paperBtn` (front-page icon,
   opens /paper via openPage) after Notebook. Computers: `.tiles` = Search | Archive | Notebook | Paper centred on the screen,
-  `.tiles.tmore` = Chat | Policy | PIB | Insights | Signals (order: owner, 22 Dec) at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
+  `.tiles.tmore` = Policy | PIB | Insights | Signals | Radar | Chat (order: owner, 22 Dec night) at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
   601-1150 px: a thin line before the right group. Phones: filter row = Categories · [Search Archive Notebook Paper]
   (`.ficons`) · Sources; bottom bar unchanged (Signals Policy Chat PIB Insights).
 - **Bottom bar on phones (REPLACED 22 Dec by the round Pages button, see "Page menu on every page"; 19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
@@ -958,9 +958,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the list opens next (`MKTMenu.wake`). **Every page opens in the SAME tab, computers too** (`openPage`; was a new tab; only the
   Console still gets one); the feed returns to its place (returnCopy ≤30 min); Ctrl/⌘ + click = new tab. Known cost, told to the
   owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. **Order (owner, 22 Dec, "visual
-  consistency"):** computers = Live Archive Notebook Paper Chat Policy PIB Insights Signals (`PAGES`; same as the live feed's icons), in three
+  consistency"):** computers = Live Archive Notebook Paper Policy PIB Insights Signals Radar Chat (Chat last on every device: owner, 22 Dec night; `PAGES`; same as the live feed's icons), in three
   groups with a space + thin line between; the row stands in EXACTLY the same place on every side page (owner, 22 Dec: absolute, centred on the header, 63 px header, scrollbar-gutter; Chat's header is 1,240 wide too; test/check-menu-place.mjs) (`GROUPS`: Live | Archive Notebook Paper | the rest; owner picked draft B, page-menu/pc-groups-sheet.png); phone list =
-  Live Archive Notebook Signals Policy Chat PIB Insights Paper Radar (`PHONE`; Radar last, owner, 22 Dec night; the live feed's own list leaves out Archive and Notebook: they are at its top, `ON_TOP`; Paper left the phone top row for the list on 22 Dec, owner's draft A: Categories · Search Archive Notebook, 16 px apart · Sources). New
+  Live Archive Notebook Signals Policy PIB Insights Paper Radar Chat (`PHONE`; the live feed's own list leaves out Archive and Notebook: they are at its top, `ON_TOP`; Paper left the phone top row for the list on 22 Dec, owner's draft A: Categories · Search Archive Notebook, 16 px apart · Sources). New
   page = one line in `PAGES`, its name in `PHONE` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
 - **Selected page in the menu (owner, 22 Dec, picked draft B, project files menu-selected/sheet.png; dark AND light):** no box, no red text (the red
   tint "looks very bad" in the dark): icon + name bright and bold, a short #c0392f line under it (computers) / at its left (phone list).
