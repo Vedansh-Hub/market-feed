@@ -80,7 +80,7 @@ export async function collect(db, t, hasCo) {
   const save = async rows => { for (const p of chunk(rows, 80)) await db.batch(p); n += rows.length; };
   // Headlines: 5 minutes after they were first seen, so the summary is usually there. Repeats (g) take over the first copy's
   // matches. PIB's own headlines are left out: every PIB release is read below anyway.
-  const heads = await table(() => db.all(`SELECT id, json FROM items WHERE published > ? AND ${NOT_YET}'h:' || items.id) ORDER BY published LIMIT 600`, from));
+  const heads = await table(() => db.all(`SELECT id, json FROM items WHERE published > ? AND ${NOT_YET}'h:' || items.id) ORDER BY published DESC LIMIT 1500`, from));
   const known = new Set((await db.all("SELECT k FROM radar_story WHERE src = 'h' AND t > ?", new Date(t.getTime() - 4 * 864e5).toISOString())).map(r => r.k));
   const list = heads.map(r => ({ id: r.id, j: parse(r.json) })).filter(x => x.j?.title && x.j.seen && x.j.site !== "PIB" && Date.parse(x.j.seen) <= t.getTime() - 5 * 60e3);
   for (const x of list) known.add("h:" + x.id);
@@ -89,7 +89,7 @@ export async function collect(db, t, hasCo) {
     return add("h:" + id, "h", istDay(new Date(j.seen)), j.seen, j.title, j.site, j.link, j.ai?.s || j.summary, g, g ? "same" : st);
   }));
   // Insights: every piece Opus scored, with stars or not (owner, 22 Dec).
-  const reads = await table(() => db.all(`SELECT id, site, title, link, descr, seen, day, ai, bul FROM reads WHERE day >= ? AND state = 'done' AND score IS NOT NULL AND ${NOT_YET}'reads:' || reads.id) LIMIT 300`, day0));
+  const reads = await table(() => db.all(`SELECT id, site, title, link, descr, seen, day, ai, bul FROM reads WHERE day >= ? AND state = 'done' AND score IS NOT NULL AND ${NOT_YET}'reads:' || reads.id) ORDER BY day DESC, seen DESC LIMIT 600`, day0));
   await save(reads.map(r => add("reads:" + r.id, "reads", r.day, r.seen, r.title, r.site, r.link, [parse(r.ai)?.w, r.descr, ...(parse(r.bul) || [])].filter(Boolean).join(" "), null, st)));
   // PIB: every release.
   const pib = await table(() => db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE day >= ? AND ${NOT_YET}'pib:' || pib.id) LIMIT 300`, day0));
@@ -219,14 +219,14 @@ export async function spent(db, t = new Date()) {
 const dayMax = env => +env?.RADAR_DAY_USD || DAY_USD;
 
 // Waiting stories → requests. Whole tens; the rest waits up to an hour for company.
-export async function plan(db, t, cos) {
+export async function plan(db, t, cos, back = 0) { // back = 1: never rings the bell
   const st = []; let n = 0;
   const reqs = (ks, cids, back) => { for (const p of chunk(ks, PER_REQ)) for (const c of chunk(cids, CO_PER_REQ)) { n++; st.push(["INSERT INTO radar_req (ks, cids, back, at) VALUES (?, ?, ?, ?)", [JSON.stringify(p), JSON.stringify(c), back, t.toISOString()]]); } };
   const all = cos.map(c => c.cid);
   if (all.length) {
     const w = await db.all("SELECT k, t FROM radar_story WHERE st = 'new' ORDER BY t LIMIT 2000");
     const old = w.length && Date.parse(w[0].t) < t.getTime() - 3600e3, take = old ? w : w.slice(0, w.length - w.length % PER_REQ);
-    reqs(take.map(r => r.k), all, 0);
+    reqs(take.map(r => r.k), all, back);
     for (const p of chunk(take.map(r => r.k), 500)) st.push(["UPDATE radar_story SET st = 'read' WHERE k IN (SELECT value FROM json_each(?))", [JSON.stringify(p)]]);
   }
   for (const p of chunk(st, 80)) await db.batch(p);
@@ -466,6 +466,11 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
     if (m % 5 === 1 || log.profiles) await step("signals", () => collectSignals(db, t, cos));
     await step("polled", () => m % 2 === 0 ? poll(db, client, t) : null);
     let look = 0; await step("firstLook", async () => (look = await firstLook(db, t)));
+    // Once (22 Dec): the first round had taken the OLDEST 600 headlines of 36 hours, so almost none of today's were in the first look.
+    // The rest is read now, today's only (owner: "only look at today's releases").
+    if (await getMeta(db, "radar_seed_v") === "1" && !look && m % 5 !== 1) await step("catchUp", async () => {
+      await db.batch([["UPDATE radar_story SET st = 'idle' WHERE st = 'new' AND day < ?", ["2026-12-22"]]]);
+      look = await plan(db, t, cos, 1); await setMeta(db, "radar_seed_v", "2"); return look; });
     if (m % 30 === 7) await step("planned", () => plan(db, t, cos));
     if (look || m % 30 === 7 || m % 10 === 2) await step("sent", () => submit(db, client, env, t)); // :x2 = what was asked again or waited for money
     if (!await broke()) await step("grouped", () => group(db, client, t));
