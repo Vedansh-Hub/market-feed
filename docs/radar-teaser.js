@@ -115,7 +115,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const node = Object.fromEntries($$(".tz-co").map(c => [c.dataset.n, c]));
 
     const LIST = 700, ADD = 150; // ms: before the first name of the watchlist, between names
-    const ASK = 1900, GAP = 850, HOLD = 4200, PUSH = 2800, END = 6500; // ms: question, between lines, reading time, all lines lit before moving down, start again (slow: owner, 22 Dec)
+    const ASK = 1400, GAP = 850, HOLD = 2700, PUSH = 2800, END = 6500; // ms: question, between lines, reading time, all lines lit before moving down, start again (slow: owner, 22 Dec)
     let i = 0, el = 0, len = 1, hit = 0, group = null, finale = false, pushed = false, hover = false, seen = true, last = 0;
     const ang = k => K.indexOf(WEB[k][0]) * 60;
     const clear = () => { $$(".tz-lk").forEach(l => l.classList.add("old")); $$(".tz-dt").forEach(d => d.remove()); $$(".tz-co").forEach(c => c.classList.remove("now", "may", "new")); };
@@ -126,7 +126,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const count = n => { own.textContent = n === 1 ? "1 company" : `${n} companies`; };
     function intro() {
       finale = false; scr.classList.remove("tz-all"); wipe(); clear();
-      i = -1; el = 0; hit = 0; len = LIST + mine.length * ADD + 4300; // 4.3 s to take in the full list (owner, 22 Dec)
+      i = -1; el = 0; hit = 0; len = LIST + mine.length * ADD + 2000; // 2 s to take in the full list (owner, 22 Dec: 4.3 s was too long)
       $$(".tz-src").forEach(t => t.classList.remove("on"));
       $$(".tz-co").forEach(c => c.classList.add("off"));
       count(0);
