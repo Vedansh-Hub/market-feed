@@ -47,7 +47,7 @@ for (const [name, opts] of [
   await page.mouse.click(5, 300).catch(() => {});
   const sw = await page.evaluate(async () => !!(await navigator.serviceWorker?.getRegistration()));
   ok(sw, "app helper (service worker) registered");
-  // Archive: phones open it in the same view, desktop in a new tab
+  // Archive: opens in the same tab everywhere (22 Dec)
   const [popup] = await Promise.all([page.waitForEvent("popup", { timeout: 4000 }).catch(() => null), page.click("#archiveBtn")]);
   const ap = popup || page;
   const arch = await ap.waitForSelector("#list .item", { timeout: 15000 }).then(() => true, () => false);
@@ -76,12 +76,19 @@ for (const [name, opts] of [
   mp.on("console", m => { if (m.type() === "error") errors.push("pib console: " + m.text().slice(0, 160)); });
   await mp.goto(SITE);
   await mp.waitForSelector("#pibBtn", { timeout: 15000 });
-  const [pibPop] = await Promise.all([mp.waitForEvent("popup", { timeout: 4000 }).catch(() => null), mp.click("#pibBtn")]);
+  // Phones reach it through the round Pages button (docs/menu.js), computers through the icon row.
+  const openPib = async () => {
+    if (await mp.locator(".pg-mbtn").isVisible()) { await mp.click(".pg-mbtn"); await mp.click('.pg-mlist [data-m="pib"]'); } else await mp.click("#pibBtn");
+  };
+  const [pibPop] = await Promise.all([mp.waitForEvent("popup", { timeout: 4000 }).catch(() => null), openPib()]);
   const pp = pibPop || mp;
   if (pibPop) { pp.on("pageerror", e => errors.push("pib page error: " + e.message)); }
   const pibOk = await pp.waitForSelector(".rel", { timeout: 15000 }).then(() => true, () => false);
   const nRel = await pp.locator(".rel").count();
   ok(pibOk, `PIB opens (${pibPop ? "new tab" : "same view"}) with ${nRel} releases on ${(await pp.textContent("#dSmall").catch(() => "")).trim()}`);
+  await pp.waitForTimeout(500);
+  const menu = await pp.evaluate(() => { const v = q => !!document.querySelector(q)?.getClientRects().length; return [v(".pg-mrow"), v(".pg-mbtn")]; });
+  ok(menu[0] !== menu[1], `Page menu on PIB: ${menu[0] ? "icon row" : menu[1] ? "round button" : "missing"}`);
   await pp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-pib.png` });
   await pp.click("#older").catch(() => {}); await pp.waitForTimeout(3000);
   const nOld = await pp.locator(".rel").count();
