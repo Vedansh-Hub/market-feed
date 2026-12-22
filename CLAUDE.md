@@ -952,7 +952,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the list opens next (`MKTMenu.wake`). **Every page opens in the SAME tab, computers too** (`openPage`; was a new tab; only the
   Console still gets one); the feed returns to its place (returnCopy ≤30 min); Ctrl/⌘ + click = new tab. Known cost, told to the
   owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. **Order (owner, 22 Dec, "visual
-  consistency"):** computers = Live Archive Notebook Paper Chat Policy PIB Insights Signals (`PAGES`; same as the live feed's icons); phone list =
+  consistency"):** computers = Live Archive Notebook Paper Chat Policy PIB Insights Signals (`PAGES`; same as the live feed's icons), in three
+  groups with a space + thin line between (`GROUPS`: Live | Archive Notebook Paper | the rest; owner picked draft B, page-menu/pc-groups-sheet.png); phone list =
   the old phone order Live Archive Notebook Paper Signals Policy Chat PIB Insights (`PHONE`). New
   page = one line in `PAGES`, its name in `PHONE` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**

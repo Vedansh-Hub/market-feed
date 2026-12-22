@@ -22,6 +22,8 @@
     ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
     ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
   ];
+  // Icon row: a space with a thin line before these = Live | Archive Notebook Paper | the rest (owner, 22 Dec)
+  const GROUPS = ["archive", "chat"];
   // Phones keep the order they had before the menu (filter row, then the old bottom bar; owner, 22 Dec)
   const PHONE = ["home", "archive", "notebook", "paper", "signals", "policy", "chat", "pib", "mustread"];
   const page = document.querySelector('meta[name="mkt-ver"]')?.dataset.page || "", home = page === "home", chat = page === "chat";
@@ -42,8 +44,9 @@
 .pg-mb{position:absolute;top:-3px;right:-5px;width:9px;height:9px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6)}
 .pg-mb.n{top:-7px;right:auto;left:12px;width:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ink);color:var(--mp);font:700 10.5px/18px Inter,system-ui,sans-serif;text-align:center}
 .pg-mb[hidden],.pg-mrow[hidden],.pg-mbtn[hidden],.pg-mlist[hidden],.pg-mveil2[hidden]{display:none}
-.pg-mrow{display:flex;flex:0 1 620px;gap:2px;margin:-4px auto}
-.pg-mrow .pg-mi{flex:1 1 66px;min-width:0;flex-direction:column;gap:3px;padding:5px 4px 4px}
+.pg-mrow{display:flex;flex:0 1 692px;min-width:0;gap:2px;margin:-4px auto}
+.pg-ms{flex:0 12 39px;min-width:5px;align-self:center;height:26px;background:linear-gradient(var(--line,#8885),var(--line,#8885)) center/1px 100% no-repeat}
+.pg-mrow .pg-mi{flex:0 1 66px;min-width:0;flex-direction:column;gap:3px;padding:5px 4px 4px}
 .pg-mrow .pg-mn{font-size:11px;line-height:1.1;font-weight:600;color:var(--mg);white-space:nowrap}
 .pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:14px;bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s;-webkit-tap-highlight-color:transparent}
 .pg-mbtn svg{width:23px;height:23px}.pg-mbtn .x,.pg-mbtn[aria-expanded=true] .g{display:none}.pg-mbtn[aria-expanded=true] .x{display:block}
@@ -60,7 +63,7 @@
 .pg-mwake .wln{stroke-dasharray:48;animation:pg-mln 1.6s linear 3}.pg-mwake .wst{animation:pg-mst 1.6s ease-in-out 3}
 @keyframes pg-mln{from{stroke-dashoffset:48}60%,to{stroke-dashoffset:0}}
 @keyframes pg-mst{0%{opacity:0;transform:translateY(3px)}40%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
-html.mmenu header>.brand{flex:none}
+html.mmenu header>.brand,html.mmenu header>.adm{flex:none}
 html.mmenu header>a.back:not(.adm){display:none}
 html.mfab:not(.mhome) #toTop,html.mfab #toTop{right:17px;transition:bottom .22s ease,opacity .2s,transform .2s}
 html.mfab:not(.mhome) body #toTop{bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
@@ -93,7 +96,7 @@ html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inse
   let row = null;
   if (!home) {
     row = document.createElement("nav");
-    row.className = "pg-mrow"; row.setAttribute("aria-label", "Pages"); row.innerHTML = PAGES.map(item).join("");
+    row.className = "pg-mrow"; row.setAttribute("aria-label", "Pages"); row.innerHTML = PAGES.map(p => (GROUPS.includes(p[0]) ? '<i class="pg-ms" aria-hidden="true"></i>' : "") + item(p)).join("");
     head.querySelector(".brand").after(row);
     html.classList.add("mmenu");
   } else html.classList.add("mhome");
