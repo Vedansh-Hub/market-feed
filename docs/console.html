@@ -775,7 +775,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     </div>`;
   }
   // ---------- Visitors (owner, 20 Dec): who's on which page now + daily totals (worker/stats.js). Totals only. ----------
-  const PNAME = { home: "Live feed", archive: "Archive", notebook: "Notebook", chat: "Chat", policy: "Policy", pib: "PIB", mustread: "Insights", signals: "Signals", paper: "Today's paper" };
+  const PNAME = { home: "Live feed", archive: "Archive", notebook: "Notebook", chat: "Chat", policy: "Policy", pib: "PIB", mustread: "Insights", signals: "Signals", paper: "Today's paper", radar: "Radar" };
   const fHM = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
   const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
   const dayName = d => fDay.format(new Date(d + "T12:00:00+05:30"));

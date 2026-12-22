@@ -40,7 +40,7 @@
   // headlines are on screen (≥4 s, never before them). The counter sends {"type":"viewers","n"} = different
   // browsers on the whole site; pages get it as the "mktviewers" event (window.MKTViewers = last number).
   (() => {
-    if (!/^(home|archive|notebook|chat|policy|pib|mustread|signals|paper)$/.test(page) || !("WebSocket" in window)) return;
+    if (!/^(home|archive|notebook|chat|policy|pib|mustread|signals|paper|radar)$/.test(page) || !("WebSocket" in window)) return;
     const api = window.MKT_API || "https://api.mktflash.in/";
     let dev = "", owner = false;
     try {

@@ -21,9 +21,9 @@
     ["pib", "pib", "PIB", '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/>', "pibBtn"],
     ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
     ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
-    // Admin devices only for now (owner, 22 Dec); a page not in this list for readers simply has no menu entry
+    // For everyone since 22 Dec (owner): readers get the teaser there (radar-teaser.js), admin devices the real page
     ["radar", "radar", "Radar", '<path d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="#c0392f" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>', "radarBtn"],
-  ].filter(p => p[0] !== "radar" || (() => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } })());
+  ];
   // Icon row: a space with a thin line before these = Live | Archive Notebook Paper | the rest (owner, 22 Dec)
   const GROUPS = ["archive", "chat"];
   // The live feed on phones already has these two at the top, so its list leaves them out (owner, 22 Dec; Paper moved into the list the same day)

@@ -21,7 +21,7 @@
 //  Daily counters (IST day): opens, open:<page>, devices, new (first time ever), phone, computer, app,
 //  ref:<name>, pdev:<page> (devices that opened that page), peak, peak:<page>, peakAt.
 
-export const STATS_PAGES = ["home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper"];
+export const STATS_PAGES = ["home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper", "radar"];
 const ALIVE_MS = 150e3;          // no ping for 2.5 minutes = not on the page any more
 const SAMPLE_DAYS = 30;          // minute samples kept
 const SEEN_DAYS = 35;            // device fingerprints per day kept (for 7- and 30-day unique devices)

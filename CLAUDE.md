@@ -1253,7 +1253,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **Share pictures (owner, 22 Dec):** just "MINT" / "THE ECONOMIC TIMES" · date · section: no "e-paper"/"print edition", no page numbers, no pill on a story, bottom = "Latest" left (owner, same day: empty looked bare), mktflash.in/paper right; no "Front page" (`notFront`; other sections stay). **Sharing is ADMIN-ONLY (owner, 22 Dec: "I don't want users sharing paper snippets"):** every share control here is `.adminonly` + `MKTAdmin.is()` in shareStory/sharePaper (S key too), and Notebook items "paper:…" have no Share for readers. **Share on the card (owner, 22 Dec):** labelled "Share" pill in the footer of every story, the brief card and the Read-more
   box (`SHARE()`, `.shr`); the round one under the deck stays (below the fold on laptops). Brief = the whole-paper card. A page
   using share.js must define --panel, --grey, --chip, --line, --ink or the menu is see-through (`#shareMenu` rule here). No main-page tile yet.
-- **Radar (22 Dec, owner; docs/radar.html at plain /radar, Worker code 174; ADMIN ONLY for now: devgate.js + menu/tile only with adminKey; later a
+- **Radar (22 Dec, owner; docs/radar.html at plain /radar, Worker code 174; ADMIN ONLY for now: readers get a teaser instead, see below; later a
   paid feature):** the reader follows companies; anything new in the 6 sources (Headlines, Policy, Insights, Paper, PIB, Signals) that is about one
   or touches its business shows with a one-line reason. worker/radar.js + radar-seed.js (owner's first 17 companies, loaded once), tables `radar_*` in
   the archive's D1, minute cron `radarTick` (timetable at the top of the file), never the hub. **Opus 5.5 reads every story itself** (effort medium, 10
@@ -1271,6 +1271,13 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both). "Share-price talk" hidden until tapped. Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
   Tests: test/check-radar.mjs (deploy-worker.yml); real-AI rehearsal = workflow "Important AI check", models = radar-e2e (~$1.20).
   Later, after this works: YouTube business channels, exchange filings (owner, 22 Dec).
+- **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
+  pick of 8). On /radar readers get this moving teaser, devices with the Console key the real page: the script takes devgate.js's place in radar.html's <head>
+  (sets MKTDevLocked, html.tzlock). It plays by itself (owner: a visitor "is not going to toggle them all", must want to wait): 9 stories, ~4.7 s each =
+  headline + empty places ("Which companies feel this?") → lines shoot to the companies with the reasons → buttons fill like a progress bar, "N links found"
+  rises → finale: all 28 links light up + launch button (X), then again from the start. Tap a button = that story; mouse over the list = pause; off screen =
+  waits; reduced motion = still. Below: six ways a story reaches a company. Example companies only, NEVER the owner's own list. To open Radar to everyone:
+  remove the script tag. Readers on /radar count in Visitors since code 178 (STATS_PAGES + fresh.js). Drafts: project files radar/teaser/.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
