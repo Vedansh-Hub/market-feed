@@ -280,7 +280,7 @@ html.inapp .abadge{display:none}
 #instPanel li svg{width:15px;height:15px;vertical-align:-3px}
 #instPanel .ibig{display:block;width:100%;min-height:44px;margin:4px 0 8px;border:0;border-radius:12px;background:var(--on);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #instPanel .inote{margin:8px 0 2px;font-size:12.5px;color:var(--grey)}
-/* a sheet opened from the top bar must sit above the phone bottom bar (#bnav z 13) */
+/* a sheet opened from the top bar must sit above the round Pages button (docs/menu.js, z 13) */
 .top:has(.tpanel:not([hidden])){z-index:20}
 /* install panel floats as a card on phones (owner, 19 Dec) */
 @media(max-width:720px){#instPanel{left:12px;right:12px;bottom:calc(12px + var(--bnh,0px) + env(safe-area-inset-bottom));max-height:calc(100vh - 140px - var(--bnh,0px));border-radius:18px;border:1px solid var(--line);box-shadow:0 12px 44px rgba(0,0,0,.4)}#instPanel .tp-grip{display:none}}
@@ -877,10 +877,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:460px){.tile{padding:3px 2px 2px}}
 @media(max-width:340px){.tiles{gap:0}}
 /* Phones (≤600 px, owner, 19 Dec: friend's idea + owner's layout): Search + Archive + Notebook = labelled icons at the start of the
-   filter row; Notebook, Chat, Policy, PIB, Insights = a bottom bar under the thumb (`placeBottom`, html.bnav).
-   The bar slides away while scrolling down and comes back on scrolling up (`bnavScroll`); --bnh = its visible height,
+   filter row (`placeBottom`, html.bnav); every page is in the round Pages button (docs/menu.js; owner, 22 Dec: it replaced
+   the bottom bar). It slides away while scrolling down and comes back on scrolling up; --bnh = the room it takes,
    so Back-to-top, toasts and "Back to Arrived late" sit above it. Search open = the box in the top bar (html.sopen). */
-#bnav,.filters .fsep{display:none}
+.filters .fsep{display:none}
 .secpk{display:none!important}
 /* Two icon groups (owner, 20 Dec): Search Archive Notebook Paper centred on the screen, the other pages at the right edge,
    the filters (computers ≥1001 px) at the left. A grid with equal outer columns keeps the middle group truly centred. */
@@ -901,9 +901,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:600px){
   html.bnav .search{display:none}
   html.bnav.sopen .search{display:flex}
-  /* the right-hand pages live in the bottom bar on phones: hide their emptied group (owner, 21 Dec: its lines showed beside the box) */
+  /* the right-hand pages are in the Pages button on phones: hide their emptied group (owner, 21 Dec: its lines showed beside the box) */
   html.bnav .search > .tmore{display:none}
-  /* 20 Dec (owner): Search / Archive / Notebook show their names under the icon, like the bottom bar */
+  /* 20 Dec (owner): Search / Archive / Notebook show their names under the icon */
   .filters .ficon{flex:none;min-width:0;padding:2px 0 1px;gap:2px;border-radius:8px;color:var(--ink)}
   .filters .ficon .tl{font-size:9px;font-weight:500;letter-spacing:0}
   .filters .ficon .ic,.filters .ficon .ic svg{width:24px;height:24px}
@@ -914,11 +914,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .filters .fsep{display:block;flex:none;width:1px;height:22px;background:var(--line);margin:0 1px}
   html.bnav .filters .tpk,html.bnav .filters .tpk:first-child{flex:0 1 auto}
   html.bnav .filters .tpk .pill{width:auto;padding:5px 10px;font-size:13px;gap:4px}
-  #bnav{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;justify-content:space-around;align-items:stretch;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06);transition:transform .22s ease}
-  #bnav.away{transform:translateY(105%)}
-  #bnav .tile{flex:1;min-width:0;padding:4px 2px 2px}
-  #bnav .tile .ic,#bnav .tile .ic svg{width:25px;height:25px}
-  #bnav .tile .tl{font-size:11.5px}
   html.bnav body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   html.bnav #toTop{bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--bnh,0px))}
   html.bnav #toast{bottom:calc(24px + var(--bnh,0px))}
@@ -932,7 +927,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 /* Smallest phones (≤350 px, owner 20 Dec): icons only, no names, slimmer pills so the row stays one line.
    Safari draws text a little wider than Chromium: keep >=15 px spare at every width (no chevrons <=440 px). */
 @media(max-width:350px){html.bnav .filters{gap:3px;padding:8px 10px}html.bnav .filters .ficon{padding:0 3px}html.bnav .filters .ficon .ic,html.bnav .filters .ficon .ic svg{width:23px;height:23px}html.bnav .filters .ficon .tl{display:none}html.bnav .filters .tpk .pill{padding:5px 6px;font-size:12px;gap:3px}.filters .ficons{gap:6px}}
-@media(prefers-reduced-motion:reduce){#bnav{transition:none}}
 </style>
 </head>
 <body>
@@ -953,7 +947,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span class="vsep conbtn" aria-hidden="true" hidden></span>
       <a id="consoleBtn" class="refresh conbtn" href="console" hidden title="Console (only on this device: the master key is here)" aria-label="Console"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></a>
     </div>
-    <div class="search"><span class="sbox" hidden><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines" enterkeyhint="search"><button id="qClose" class="qclose" type="button" title="Close search (clears it)" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span><span class="tiles"><button id="searchBtn" class="tile" type="button" aria-expanded="false" aria-controls="q" title="Search the headlines on this page" aria-label="Search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="tl">Search</span></button><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="tile" href="archive" target="_blank" rel="noopener" title="Archive: search the last 365 days (opens in a new tab, frozen at this moment)" aria-label="Archive"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M10 12.5h4"/></svg></span><span class="tl">Archive</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="tile" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span><span class="tl">Notebook</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="paperBtn" class="tile" href="paper" target="_blank" rel="noopener" title="Today's paper: Mint's Mumbai edition, story by story" aria-label="Today's paper"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8.5h18"/><path d="M6.5 12h5M6.5 15.5h5M14.5 12h3M14.5 15.5h3"/></svg></span><span class="tl">Paper</span></a></span><span class="tiles tmore"><a id="chatBtn" class="tile chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></span><span class="tl">Chat</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="policyBtn" class="tile" href="policy" target="_blank" rel="noopener" title="Govt. Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Govt. Policy Tracker"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/></svg></span><span class="tl">Policy</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="pibBtn" class="tile" href="pib" target="_blank" rel="noopener" title="PIB: the government's daily press releases, by ministry" aria-label="PIB press releases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/></svg><span class="rdot" hidden></span></span><span class="tl">PIB</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="signalsBtn" class="tile" href="signals" target="_blank" rel="noopener" title="Signals: India's economy in real numbers, against a year ago" aria-label="Signals"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg></span><span class="tl">Signals</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="readsBtn" class="tile" href="mustread" target="_blank" rel="noopener" title="Insights: analysis worth your time, star-rated by AI" aria-label="Insights"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg><span class="rdot" hidden></span></span><span class="tl">Insights</span></a></span></div>
+    <div class="search"><span class="sbox" hidden><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines" enterkeyhint="search"><button id="qClose" class="qclose" type="button" title="Close search (clears it)" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span><span class="tiles"><button id="searchBtn" class="tile" type="button" aria-expanded="false" aria-controls="q" title="Search the headlines on this page" aria-label="Search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="tl">Search</span></button><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="tile" href="archive" target="_blank" rel="noopener" title="Archive: search the last 365 days (frozen at this moment)" aria-label="Archive"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M10 12.5h4"/></svg></span><span class="tl">Archive</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="tile" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span><span class="tl">Notebook</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="paperBtn" class="tile" href="paper" target="_blank" rel="noopener" title="Today's paper: Mint's Mumbai edition, story by story" aria-label="Today's paper"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8.5h18"/><path d="M6.5 12h5M6.5 15.5h5M14.5 12h3M14.5 15.5h3"/></svg></span><span class="tl">Paper</span></a></span><span class="tiles tmore"><a id="chatBtn" class="tile chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></span><span class="tl">Chat</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="policyBtn" class="tile" href="policy" target="_blank" rel="noopener" title="Govt. Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Govt. Policy Tracker"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/></svg></span><span class="tl">Policy</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="pibBtn" class="tile" href="pib" target="_blank" rel="noopener" title="PIB: the government's daily press releases, by ministry" aria-label="PIB press releases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/></svg><span class="rdot" hidden></span></span><span class="tl">PIB</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="signalsBtn" class="tile" href="signals" target="_blank" rel="noopener" title="Signals: India's economy in real numbers, against a year ago" aria-label="Signals"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg></span><span class="tl">Signals</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="readsBtn" class="tile" href="mustread" target="_blank" rel="noopener" title="Insights: analysis worth your time, star-rated by AI" aria-label="Insights"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg><span class="rdot" hidden></span></span><span class="tl">Insights</span></a></span></div>
     <div class="tools">
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
         <i class="hintarr right" id="impArrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i><button type="button" role="radio" data-lv="0" title="All headlines">All</button>
@@ -1085,8 +1079,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <div class="gcard">
         <h3>Finding news</h3>
         <dl>
-          <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, Paper, then Chat, Policy, PIB, Signals, Insights) takes you everywhere. Tap the magnifier: a box opens and filters the headlines on the page as you type (headline and summary). ✕ closes it and shows everything again.</dd>
-          <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. On a computer it opens in a new tab, so your live page keeps running.</dd>
+          <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, Paper, then Chat, Policy, PIB, Signals, Insights) takes you everywhere, and every other page carries the same row at its top. On a phone, the round button at the bottom right opens the list of all pages, on every page. Tap the magnifier: a box opens and filters the headlines on the page as you type (headline and summary). ✕ closes it and shows everything again.</dd>
+          <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. Ctrl + click opens it in a new tab, so your live page keeps running.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark (with their Important/Notable mark and highlights), your own notes, and what you saved from Paper, PIB, Policy and Insights, each in its own tab. Kept on this device; turn on sync (the cloud at the top) to have it on all your devices.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked. Tap a message (or its ⋯ on a laptop) to reply, react or copy it.</dd>
           <dt>Policy</dt><dd>The Govt. Policy Tracker: Indian government schemes, rules, missions and tax and trade policy, each with the listed companies it touches. “What's new” shows what changed this month, “Upcoming” what's coming. Updated every month. Exposure maps, not recommendations.</dd>
@@ -2166,21 +2160,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (nav.parentNode === row) $(".top").after(nav);
   }
   placeFilters(); wideRow.addEventListener("change", () => { openPicker(null, false); placeFilters(); placeMore(); });
-  // Phones: Search + Archive into the filter row, the other five pages into a bottom bar (owner, 19 Dec).
+  // Phones: Search, Archive, Notebook, Paper into the filter row (owner, 19-20 Dec). The other pages are in the round
+  // Pages button (docs/menu.js; owner, 22 Dec: replaces the bottom bar); their tiles stay in the page, hidden, as its masters.
   const phoneRow = matchMedia("(max-width: 600px)");
-  const BOTTOM = ["signalsBtn", "policyBtn", "chatBtn", "pibBtn", "readsBtn"]; // owner's order for the bar (19 Dec; 20 Dec: Signals took Notebook's place, Notebook moved up next to Archive)
   function placeBottom() {
     const on = phoneRow.matches, html = document.documentElement, nav = $(".filters"), tiles = $(".search .tiles:not(.tmore)");
-    let bn = $("#bnav"), sep = $(".filters .ficons");
+    let sep = $(".filters .ficons");
     if (on === html.classList.contains("bnav")) return;
     html.classList.toggle("bnav", on);
     const sb = $("#searchBtn"), ab = $("#archiveBtn"), nb = $("#notebookBtn"), pb = $("#paperBtn");
     if (on) {
-      if (!bn) { bn = document.createElement("nav"); bn.id = "bnav"; bn.setAttribute("aria-label", "More pages"); document.body.append(bn); }
       if (!sep) { sep = document.createElement("span"); sep.className = "ficons"; }
       [sb, ab, nb, pb].forEach(b => b.classList.add("ficon")); sep.replaceChildren(sb, ab, nb, pb); $("#siteBtn").parentNode.before(sep);
-      BOTTOM.forEach(id => bn.append($("#" + id)));
-      bnavShow(true);
     } else {
       [sb, ab, nb, pb].forEach(b => b.classList.remove("ficon"));
       // back in their old order, each after a thin line
@@ -2189,24 +2180,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       fill(tiles, ["searchBtn", "archiveBtn", "notebookBtn", "paperBtn"]);
       fill($(".search .tmore"), ["chatBtn", "policyBtn", "pibBtn", "signalsBtn", "readsBtn"]);
       sep?.remove();
-      bn?.remove(); html.style.removeProperty("--bnh");
     }
   }
-  function bnavShow(show) {
-    const bn = $("#bnav"); if (!bn) return;
-    bn.classList.toggle("away", !show);
-    document.documentElement.style.setProperty("--bnh", show ? bn.offsetHeight + "px" : "0px");
-  }
-  let bnY = scrollY, bnTurn = scrollY, bnDown = false;
-  function bnavScroll() {
-    if (!document.documentElement.classList.contains("bnav")) return;
-    const y = scrollY, down = y > bnY;
-    if (down !== bnDown) { bnDown = down; bnTurn = bnY; }
-    bnY = y;
-    if (y < 120) bnavShow(true);
-    else if (Math.abs(y - bnTurn) > 12) bnavShow(!down);
-  }
-  addEventListener("scroll", bnavScroll, { passive: true });
   // Phones: the All / Important / Notable switch lives in the top date bar and hides once the page is scrolled (owner, 19 Dec night)
   // Hidden once the reader has scrolled 60 px PAST the first date bar's own place, not 60 px from the top
   // (owner, 20 Dec: with the away card + Arrived late above it, the switch was gone before you reached it).
@@ -3220,9 +3195,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   setTopH();
   if ("ResizeObserver" in window) new ResizeObserver(setTopH).observe($(".top"));
   $("#archiveBtn").addEventListener("click", e => {
-    // Frozen at this moment. On a laptop/desktop browser: a new tab, so the live feed keeps
-    // running undisturbed. On a phone or in the installed app: the same view (tabs are
-    // awkward to switch there); "← Live feed" or the back gesture returns.
+    // Frozen at this moment; opens in this tab (see openPage). The Pages menu, "← Live feed" or the back gesture returns.
     e.preventDefault();
     openArchive(Date.now());
   });
@@ -3233,7 +3206,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     e.preventDefault();
     window.MKTSyncPanel?.open("", $("#syncBtn"));
   });
-  // The Notebook opens like the Archive: a new tab on a laptop/desktop, the same view on a phone / the app.
+  // The Notebook opens like the Archive: in this tab.
   $("#notebookBtn").addEventListener("click", e => {
     e.preventDefault();
     openPage("notebook");
@@ -3339,13 +3312,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   addEventListener("storage", e => { if (e.key === "pibBriefSeen" && (e.newValue || "") >= pibBriefDay) { pibBriefDay = ""; $("#pibBtn .rdot").hidden = true; } });
   // Signals / Insights icons (21 Dec, owner picked option A): the icon moves for 5 seconds when something new landed
   // there since this device last saw it move (Insights: a new starred pick, /reads?last=1; Signals: a new monthly
-  // figure, /alt?last=1). No dot. First check on a device only remembers (no motion). The phone bottom bar may be
-  // slid away: then it waits (≤10 min) until the bar is back, so the motion is seen. Reduced motion = nothing moves.
+  // figure, /alt?last=1). No dot. First check on a device only remembers (no motion). On phones it
+  // moves the next time the Pages list is opened (docs/menu.js). Reduced motion = nothing moves.
   let wakeChecked = 0;
   const WAKE = [["readsBtn", "reads?last=1", "readsWake"], ["signalsBtn", "alt?last=1", "signalsWake"]];
-  function wakePlay(btn, tries = 0) {
+  function wakePlay(btn) {
     if (document.hidden) return false;
-    if (btn.closest("#bnav.away") && tries < 300) { setTimeout(() => wakePlay(btn, tries + 1), 2000); return true; }
+    if (window.MKTMenu?.phone()) { MKTMenu.wake(btn.id); return true; } // phones: it moves when the Pages list is opened
     btn.classList.remove("wake"); void btn.offsetWidth; btn.classList.add("wake");
     clearTimeout(btn._wake); btn._wake = setTimeout(() => btn.classList.remove("wake"), 5200);
     return true;
@@ -3377,9 +3350,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const a = e.target.closest(".tlink"); if (!a) return;
     e.preventDefault(); $("#toast").classList.remove("show"); openPage(a.getAttribute("href"));
   });
+  // Ctrl/⌘/Shift + click on an icon = a new tab, the browser's own way (the buttons' own handlers would swallow it).
+  document.addEventListener("click", e => { if ((e.ctrlKey || e.metaKey || e.shiftKey) && e.target.closest("a.tile")) e.stopPropagation(); }, true);
   function openPage(url) {
+    // Same tab everywhere (owner, 22 Dec, with the page menu); was a new tab on computers. The feed comes back as you left
+    // it (returnCopy). Only the Console, which has no menu, still opens beside the feed on a computer.
     const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;
-    if (phoneOrApp) location.href = url;
+    if (phoneOrApp || !/^console/.test(url)) location.href = url;
     else window.open(url, "_blank", "noopener");
   }
   // The end-of-feed link (long-open tab): the Archive from the newest trimmed headline down, with your search.
@@ -3754,6 +3731,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   });
 }
 </script>
+<script src="menu.js" defer></script><!-- phones: the round Pages button (owner, 22 Dec) -->
 <script src="sync.js" data-delay="2500" defer></script>
 <script src="fresh.js" defer></script><!-- force update orders from the Console (owner, 19 Dec); the dot itself is this page's own -->
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->

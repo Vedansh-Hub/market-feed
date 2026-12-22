@@ -28,12 +28,13 @@ async function scenario(name, { bfcache, width = 360, via = "back", httpDelay = 
   const topId = await page.evaluate(() => { const line = document.querySelector(".top").getBoundingClientRect().bottom; return [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > line)?.dataset.id; });
   const nBefore = await page.locator("#feed .item").count();
   await page.evaluate(() => { window.__kept = 1; });
-  if (mobile) await page.click("#archiveBtn"); else await page.evaluate(() => location.href = "archive");
+  if (mobile) await page.evaluate(() => document.querySelector("#archiveBtn").click()); /* a real click would scroll up to the button first */ else await page.evaluate(() => location.href = "archive");
   await page.waitForURL(/archive/); await page.waitForTimeout(1200);
   srv.push(mkItem("away-new-1", 30e3)); // came in while away
   srv.state.opts.httpDelay = httpDelay; srv.state.opts.wsDelay = wsDelay;
   const wsBefore = srv.state.wsOpens;
-  if (via === "link") await page.click("a.back"); else if (via === "reload") { await page.goBack(); } else await page.goBack({ waitUntil: "commit" });
+  // "link" = Live in the Pages menu, which took the "← Live feed" link's place (22 Dec)
+  if (via === "link") { await page.click(".pg-mbtn"); await page.click('.pg-mlist [data-m="home"]'); } else if (via === "reload") { await page.goBack(); } else await page.goBack({ waitUntil: "commit" });
   if (via === "reload") { await page.reload({ waitUntil: "commit" }); }
   const seq = await watch(page, Math.max(2500, httpDelay + 2000));
   if (httpDelay) await page.waitForTimeout(3000);
