@@ -589,9 +589,9 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (c.kind !== "story") return sharePaper(btn); // the brief and the last card share the whole paper
     MKTShare.toast = (t) => toast(t);
     MKTShare.open(btn, { title: c.h, link: c.l, copied: "Headline and link copied", card: () => ({ name: c.h, bg: PAPER_BG,
-      footL: "Today's paper on MKT Flash", footR: "mktflash.in/paper", label: { t: c.paper === "et" ? `ET · ${String(c.sec).toUpperCase()}` : `${c.name.toUpperCase()} · PAGE ${c.p}`, c: "#221d16", fill: PAPER_BG },
+      footL: "", footR: "mktflash.in/paper", // owner, 22 Dec: just the paper's name: no "e-paper", no page number, no line at the bottom
       blocks: [
-        { k: "meta", t: [c.paper === "et" ? "The Economic Times, print edition" : c.name + " e-paper", fShort.format(noon(data.day)), c.sec].join(" · ") },
+        { k: "meta", t: [c.paper === "et" ? "The Economic Times" : c.name, fShort.format(noon(data.day)), c.sec].join(" · ") },
         { k: "title", t: c.h, serif: true },
         c.k ? { k: "text", t: c.k, serif: true, i: true, s: 15, lh: 23, c: "#4d4436" } : null,
         c.s || c.o ? { k: "text", t: c.s || c.o, serif: true, s: 14, lh: 22, c: "#4d4436" } : null,
@@ -608,13 +608,13 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     const link = location.origin + location.pathname.replace(/\.html$/, "") + "?d=" + data.day;
     MKTShare.toast = (t) => toast(t);
     MKTShare.open(btn, { title, link, copied: "Link copied", card: () => ({ name: title, bg: PAPER_BG,
-      footL: "Read it on MKT Flash", footR: "mktflash.in/paper", label: { t: "TODAY'S PAPER", c: "#221d16", fill: PAPER_BG },
+      footL: "", footR: "mktflash.in/paper", label: { t: "TODAY'S PAPER", c: "#221d16", fill: PAPER_BG },
       blocks: [
         { k: "meta", t: `${names.join(" & ") || "Mint"} · ${fLong.format(noon(data.day))}` },
         { k: "title", t: brief?.length ? "The paper in 5 lines" : "The biggest stories", serif: true },
         brief?.length ? { k: "bullets", items: brief, dot: "#221d16" } : null,
         brief?.length ? { k: "meta", t: "Biggest stories" } : null,
-        { k: "list", c: "#221d16", items: top.map(s => ({ a: s.paper === "et" ? "ET" : "p." + s.p, t: s.h, sub: s.sec })) }
+        { k: "list", c: "#221d16", items: top.map(s => ({ a: s.paper === "et" ? "ET" : s.name, t: s.h, sub: s.sec })) }
       ].filter(Boolean) }) });
   }
 

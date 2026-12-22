@@ -187,7 +187,7 @@
     y = Math.ceil(y + 6 + 44);
     if (d) {
       x.fillStyle = LINE; x.fillRect(0, H - 44, W, 1);
-      x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL || "Get headlines first", P, H - 18);
+      x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL ?? "Get headlines first", P, H - 18);
       x.font = `800 12px ${INTER}`; x.fillStyle = RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
     }
     return y;
