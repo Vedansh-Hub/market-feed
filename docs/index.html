@@ -3217,7 +3217,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Chat (step 4): opens like the Archive. The blue dot = messages newer than the last one you saw
   // there (chat.html keeps "chatSeenId"). Shown only to readers who have opened the chat before.
   $("#policyBtn").addEventListener("click", e => { e.preventDefault(); openPage("policy"); });
-  // PIB brief dot (owner, 19 Dec): blue dot while a day's brief (10 PM IST) is waiting; tap = that brief; it moves
+  // PIB brief dot (owner, 19 Dec): blue dot while a day's brief (6 AM IST the next morning) is waiting; tap = that brief; it moves
   // to the newest brief if skipped; /pib clears it ("pibBriefSeen") once that brief has been shown. Only for
   // devices that opened /pib before (localStorage "pibOpened", set by pib.html; owner, 20 Dec).
   $("#pibBtn").addEventListener("click", e => { e.preventDefault(); const d = pibBriefDay; $("#pibBtn .rdot").hidden = true; openPage(d ? `pib?d=${d}#brief` : "pib"); });

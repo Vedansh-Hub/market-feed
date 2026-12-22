@@ -126,7 +126,7 @@ const st = await pibStatus(d3);
 ok(st.important === 1 && st.summaries === 1 && st.waitingForAi === 1, `status counts (${st.important} important, ${st.summaries} summaries)`);
 const l4 = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:02:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => { throw new Error("should not read"); } });
 ok(l4.summary === undefined, "even minute: no release page read");
-ok(!lj.brief && !l4.brief, `no brief for an unjudged old day, today's waits for 10 PM (${lj.brief}/${l4.brief})`);
+ok(!lj.brief && !l4.brief, `no brief for an unjudged old day, today's waits for the next morning (${lj.brief}/${l4.brief})`);
 { const r4 = new DatabaseSync(":memory:"), d4 = nodeDb(r4); pibSchemaReset(); await pibTick(d4, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T05:00:00Z"), { fetchToday: async () => ({ day: "2026-12-18", items: [{ id: 1, title: "t", ministry: "m" }] }) });
   await d4.batch([["UPDATE pib SET ai = ? WHERE id = 1", ['{"r":1,"a":"x","w":"y"}']]]);
   const messy = { messages: { create: async () => ({ content: [{ type: "text", text: 'Here is the brief:\n- Cabinet clears a "big" container scheme for makers.\n- Ports get twelve new projects worth crores.' }] }) } };
@@ -143,20 +143,38 @@ ok(!lj.brief && !l4.brief, `no brief for an unjudged old day, today's waits for 
 const jd = await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:03:00Z"));
 ok(jd.judged === 1 && jd.brief === 1, `older day judged on request + its brief (${JSON.stringify(jd)})`);
 ok((await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:04:00Z"))).judged === 0, "asking again does nothing");
-const lb = await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date("2026-12-19T16:31:00Z"), { client: judge, fetchToday: async () => ({ day: "2026-12-19", items: [] }), fetchText: async () => releaseText(page) });
-ok(lb.brief?.includes("2026-12-19"), "today's brief after 10 PM IST");
+// The day's brief (owner, 22 Dec): 6 AM IST the next morning, after one last look at the finished day.
+let looks = 0, pibDown = true;
+const night = iso => pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date(iso), { client: judge, fetchToday: async () => ({ day: "2026-12-20", items: [] }), fetchText: async () => releaseText(page),
+  fetchDay: async day => { looks++; if (pibDown) throw new Error("PIB answered 403"); return { day, items: [{ id: 13, title: "Cabinet approves container manufacturing scheme, part two", ministry: "Cabinet" }] }; } });
+ok(!(await night("2026-12-19T16:31:00Z")).brief && !(await night("2026-12-19T19:05:00Z")).brief && looks === 0, "no brief at 10 PM or just after midnight");
+await night("2026-12-19T23:35:00Z"); // 5:05 AM, PIB down
+ok(looks === 1 && !(await night("2026-12-20T00:31:00Z")).brief, "PIB down at 5:05: the brief waits at 6:01");
+ok((await briefsDue(d3, new Date("2026-12-20T01:31:00Z"))).includes("2026-12-19"), "...but not past 7 AM");
+pibDown = false;
+const lb = await night("2026-12-20T00:35:00Z"); // 6:05 AM
+ok(looks === 2 && lb.added === 1 && lb.judged === 1 && lb.brief?.includes("2026-12-19"), `last look finds the late release, then the brief is written (${JSON.stringify(lb)})`);
+await night("2026-12-20T00:45:00Z"); ok(looks === 2, "one successful last look per day");
 const ans3 = await pibAnswer(d3, new URLSearchParams("d=2026-12-19"));
-ok(ans3.brief?.b[0].includes("container") && ans3.brief.n === 1, "brief in the day's answer");
-ok((await briefsDue(d3, new Date("2026-12-19T16:40:00Z"))).length === 0, "each brief made once");
+ok(ans3.brief?.b[0].includes("container") && ans3.brief.n === 2, "brief (late release included) in the day's answer");
+ok((await briefsDue(d3, new Date("2026-12-20T02:00:00Z"))).length === 0, "each brief made once");
+{ const at = s => d3.batch([["UPDATE pib_brief SET at = ? WHERE day = '2026-12-19'", [s]]]), was = ans3.brief.at;
+  await at("2026-12-19T16:30:00.000Z");
+  ok((await briefsDue(d3, new Date("2026-12-20T02:00:00Z"))).join() === "2026-12-19", "an Important release seen after the brief = written again");
+  const bad = { messages: { create: async () => ({ content: [] }) } };
+  for (const m of ["00", "02", "04"]) await pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date(`2026-12-20T02:${m}:00Z`), { client: bad, fetchToday: async () => ({ day: "2026-12-20", items: [] }) });
+  const kept = await pibAnswer(d3, new URLSearchParams("d=2026-12-19"));
+  ok(kept.brief?.n === 2 && !(await briefsDue(d3, new Date("2026-12-20T02:06:00Z"))).length, "a rewrite that keeps failing leaves the old brief in place");
+  await at(was); }
 const xml = await pibFeedXml(d3, new Date("2026-12-19T06:00:00Z"));
 ok(xml.includes("<guid isPermaLink=\"false\">pib:11</guid>") && !xml.includes("pib:12<") && !xml.includes("pib:5<") && xml.includes("container manufacturing scheme running"), "live-feed RSS: today's Important only (not the backfill, not greetings), summary as description");
 const { parseFeed } = await import("../worker/worker.js").catch(() => ({}));
 if (parseFeed) { const its = parseFeed(xml, { site: "PIB", section: "Economy" }); ok(its.length === 1 && its[0].id === "pib:11" && its[0].published === "2026-12-19T05:00:00.000Z", "the hub reads it like any feed (time = first seen)"); }
 const tagHit = await pibAnswer(d3, new URLSearchParams("q=#shipping_%26_ports"));
-ok(tagHit.total === 2, `tag search finds both (${tagHit.total})`);
-{ const b0 = (await briefsDue(d3, new Date("2026-12-19T16:40:00Z"))).length;
+ok(tagHit.total === 3, `tag search finds all three (${tagHit.total})`);
+{ const b0 = (await briefsDue(d3, new Date("2026-12-20T02:00:00Z"))).length;
   await d3.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('pib_brief_v', '1')", []]]);
-  const b1 = await briefsDue(d3, new Date("2026-12-19T16:40:00Z"));
+  const b1 = await briefsDue(d3, new Date("2026-12-20T02:00:00Z"));
   ok(b0 === 0 && b1.length > 0, `a new brief version remakes the briefs (${b0} → ${b1})`);
   ok(/one bullet per separate story/.test((await import("../worker/pib.js")).BRIEF_SYSTEM), "brief asks for one bullet per story (owner: enough to catch up)");
   await d3.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('pib_back_busy', '0')", []]]);

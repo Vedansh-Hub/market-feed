@@ -1013,8 +1013,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (curbs on Chinese imports), big project updates (Sagarmala 2.0). Page: ONE colour, the live page's Important red
   (owner): red titles + edge, "All / Important" switch, red counts. (2) up to 4 feed tags (`ai.t`, same 108 names via
   cleanTags); tap a tag chip = search "#tag_name" over all days (server: ai LIKE '%"TAG"%'). (3) The day's brief: table
-  `pib_brief` (day, b = 3-5 bullets, n), made at 10 PM IST for today, past days once all judged (2/run); card on top of
-  the day; today before it exists = small grey line "brief will be written at 10 PM IST" (`.bnote`). A tab left on the newest day moves to a new day by itself once its first release is read (`refresh`, owner 19 Dec: instead of a refresh button). (4) Summaries: one PIB release page (PressReleasePage.aspx?PRID=, <p> text, `releaseText`) per ODD minute,
+  `pib_brief` (day, b = 3-5 bullets, n), made at 6 AM IST the NEXT morning for the whole day before (owner, 22 Dec, Worker code 175; was 10 PM the same day, so later releases were in no brief); first one last look at that day on PIB, 5-7 AM (`lastLook`, meta pib_last_look; PIB down = brief at 7 AM anyway); a brief of the last 7 days is remade if an Important release was first seen after it; older days once all judged (2/run); card on top of
+  the day; today before it exists = small grey line "Today's brief will be written at 6 AM IST tomorrow…" (`.bnote`). A tab left on the newest day moves to a new day by itself once its first release is read (`refresh`, owner 19 Dec: instead of a refresh button). (4) Summaries: one PIB release page (PressReleasePage.aspx?PRID=, <p> text, `releaseText`) per ODD minute,
   newest Important first, Haiku 2-3 sentences → `ai.s` ("AI summary", grey); cap 300/day; a 403 stops it without
   counting; `ai.st` = failed tries (3 = give up). (5) FEEDS entry {site "PIB", section Economy, pib: true}: the hub's
   `download()` builds the RSS from D1 (`pibFeedXml`: Important releases first seen on their own day, last 36 h, time =

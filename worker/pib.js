@@ -11,7 +11,7 @@
 //
 // AI (owner, 19 Dec: "build 1 to 5"): Haiku judges each release (Important or not, area, why, feed tags);
 // Important ones get a short summary from the release text (one PIB page read every 2 minutes, newest first);
-// each day gets a brief at 10 PM IST; Important releases of today also go to the live feed as source "PIB"
+// each day gets a brief at 6 AM IST the next morning (owner, 22 Dec; was 10 PM the same day); Important releases of today also go to the live feed as source "PIB"
 // (pibFeedXml, read by the hub like any RSS feed, straight from D1).
 //
 // Everything takes the small `db` helper from archive.js (D1 in the Worker, node:sqlite in tests).
@@ -122,6 +122,7 @@ export async function savePib(db, day, items, now = new Date().toISOString()) {
 const getMeta = async (db, k) => (await db.all("SELECT v FROM meta WHERE k = ?", k))[0]?.v ?? null;
 const setMeta = (db, k, v) => db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [k, String(v)]]]);
 const istDay = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(t);
+const istHour = t => new Date(t.getTime() + 5.5 * 3600e3).getUTCHours();
 const prevDay = d => istDay(new Date(Date.parse(`${d}T12:00:00+05:30`) - 864e5));
 
 // When to read today's page: every 5 minutes 8 AM-10 PM IST, every 30 minutes at night.
@@ -130,6 +131,13 @@ const prevDay = d => istDay(new Date(Date.parse(`${d}T12:00:00+05:30`) - 864e5))
 export function pibDue(t, every = 1) {
   const ist = new Date(t.getTime() + 5.5 * 3600e3), h = ist.getUTCHours(), m = ist.getUTCMinutes();
   return h >= 8 && h < 22 ? m % every === 0 : m % 30 === 0;
+}
+
+// One last look at the finished day, 5-7 AM IST before its brief (owner, 22 Dec): the night reads only see PIB's
+// "today", so a release from the last half hour before midnight was never picked up. Every 10 minutes until it works.
+export async function lastLook(db, t) {
+  const h = istHour(t), yest = prevDay(istDay(t));
+  return (h === 5 || h === 6) && t.getUTCMinutes() % 10 === 5 && (await getMeta(db, "pib_last_look")) !== yest ? yest : null;
 }
 
 // --- Claude Haiku: is it market-relevant? ---------------------------------------------------------------
@@ -264,7 +272,7 @@ export async function summarizeOne(db, client, model = PIB_MODEL, { fetchText = 
   return ai.s ? row.id : 0;
 }
 
-// --- The day's brief (10 PM IST; past days once everything is judged) --------------------------------------
+// --- The day's brief (6 AM IST the next morning; older days once everything is judged) ----------------------
 const BRIEF_SCHEMA = "CREATE TABLE IF NOT EXISTS pib_brief (day TEXT PRIMARY KEY, b TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL)";
 export const BRIEF_SYSTEM = `You write the end-of-day brief of Indian government press releases (PIB) for MKT FLASH, read by Indian stock market investors who did not read the releases and want to catch up on the day from this brief alone.
 You get the day's releases that matter for investors. Write one bullet per separate story, most important first; merge only releases about the same thing. Each bullet: what the government decided or announced, the key numbers (amounts, targets, dates, who gets what), and which sectors or kinds of listed companies it touches. One or two plain sentences, at most 45 words. A busy day gets a longer brief: a day with 15 important releases should have around 10-12 bullets. No advice, no hype.
@@ -285,8 +293,10 @@ export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Da
   await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, ?, ?)", [day, JSON.stringify(b), rows.length, now]]]);
   return b.length;
 }
-// Which days need a brief now: today after 10 PM IST (once), then past days without one (newest first),
-// only once no release of that day is still waiting for its AI answer.
+// Which days need a brief now: finished days without one (newest first), only once no release of that day is still
+// waiting for its AI answer. Yesterday's waits for 6 AM IST and for its last look at PIB (`lastLook`; not after 7 AM,
+// so a PIB outage can't hold it back). Owner, 22 Dec: at 10 PM the same day, later releases were in no brief.
+// A brief of the last 7 days is made again if an Important release of that day was first seen after it was written.
 // Raise BRIEF_V to remake every brief (2 = owner, 19 Dec: "more than enough for a user to catch up").
 const BRIEF_V = "3";
 export async function briefsDue(db, t) {
@@ -295,11 +305,14 @@ export async function briefsDue(db, t) {
     await db.batch([["DELETE FROM pib_brief", []], ["DELETE FROM meta WHERE k LIKE 'pib_brief_fail_%'", []]]);
     await setMeta(db, "pib_brief_v", BRIEF_V);
   }
-  const today = istDay(t), ist = new Date(t.getTime() + 5.5 * 3600e3), late = ist.getUTCHours() >= 22;
+  const today = istDay(t), yest = prevDay(today), h = istHour(t);
+  const yestReady = h >= 7 || (h === 6 && (await getMeta(db, "pib_last_look")) === yest);
   const have = new Set((await db.all("SELECT day FROM pib_brief")).map(r => r.day));
+  const from = istDay(new Date(t.getTime() - 7 * 864e5));
+  for (const r of await db.all(`SELECT DISTINCT p.day FROM pib p JOIN pib_brief b ON b.day = p.day WHERE p.day >= ? AND p.ai LIKE '{"r":1%' AND p.seen > b.at`, from)) have.delete(r.day);
   const waiting = new Set((await db.all("SELECT DISTINCT day FROM pib WHERE ai IS NULL AND tries < 3")).map(r => r.day));
   const days = (await db.all("SELECT DISTINCT day FROM pib ORDER BY day DESC")).map(r => r.day);
-  return days.filter(d => !have.has(d) && !waiting.has(d) && (d < today || (d === today && late))).slice(0, BRIEF_PER_RUN);
+  return days.filter(d => !have.has(d) && !waiting.has(d) && (d < yest || (d === yest && yestReady))).slice(0, BRIEF_PER_RUN);
 }
 
 // --- Important releases into the live feed (owner, 19 Dec: step 5) -----------------------------------------
@@ -338,8 +351,14 @@ export async function pibTick(db, env, t = new Date(), opts = {}) {
       log.added = p.day ? await savePib(db, p.day, p.items, t.toISOString()) : 0;
       await setMeta(db, "pib_last_ok", t.toISOString());
     } else {
+      const look = await lastLook(db, t);
       // Backfill: one past day per run, from yesterday back to BACK_DAYS ago (or PIB_BACK_TO).
-      if (backfilling) {
+      if (look) {
+        const p = await fetchDay(look);
+        log.lastLook = look; log.found = p.items.length;
+        log.added = await savePib(db, look, p.items, t.toISOString());
+        await setMeta(db, "pib_last_look", look);
+      } else if (backfilling) {
         const p = await fetchDay(next);
         log.back = next; log.found = p.items.length;
         log.added = await savePib(db, next, p.items, t.toISOString());
@@ -369,7 +388,8 @@ export async function pibTick(db, env, t = new Date(), opts = {}) {
         await setMeta(db, "pib_brief_error", `${t.toISOString()} ${log.briefError}`).catch(() => {});
         const k = `pib_brief_fail_${d}`, n = (+(await getMeta(db, k).catch(() => 0)) || 0) + 1;
         await setMeta(db, k, String(n)).catch(() => {});
-        if (n >= 3) await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?)", [d, "[]", t.toISOString()]]]).catch(() => {});
+        // (a real brief that couldn't be made again stays as it was)
+        if (n >= 3) await db.batch([["INSERT INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?) ON CONFLICT(day) DO UPDATE SET at = excluded.at", [d, "[]", t.toISOString()]]]).catch(() => {});
       }
     }
   }

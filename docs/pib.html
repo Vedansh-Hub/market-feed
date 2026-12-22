@@ -501,13 +501,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const unjudged = aiOn ? data.items.filter(it => !it.ai).length : 0;
     if (unjudged && data.day < fKey.format(new Date(Date.now() - 6 * 864e5)))
       html += `<div class="ask"><button type="button" id="askAi">${asking ? "Checking…" : "Ask AI for Important"}</button></div>`;
-    // The day's brief (AI, made at 10 PM IST) on top while nothing narrows the day.
+    // The day's brief (AI, made at 6 AM IST the next morning) on top while nothing narrows the day.
     if (data.brief?.b?.length && !ministry && !w.length)
       html += `<section class="brief" aria-label="The day's brief"><h2>The day's brief<small>AI · from ${data.brief.n} important release${data.brief.n === 1 ? "" : "s"}</small><button type="button" class="bshare" data-share-brief title="Share the brief" aria-label="Share the brief" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></h2>` +
         `<ul>${data.brief.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
-    // Today, before the brief exists (owner, 19 Dec): say when it comes.
-    else if (aiOn && data.day === fKey.format(new Date()) && !ministry && !w.length)
-      html += `<p class="bnote">The day's brief will be written at 10 PM IST.</p>`;
+    // Before the brief exists (owner, 19 Dec): say when it comes. Yesterday's: only until 7 AM (none after that = nothing important).
+    else if (aiOn && !ministry && !w.length) {
+      const today = fKey.format(new Date()), early = Date.now() < Date.parse(`${today}T07:00:00+05:30`);
+      if (data.day === today) html += `<p class="bnote">Today's brief will be written at 6 AM IST tomorrow, once the day is complete.</p>`;
+      else if (early && data.day === fKey.format(new Date(Date.now() - 864e5))) html += `<p class="bnote">This day's brief will be written at 6 AM IST.</p>`;
+    }
     for (const [m, list] of groups) {
       const sh = short(m);
       html += `<section class="card" style="--hue:${hue(m)}"><div class="ch"><span class="badge" aria-hidden="true">${badge(m)}</span>` +
