@@ -34,8 +34,9 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 .tz-q{font-size:15px;line-height:1.4;color:#ffb9b1;font-weight:600;padding:4px 0 2px;min-height:27px;animation:tzup .4s both}
 .tz-l{display:grid;grid-template-columns:22px minmax(0,1fr);gap:11px;padding:6px 0;font-size:15px;line-height:1.4;min-height:55px;text-align:left}.tz-l svg{width:20px;height:20px;color:var(--tr);margin-top:1px}.tz-l b{display:block;font-size:15.5px}.tz-l span{color:#c4c1bc}.tz-l.on>*{animation:tzup .45s both}
 .tz-l.wait::before{content:"";width:11px;height:11px;margin:6px 0 0 4px;border-radius:50%;border:2px solid #5a565c}.tz-l.wait::after{content:"";height:11px;border-radius:6px;margin-top:6px;background:linear-gradient(90deg,#2b292d 20%,#48444b 50%,#2b292d 80%) 0/300% 100%;width:var(--w,60%);animation:tzsh 1.1s linear infinite}@keyframes tzsh{from{background-position:100% 0}to{background-position:0 0}}
-.tz-scr{position:relative;aspect-ratio:1;width:min(100%,clamp(335px,100svh - var(--rest,392px),640px));margin:0 auto;container-type:inline-size}.tz-scr>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tz-src{fill:#98958f;font:600 16px Inter,system-ui,sans-serif;text-anchor:middle;transition:fill .3s}.tz-src.on{fill:#fff}
+.tz-scr{position:relative;aspect-ratio:1;width:min(100%,clamp(335px,100svh - var(--rest,396px),640px));margin:0 auto;container-type:inline-size}.tz-scr>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tz-src text{fill:#a5a29e;font:600 16px Inter,system-ui,sans-serif;text-anchor:middle;transition:fill .3s}.tz-src.on text{fill:#fff}
+.tz-src path,.tz-src circle,.tz-src rect{fill:none;stroke:#c9c5bf;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}.tz-src.on :is(path,circle,rect){stroke:#ff6a5c}
 .tz-lk{fill:none;stroke:#e5584b;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:opacity .8s,stroke-width .8s;animation:tzdr 1.2s ease-out forwards}.tz-lk.old{opacity:.2;stroke-width:1.4}@keyframes tzdr{to{stroke-dashoffset:0}}
 .tz-pt{fill:#e5584b;transform-box:fill-box;transform-origin:center;animation:tzpt .5s both}@keyframes tzpt{from{transform:scale(3.4);opacity:0}}
 .tz-all .tz-lk{opacity:.72;stroke-width:1.7;transition-duration:1.6s}
@@ -48,8 +49,8 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 .tz-co.met i{background:#b04a40}.tz-co.now{z-index:2}.tz-co.now i{width:13px;height:13px;background:var(--tr);animation:tzping 2.8s infinite}.tz-co.now b{color:#fff;font-weight:700;top:16px}
 .tz-all .tz-co.met i{width:10px;height:10px;background:var(--tr)}.tz-all .tz-co.met b{color:#f4f2ef}
 @keyframes tzping{0%{box-shadow:0 0 0 0 rgba(229,88,75,.75)}80%,100%{box-shadow:0 0 0 20px rgba(229,88,75,0)}}
-@container (max-width:560px){.tz-co b{display:none;font-size:12px}.tz-co.now b{display:block}.tz-src{font-size:19px}}
-@container (max-width:420px){.tz-src{font-size:23px}}
+@container (max-width:560px){.tz-co b{display:none;font-size:12px}.tz-co.now b{display:block}.tz-z{transform:scale(1.19)}}
+@container (max-width:420px){.tz-z{transform:scale(1.44)}}
 .tz-cta{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:var(--panel);text-decoration:none;font-weight:650;font-size:15px}.tz-cta:hover{opacity:.88}
 .tz-six{padding:44px 40px 6px;scroll-margin-top:var(--tzh,0px)}.tz-six h2{margin:0 0 20px;font-size:26px;line-height:1.2;letter-spacing:-.022em}.tz-ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px}
 .tz-w{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;gap:0 14px;padding:15px 0 14px;border-top:1px solid var(--line);font-size:16px;line-height:1.3;font-weight:650}
@@ -57,11 +58,11 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 .tz-w p{grid-column:1/-1;margin-top:5px;font-weight:400;font-size:14.5px;color:var(--grey)}
 .tz-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;padding:44px 40px 30px}.tz-facts h2{margin:0 0 5px;font-size:18px;letter-spacing:-.012em;line-height:1.3}.tz-facts p{color:var(--grey);font-size:15px}
 .tz-end{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;padding:20px 40px 34px}.tz-end p{color:var(--grey);font-size:13px;flex:1 1 300px}
-@media(max-height:940px){.tz-a{--rest:354px;padding-top:12px}.tz .tz-sub{display:none}}
-@media(max-height:790px){.tz-a{--rest:330px}}
+@media(max-height:940px){.tz-a{--rest:358px;padding-top:12px}.tz .tz-sub{display:none}}
+@media(max-height:790px){.tz-a{--rest:334px}}
 @media(max-width:350px){.tz h3{min-height:49px}}
 @media(max-width:820px){.tz-a{padding:14px 16px 22px}.tz h1{font-size:26px;margin-top:8px}.tz .tz-sub{display:none}.tz-tag{flex-wrap:wrap;justify-content:center;gap:5px 8px}.tz-lo{width:32px;height:32px;border-radius:9px}.tz-lo svg{width:22px;height:22px}
-.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-cs{gap:6px;margin-top:3px}.tz-cs span{padding:3px 10px}.tz-own{left:-34px;font-size:11.5px}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
+.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-cs{gap:6px;margin-top:3px}.tz-cs span{padding:3px 10px}.tz-own{left:max(-34px,calc((100cqw - 100vw)/2 + 10px));font-size:11.5px}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
 .tz-six{padding:32px 18px 0}.tz-ways{grid-template-columns:1fr}.tz-six h2{font-size:23px}.tz-w{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);font-size:15px;gap:0 10px}.tz-facts{grid-template-columns:1fr;gap:20px;padding:32px 18px 20px}.tz-end{padding:14px 18px 34px}}
 @media(max-width:820px) and (max-height:600px){.tz-l{font-size:14px;min-height:47px;padding:3px 0}.tz-s{min-height:262px}.tz-scr{width:clamp(200px,100svh - 353px,560px)}}
 @media(max-width:350px){.tz-cs{gap:5px}.tz-cs span{padding:2px 7px;font-size:12px}}
@@ -73,7 +74,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     Paper: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8.5h18M6.5 12h5M6.5 15.5h5M14.5 12h3M14.5 15.5h3"/>', PIB: '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0M7.5 8h5M7.5 11.5h5M7.5 15h3"/>', Signals: '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>' };
   const K = Object.keys(ICON); // clockwise from the top
   // Where each company sits on the screen: [angle, distance from the middle]
-  const POS={'M&M':[20,.55],'Coromandel':[52,.82],'Hindustan Unilever':[337,.82],'Tata Steel':[88,.55],'L&T':[80,.86],'Maruti':[0,.26],'MRF':[122,.56],'Apollo Tyres':[112,.86],'CEAT':[143,.84],'Muthoot':[176,.61],'Manappuram':[190,.85],'Titan':[165,.82],'Waaree':[232,.52],'Tata Power':[222,.92],'Exide':[305,.55],'Bajaj Auto':[307,.86],'IndiGo':[268,.58],'Asian Paints':[25,.86],'BPCL':[284,.88],'ONGC':[262,.88],'Voltas':[242,.8],'NTPC':[122,.24],'Varun Beverages':[210,.62],'DLF':[340,.5],'Bajaj Finance':[240,.22]};
+  const POS={'M&M':[20,.55],'Coromandel':[62,.62],'Hindustan Unilever':[337,.82],'Tata Steel':[88,.55],'L&T':[80,.86],'Maruti':[0,.26],'MRF':[122,.56],'Apollo Tyres':[112,.86],'CEAT':[143,.84],'Muthoot':[176,.61],'Manappuram':[190,.85],'Titan':[165,.82],'Waaree':[232,.52],'Tata Power':[222,.92],'Exide':[305,.55],'Bajaj Auto':[307,.86],'IndiGo':[268,.58],'Asian Paints':[25,.86],'BPCL':[284,.88],'ONGC':[262,.88],'Voltas':[242,.8],'NTPC':[122,.24],'Varun Beverages':[210,.62],'DLF':[340,.5],'Bajaj Finance':[240,.22]};
   // [source, headline, [[company, how the story reaches it], …]]
   const WEB=[['Headlines','Strongest El Niño in 76 years',[['M&M','Farmers buy its tractors, and they pay from farm income.'],['Coromandel','Fewer acres sown means fewer acres to fertilise.'],['Hindustan Unilever','Villages buy a big share of its soap and tea.']]],
 ['Policy','Higher duty on imported steel',[['Tata Steel','Imported steel is what its own steel competes with.'],['Maruti','Steel is a big part of what a car costs to make.'],['L&T','It builds bridges and plants out of steel.']]],
@@ -92,10 +93,18 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const E = s => s.replace(/&/g, "&amp;"), S = d => `<svg class="tzi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     const R = 256, P = (a, r) => [300 + r * Math.sin(a * Math.PI / 180), 300 - r * Math.cos(a * Math.PI / 180)];
     const arrow = S('<path d="M4 12h15M13 6l6 6-6 6"/>');
+    // A page's mark on the rim: its menu icon with its name, upright (owner, 22 Dec: "logos of these 6 pages, so user can relate").
+    // Top and bottom = icon left of the name; the sides = icon above the name, just outside the circle.
+    const mark = (k, i) => {
+      const side = i % 3, [x, y] = side ? P(i * 60, R) : [300, i ? 582 : 18];
+      const at = side ? `${x + (x > 300 ? 48 : -48)} ${y}` : `${x} ${y}`;
+      const icon = side ? "translate(0 -14) scale(1.25)" : `translate(${i ? -45 : -42} 0) scale(.96)`;
+      return `<g class="tz-src" data-k="${k}" transform="translate(${at})"><g class="tz-z"><g transform="${icon} translate(-12 -12)">${ICON[k]}</g><text x="${side ? 0 : 13}" y="${side ? 21 : 6}">${NAME[k] || k}</text></g></g>`;
+    };
     const root = document.createElement("div"); root.className = "tz";
     root.innerHTML = `<section class="tz-a" aria-label="What Radar will do">
       <div class="tz-t"><div class="tz-tag"><span class="tz-lo"><svg class="tzi" viewBox="0 0 24 24" aria-hidden="true"><path class="tz-hand" d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><b>Radar</b><span class="tz-st"><i></i>Under development<em>Premium Feature</em></span></div><h1>You pick the companies. Radar watches the news for them.</h1><p class="tz-sub">Radar will read every story and draw the line to the companies you follow.</p></div>
-      <div class="tz-r"><div class="tz-scr"><svg viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="#454247">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[30, 90, 150, 210, 270, 330].map(a => `<path d="M300 300 ${P(a, R).join(" ")}" stroke="#2f2d31"/>`).join("")}</g>${K.map((k, i) => { const p = P(i * 60, i === 3 ? 288 : 276); return `<text class="tz-src" data-k="${k}" x="${p[0]}" y="${p[1] + (i % 3 ? 6 : 0)}"${i % 3 ? ` transform="rotate(${i === 1 || i === 4 ? 60 : -60} ${p[0]} ${p[1]})"` : ""}>${NAME[k] || k}</text>`; }).join("")}<g class="tz-wire"></g></svg>${Object.entries(POS).map(([n, [a, r]]) => { const p = P(a, R * r); return `<span class="tz-co" data-n="${E(n)}" style="left:${p[0] / 6}%;top:${p[1] / 6}%"><i></i><b>${E(n)}</b></span>`; }).join("")}<div class="tz-own"><b>Your watchlist</b><span></span></div></div></div>
+      <div class="tz-r"><div class="tz-scr"><svg viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="#454247">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[30, 90, 150, 210, 270, 330].map(a => `<path d="M300 300 ${P(a, R).join(" ")}" stroke="#2f2d31"/>`).join("")}</g>${K.map(mark).join("")}<g class="tz-wire"></g></svg>${Object.entries(POS).map(([n, [a, r]]) => { const p = P(a, R * r); return `<span class="tz-co" data-n="${E(n)}" style="left:${p[0] / 6}%;top:${p[1] / 6}%"><i></i><b>${E(n)}</b></span>`; }).join("")}<div class="tz-own"><b>Your watchlist</b><span></span></div></div></div>
       <div class="tz-bar" aria-hidden="true">${"<i></i>".repeat(WEB.length + 1)}</div><div class="tz-h"></div><div class="tz-s"></div></section>
       <section class="tz-six"><h2>Six ways a story can reach your companies</h2><div class="tz-ways">${WAYS.map((w, i) => `<div class="tz-w"><span>${w[0]}</span><span class="tz-p">${w[1]}<i style="animation-delay:${i * .35}s"></i></span><span>${w[2]}</span><p>${w[3]}</p></div>`).join("")}</div></section>
       <section class="tz-facts"><div><h2>Follow any listed company</h2><p>In India or anywhere else. Type the name and Radar learns what its business depends on.</p></div><div><h2>Six places, read for you</h2><p>Headlines, Policy, Insights, Newspaper, PIB and Signals. Every new story is checked against your list.</p></div><div><h2>Always with the reason</h2><p>One plain sentence on how the story reaches the company. It never tells you to buy or sell.</p></div></section>
