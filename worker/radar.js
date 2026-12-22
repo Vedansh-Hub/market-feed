@@ -180,6 +180,8 @@ export async function collectSignals(db, t, cos) {
 // ---- 2. reading ----------------------------------------------------------------------------------------------------------
 // The instructions the owner agreed on 22 Dec (full freedom; three limits: explainable in one sentence, no link that holds for
 // nearly everyone or an ordinary daily move, never up or down). Tell the owner before changing the first two paragraphs.
+// How reasons are worded (owner, 22 Dec: "yes"): news tracking, never advice. Only about the words, never about which stories match.
+export const WORDING = `Wording of "w": say what happened and which part of the business it touches, nothing more. Never say or hint buy, sell or hold; never give or repeat a price target or rating, not even a broker's; never call news good or bad for the company, or say that it helps, hurts, benefits or favours it. This is only about how "w" is written, never a reason to leave a match out.`;
 export const RADAR_SYSTEM = `Readers of MKT FLASH, a news site for Indian stock market investors, follow companies on a radar. For each story, on its own, decide which of these companies should see it.
 
 Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
@@ -191,6 +193,7 @@ For each match:
 "c" what it touches: "self" when the story is about the company itself, else "demand", "costs", "supply", "rules", "loans" or "competition".
 "r" how close it is when not "self": 1 its own industry, 2 the wider economy or another industry.
 "p" 1 only when the story is just share-price talk or a broker's call; leave it out otherwise.
+${WORDING}
 Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","r":1}]}`;
 export function readParams(stories, cos, guide = "", model = OPUS) {
   const list = "The radar list:\n" + cos.map((c, i) => `${i + 1}. ${c.name}${c.place ? ` (${c.place})` : ""}: ${c.about}`).join("\n");
@@ -382,7 +385,9 @@ const SIGNAL_LIST = SERIES.map(s => `${s.id}: ${s.name}`).join("; ");
 export const PROFILE_SYSTEM = `For an investor's news radar: say what moves this company's business.
 "moves": the 3 to 5 outside things that matter most to it, each {"t":"2 to 4 words","c":"demand|costs|supply|rules|loans|competition","w":"how it reaches the company, at most 14 words"}.
 "sig": which of the monthly official figures listed below really say something about its demand, costs or supply, at most 4, often none: {"id":"","c":"","w":"the link, at most 16 words"}. Only a direct tie; not GDP, inflation or the like for everyone.
-Never say a share, profit or sales will rise or fall. Answer with only one JSON object: {"moves":[],"sig":[]}
+Never say a share, profit or sales will rise or fall.
+${WORDING}
+Answer with only one JSON object: {"moves":[],"sig":[]}
 The figures: ${SIGNAL_LIST}`;
 export async function profile(db, client, c, model = OPUS) {
   await db.batch([["UPDATE radar_co SET ptries = ptries + 1 WHERE cid = ?", [c.cid]]]);
@@ -401,6 +406,7 @@ export async function whatIf(db, client, text, model = OPUS) {
 
 ${RADAR_SYSTEM.split("\n\n")[1].split("\n")[0].replace("Match a company when the story is about it", "Name a company when it is about it")} Each link must be real and explainable in one sentence. The closest first, at most 12; none if it reaches none of them.
 "n" the company's number, "w" how it would reach the company, at most 30 words with the steps in between; never that a share, profit or sales will rise or fall. "c" what it touches: "self", "demand", "costs", "supply", "rules", "loans" or "competition".
+${WORDING}
 Answer with only one JSON object: {"m":[{"n":1,"w":"","c":"costs"}]}
 
 The radar list:

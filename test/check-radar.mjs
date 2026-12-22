@@ -1,7 +1,7 @@
 // Radar (worker/radar.js) on node:sqlite with a made-up AI: what is read, once, by whom; retries; the daily limit; repeats;
 // grouping; marks and the weekly guide; the bell. No network.
 import { DatabaseSync } from "node:sqlite";
-import { radarTick, radarFeed, radarAnswer, radarSchema, readMatches, jsonOf, policyStories, signalLine, findOne, nameKey, hlKey, spent, guideFor, RADAR_SYSTEM } from "../worker/radar.js";
+import { radarTick, radarFeed, radarAnswer, radarSchema, readMatches, jsonOf, policyStories, signalLine, findOne, nameKey, hlKey, spent, guideFor, RADAR_SYSTEM, PROFILE_SYSTEM, WORDING } from "../worker/radar.js";
 import { RADAR_SEED } from "../worker/radar-seed.js";
 import { entryKey } from "../policy/highlights.mjs";
 import { SERIES } from "../worker/altdata.js";
@@ -54,6 +54,7 @@ await run(1); for (let i = 2; i < 6; i++) await run(i);
 const asked = sentReqs.map(r => r.params.messages[0].content).join("\n");
 ok(asked.includes("Copper jumps") && asked.includes("A plain text.") && !asked.includes("Copper yesterday") && !asked.includes("all-time high") && !asked.includes("Sensex ends flat\nx"), "first look = today's stories + the Policy page, not yesterday, not repeats");
 ok(sentReqs[0].params.system.startsWith(RADAR_SYSTEM) && sentReqs[0].params.model === "claude-opus-5-5", "Opus, with the agreed instructions");
+ok([RADAR_SYSTEM, PROFILE_SYSTEM].every(x => x.includes(WORDING)) && /buy, sell or hold/.test(WORDING) && /price target/.test(WORDING), "reasons may never read as advice");
 let F = await radarFeed(db, {}, at(6));
 const cu = F.events.find(e => e.title === "Copper jumps to a record");
 ok(cu && cu.s.length >= 3 && cu.s.some(s => s.k === "h:b" && s.same) && cu.s.some(s => s.k === "paper:mint:9"), "one card for the copper story, with its repeats and the paper");

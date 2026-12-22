@@ -56,6 +56,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .lo{position:relative;width:68px;height:68px;margin:0 auto;border-radius:20px;background:#c0392f;color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(192,57,47,.28)}.lo svg.i{width:46px;height:46px}.lo .hand{transform-origin:12px 12px;animation:sp 7s linear infinite}
 .hero h1{position:relative;margin:12px 0 0;font-size:64px;font-weight:800;letter-spacing:-.045em;line-height:1}
 .say{position:relative;margin:8px 0 0;min-height:1.5em;font-size:17px;color:var(--grey);text-wrap:balance}.say b{color:var(--ink)}
+/* the note that was only at the very bottom (owner, 22 Dec: nearer the top) */
+.adv{position:relative;margin:7px 0 0;font-size:13.5px;line-height:1.45;color:var(--grey);text-wrap:balance}.adv b{color:var(--ink);font-weight:650}
 /* What if: looks like the box you type in, opens it (owner, 22 Dec: it needed a better place than a button in the corner) */
 .wi{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:10px;width:min(440px,100%);height:46px;margin-top:18px;padding:0 6px 0 14px;border:1px solid var(--line);border-radius:23px;background:var(--card);text-align:left;font-size:15px;color:var(--grey)}.wi b{color:var(--ink)}.wi span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.wi em{margin-left:auto;padding:0 15px;font:600 13.5px/34px Inter;border-radius:17px;background:var(--ink);color:var(--panel)}.wi:hover{border-color:var(--faint)}.wi:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #bell{margin-left:auto;background:none}#bell[aria-pressed=true]{background:var(--ink)}#bell:not([hidden])~#themeBtn,#bell:not([hidden])~.mkt-upd{margin-left:0!important}
@@ -150,6 +152,7 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
       <div class="lo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="hand" d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></div>
       <h1>Radar</h1>
       <p class="say" id="say"></p>
+      <p class="adv"><b>Not investment advice.</b> Reasons are written by AI and can be wrong.</p>
       <button type="button" class="wi" id="ifBtn" title="Ask which of your companies something would reach, and how"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4"/><path d="M12 17.4v.1"/></svg><span><b>What if</b> copper prices double?</span><em>Ask</em></button><br>
       <button type="button" class="cost" id="meter" aria-expanded="false" title="What the AI behind Radar has cost. Tap for details."><span>Loading…</span></button>
       <div class="more" id="more" hidden></div>
