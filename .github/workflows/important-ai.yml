@@ -45,6 +45,7 @@ jobs:
           if [ "${{ inputs.models }}" = "radar-test" ]; then node test/ai-radar-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-drivers" ]; then node test/ai-radar-drivers.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-check" ]; then ONLY="${{ inputs.compare }}" node test/ai-radar-check.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "radar-free" ]; then node test/ai-radar-free.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "tweet-test" ]; then node test/ai-tweet-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-1star-test" ]; then ONLY="${{ inputs.compare }}" node test/ai-reads-1star-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-top-test" ]; then node test/ai-reads-top-test.mjs; exit 0; fi
