@@ -69,6 +69,16 @@
 @keyframes pg-mst{0%{opacity:0;transform:translateY(3px)}40%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
 html.mmenu header>.brand,html.mmenu header>.adm{flex:none}
 html.mmenu header>a.back:not(.adm){display:none}
+/* The row stands in exactly the same place on every page (owner, 22 Dec: it moved a few pixels from page to page): centred on the header whatever
+   sits at its right end, every header 63 px high and 4 px down (pages without the red top line get 4 px), room for the
+   scrollbar always kept; narrower pages (Chat) get a full-width header too */
+@media(min-width:821px){html.mmenu{scrollbar-gutter:stable}
+html.mmenu header{position:relative;box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{height:67px;padding-top:16px}
+html.mmenu header>.brand{margin-right:auto}
+html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
+html.mchat header{position:sticky}
+html.mmenu:not(.mflat) header{background:var(--panel)}html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
+@media(min-width:821px) and (max-width:1130px){html.mchat header>.adm{display:none!important}} /* no room beside the row; the Console is one tap from the live feed */
 html.mfab:not(.mhome) #toTop,html.mfab #toTop{right:17px;transition:bottom .22s ease,opacity .2s,transform .2s}
 html.mfab:not(.mhome) body #toTop{bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
 html.mfab:not(.mhome) body .fab{bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--mfh,0px));transition:bottom .22s ease}
@@ -102,7 +112,8 @@ html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inse
     row = document.createElement("nav");
     row.className = "pg-mrow"; row.setAttribute("aria-label", "Pages"); row.innerHTML = PAGES.map(p => (GROUPS.includes(p[0]) ? '<i class="pg-ms" aria-hidden="true"></i>' : "") + item(p)).join("");
     head.querySelector(".brand").after(row);
-    html.classList.add("mmenu");
+    html.classList.add("mmenu"); html.classList.toggle("mchat", chat);
+    html.classList.toggle("mflat", !parseFloat(getComputedStyle(head.parentElement).borderTopWidth));
   } else html.classList.add("mhome");
 
   // ---- phones: the round button and its list ----
