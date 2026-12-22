@@ -2999,6 +2999,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const reg = await swReady();
     let sub = await reg.pushManager.getSubscription();
     if (!(prefs.i || prefs.n || prefs.r)) {
+      if (sub && +(store("radarBell") || 0)) { await fetch(LIVE_URL + "push/sub", { method: "POST", body: JSON.stringify({ sub: sub.toJSON(), i: 0, n: 0, r: 0 }) }); return true; } // Radar's own bell still uses this address
       if (sub) { fetch(LIVE_URL + "push/unsub", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
       return true;
     }

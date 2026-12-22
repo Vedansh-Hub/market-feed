@@ -75,6 +75,14 @@ export function headlineNote(it, l, quiet) {
   return { title: String(it.title || "").slice(0, 200), body: `${lab} · ${it.site || "MKT Flash"}${s ? "\n" + s : ""}`, tag: "h-" + it.id, url: "./?h=" + encodeURIComponent(it.id), k: l === "major" ? "i" : "n", ts: Date.now(), ...(quiet ? { quiet: 1 } : {}) };
 }
 
+// Radar: one match = its headline and why; several = a short list, one line each.
+export function radarNote(list, now = Date.now()) {
+  if (!list.length) return null;
+  const line = m => `${m.name}: ${String(m.title).slice(0, 110)}`;
+  return { title: list.length === 1 ? `${list[0].name}: ${String(list[0].title).slice(0, 160)}` : `${list.length} new on your Radar`,
+    body: list.length === 1 ? String(list[0].w || "").slice(0, 300) : list.slice(0, 5).map(line).join("\n") + (list.length > 5 ? `\n+${list.length - 5} more` : ""), tag: "r-" + now, url: "radar", k: "x", ts: now };
+}
+
 const MAX_SUBS = 100000;   // devices kept (a cap so a flood of fake sign-ups can't grow forever)
 const BATCH = 400;         // sends per round (each round is its own request, well inside Cloudflare's limits)
 const AT_ONCE = 25;        // sends in flight at the same time
@@ -84,6 +92,7 @@ export class Pusher {
   constructor(state, env) {
     this.state = state; this.env = env; this.sql = state.storage.sql;
     this.q("CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, ep TEXT NOT NULL, p256 TEXT NOT NULL, auth TEXT NOT NULL, i INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, r INTEGER NOT NULL DEFAULT 0, hlc TEXT, created INTEGER NOT NULL, touched INTEGER NOT NULL)");
+    try { this.q("ALTER TABLE subs ADD COLUMN x INTEGER NOT NULL DEFAULT 0"); } catch {} // Radar's own bell: 1 = everything, 2 = only news about a company itself
     this.q("CREATE INDEX IF NOT EXISTS subs_hlc ON subs (hlc)");
     this.q("CREATE TABLE IF NOT EXISTS sent (id TEXT PRIMARY KEY, l TEXT NOT NULL, at INTEGER NOT NULL)");
     try { this.q("ALTER TABLE sent ADD COLUMN s INTEGER NOT NULL DEFAULT 0"); } catch {} // 1 = told with its summary
@@ -120,7 +129,7 @@ export class Pusher {
       if (!pushHostOk(ep) || ep.length > 1000 || !/^[A-Za-z0-9_-]{80,100}$/.test(p) || !/^[A-Za-z0-9_-]{16,32}$/.test(a)) return out({ error: "bad subscription" }, 400);
       const id = b64u(await crypto.subtle.digest("SHA-256", enc.encode(ep)));
       const i = b.i ? 1 : 0, n = b.n ? 1 : 0, r = b.r ? 1 : 0, now = Date.now();
-      if (!i && !n && !r) { this.q("DELETE FROM subs WHERE id = ?", id); return out({ ok: true, off: true }); }
+      if (!i && !n && !r) { this.q("DELETE FROM subs WHERE id = ? AND x = 0", id); this.q("UPDATE subs SET i = 0, n = 0, r = 0, hlc = NULL WHERE id = ?", id); return out({ ok: true, off: true }); }
       if (!this.q("SELECT 1 FROM subs WHERE id = ?", id).length && this.q("SELECT COUNT(*) AS c FROM subs")[0].c >= MAX_SUBS) return out({ error: "full" }, 503);
       this.q(`INSERT INTO subs (id, ep, p256, auth, i, n, r, hlc, created, touched) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET ep = excluded.ep, p256 = excluded.p256, auth = excluded.auth, i = excluded.i, n = excluded.n, r = excluded.r, hlc = excluded.hlc, touched = excluded.touched`,
@@ -131,6 +140,25 @@ export class Pusher {
       const ep = String(b.endpoint || "");
       if (ep) this.q("DELETE FROM subs WHERE id = ?", b64u(await crypto.subtle.digest("SHA-256", enc.encode(ep))));
       return out({ ok: true });
+    }
+    // Radar's bell (22 Dec; only reached through /ai/radar/bell, master key checked): {sub, x: 0 | 1 | 2}. Separate from the
+    // bell on the live feed: switching one off leaves the other alone, though both use this browser's one address.
+    if (url.pathname === "/radar-sub") {
+      const s = b.sub || {}, ep = String(s.endpoint || ""), p = String(s.keys?.p256dh || ""), a = String(s.keys?.auth || ""), x = b.x === 1 || b.x === 2 ? b.x : 0;
+      if (!pushHostOk(ep) || ep.length > 1000 || !/^[A-Za-z0-9_-]{80,100}$/.test(p) || !/^[A-Za-z0-9_-]{16,32}$/.test(a)) return out({ error: "bad subscription" }, 400);
+      const id = b64u(await crypto.subtle.digest("SHA-256", enc.encode(ep))), now = Date.now();
+      if (x) this.q("INSERT INTO subs (id, ep, p256, auth, x, created, touched) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET ep = excluded.ep, p256 = excluded.p256, auth = excluded.auth, x = excluded.x, touched = excluded.touched", id, ep, p, a, x, now, now);
+      else { this.q("UPDATE subs SET x = 0 WHERE id = ?", id); this.q("DELETE FROM subs WHERE id = ? AND i = 0 AND n = 0 AND r = 0", id); }
+      return out({ ok: true, x });
+    }
+    // From Radar's timer: new matches [{name, title, w, a}] → one notification for "everything" and one for "about the company".
+    if (url.pathname === "/radar") {
+      const list = (Array.isArray(b.list) ? b.list : []).filter(m => m?.name && m?.title);
+      const all = radarNote(list), own = radarNote(list.filter(m => m.a));
+      let queued = all ? this.enqueue(all, "x = 1", [], 6 * 3600, "normal") : 0;
+      if (own) queued += this.enqueue(own, "x = 2", [], 6 * 3600, "normal");
+      if (queued) await this.drain();
+      return out({ queued });
     }
     // From the hub: headlines that were just rated Important or Notable. [{id, l, title, site, s, seen}]
     if (url.pathname === "/headlines") {

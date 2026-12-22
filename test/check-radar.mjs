@@ -1,0 +1,102 @@
+// Radar (worker/radar.js) on node:sqlite with a made-up AI: what is read, once, by whom; retries; the daily limit; repeats;
+// grouping; marks and the weekly guide; the bell. No network.
+import { DatabaseSync } from "node:sqlite";
+import { radarTick, radarFeed, radarAnswer, radarSchema, readMatches, jsonOf, policyStories, signalLine, findOne, nameKey, hlKey, spent, guideFor, RADAR_SYSTEM } from "../worker/radar.js";
+import { RADAR_SEED } from "../worker/radar-seed.js";
+import { entryKey } from "../policy/highlights.mjs";
+import { SERIES } from "../worker/altdata.js";
+import { radarNote } from "../worker/push.js";
+let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
+const raw = new DatabaseSync(":memory:");
+const db = { all: async (q, ...p) => raw.prepare(q).all(...p).map(r => ({ ...r })), run: async q => { raw.exec(q); },
+  batch: async l => { raw.exec("BEGIN"); try { for (const [q, p] of l) { if (p.length > 100) throw new Error("D1 takes 100 values at most"); raw.prepare(q).run(...p); } raw.exec("COMMIT"); } catch (e) { raw.exec("ROLLBACK"); throw e; } } };
+raw.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, published TEXT, json TEXT, text TEXT); CREATE TABLE reads (id TEXT PRIMARY KEY, site TEXT, title TEXT, link TEXT, descr TEXT, seen TEXT, day TEXT, ai TEXT, bul TEXT, score REAL, state TEXT);
+CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT, title TEXT, ministry TEXT, seen TEXT, ai TEXT); CREATE TABLE paper_story (paper TEXT, id TEXT, day TEXT, p INTEGER, h TEXT, k TEXT, o TEXT, web TEXT, f TEXT, dup TEXT, s TEXT);
+CREATE TABLE alt (series TEXT, period TEXT, value REAL, at TEXT, PRIMARY KEY (series, period));
+CREATE TABLE ai_use (day TEXT, page TEXT, model TEXT, batch INTEGER, n INTEGER, i INTEGER, o INTEGER, cr INTEGER, cw5 INTEGER, cw1 INTEGER, ws INTEGER)`);
+const T0 = Date.parse("2026-12-22T16:01:00Z"), at = min => new Date(T0 + min * 60e3), iso = min => at(min).toISOString();
+const head = (id, min, title, x = {}) => raw.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run(id, iso(min), JSON.stringify({ id, title, site: "Mint", link: "https://x.in/" + id, seen: iso(min), ...x }));
+head("a", -60, "Copper jumps to a record", { ai: { s: "Copper hit $15,000 a tonne." } }); head("b", -50, "Copper at an all-time high", { g: "a", site: "ET" });
+head("c", -40, "Sensex ends flat"); head("d", -1500, "Copper yesterday"); head("p", -30, "PIB copy", { site: "PIB" }); head("n", -20, "Old one from a new feed", { seen: null });
+raw.prepare("INSERT INTO reads VALUES ('r1','HBR','Low scored piece','https://h/1','d',?,'2026-12-22',NULL,NULL,2.5,'done'),('r2','HBR','Not scored yet','https://h/2','d',?,'2026-12-22',NULL,NULL,NULL,'ready')").run(iso(-90), iso(-80));
+raw.prepare("INSERT INTO pib VALUES (7,'2026-12-22','Coal output up','Ministry of Coal',?,NULL)").run(iso(-90));
+raw.prepare("INSERT INTO paper_story VALUES ('mint','9','2026-12-22',3,'Copper at a record','k','o',NULL,?,NULL,'s'),('et','8','2026-12-22',2,'Wagon orders','k',NULL,'https://et/8',NULL,NULL,'s')").run(JSON.stringify({ l: "https://x.in/a" }));
+raw.prepare("INSERT INTO alt VALUES ('coal','2025-11',80,'2025-12-20T00:00:00Z'),('coal','2026-11',88,'2026-12-20T00:00:00Z')").run();
+const P = { asOf: "5 December 2026", month: "2026-11", sections: [{ n: "0", blocks: [{ t: "table", head: ["#"], rows: [{ c: ["how"] }] }] }, { n: "1", blocks: [{ t: "h" }, { t: "table", head: ["Scheme", "Outlay"], rows: [{ c: ["**Copper mission**", "100"] }, { c: ["— Part two", "—"], p: "Copper mission" }] }] }] };
+const getPolicy = async u => u.includes("highlights") ? { [entryKey(["**Copper mission**", "100"], "")]: { s: "A plain text." } } : structuredClone(P);
+
+// A made-up AI: Sunlite for copper, Kalyani for wagons, "about itself" for Afcom.
+let batches = {}, bn = 0, sentReqs = [], broken = 0, direct = [];
+const answer = p => {
+  const user = p.messages[0].content, list = [...p.system.matchAll(/^(\d+)\. (.+?) \(/gm)].map(m => m[2]), n = x => list.findIndex(y => y.startsWith(x)) + 1, m = [];
+  user.split(/^Story \d+$/m).slice(1).forEach((s, i) => { if (/copper/i.test(s) && n("Sunlite")) m.push({ s: i + 1, n: n("Sunlite"), w: "Copper is its raw material", c: "costs", r: 1 }); if (/wagon/i.test(s) && n("Kalyani")) m.push({ s: i + 1, n: n("Kalyani"), w: "It casts wagon parts", c: "demand", r: 1 }); if (/afcom/i.test(s) && n("Afcom")) m.push({ s: i + 1, n: n("Afcom"), w: "Its own order", c: "self" }); });
+  return "Sure: " + JSON.stringify({ m });
+};
+const msg = t => ({ content: [{ type: "text", text: t }] });
+const client = { batches: {
+  create: async r => { sentReqs.push(...r); const id = "b" + ++bn; batches[id] = r; return { id }; }, get: async id => ({ processing_status: "ended", results_url: id }),
+  results: async id => batches[id].map(r => JSON.stringify({ custom_id: r.custom_id, result: broken-- > 0 ? { type: "succeeded", message: msg("no idea") } : { type: "succeeded", message: msg(answer(r.params)) } })).join("\n") },
+  messages: { create: async p => { direct.push(p); const s = p.system;
+    if (s.startsWith("For an investor's")) return msg(JSON.stringify({ moves: [{ t: "Copper price", c: "costs", w: "raw material" }], sig: /Eimco/.test(p.messages[0].content) ? [{ id: "coal", c: "demand", w: "Mines buy its machines" }, { id: "nonsense", w: "x" }] : [] }));
+    if (s.startsWith("A news radar")) { const l = [...p.messages[0].content.matchAll(/^S(\d+)\. (.*)$/gm)].filter(m => /copper/i.test(m[2])).map(m => +m[1]), e = p.messages[0].content.match(/^E(\d+)\..*copper/im); return msg(JSON.stringify({ g: l.length > 1 || (e && l.length) ? [{ ...(e ? { e: +e[1] } : {}), s: l, t: "Copper at a record" }] : [] })); }
+    if (s.startsWith("You write a short guide")) return msg("Rules\n- " + "Copper links to Sunlite are wanted. ".repeat(4));
+    if (s.includes("What if") || p.messages[0].content.startsWith("What if")) return msg('{"m":[{"n":10,"w":"Its raw material","c":"costs","h":-1}]}');
+    return msg("{}"); } } };
+let bell = []; const run = min => radarTick(db, {}, at(min), { client, send: async l => bell.push(l), getPolicy });
+
+await run(0);
+const st = Object.fromEntries(raw.prepare("SELECT k, st FROM radar_story").all().map(r => [r.k, r.st]));
+ok(st["h:a"] === "idle" && st["h:b"] === "same" && st["paper:mint:9"] === "same" && st["paper:et:8"] === "idle" && st["reads:r1"] === "idle" && st["pib:7"] === "idle", "all sources on the shelf; repeats and the paper's copy marked");
+ok(!st["reads:r2"] && !st["h:p"] && !st["h:n"], "left out: unscored Insights, PIB's own headlines, a new feed's old ones");
+ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_co").get().n === 17 && RADAR_SEED.length === 17, "the owner's 17 companies loaded");
+ok(RADAR_SEED.every(c => c.about.split(" ").length <= 24), "details stay short");
+await run(1); for (let i = 2; i < 6; i++) await run(i);
+const asked = sentReqs.map(r => r.params.messages[0].content).join("\n");
+ok(asked.includes("Copper jumps") && asked.includes("A plain text.") && !asked.includes("Copper yesterday") && !asked.includes("all-time high") && !asked.includes("Sensex ends flat\nx"), "first look = today's stories + the Policy page, not yesterday, not repeats");
+ok(sentReqs[0].params.system.startsWith(RADAR_SYSTEM) && sentReqs[0].params.model === "claude-opus-5-5", "Opus, with the agreed instructions");
+let F = await radarFeed(db, {}, at(6));
+const cu = F.events.find(e => e.title === "Copper jumps to a record");
+ok(cu && cu.s.length >= 3 && cu.s.some(s => s.k === "h:b" && s.same) && cu.s.some(s => s.k === "paper:mint:9"), "one card for the copper story, with its repeats and the paper");
+ok(F.events.some(e => e.s[0].src === "policy" && e.title === "Copper mission") && F.events.filter(e => e.s[0].src === "policy").length === 2, "each policy is its own card");
+ok(F.events.some(e => e.s[0].k === "signals:coal:2026-11" && /up 10\.0%/.test(e.title) && e.m.length === 1), "Signals: linked without reading (coal → Eimco)");
+ok(bell.length === 0, "a first look never rings the bell");
+ok(F.cos.length === 17 && F.cos[0].moves.length === 1, "what moves each company");
+const before = sentReqs.length;
+head("e", 10, "Afcom orders two freighters"); head("f", 11, "Copper slips from its record"); await run(20);
+await run(36); ok(sentReqs.length === before, "fewer than ten stories wait for company");
+broken = 1; await run(96); await run(97); await run(98); ok(raw.prepare("SELECT tries FROM radar_req").get()?.tries === 1, "an unreadable answer is asked again"); await run(101); await run(103);
+F = await radarFeed(db, {}, at(104));
+ok(F.events.find(e => e.title === "Copper at a record").s.some(s => s.k === "h:f"), "a later story joins its card");
+ok(bell.flat().some(x => x.name === "Afcom Holdings" && x.a === 1) && !bell.flat().some(x => /Sunlite/.test(x.name)), "the bell: new news yes, a card already told about no");
+const n1 = sentReqs.length; await run(127); await run(157); ok(sentReqs.length === n1, "nothing is read twice");
+// marks + weekly guide
+const m = cu.m.filter(x => x.k), [r, code] = await radarAnswer(db, {}, "mark", { cid: m[0].cid, ks: m.map(x => x.k), v: 0, why: "Too far" }, { t: at(160) });
+ok(code === 200 && r.ok && !(await radarFeed(db, {}, at(161))).events.some(e => e.id === cu.id && e.m.some(x => m.some(y => y.k === x.k && y.cid === x.cid))), "Wrong = gone from the page at once");
+ok((await radarAnswer(db, {}, "mark", { cid: 1, v: 5 }))[1] === 400, "a bad mark is refused");
+await run(200); ok(!await guideFor(db, at(200)), "no guide before Monday 28 December");
+await radarTick(db, {}, new Date("2026-12-27T18:31:00Z"), { client, getPolicy });
+const g = await guideFor(db, new Date("2026-12-27T18:31:00Z")); ok(g?.day === "2026-12-28" && g.marks === 1, "Monday 12:01 AM IST: guide written from the marks (one per card)");
+const w = direct.find(p => p.system.startsWith("You write a short guide")).messages[0].content; ok(/WRONG \(Too far\) \| Sunlite/.test(w), "with the owner's reason");
+const d0 = direct.length; await radarTick(db, {}, new Date("2026-12-28T10:00:00Z"), { client, getPolicy }); await radarTick(db, {}, new Date("2027-01-03T18:35:00Z"), { client, getPolicy });
+ok(!direct.slice(d0).some(p => p.system.startsWith("You write a short guide")), "once a week, and only when there are new marks");
+// limit
+raw.prepare("INSERT INTO ai_use VALUES ('2027-01-05','Radar','claude-opus-5-5',1,1,2600000,0,0,0,0,0)").run();
+raw.prepare("INSERT INTO items VALUES ('z','2027-01-05T09:00:00Z',?,'')").run(JSON.stringify({ title: "Copper again", seen: "2027-01-05T09:00:00Z", site: "ET", link: "l" }));
+const n2 = sentReqs.length, L = t => radarTick(db, {}, new Date(t), { client, getPolicy });
+await L("2027-01-05T10:06:00Z"); await L("2027-01-05T11:07:00Z"); const S = await spent(db, new Date("2027-01-05T11:08:00Z"));
+ok(sentReqs.length === n2 && S.today > 5 && (await radarFeed(db, {}, new Date("2027-01-05T11:08:00Z"))).money.capped, "past $5 nothing is sent");
+ok((await radarAnswer(db, {}, "whatif", { text: "x" }, { client, t: new Date("2027-01-05T11:08:00Z") }))[1] === 429, "nor asked from the page");
+await L("2027-01-05T18:37:00Z"); ok(sentReqs.length > n2, "the next day it goes on, nothing lost");
+const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.h === -1 && wi[0].m[0].cid, "What if");
+await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");
+await radarAnswer(db, {}, "add", { companies: [{ name: "Vadilal Industries Ltd.", about: "again" }, { name: "Nvidia", place: "US", about: "AI chips" }] }, { t: at(300) }); ok((await radarFeed(db, {}, at(300))).cos.length === 17, "the same company isn't added twice");
+// small pieces
+ok(hlKey(["e", "", "x"]) === entryKey(["x"], ""), "policy fingerprint = policy/highlights.mjs"); ok(nameKey("Tata Steel Ltd.") === nameKey("tata steel limited"), "name match");
+ok(jsonOf('a {"m":[1]} no wait {"m":[2]} done', "m").m[0] === 2 && jsonOf("none", "m") === null, "the last JSON counts");
+ok(readMatches('{"m":[{"s":9,"n":1,"w":"x"},{"s":1,"n":1,"w":"y","c":"odd"}]}', ["k"], [5]).length === 1, "made-up numbers are dropped");
+ok(policyStories(P)[1].title === "Copper mission: Part two" && policyStories(P).length === 2, "policy rows, without the how-to");
+ok(signalLine(SERIES.find(s => s.id === "veh_2w"), [["2025-11-01", 100], ["2026-11-01", 90], ["2026-12-01", 5]], "2026-12").title.includes("down 10.0%"), "a running month is never compared");
+let k = 0; const fc = { messages: { create: async p => { k++; return msg(p.tools ? '{"ok":1,"name":"Tiny Ltd","place":"India","about":"Makes tiny things"}' : '{"ok":0,"ask":"Which?","options":[]}'); } } };
+ok((await findOne(fc, "tiny")).ok === 1 && k === 2, "a company Haiku doesn't know is looked up on the web");
+ok(radarNote([{ name: "A", title: "T", w: "why" }]).title === "A: T" && radarNote([{ name: "A", title: "T" }, { name: "B", title: "U" }]).title === "2 new on your Radar" && !radarNote([]), "notification texts");
+console.log(fails ? `\n${fails} FAILED` : "\nAll Radar checks passed"); process.exit(fails ? 1 : 0);

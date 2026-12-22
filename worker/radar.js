@@ -1,0 +1,520 @@
+// Radar (owner, 22 Dec): companies to follow. Everything new in the six sources (Headlines, Policy, Insights, Paper, PIB, Signals)
+// that is about one of them, or can really affect its business, shows on docs/radar.html with a one-line reason.
+// Admin devices only for now (every address is under /ai/radar/, checked by the master key).
+//
+// Runs from the minute cron, AFTER stories are out: it only reads the archive's D1, never the headline hub.
+//   collect  every 5 min   new stories of the six sources → radar_story (own copy: matches are kept for good)
+//   submit   :07 and :37   groups of 10 stories → one half-price Message Batch to Opus with the list of companies (radar_req)
+//   poll     every 2 min   answers → radar_match; unreadable or failed answers are asked again (3 tries)
+//   group    after answers Sonnet puts stories on the same event together (radar_event)
+//   notify   after that    the Radar page's own bell (worker/push.js /radar)
+//   learn    Monday 00:00 IST: Opus turns the owner's Correct / Wrong marks into a guide used for the week (radar_guide)
+// Signals need no reading: when a company is added, Opus also says which monthly figures matter to it (radar_co.sig).
+// Spending stops at RADAR_DAY_USD (default $5) a day; stories wait and are read the next day. RADAR_OFF = "1" stops it all.
+import { costOf } from "./aicost.js";
+import { SERIES, istDay } from "./altdata.js";
+import { RADAR_SEED } from "./radar-seed.js";
+
+export const PAGE = "Radar"; // the name in the Console's AI costs
+const OPUS = "claude-opus-5-5", SONNET = "claude-sonnet-5-5", HAIKU = "claude-haiku-5-5";
+export const DAY_USD = 5, PER_REQ = 10, CO_PER_REQ = 60, TRIES = 3;
+const EST_REQ = 0.015;            // dollars one unanswered request may still cost (measured: about 0.010)
+const BODY = 600, READ_DAYS = 3;  // story text sent to the AI; how long an unmatched story is kept
+export const LEARN_FROM = "2026-12-28"; // owner: once a week, starting from Monday
+const POLICY_URL = "https://mktflash.in/policy.json", POLICY_HI = "https://mktflash.in/policy-highlights.json";
+export const SRC = Object.freeze({ h: "Headlines", policy: "Policy", reads: "Insights", paper: "Paper", pib: "PIB", signals: "Signals" });
+export const CHANNELS = Object.freeze(["demand", "costs", "supply", "rules", "loans", "competition"]);
+
+const SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS radar_co (cid INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nk TEXT NOT NULL UNIQUE, place TEXT, about TEXT NOT NULL, moves TEXT, sig TEXT, ptries INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)",
+  // who = whose list. "admin" = the owner's (all admin devices share it); readers' lists come later.
+  "CREATE TABLE IF NOT EXISTS radar_follow (who TEXT NOT NULL, cid INTEGER NOT NULL, at TEXT NOT NULL, back INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (who, cid))",
+  // k = "<source>:<id>". same = k of the story it repeats (never read again). ev = its event. st: new (waiting) / read / idle (nobody followed anything) / same.
+  "CREATE TABLE IF NOT EXISTS radar_story (k TEXT PRIMARY KEY, src TEXT NOT NULL, day TEXT NOT NULL, t TEXT NOT NULL, title TEXT NOT NULL, site TEXT, link TEXT, body TEXT, same TEXT, ev INTEGER, st TEXT NOT NULL, back INTEGER NOT NULL DEFAULT 0)",
+  "CREATE INDEX IF NOT EXISTS radar_story_st ON radar_story (st, t)",
+  "CREATE INDEX IF NOT EXISTS radar_story_day ON radar_story (day, src)",
+  "CREATE INDEX IF NOT EXISTS radar_story_same ON radar_story (same)",
+  // One request to the AI: these stories against these companies. bid null = not sent yet.
+  "CREATE TABLE IF NOT EXISTS radar_req (id INTEGER PRIMARY KEY AUTOINCREMENT, bid TEXT, ks TEXT NOT NULL, cids TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, back INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)",
+  // w = why, a = 1 about the company itself, c = channel, p = 1 share-price talk / broker call, r = 1 its industry, 2 wider economy.
+  // mark: 1 correct, 0 wrong (hidden), null = not marked. told = 1 once the bell knows about it.
+  "CREATE TABLE IF NOT EXISTS radar_match (k TEXT NOT NULL, cid INTEGER NOT NULL, w TEXT NOT NULL, a INTEGER NOT NULL DEFAULT 0, c TEXT, p INTEGER NOT NULL DEFAULT 0, r INTEGER NOT NULL DEFAULT 1, at TEXT NOT NULL, mark INTEGER, why TEXT, marka TEXT, lead INTEGER NOT NULL DEFAULT 0, told INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (k, cid))",
+  "CREATE INDEX IF NOT EXISTS radar_match_mark ON radar_match (marka)",
+  "CREATE TABLE IF NOT EXISTS radar_event (ev INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS radar_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, at TEXT NOT NULL, model TEXT, text TEXT NOT NULL, marks INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
+];
+let schemaDone = false;
+export async function radarSchema(db) { if (schemaDone) return; for (const s of SCHEMA) await db.run(s); schemaDone = true; }
+export function radarSchemaReset() { schemaDone = false; } // tests
+
+const getMeta = async (db, k) => (await db.all("SELECT v FROM meta WHERE k = ?", k))[0]?.v ?? null;
+const setMeta = (db, k, v) => db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [k, String(v)]]]);
+const clean = (v, n) => String(v ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+const parse = (v, or = null) => { try { return JSON.parse(v) ?? or; } catch { return or; } };
+const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+const textOf = res => (res?.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+export const nameKey = v => String(v || "").toLowerCase().replace(/&/g, "and").replace(/\b(limited|ltd|inc|corp|corporation|plc|company|co)\b\.?/g, "").replace(/[^a-z0-9]/g, "");
+// The answer's JSON object, also with words around it; the LAST one counts (models sometimes correct themselves).
+export function jsonOf(text, key) {
+  const t = String(text || "");
+  for (let i = t.lastIndexOf(`{"${key}"`); i >= 0; i = i ? t.lastIndexOf(`{"${key}"`, i - 1) : -1) {
+    let end = t.length;
+    while ((end = t.lastIndexOf("}", end - 1)) > i) { const o = parse(t.slice(i, end + 1)); if (o) return o; }
+  }
+  const o = parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+  return o && key in o ? o : null;
+}
+
+// ---- 1. new stories ------------------------------------------------------------------------------------------------------
+const add = (k, src, day, t, title, site, link, body, same, st) =>
+  ["INSERT OR IGNORE INTO radar_story (k, src, day, t, title, site, link, body, same, st) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [k, src, day, t, clean(title, 400), site || null, link || null, clean(body, BODY) || null, same || null, st]];
+const followed = db => db.all("SELECT DISTINCT c.cid, c.name, c.place, c.about, c.moves, c.sig FROM radar_co c JOIN radar_follow f ON f.cid = c.cid ORDER BY c.cid");
+const NOT_YET = "NOT EXISTS (SELECT 1 FROM radar_story s WHERE s.k = ";
+
+export async function collect(db, t, hasCo) {
+  const st = hasCo ? "new" : "idle", from = new Date(t.getTime() - 36 * 3600e3).toISOString(), day0 = istDay(new Date(t.getTime() - 864e5));
+  const table = async f => { try { return await f(); } catch (e) { if (/no such table/i.test(e.message)) return []; throw e; } };
+  let n = 0;
+  const save = async rows => { for (const p of chunk(rows, 80)) await db.batch(p); n += rows.length; };
+  // Headlines: 5 minutes after they were first seen, so the summary is usually there. Repeats (g) take over the first copy's
+  // matches. PIB's own headlines are left out: every PIB release is read below anyway.
+  const heads = await table(() => db.all(`SELECT id, json FROM items WHERE published > ? AND ${NOT_YET}'h:' || items.id) ORDER BY published LIMIT 600`, from));
+  const known = new Set((await db.all("SELECT k FROM radar_story WHERE src = 'h' AND t > ?", new Date(t.getTime() - 4 * 864e5).toISOString())).map(r => r.k));
+  const list = heads.map(r => ({ id: r.id, j: parse(r.json) })).filter(x => x.j?.title && x.j.seen && x.j.site !== "PIB" && Date.parse(x.j.seen) <= t.getTime() - 5 * 60e3);
+  for (const x of list) known.add("h:" + x.id);
+  await save(list.map(({ id, j }) => {
+    const g = j.g && j.g !== id && known.has("h:" + j.g) ? "h:" + j.g : null;
+    return add("h:" + id, "h", istDay(new Date(j.seen)), j.seen, j.title, j.site, j.link, j.ai?.s || j.summary, g, g ? "same" : st);
+  }));
+  // Insights: every piece Opus scored, with stars or not (owner, 22 Dec).
+  const reads = await table(() => db.all(`SELECT id, site, title, link, descr, seen, day, ai, bul FROM reads WHERE day >= ? AND state = 'done' AND score IS NOT NULL AND ${NOT_YET}'reads:' || reads.id) LIMIT 300`, day0));
+  await save(reads.map(r => add("reads:" + r.id, "reads", r.day, r.seen, r.title, r.site, r.link, [parse(r.ai)?.w, r.descr, ...(parse(r.bul) || [])].filter(Boolean).join(" "), null, st)));
+  // PIB: every release.
+  const pib = await table(() => db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE day >= ? AND ${NOT_YET}'pib:' || pib.id) LIMIT 300`, day0));
+  await save(pib.map(r => { const a = parse(r.ai, {}); return add("pib:" + r.id, "pib", r.day, r.seen > r.day + "T18:29:59" ? r.day + "T12:00:00.000Z" : r.seen, r.title, r.ministry, `https://www.pib.gov.in/PressReleasePage.aspx?PRID=${r.id}`, a.s || a.w, null, st); }));
+  // The paper, once its summaries are in (or it is past 10 AM IST). A story our feed had already = that headline's matches.
+  const today = istDay(t), late = t.getTime() > Date.parse(today + "T10:00:00+05:30");
+  const paper = await table(() => db.all(`SELECT paper, id, day, p, h, k, o, web, f, dup, s FROM paper_story WHERE day >= ? AND ${NOT_YET}'paper:' || paper_story.paper || ':' || paper_story.id) LIMIT 400`, day0));
+  if (paper.length) {
+    const byLink = new Map((await db.all("SELECT k, link FROM radar_story WHERE src = 'h' AND t > ? AND link IS NOT NULL", new Date(t.getTime() - 4 * 864e5).toISOString())).map(r => [r.link, r.k]));
+    await save(paper.filter(r => r.s != null || late || r.day < today).map(r => {
+      const same = byLink.get(parse(r.f)?.l) || (r.dup ? "paper:" + r.dup : null);
+      const link = r.paper === "et" ? r.web : r.web || `https://epaper.livemint.com/edition/mumbai?date=${r.day}&page=${r.p || 1}`;
+      return add(`paper:${r.paper}:${r.id}`, "paper", r.day, r.day + "T01:00:00.000Z", r.h, r.paper === "et" ? "Economic Times" : "Mint", link, [r.k, r.s || r.o].filter(Boolean).join(" "), same, same ? "same" : st);
+    }));
+  }
+  return n;
+}
+
+// The Policy page's data (docs/policy.json, monthly). Same fingerprint as policy/highlights.mjs and docs/policy.html.
+export function hlKey(parts) {
+  const s = JSON.stringify(parts); let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const plain = v => clean(String(v ?? "").replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"), 500);
+export function policyStories(P, hi = {}) {
+  const out = [], day = istDay(new Date(Date.parse(`${P.asOf} 12:00 UTC`) || Date.now()));
+  for (const s of P.sections || []) {
+    if (["0", "8", "9"].includes(String(s.n))) continue; // how to read, sources, framework
+    for (const b of s.blocks || []) for (const r of b.rows || []) {
+      if (!r.c?.[0]) continue;
+      const fp = hlKey(["e", r.p || "", ...r.c]), name = plain(r.c[0]).replace(/^[—–-]\s*/, "");
+      const ref = (r.p ? plain(r.p) + " › " : "") + name;
+      const fields = r.c.slice(1).map((v, i) => plain(v) && plain(v) !== "—" ? `${plain(b.head?.[i + 1])}: ${plain(v)}` : "").filter(Boolean).join(". ");
+      out.push({ k: "policy:" + fp, day, title: r.p ? `${plain(r.p).replace(/\s*\([^)]*\)\s*$/, "")}: ${name}` : name, body: hi[fp]?.s || fields || name, // no text = left the tracker (collectPolicy)
+        link: "https://mktflash.in/policy#p=" + encodeURIComponent(String(s.n) === "10" ? name : ref) });
+    }
+  }
+  return out;
+}
+export async function collectPolicy(db, t, hasCo, get = async u => { const r = await fetch(u, { headers: { "User-Agent": "MKTFlash/1.0" } }); if (!r.ok) throw new Error("policy " + r.status); return r.json(); }) {
+  const P = await get(POLICY_URL), hi = await get(POLICY_HI).catch(() => ({})), list = policyStories(P, hi);
+  const have = new Set((await db.all("SELECT k FROM radar_story WHERE src = 'policy'")).map(r => r.k)), first = !have.size;
+  const fresh = [...new Map(list.map(x => [x.k, x])).values()].filter(x => !have.has(x.k));
+  // The very first load is the whole tracker: only a new company's "first look" reads it. Later = new or changed entries.
+  for (const p of chunk(fresh, 80)) await db.batch(p.map(x => add(x.k, "policy", x.day, x.day + "T12:00:00.000Z", x.title, `Policy tracker, ${P.month}`, x.link, x.body, null, first || !hasCo ? "idle" : "new")));
+  // Entries that changed or left the tracker: the old wording isn't offered to new companies any more.
+  const now = new Set(list.map(x => x.k)), gone = [...have].filter(k => !now.has(k));
+  if (list.length > 100 && gone.length) await db.batch([["UPDATE radar_story SET body = NULL WHERE k IN (SELECT value FROM json_each(?))", [JSON.stringify(gone)]]]);
+  await setMeta(db, "radar_policy_day", istDay(t));
+  return fresh.length;
+}
+
+// Signals: the newest month of every figure a followed company depends on, compared like the Signals page does.
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export function signalLine(s, points, thisMonth) { // points = [[period, value]] oldest first → {period, title} | null
+  const by = {};
+  for (const [p, v] of points) (by[p.slice(0, 7)] ||= []).push(v);
+  const val = m => { const a = by[m]; if (!a) return null; return s.kind === "m" ? a.at(-1) : s.agg === "sum" ? a.reduce((x, y) => x + y, 0) : s.agg === "max" ? Math.max(...a) : a.reduce((x, y) => x + y, 0) / a.length; };
+  const m = Object.keys(by).filter(x => x < thisMonth || s.kind === "m").sort().at(-1); if (!m) return null; // daily figures: whole months only
+  const y = `${+m.slice(0, 4) - 1}${m.slice(4)}`, now = val(m), was = val(y), f = v => Number(v).toLocaleString("en-IN", { maximumFractionDigits: s.dp ?? 1 });
+  const when = `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`, unit = s.unit.startsWith("%") ? "%" : " " + s.unit;
+  const cmp = was == null ? "" : s.mode || s.share ? `, against ${f(was)}${unit.startsWith("%") ? "%" : ""} a year before` : was ? `, ${now >= was ? "up" : "down"} ${Math.abs((now / was - 1) * 100).toFixed(1)}% from a year before` : "";
+  return { period: m, title: `${s.name}: ${f(now)}${s.mode === "rate" && s.mid ? "" : unit} in ${when}${cmp}` };
+}
+export async function collectSignals(db, t, cos) {
+  const want = new Map(); // series → [[cid, channel, why]]
+  for (const c of cos) for (const x of parse(c.sig, [])) (want.get(x.id) || want.set(x.id, []).get(x.id)).push([c.cid, x.c, x.w]);
+  if (!want.size) return 0;
+  let rows; try { rows = await db.all("SELECT series, period, value, at FROM alt WHERE period >= ? AND series IN (SELECT value FROM json_each(?)) ORDER BY series, period", `${t.getUTCFullYear() - 2}-01`, JSON.stringify([...want.keys()])); } catch { return 0; }
+  const by = {}; for (const r of rows) (by[r.series] ||= []).push(r);
+  const st = []; let n = 0;
+  for (const [id, who] of want) {
+    const s = SERIES.find(x => x.id === id), pts = by[id]; if (!s || !pts) continue;
+    const l = signalLine(s, pts.map(r => [r.period, r.value]), istDay(t).slice(0, 7)); if (!l) continue;
+    const k = `signals:${id}:${l.period}`, at = pts.filter(r => r.period.startsWith(l.period)).at(-1).at;
+    st.push(add(k, "signals", istDay(new Date(at)), at, l.title, s.src, `https://mktflash.in/signals#${id}`, null, null, "read"));
+    const old = Date.parse(at) < t.getTime() - 864e5 ? 1 : 0; // an older figure shown to a new company never rings the bell
+    for (const [cid, c, w] of who) { n++; st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told) VALUES (?, ?, ?, 0, ?, 0, 2, ?, ?)", [k, cid, w, c, t.toISOString(), old]]); }
+  }
+  for (const p of chunk(st, 80)) await db.batch(p);
+  return n;
+}
+
+// ---- 2. reading ----------------------------------------------------------------------------------------------------------
+// The instructions the owner agreed on 22 Dec (full freedom; three limits: explainable in one sentence, no link that holds for
+// nearly everyone or an ordinary daily move, never up or down). Tell the owner before changing the first two paragraphs.
+export const RADAR_SYSTEM = `Readers of MKT FLASH, a news site for Indian stock market investors, follow companies on a radar. For each story, on its own, decide which of these companies should see it.
+
+Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
+Each link must still be real and explainable in one sentence: no match when it holds for nearly every company, the story says nothing changed, it is an ordinary daily move, or the reason has to stretch. Most stories match nobody.
+
+For each match:
+"s" the story's number, "n" the company's number.
+"w" why it matters to this company, at most 22 words with the story's own fact and the steps in between; never that a share, profit or sales will rise or fall.
+"c" what it touches: "self" when the story is about the company itself, else "demand", "costs", "supply", "rules", "loans" or "competition".
+"r" how close it is when not "self": 1 its own industry, 2 the wider economy or another industry.
+"p" 1 only when the story is just share-price talk or a broker's call; leave it out otherwise.
+Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","r":1}]}`;
+export function readParams(stories, cos, guide = "", model = OPUS) {
+  const list = "The radar list:\n" + cos.map((c, i) => `${i + 1}. ${c.name}${c.place ? ` (${c.place})` : ""}: ${c.about}`).join("\n");
+  return { model, max_tokens: 12000, output_config: { effort: "medium" },
+    system: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it):\n" + guide, list].filter(Boolean).join("\n\n"),
+    messages: [{ role: "user", content: stories.map((s, i) => `Story ${i + 1}\nSource: ${SRC[s.src]}${s.site ? ", " + s.site : ""}\nTitle: ${s.title}${s.body ? "\n" + s.body : ""}`).join("\n\n") }] };
+}
+export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r}] | null = unreadable
+  const o = jsonOf(text, "m"); if (!o || !Array.isArray(o.m)) return null;
+  const out = new Map();
+  for (const m of o.m) {
+    const k = ks[m?.s - 1], cid = cids[m?.n - 1], w = clean(m?.w, 260); if (!k || !cid || !w) continue;
+    const self = m.c === "self", c = self ? "self" : CHANNELS.includes(m.c) ? m.c : "demand";
+    out.set(k + "|" + cid, { k, cid, w, a: self ? 1 : 0, c, p: m.p ? 1 : 0, r: self ? 0 : m.r === 2 ? 2 : 1 });
+  }
+  return [...out.values()];
+}
+
+// What Radar spent: real use from the cost meter (ai_use), plus an allowance for requests still being answered.
+export async function spent(db, t = new Date()) {
+  const day = istDay(t);
+  let rows = []; try { rows = await db.all("SELECT * FROM ai_use WHERE page = ? AND day >= ?", PAGE, day.slice(0, 7) + "-01"); } catch {}
+  const sum = (l, f) => l.reduce((n, r) => n + f(r), 0), tok = r => r.i + r.o + r.cr + r.cw5 + r.cw1, td = rows.filter(r => r.day === day);
+  const open = (await db.all("SELECT COUNT(*) AS n FROM radar_req WHERE bid IS NOT NULL"))[0].n;
+  return { today: sum(td, costOf), month: sum(rows, costOf), tokensToday: sum(td, tok), tokensMonth: sum(rows, tok), open, openUsd: open * EST_REQ };
+}
+const dayMax = env => +env?.RADAR_DAY_USD || DAY_USD;
+
+// Waiting stories → requests. Whole tens; the rest waits up to an hour for company.
+export async function plan(db, t, cos) {
+  const st = []; let n = 0;
+  const reqs = (ks, cids, back) => { for (const p of chunk(ks, PER_REQ)) for (const c of chunk(cids, CO_PER_REQ)) { n++; st.push(["INSERT INTO radar_req (ks, cids, back, at) VALUES (?, ?, ?, ?)", [JSON.stringify(p), JSON.stringify(c), back, t.toISOString()]]); } };
+  const all = cos.map(c => c.cid);
+  if (all.length) {
+    const w = await db.all("SELECT k, t FROM radar_story WHERE st = 'new' ORDER BY t LIMIT 2000");
+    const old = w.length && Date.parse(w[0].t) < t.getTime() - 3600e3, take = old ? w : w.slice(0, w.length - w.length % PER_REQ);
+    reqs(take.map(r => r.k), all, 0);
+    for (const p of chunk(take.map(r => r.k), 500)) st.push(["UPDATE radar_story SET st = 'read' WHERE k IN (SELECT value FROM json_each(?))", [JSON.stringify(p)]]);
+  }
+  for (const p of chunk(st, 80)) await db.batch(p);
+  return n;
+}
+// A company's first look: today's stories (and, when asked, the Policy page). Companies added together are read together.
+export async function firstLook(db, t) {
+  const f = await db.all("SELECT cid, MAX(back) AS back FROM radar_follow WHERE back > 0 AND at < ? GROUP BY cid ORDER BY cid", new Date(t.getTime() - 60e3).toISOString());
+  if (!f.length) return 0;
+  const rows = await db.all("SELECT k FROM radar_story WHERE same IS NULL AND src != 'signals' AND st != 'new' AND (day = ? OR (src = 'policy' AND body IS NOT NULL)) ORDER BY src, t", istDay(t));
+  const cids = f.map(r => r.cid), st = []; let n = 0;
+  for (const p of chunk(rows.map(r => r.k), PER_REQ)) for (const c of chunk(cids, CO_PER_REQ)) { n++; st.push(["INSERT INTO radar_req (ks, cids, back, at) VALUES (?, ?, 1, ?)", [JSON.stringify(p), JSON.stringify(c), t.toISOString()]]); }
+  st.push(["UPDATE radar_follow SET back = 0 WHERE cid IN (SELECT value FROM json_each(?))", [JSON.stringify(cids)]]);
+  for (const p of chunk(st, 80)) await db.batch(p);
+  return n;
+}
+// Requests → one Message Batch, as many as today's money allows (oldest first).
+export async function submit(db, client, env, t) {
+  const s = await spent(db, t), room = Math.floor((dayMax(env) - s.today - s.openUsd) / EST_REQ);
+  await setMeta(db, "radar_capped", room <= 0 ? istDay(t) : "");
+  if (room <= 0) return "daily limit reached";
+  const reqs = await db.all("SELECT * FROM radar_req WHERE bid IS NULL ORDER BY id LIMIT ?", Math.min(room, 250));
+  if (!reqs.length) return null;
+  const cos = new Map((await db.all("SELECT cid, name, place, about FROM radar_co")).map(c => [c.cid, c]));
+  const need = [...new Set(reqs.flatMap(r => parse(r.ks, [])))], stories = new Map();
+  for (const p of chunk(need, 500)) for (const x of await db.all("SELECT k, src, title, site, body FROM radar_story WHERE k IN (SELECT value FROM json_each(?))", JSON.stringify(p))) stories.set(x.k, x);
+  const guide = (await guideFor(db, t))?.text || "", send = [], drop = [];
+  for (const r of reqs) {
+    const ks = parse(r.ks, []).filter(k => stories.has(k)), cids = parse(r.cids, []).filter(c => cos.has(c));
+    if (!ks.length || !cids.length) { drop.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]); continue; }
+    send.push({ r, ks, cids });
+  }
+  if (drop.length) for (const p of chunk(drop, 80)) await db.batch(p);
+  if (!send.length) return null;
+  const b = await client.batches.create(send.map(x => ({ custom_id: "r" + x.r.id, params: readParams(x.ks.map(k => stories.get(k)), x.cids.map(c => cos.get(c)), guide, env?.RADAR_MODEL || OPUS) })));
+  for (const p of chunk(send, 80)) await db.batch(p.map(x => ["UPDATE radar_req SET bid = ?, ks = ?, cids = ?, at = ? WHERE id = ?", [b.id, JSON.stringify(x.ks), JSON.stringify(x.cids), t.toISOString(), x.r.id]]));
+  return `${send.length} requests sent (${b.id})`;
+}
+export async function poll(db, client, t) {
+  const open = await db.all("SELECT bid, MIN(at) AS at, COUNT(*) AS n FROM radar_req WHERE bid IS NOT NULL GROUP BY bid");
+  if (!open.length) return null;
+  let done = 0, again = 0, given = 0, found = 0;
+  for (const o of open) {
+    const info = await client.batches.get(o.bid), stale = Date.parse(o.at) < t.getTime() - 26 * 3600e3;
+    if (info.processing_status !== "ended" && !stale) continue;
+    const got = new Map();
+    if (info.processing_status === "ended" && info.results_url) for (const line of (await client.batches.results(info.results_url)).split("\n")) { const x = line.trim() && parse(line); if (x) got.set(x.custom_id, x.result); }
+    const st = [];
+    for (const r of await db.all("SELECT * FROM radar_req WHERE bid = ?", o.bid)) {
+      const res = got.get("r" + r.id), ms = res?.type === "succeeded" ? readMatches(textOf(res.message), parse(r.ks, []), parse(r.cids, [])) : null;
+      if (!ms) { // unreadable or failed: asked again, then given up
+        if (r.tries + 1 >= TRIES) { given++; st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]); }
+        else { again++; st.push(["UPDATE radar_req SET bid = NULL, tries = tries + 1 WHERE id = ?", [r.id]]); }
+        continue;
+      }
+      done++; found += ms.length; st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]);
+      for (const m of ms) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [m.k, m.cid, m.w, m.a, m.c, m.p, m.r, t.toISOString(), r.back]]);
+    }
+    for (const p of chunk(st, 80)) await db.batch(p);
+    if (done) await setMeta(db, "radar_read_at", t.toISOString());
+  }
+  if (given) await setMeta(db, "radar_given_up", `${t.toISOString()} ${given} requests`);
+  return done || again || given ? `${done} answers, ${found} matches, ${again} asked again, ${given} given up` : null;
+}
+
+// ---- 3. one event, one card ----------------------------------------------------------------------------------------------
+export const GROUP_SYSTEM = `A news radar shows one card per development. You get the cards of the last days (E…) and new stories (S…). Put new stories that report the same development together, so a reader doesn't get the same news twice: the same announcement, order, price move, weather event, policy or conflict, also when each outlet stresses another detail or it moved on a little since. Two different things in one industry are not the same development. Most stories stand alone; leave those out.
+For each group: "e" the number of the card it belongs to (leave it out for a new group), "s" the numbers of the new stories, "t" a short plain title for the development, 3 to 9 words, with the key fact; no opinion, no guess about shares.
+Answer with only one JSON object: {"g":[{"e":4,"s":[1,3],"t":""},{"s":[2,7],"t":""}]}`;
+export async function group(db, client, t, model = SONNET) {
+  // Policy entries and Signals figures are each a card of their own; repeats follow their first copy.
+  await db.batch([
+    ["INSERT INTO radar_event (title, at) SELECT k, ? FROM radar_story WHERE ev IS NULL AND src IN ('policy', 'signals') AND k IN (SELECT k FROM radar_match)", [t.toISOString()]],
+    ["UPDATE radar_story SET ev = (SELECT ev FROM radar_event e WHERE e.title = radar_story.k) WHERE ev IS NULL AND src IN ('policy', 'signals') AND k IN (SELECT k FROM radar_match)", []],
+    ["UPDATE radar_event SET title = (SELECT title FROM radar_story s WHERE s.ev = radar_event.ev LIMIT 1) WHERE at = ? AND (title LIKE 'policy:%' OR title LIKE 'signals:%')", [t.toISOString()]],
+  ]);
+  const rows = await db.all("SELECT s.k, s.title, s.t FROM radar_story s WHERE s.ev IS NULL AND s.same IS NULL AND s.k IN (SELECT k FROM radar_match) ORDER BY s.t LIMIT 60");
+  if (!rows.length) return null;
+  const cards = await db.all("SELECT e.ev, e.title, COUNT(*) AS n FROM radar_event e JOIN radar_story s ON s.ev = e.ev WHERE s.src NOT IN ('policy', 'signals') AND s.t > ? GROUP BY e.ev ORDER BY MAX(s.t) DESC LIMIT 120", new Date(t.getTime() - 6 * 864e5).toISOString());
+  let g = [];
+  if (rows.length + cards.length > 1) {
+    const res = await client.messages.create({ model, max_tokens: 6000, output_config: { effort: "low" }, system: GROUP_SYSTEM,
+      messages: [{ role: "user", content: `Cards:\n${cards.map((c, i) => `E${i + 1}. ${c.title}`).join("\n") || "(none)"}\n\nNew stories:\n${rows.map((r, i) => `S${i + 1}. ${r.title}`).join("\n")}` }] }, { timeout: 90e3 });
+    const o = jsonOf(textOf(res), "g"); if (!o || !Array.isArray(o.g)) throw new Error("grouping: unreadable answer"); // tried again next minute
+    g = o.g;
+  }
+  const num = v => +String(v ?? "").replace(/\D/g, ""), used = new Set(), base = (await db.all("SELECT COALESCE(MAX(ev), 0) AS n FROM radar_event"))[0].n, st = []; let next = base, joined = 0;
+  const put = (ev, ks) => st.push(["UPDATE radar_story SET ev = ? WHERE k IN (SELECT value FROM json_each(?))", [ev, JSON.stringify(ks)]]);
+  for (const x of g) {
+    const s = [...new Set((Array.isArray(x.s) ? x.s : []).map(num))].filter(i => rows[i - 1] && !used.has(i)), card = x.e ? cards[num(x.e) - 1] : null, title = clean(x.t, 120);
+    if (!s.length || (!card && s.length < 2)) continue;
+    s.forEach(i => used.add(i)); joined += s.length;
+    if (card) { put(card.ev, s.map(i => rows[i - 1].k)); if (title && card.n === 1) st.push(["UPDATE radar_event SET title = ? WHERE ev = ?", [title, card.ev]]); }
+    else { next++; st.push(["INSERT INTO radar_event (ev, title, at) VALUES (?, ?, ?)", [next, title || rows[s[0] - 1].title, t.toISOString()]]); put(next, s.map(i => rows[i - 1].k)); }
+  }
+  rows.forEach((r, i) => { if (used.has(i + 1)) return; next++; st.push(["INSERT INTO radar_event (ev, title, at) VALUES (?, ?, ?)", [next, r.title, t.toISOString()]]); put(next, [r.k]); });
+  for (const p of chunk(st, 80)) await db.batch(p);
+  return `${rows.length} stories, ${joined} joined`;
+}
+
+// ---- 4. the bell ---------------------------------------------------------------------------------------------------------
+export async function notify(db, send, t) {
+  const rows = await db.all(`SELECT m.k, m.cid, m.w, m.a, c.name, s.title, s.t, s.ev FROM radar_match m JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k
+    WHERE m.told = 0 AND m.mark IS NOT 0 AND s.ev IS NOT NULL ORDER BY m.a DESC, s.t DESC LIMIT 200`);
+  if (!rows.length) return null;
+  await db.batch([["UPDATE radar_match SET told = 1 WHERE told = 0 AND k IN (SELECT value FROM json_each(?))", [JSON.stringify([...new Set(rows.map(r => r.k))])]]]);
+  // An event a company was already told about doesn't ring again; nor does news older than a day or share-price talk.
+  const seen = new Set((await db.all("SELECT DISTINCT s.ev, m.cid FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.told = 1 AND m.k NOT IN (SELECT value FROM json_each(?)) AND s.ev IN (SELECT value FROM json_each(?))",
+    JSON.stringify([...new Set(rows.map(r => r.k))]), JSON.stringify([...new Set(rows.map(r => r.ev))]))).map(r => r.ev + "|" + r.cid));
+  const price = new Set((await db.all("SELECT k, cid FROM radar_match WHERE p = 1 AND k IN (SELECT value FROM json_each(?))", JSON.stringify(rows.map(r => r.k)))).map(r => r.k + "|" + r.cid));
+  const list = [];
+  for (const r of rows) { const id = r.ev + "|" + r.cid; if (seen.has(id) || price.has(r.k + "|" + r.cid) || Date.parse(r.t) < t.getTime() - 864e5) continue; seen.add(id); list.push({ name: r.name, title: r.title, w: r.w, a: r.a }); }
+  if (list.length && send) await send(list);
+  return list.length ? `${list.length} for the bell` : null;
+}
+
+// ---- 5. companies --------------------------------------------------------------------------------------------------------
+export const FIND_SYSTEM = `A reader adds companies to a news radar by typing a name. Work out which stock-exchange-listed company anywhere in the world they mean, and describe its business for another AI that matches news to it.
+- Sure who it is: {"ok":1,"name":"usual full name without Limited","place":"country · exchange","about":"at most 20 words: what it sells and to whom, main brands or important subsidiaries, main raw material or cost"}
+- More than one listed company fits: {"ok":0,"ask":"one short question","options":["2 to 4 full names, each with a word on what it does"]}
+- You don't know it, or can't say what it does: {"ok":0,"ask":"one short question that would help, such as its business, city or stock symbol","options":[]}
+Only facts you are sure of. Never guess a business from the name. No numbers, share price or opinion. If it isn't listed itself but its parent is, say so in "ask" and offer the parent. Answer with only the JSON object.`;
+export async function findOne(client, text, talk = [], model = HAIKU) {
+  const q = `Typed: ${clean(text, 120)}` + talk.slice(-4).map(x => `\nYou asked: ${clean(x.q, 200)}\nReader: ${clean(x.a, 200)}`).join("");
+  const read = r => { const o = jsonOf(textOf(r), "ok"); if (!o) return null;
+    if (o.ok && clean(o.name, 80) && clean(o.about, 240)) return { ok: 1, name: clean(o.name, 80), place: clean(o.place, 60), about: clean(o.about, 240) };
+    return { ok: 0, ask: clean(o.ask, 240) || "Which company is it? A stock symbol or its business would help.", options: (Array.isArray(o.options) ? o.options : []).map(x => clean(x, 100)).filter(Boolean).slice(0, 4) }; };
+  const ask = async extra => read(await client.messages.create({ model, max_tokens: 2500, output_config: { effort: "low" }, system: FIND_SYSTEM + (extra ? "\nYou can search the web: use it to find the company and what it does before answering." : ""), messages: [{ role: "user", content: q }],
+    ...(extra ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2 }] } : {}) }, { timeout: extra ? 60e3 : 30e3 }));
+  let a = await ask(false);
+  if (!a || (!a.ok && !a.options.length)) { try { a = await ask(true) || a; } catch {} } // small or newly listed: looked up on the web
+  return { text: clean(text, 120), ...(a || { ok: 0, ask: "I couldn't work this one out. Try its full name or stock symbol.", options: [] }) };
+}
+export async function addCompanies(db, list, t, back = 1, who = "admin") {
+  const st = [], at = t.toISOString(); let n = 0;
+  for (const c of (Array.isArray(list) ? list : []).slice(0, 60)) {
+    const name = clean(c?.name, 80), about = clean(c?.about, 240), nk = nameKey(name); if (!nk || !about) continue;
+    n++;
+    st.push(["INSERT INTO radar_co (name, nk, place, about, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(nk) DO NOTHING", [name, nk, clean(c.place, 60), about, at]]);
+    st.push(["INSERT OR IGNORE INTO radar_follow (who, cid, at, back) SELECT ?, cid, ?, ? FROM radar_co WHERE nk = ?", [who, at, back ? 1 : 0, nk]]);
+  }
+  for (const p of chunk(st, 80)) await db.batch(p);
+  return n;
+}
+const SIGNAL_LIST = SERIES.map(s => `${s.id}: ${s.name}`).join("; ");
+export const PROFILE_SYSTEM = `For an investor's news radar: say what moves this company's business.
+"moves": the 3 to 5 outside things that matter most to it, each {"t":"2 to 4 words","c":"demand|costs|supply|rules|loans|competition","w":"how it reaches the company, at most 14 words"}.
+"sig": which of the monthly official figures listed below really say something about its demand, costs or supply, at most 4, often none: {"id":"","c":"","w":"the link, at most 16 words"}. Only a direct tie; not GDP, inflation or the like for everyone.
+Never say a share, profit or sales will rise or fall. Answer with only one JSON object: {"moves":[],"sig":[]}
+The figures: ${SIGNAL_LIST}`;
+export async function profile(db, client, c, model = OPUS) {
+  await db.batch([["UPDATE radar_co SET ptries = ptries + 1 WHERE cid = ?", [c.cid]]]);
+  const res = await client.messages.create({ model, max_tokens: 4000, output_config: { effort: "low" }, system: PROFILE_SYSTEM, messages: [{ role: "user", content: `${c.name} (${c.place || "listed"}): ${c.about}` }] }, { timeout: 60e3 });
+  const o = jsonOf(textOf(res), "moves"); if (!o) throw new Error("profile: unreadable answer");
+  const ch = v => CHANNELS.includes(v) ? v : "demand", ids = new Set(SERIES.map(s => s.id));
+  const moves = (o.moves || []).map(x => ({ t: clean(x?.t, 50), c: ch(x?.c), w: clean(x?.w, 140) })).filter(x => x.t && x.w).slice(0, 5);
+  const sig = (o.sig || []).filter(x => ids.has(x?.id) && x.w).map(x => ({ id: x.id, c: ch(x.c), w: clean(x.w, 160) })).slice(0, 4);
+  await db.batch([["UPDATE radar_co SET moves = ?, sig = ? WHERE cid = ?", [JSON.stringify(moves), JSON.stringify(sig), c.cid]]]);
+}
+
+// "What if" (owner's extra): the same question about something that hasn't happened. Asked on a tap, answered at once, not stored.
+export async function whatIf(db, client, text, model = OPUS) {
+  const cos = await followed(db), q = clean(text, 300); if (!q || !cos.length) return { error: q ? "Add companies first" : "Type something first" };
+  const sys = `${RADAR_SYSTEM.split("\n\n")[0].replace("For each story, on its own, decide which of these companies should see it.", "A reader asks what would happen if something came true. Say which of these companies' businesses it would reach, and how.")}
+
+${RADAR_SYSTEM.split("\n\n")[1].split("\n")[0].replace("Match a company when the story is about it", "Name a company when it is about it")} Each link must be real and explainable in one sentence. The closest first, at most 12; none if it reaches none of them.
+"n" the company's number, "w" how it would reach the company, at most 30 words with the steps in between; never that a share, profit or sales will rise or fall. "c" what it touches: "self", "demand", "costs", "supply", "rules", "loans" or "competition". "h" 1 if it would ease things for the company, -1 if it would make things harder, 0 if both or unclear.
+Answer with only one JSON object: {"m":[{"n":1,"w":"","c":"costs","h":-1}]}
+
+The radar list:
+${cos.map((c, i) => `${i + 1}. ${c.name}: ${c.about}`).join("\n")}`;
+  const res = await client.messages.create({ model, max_tokens: 6000, output_config: { effort: "medium" }, system: sys, messages: [{ role: "user", content: "What if: " + q }] }, { timeout: 90e3 });
+  const o = jsonOf(textOf(res), "m"); if (!o || !Array.isArray(o.m)) return { error: "The answer couldn't be read. Try again." };
+  return { q, m: o.m.map(x => ({ cid: cos[x?.n - 1]?.cid, w: clean(x?.w, 320), c: CHANNELS.includes(x?.c) || x?.c === "self" ? x.c : "demand", h: Math.sign(+x?.h || 0) })).filter(x => x.cid && x.w).slice(0, 12) };
+}
+
+// ---- 6. learning from Correct / Wrong ------------------------------------------------------------------------------------
+export async function mark(db, b, t = new Date()) {
+  const v = b.v === null ? null : b.v === 1 ? 1 : b.v === 0 ? 0 : undefined, cid = +b.cid, ks = (Array.isArray(b.ks) ? b.ks : [b.k]).filter(k => typeof k === "string").slice(0, 100);
+  if (v === undefined || !cid || !ks.length) return { error: "bad mark" };
+  // All of this company's stories on the card get the mark; the first one (lead) is what the AI learns from.
+  await db.batch([["UPDATE radar_match SET mark = ?, why = ?, marka = ?, lead = CASE WHEN k = ? THEN 1 ELSE 0 END WHERE cid = ? AND k IN (SELECT value FROM json_each(?))",
+    [v, v === null ? null : clean(b.why, 200) || null, v === null ? null : t.toISOString(), ks[0], cid, JSON.stringify(ks)]]]);
+  return { ok: true };
+}
+const midnight = t => new Date(Date.parse(istDay(t) + "T00:00:00+05:30"));
+const monday = t => { const m = midnight(t), wd = new Date(m.getTime() + 5.5 * 3600e3).getUTCDay(); return new Date(m.getTime() - ((wd + 6) % 7) * 864e5); };
+export async function guideFor(db, t = new Date()) { return (await db.all("SELECT v, day, at, text, marks FROM radar_guide WHERE day <= ? ORDER BY v DESC LIMIT 1", istDay(t)))[0] || null; }
+export const GUIDE_WRITER = `You write a short guide for the AI that matches news stories to the companies on an investor's radar. The owner of the radar marked its matches Correct or Wrong, sometimes with a reason. Learn the patterns behind the marks and write them down so the AI makes the same choices on new stories.
+- General rules, not a list of single stories: which kinds of links the owner wants, which they find too weak, too general or simply untrue, and what is special about a company.
+- Only what the marks show. Wrong marks usually teach the most, but also say what to keep doing, so good indirect links aren't lost.
+- Keep what is still supported in the current guide; fix or drop the rest.
+- Never tell the AI to predict shares, profit or sales.
+Plain text, short bullets under short headings, at most 450 words. Write only the guide.`;
+// The first tick of each week (Monday 00:00 IST, from LEARN_FROM on), from every mark made before it.
+export async function learn(db, client, env, t, model = OPUS) {
+  const mon = monday(t), day = istDay(mon);
+  if (day < (env?.RADAR_LEARN_FROM || LEARN_FROM)) return null;
+  if (await getMeta(db, "radar_learned") === day) return null;
+  const tries = (await getMeta(db, "radar_learn_try") || "").split("|"), n = tries[0] === day ? +tries[1] : 0;
+  if (n >= 4 || (n && t.getTime() - Date.parse(tries[2]) < 20 * 60e3)) return null;
+  const prev = await guideFor(db, t);
+  const rows = await db.all("SELECT c.name, m.w, m.mark, m.why, s.title, s.src, m.marka FROM radar_match m JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k WHERE m.mark IS NOT NULL AND m.lead = 1 AND m.marka < ? ORDER BY m.marka DESC LIMIT 400", mon.toISOString());
+  if (!rows.length || (prev && rows[0].marka < prev.at)) { await setMeta(db, "radar_learned", day); return "no new marks"; }
+  await setMeta(db, "radar_learn_try", `${day}|${n + 1}|${t.toISOString()}`);
+  const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "medium" }, system: GUIDE_WRITER, messages: [{ role: "user", content:
+    `THE AI'S INSTRUCTIONS (fixed):\n${RADAR_SYSTEM}\n\nTHE CURRENT GUIDE:\n${prev?.text || "(none yet)"}\n\nTHE OWNER'S MARKS (${rows.length}, newest first):\n` +
+    rows.map(r => `- ${r.mark ? "CORRECT" : "WRONG"}${r.why ? ` (${r.why})` : ""} | ${r.name} | ${SRC[r.src]}: ${r.title} | the AI's reason: ${r.w}`).join("\n") }] }, { timeout: 170e3 });
+  const text = textOf(res).trim(); if (text.length < 80) throw new Error("guide: answer too short");
+  await db.batch([["INSERT INTO radar_guide (day, at, model, text, marks) VALUES (?, ?, ?, ?, ?)", [day, mon.toISOString(), model, text.slice(0, 6000), rows.length]], ["INSERT OR REPLACE INTO meta (k, v) VALUES ('radar_learned', ?)", [day]]]);
+  return `guide from ${rows.length} marks`;
+}
+
+// ---- the timer -----------------------------------------------------------------------------------------------------------
+export async function radarTick(db, env, t, { client = null, send = null, getPolicy } = {}) {
+  await radarSchema(db);
+  const log = {}, m = t.getUTCMinutes();
+  // One run at a time (an AI call can outlast its minute): a lock that frees itself after 5 minutes.
+  const got = await db.all("INSERT INTO meta (k, v) VALUES ('radar_lock', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE CAST(meta.v AS INTEGER) < ? RETURNING v", String(t.getTime() + 5 * 60e3), t.getTime());
+  if (!got.length) return { busy: true };
+  const step = async (name, f) => { try { const r = await f(); if (r) log[name] = r; } catch (e) { log[name + "Error"] = String(e.message || e).slice(0, 160); await setMeta(db, "radar_error", `${t.toISOString()} ${name}: ${log[name + "Error"]}`).catch(() => {}); } };
+  try {
+    if (!await getMeta(db, "radar_seed_v")) await step("seed", async () => { const n = await addCompanies(db, RADAR_SEED, t, 1); await setMeta(db, "radar_seed_v", "1"); return n; });
+    let cos = await followed(db);
+    if (await getMeta(db, "radar_policy_day") !== istDay(t) && m % 10 === 0 || !await getMeta(db, "radar_policy_day")) await step("policy", () => collectPolicy(db, t, cos.length > 0, getPolicy));
+    if (m % 5 === 1 || !await getMeta(db, "radar_started")) { // (the very first round only fills the shelf: a new company's first look picks today's stories from it)
+      await step("collected", async () => collect(db, t, cos.length > 0 && !!await getMeta(db, "radar_started"))); await setMeta(db, "radar_started", "1"); }
+    if (!client) return log;
+    const broke = async () => { const s = await spent(db, t); return s.today >= dayMax(env); };
+    if (!await broke()) {
+      const todo = (await db.all("SELECT cid, name, place, about FROM radar_co WHERE moves IS NULL AND ptries < 3 AND cid IN (SELECT cid FROM radar_follow) LIMIT 5"));
+      if (todo.length) { await step("profiles", async () => { const r = await Promise.allSettled(todo.map(c => profile(db, client, c))); const bad = r.find(x => x.status === "rejected"); if (bad) throw bad.reason; return todo.length; }); cos = await followed(db); }
+      await step("learned", () => learn(db, client, env, t));
+    }
+    if (m % 5 === 1 || log.profiles) await step("signals", () => collectSignals(db, t, cos));
+    await step("polled", () => m % 2 === 0 ? poll(db, client, t) : null);
+    let look = 0; await step("firstLook", async () => (look = await firstLook(db, t)));
+    if (m % 30 === 7) await step("planned", () => plan(db, t, cos));
+    if (look || m % 30 === 7 || m % 10 === 2) await step("sent", () => submit(db, client, env, t)); // :x2 = what was asked again or waited for money
+    if (!await broke()) await step("grouped", () => group(db, client, t));
+    await step("told", () => notify(db, send, t));
+    if (m === 47) await step("tidied", async () => { // unmatched stories go after a few days; matched ones stay for good, without the text
+      const old = istDay(new Date(t.getTime() - READ_DAYS * 864e5));
+      await db.batch([
+        ["DELETE FROM radar_story WHERE day < ? AND src != 'policy' AND st != 'new' AND k NOT IN (SELECT k FROM radar_match) AND (same IS NULL OR same NOT IN (SELECT k FROM radar_match))", [old]],
+        ["UPDATE radar_story SET body = NULL WHERE day < ? AND src != 'policy' AND st != 'new' AND body IS NOT NULL", [old]]]);
+    });
+  } finally { await setMeta(db, "radar_lock", "0").catch(() => {}); }
+  return log;
+}
+
+// ---- the page's questions (all under /ai/radar/, master key checked by worker.js) ------------------------------------------
+export async function radarFeed(db, env, t = new Date(), days = 30) {
+  await radarSchema(db);
+  const cos = (await followed(db)).map(c => ({ cid: c.cid, name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
+  const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
+  const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k
+    WHERE m.mark IS NOT 0 AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
+  const ks = JSON.stringify([...new Set(ms.map(m => m.k))]);
+  const ss = await db.all("SELECT k, src, t, title, site, link, ev, same FROM radar_story WHERE k IN (SELECT value FROM json_each(?1)) OR same IN (SELECT value FROM json_each(?1))", ks);
+  const evOf = new Map(ss.filter(s => s.ev).map(s => [s.k, s.ev]));
+  const evs = new Map((await db.all("SELECT ev, title FROM radar_event WHERE ev IN (SELECT value FROM json_each(?))", JSON.stringify([...new Set(evOf.values())]))).map(e => [e.ev, { id: e.ev, title: e.title, s: [], m: [] }]));
+  for (const s of ss) { const e = evs.get(s.ev || evOf.get(s.same)); if (e) e.s.push({ k: s.k, src: s.src, t: s.t, title: s.title, site: s.site, link: s.link, ...(s.same ? { same: 1 } : {}) }); }
+  for (const m of ms) evs.get(evOf.get(m.k))?.m.push({ k: m.k, cid: m.cid, w: m.w, a: m.a, c: m.c, p: m.p, r: m.r, ...(m.mark ? { mark: 1, why: m.why || "" } : {}), at: m.at });
+  const events = [...evs.values()].filter(e => e.m.length && e.s.length);
+  for (const e of events) { e.s.sort((a, b) => a.t < b.t ? 1 : -1); e.t = e.s[0].t; }
+  events.sort((a, b) => a.t < b.t ? 1 : -1);
+  const money = await spent(db, t), day = istDay(t), read = await db.all("SELECT COUNT(*) AS n FROM radar_story WHERE day = ? AND st = 'read' AND src != 'signals'", day);
+  const wait = (await db.all("SELECT (SELECT COUNT(*) FROM radar_story WHERE st = 'new') AS n, (SELECT COUNT(*) FROM radar_req) AS r, (SELECT COUNT(*) FROM radar_follow WHERE back > 0) AS b"))[0];
+  const g = await guideFor(db, t), marks = (await db.all("SELECT SUM(mark = 1) AS y, SUM(mark = 0) AS n FROM radar_match WHERE mark IS NOT NULL AND lead = 1"))[0];
+  return { cos, events, money: { ...money, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === day }, readToday: read[0].n, waiting: wait.n, asking: wait.r, firstLook: wait.b,
+    readAt: await getMeta(db, "radar_read_at"), error: await getMeta(db, "radar_error"), learn: { from: env?.RADAR_LEARN_FROM || LEARN_FROM, guide: g ? { day: g.day, text: g.text, marks: g.marks } : null, yes: marks?.y || 0, no: marks?.n || 0 } };
+}
+export async function radarAnswer(db, env, what, b, { client, bell, t = new Date() } = {}) {
+  await radarSchema(db);
+  if (what === "feed") return [await radarFeed(db, env, t, b.days === 0 ? 0 : Math.min(366, +b.days || 30)), 200];
+  if (what === "mark") { const r = await mark(db, b, t); return [r, r.error ? 400 : 200]; }
+  if (what === "remove") { await db.batch([["DELETE FROM radar_follow WHERE who = 'admin' AND cid = ?", [+b.cid || 0]]]); return [{ ok: true }, 200]; }
+  if (what === "add") { const n = await addCompanies(db, b.companies, t, b.back ? 1 : 0); return n ? [{ ok: true, n }, 200] : [{ error: "no company" }, 400]; }
+  if (what === "edit") { const a = clean(b.about, 240); if (!+b.cid || a.length < 10) return [{ error: "Write a few words about its business" }, 400]; await db.batch([["UPDATE radar_co SET about = ?, moves = NULL, ptries = 0 WHERE cid = ?", [a, +b.cid]]]); return [{ ok: true }, 200]; }
+  if (what === "bell") return bell ? bell(b) : [{ error: "Notifications are not available right now" }, 503];
+  if (what === "find" || what === "whatif") {
+    if (!client) return [{ error: "AI not set up" }, 503];
+    if ((await spent(db, t)).today >= dayMax(env)) return [{ error: "Today's AI limit is used up. It starts again at midnight." }, 429];
+    if (what === "whatif") { const r = await whatIf(db, client, b.text); return [r, r.error ? 400 : 200]; }
+    const list = (Array.isArray(b.names) ? b.names : []).filter(x => clean(x?.text, 120)).slice(0, 8);
+    if (!list.length) return [{ error: "Type a company's name" }, 400];
+    return [{ found: await Promise.all(list.map(x => findOne(client, x.text, Array.isArray(x.talk) ? x.talk : []).catch(() => ({ text: clean(x.text, 120), ok: 0, ask: "That didn't work just now. Try again.", options: [] })))) }, 200];
+  }
+  return [{ error: "not here" }, 404];
+}

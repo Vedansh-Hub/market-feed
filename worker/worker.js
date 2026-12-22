@@ -18,6 +18,7 @@ import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { paperTick, paperAnswer, paperStatus } from "./paper.js";
+import { radarTick, radarAnswer, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -348,7 +349,7 @@ export async function fetchFeed(f) {
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering: change this with every Worker change (the checks print it).
-const CODE = "2026-12-22c (PIB: days with more than 100 releases)";
+const CODE = "2026-12-22d (Radar, admin only)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -356,7 +357,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 171; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 172; // raise by 1 with every Worker change: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1086,7 +1087,7 @@ const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: 
 const statsDO = env => env.STATS.get(env.STATS.idFromName("main"), { locationHint: "apac" });
 
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
-const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper"];
+const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper", "radar"];
 const FORCE_CACHE = "https://edge-cache.mktflash.in/force";
 async function forceState(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
@@ -1206,6 +1207,15 @@ async function aiAnswer(request, env, url) {
       if (what === "qcount") return out(await xQueueCounts(env.ARCHIVE));
     } catch (e) { return out({ error: String(e.message || e).slice(0, 200) }, e.status || 502); }
     return out({ error: "not here" }, 404);
+  }
+  // Radar (owner, 22 Dec; admin-only like everything under /ai/): worker/radar.js. One POST address per question.
+  if (url.pathname.startsWith("/ai/radar/")) {
+    if (!env.ARCHIVE || request.method !== "POST") return out({ error: "not set up" }, 503);
+    const b = await request.json().catch(() => ({})), db = d1(env.ARCHIVE);
+    const client = env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE }) : null;
+    const bell = env.PUSH ? async x => { const r = await pusher(env).fetch("https://push/radar-sub", { method: "POST", body: JSON.stringify(x) }); return [await r.json(), r.status]; } : null;
+    try { const [o, status] = await radarAnswer(db, env, url.pathname.slice(10), b, { client, bell }); return out(o, status); }
+    catch (e) { console.log("radar failed:", e.message); return out({ error: "That didn't work just now: " + String(e.message || e).slice(0, 120) }, 502); }
   }
   if (url.pathname !== "/ai/teach" || request.method !== "POST") return out({ error: "not here" }, 404);
   let b = {}; try { b = await request.json(); } catch {}
@@ -1551,6 +1561,12 @@ export default {
     if (env.ARCHIVE && env.PAPER_OFF !== "1")
       ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Paper" }) : null, readArticle: fetchArticle })
         .then(l => console.log("paper:", JSON.stringify(l))).catch(e => console.log("paper failed:", e.message)));
+    // Radar (22 Dec): reads what the six sources already published and matches it to the followed companies with Opus, in
+    // half-price batches. Var RADAR_OFF = "1" stops it; RADAR_DAY_USD = the daily spending limit (default $5).
+    if (env.ARCHIVE && env.RADAR_OFF !== "1")
+      ctx.waitUntil(radarTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE }) : null,
+        send: env.PUSH ? list => pusher(env).fetch("https://push/radar", { method: "POST", body: JSON.stringify({ list }) }) : null })
+        .then(l => console.log("radar:", JSON.stringify(l))).catch(e => console.log("radar failed:", e.message)));
     // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.
     if (env.ARCHIVE && env.X_CLIENT_ID)
       ctx.waitUntil(xQueueTick(env, env.ARCHIVE, event.scheduledTime).then(l => { if (l && (l.posted || l.error)) console.log("x queue:", JSON.stringify(l)); }).catch(e => console.log("x queue failed:", e.message)));
