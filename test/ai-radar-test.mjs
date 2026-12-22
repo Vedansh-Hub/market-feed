@@ -48,7 +48,8 @@ const norm = s => String(s).toLowerCase().replace(/&/g, " and ").replace(/\b(lim
 const every = (a, n) => a.length <= n ? a : Array.from({ length: n }, (_, i) => a[Math.floor(i * a.length / n)]);
 async function items() {
   const news = []; let after = "";
-  for (let p = 0; p < 20; p++) { const a = await get("archive" + (after ? "?after=" + encodeURIComponent(after) : "")); news.push(...a.items); after = a.after; if (!after) break; }
+  for (let p = 0; p < 20; p++) { const a = await get("archive" + (after ? "?after=" + encodeURIComponent(JSON.stringify(after)) : "")); news.push(...a.items); after = a.after; if (!after) break; }
+  if (new Set(news.map(i => i.id)).size < news.length * 0.95) throw new Error("paging returned the same headlines again: the sample would be wrong");
   const own = news.filter(i => !i.g);
   console.log(`news read: ${news.length}, not repeats: ${own.length}, from ${news.at(-1)?.published} to ${news[0]?.published}`);
   const N = every(own, 150).map(i => ({ k: "news", t: i.title, b: (i.ai?.s || i.summary || "").slice(0, 700), src: i.site, id: i.id }));
@@ -93,5 +94,16 @@ models.forEach((m, j) => console.log("USE " + m + " " + JSON.stringify(sums[j]))
 for (const it of all) {
   for (const r of it.r) for (const c of r.c) { c.ok = check(c); }
   console.log("ITEM " + JSON.stringify({ k: it.k, src: it.src, t: it.t, b: it.b.slice(0, 260), h: it.r[0], s: it.r[1] }));
+}
+// ---- company cards: which industries is each company in? 40 companies spread over the whole list, small ones included
+const CARD = `For each listed Indian company say which industries it earns meaningful money from, 0 to 3, only names from the list below, biggest first. If you don't really know the company, answer "unsure": true and no industries: never guess from the name.
+Industries: ${INDUSTRIES.join("; ")}
+Answer with only JSON: {"SYMBOL":{"i":["",""],"d":"what it does, at most 10 words","unsure":false}}`;
+const forty = every([...LIST].sort((a, b) => a[0] < b[0] ? -1 : 1), 40);
+for (const m of models) {
+  const r = await client.messages.create({ model: m, max_tokens: 8000, output_config: { effort: "low" }, system: CARD, messages: [{ role: "user", content: forty.map(([s, n]) => `${s}: ${n}`).join("\n") }] }, { timeout: 90e3 }).catch(e => ({ content: [], usage: { e: e.message } }));
+  console.log("CARDS " + m + " " + JSON.stringify(r.usage));
+  const o = readJson(r.content.filter(b => b.type === "text").map(b => b.text).join("")) || {};
+  for (const [s, n] of forty) console.log(`CARD ${m.split("-")[1]} ${s} | ${n} | ${o[s]?.unsure ? "UNSURE" : (o[s]?.i || []).join(", ")} | ${o[s]?.d || ""}`);
 }
 console.log("=====END=====");
