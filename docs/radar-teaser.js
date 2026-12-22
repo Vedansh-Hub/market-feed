@@ -56,8 +56,9 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 @media(max-height:790px){.tz-a{--rest:330px}}
 @media(max-width:350px){.tz h3{min-height:49px}}
 @media(max-width:820px){.tz-a{padding:14px 16px 22px}.tz h1{font-size:26px;margin-top:8px}.tz .tz-sub{display:none}.tz-tag{flex-wrap:wrap;justify-content:center;gap:5px 8px}.tz-lo{width:32px;height:32px;border-radius:9px}.tz-lo svg{width:22px;height:22px}
-.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-scr{width:min(100%,clamp(260px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
+.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
 .tz-six{padding:32px 18px 0}.tz-ways{grid-template-columns:1fr}.tz-six h2{font-size:23px}.tz-w{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);font-size:15px;gap:0 10px}.tz-facts{grid-template-columns:1fr;gap:20px;padding:32px 18px 20px}.tz-end{padding:14px 18px 34px}}
+@media(max-width:820px) and (max-height:600px){.tz-l{font-size:14px;min-height:47px;padding:3px 0}.tz-s{min-height:262px}.tz-scr{width:clamp(200px,100svh - 353px,560px)}}
 @media(prefers-reduced-motion:reduce){.tz *,.tz *::before,.tz *::after{animation:none!important;transition:none!important}.tz-lk{stroke-dashoffset:0}.tz-bar{display:none}.tz-p i{left:calc(100% - 10px)}}`;
   document.head.appendChild(css);
 
@@ -138,6 +139,20 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     stay(list); stay($(".tz-h"));
     play(0);
     if (calm) return;
+    // Phones: the title is on top, so after a moment to read it the page moves by itself until the radar and all its companies fill
+    // the screen (owner, 22 Dec: "within 3 seconds he is scrolled to perfect location"). Not while a finger is down or once past it.
+    if (innerWidth <= 820) {
+      el = -1300; // the first line draws once we are there
+      let finger = false;
+      addEventListener("touchstart", () => { finger = true; }, { passive: true });
+      for (const t of ["touchend", "touchcancel"]) addEventListener(t, () => { finger = false; }, { passive: true });
+      const settle = left => setTimeout(() => {
+        if (finger) { if (left) settle(left - 1); return; }
+        const by = scr.getBoundingClientRect().top - 5; // the title just out of sight; the CSS sizes the rest to one screen
+        if (by > 4) scrollBy({ top: by, behavior: "smooth" });
+      }, left === 5 ? 1900 : 400);
+      settle(5);
+    }
     new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; }, { threshold: .12 }).observe($(".tz-a")); // off screen = waits
     const frame = t => {
       const dt = Math.min(60, t - last); last = t;
@@ -151,7 +166,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
           const w = WEB[i][2]; while (hit < w.length && el >= ASK + hit * GAP) connect(hit++);
           if (el >= len) i + 1 < WEB.length ? play(i + 1) : end();
         }
-        bar.forEach((b, n) => b.style.setProperty("--v", finale || n < i ? 1 : n > i ? 0 : Math.min(1, el / len).toFixed(3)));
+        bar.forEach((b, n) => b.style.setProperty("--v", finale || n < i ? 1 : n > i ? 0 : Math.min(1, Math.max(0, el / len)).toFixed(3)));
       }
       requestAnimationFrame(frame);
     };
