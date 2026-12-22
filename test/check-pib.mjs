@@ -144,9 +144,9 @@ const jd = await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:
 ok(jd.judged === 1 && jd.brief === 1, `older day judged on request + its brief (${JSON.stringify(jd)})`);
 ok((await judgeDay(d3, judge, "2026-12-01", "m", new Date("2026-12-19T05:04:00Z"))).judged === 0, "asking again does nothing");
 // The day's brief (owner, 22 Dec): 6 AM IST the next morning, after one last look at the finished day.
-let looks = 0, pibDown = true;
+let looks = 0, pibDown = true; const lookedAt = [];
 const night = iso => pibTick(d3, { PIB_BACK_TO: "2099-01-01" }, new Date(iso), { client: judge, fetchToday: async () => ({ day: "2026-12-20", items: [] }), fetchText: async () => releaseText(page),
-  fetchDay: async day => { looks++; if (pibDown) throw new Error("PIB answered 403"); return { day, items: [{ id: 13, title: "Cabinet approves container manufacturing scheme, part two", ministry: "Cabinet" }] }; } });
+  fetchDay: async day => { looks++; if (pibDown) throw new Error("PIB answered 403"); lookedAt.push(day); return { day, items: day !== "2026-12-19" ? [] : [{ id: 13, title: "Cabinet approves container manufacturing scheme, part two", ministry: "Cabinet" }] }; } });
 ok(!(await night("2026-12-19T16:31:00Z")).brief && !(await night("2026-12-19T19:05:00Z")).brief && looks === 0, "no brief at 10 PM or just after midnight");
 await night("2026-12-19T23:35:00Z"); // 5:05 AM, PIB down
 ok(looks === 1 && !(await night("2026-12-20T00:31:00Z")).brief, "PIB down at 5:05: the brief waits at 6:01");
@@ -154,7 +154,11 @@ ok((await briefsDue(d3, new Date("2026-12-20T01:31:00Z"))).includes("2026-12-19"
 pibDown = false;
 const lb = await night("2026-12-20T00:35:00Z"); // 6:05 AM
 ok(looks === 2 && lb.added === 1 && lb.judged === 1 && lb.brief?.includes("2026-12-19"), `last look finds the late release, then the brief is written (${JSON.stringify(lb)})`);
-await night("2026-12-20T00:45:00Z"); ok(looks === 2, "one successful last look per day");
+for (const m of ["00:45", "00:55", "01:05", "01:15"]) await night(`2026-12-20T${m}:00Z`);
+ok(lookedAt.join() === "2026-12-19,2026-12-18,2026-12-17,2026-12-16,2026-12-15", `then the 4 days before, one per slot (${lookedAt})`);
+for (const m of ["23:35", "23:45", "23:55"]) await night(`2026-12-20T${m}:00Z`);
+for (const m of ["00:05", "00:15", "00:25", "00:35"]) await night(`2026-12-21T${m}:00Z`);
+ok(lookedAt.slice(5).join() === "2026-12-20,2026-12-19,2026-12-18,2026-12-17,2026-12-16", `next morning: the last 5 days, each once (${lookedAt.slice(5)})`);
 const ans3 = await pibAnswer(d3, new URLSearchParams("d=2026-12-19"));
 ok(ans3.brief?.b[0].includes("container") && ans3.brief.n === 2, "brief (late release included) in the day's answer");
 ok((await briefsDue(d3, new Date("2026-12-20T02:00:00Z"))).length === 0, "each brief made once");

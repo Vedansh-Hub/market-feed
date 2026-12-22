@@ -133,11 +133,18 @@ export function pibDue(t, every = 1) {
   return h >= 8 && h < 22 ? m % every === 0 : m % 30 === 0;
 }
 
-// One last look at the finished day, 5-7 AM IST before its brief (owner, 22 Dec): the night reads only see PIB's
-// "today", so a release from the last half hour before midnight was never picked up. Every 10 minutes until it works.
+// The morning look, 5-7 AM IST before the brief (owner, 22 Dec): PIB's own list for yesterday, then the 4 days before
+// it, one day every 10 minutes (a failed one is tried again in the next slot). The night reads only see PIB's "today", so
+// the last half hour before midnight was never picked up; and PIB adds releases to past dates (one dated 18 Dec came
+// about 3 days later). meta pib_last_look = yesterday once read; pib_look = "<yesterday>:<days read>".
+const LOOK_DAYS = 5;
 export async function lastLook(db, t) {
   const h = istHour(t), yest = prevDay(istDay(t));
-  return (h === 5 || h === 6) && t.getUTCMinutes() % 10 === 5 && (await getMeta(db, "pib_last_look")) !== yest ? yest : null;
+  if ((h !== 5 && h !== 6) || t.getUTCMinutes() % 10 !== 5) return null;
+  const [d, k] = ((await getMeta(db, "pib_look")) || "").split(":"), n = d === yest ? +k || 0 : 0;
+  if (n >= LOOK_DAYS) return null;
+  let day = yest; for (let x = 0; x < n; x++) day = prevDay(day);
+  return { day, yest, n };
 }
 
 // --- Claude Haiku: is it market-relevant? ---------------------------------------------------------------
@@ -354,10 +361,11 @@ export async function pibTick(db, env, t = new Date(), opts = {}) {
       const look = await lastLook(db, t);
       // Backfill: one past day per run, from yesterday back to BACK_DAYS ago (or PIB_BACK_TO).
       if (look) {
-        const p = await fetchDay(look);
-        log.lastLook = look; log.found = p.items.length;
-        log.added = await savePib(db, look, p.items, t.toISOString());
-        await setMeta(db, "pib_last_look", look);
+        const p = await fetchDay(look.day);
+        log.lastLook = look.day; log.found = p.items.length;
+        log.added = await savePib(db, look.day, p.items, t.toISOString());
+        if (!look.n) await setMeta(db, "pib_last_look", look.yest);
+        await setMeta(db, "pib_look", `${look.yest}:${look.n + 1}`);
       } else if (backfilling) {
         const p = await fetchDay(next);
         log.back = next; log.found = p.items.length;
