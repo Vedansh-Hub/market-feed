@@ -22,7 +22,7 @@
     ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
     ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
     // Admin devices only for now (owner, 22 Dec); a page not in this list for readers simply has no menu entry
-    ["radar", "radar", "Radar", '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r=".6"/>', "radarBtn"],
+    ["radar", "radar", "Radar", '<path d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="#c0392f" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>', "radarBtn"],
   ].filter(p => p[0] !== "radar" || (() => { try { return !!localStorage.getItem("adminKey"); } catch { return false; } })());
   // Icon row: a space with a thin line before these = Live | Archive Notebook Paper | the rest (owner, 22 Dec)
   const GROUPS = ["archive", "chat"];
