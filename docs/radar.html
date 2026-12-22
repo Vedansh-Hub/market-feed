@@ -208,9 +208,7 @@ if (!window.MKTDevLocked) {
   const none = t => `<div class="empty">${t}</div>`;
   const waitLine = () => { // why it can be empty: stories not read yet
     if (D.asking) return "<br>The AI is reading stories right now. New matches appear here by themselves.";
-    if (D.waiting < 10) return "";
-    const n = new Date(), m = n.getUTCMinutes(), nx = new Date(+n + ((m < 7 ? 7 : m < 37 ? 37 : 67) - m) * 6e4);
-    return `<br>${D.waiting.toLocaleString("en-IN")} new stories are waiting for the AI's next round at ${ist(nx, { hour: "numeric", minute: "2-digit" }).toUpperCase()}.`;
+    return D.waiting ? `<br>${D.waiting.toLocaleString("en-IN")} new ${D.waiting === 1 ? "story is" : "stories are"} waiting for the AI. They go out as soon as there are 10, or within 30 minutes.` : "";
   };
   const nothing = () => !D.cos.length ? none("Add the companies you follow, and everything new about them or their business shows up here.") : none((src !== "all" || chan !== "all" ? "Nothing here with this filter." : "Nothing new for your companies in this period yet.") + waitLine());
 
