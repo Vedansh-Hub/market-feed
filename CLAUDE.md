@@ -1228,7 +1228,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   answers off and the missing ones were stored as "" (= no summary). Now 8,000; a number missing from the answer = asked again (`retrySet`),
   only SKIP / broken-text wording (`NO_STORY`) = none; "The author argues…" is kept. Empty ones of the last 14 days redone once. Check:
   workflow "Important AI check", models = paper-batches. "Read more ›" also on cards without a summary (opens the paper's opening lines).
-  **Share pictures (owner, 22 Dec):** just "MINT" / "THE ECONOMIC TIMES" · date · section: no "e-paper"/"print edition", no page numbers, no pill on a story, bottom line = mktflash.in/paper only (`footL: ""`). **Share on the card (owner, 22 Dec):** labelled "Share" pill in the footer of every story, the brief card and the Read-more
+  **Share pictures (owner, 22 Dec):** just "MINT" / "THE ECONOMIC TIMES" · date · section: no "e-paper"/"print edition", no page numbers, no pill on a story, bottom = "Latest" left (owner, same day: empty looked bare), mktflash.in/paper right. **Share on the card (owner, 22 Dec):** labelled "Share" pill in the footer of every story, the brief card and the Read-more
   box (`SHARE()`, `.shr`); the round one under the deck stays (below the fold on laptops). Brief = the whole-paper card. A page
   using share.js must define --panel, --grey, --chip, --line, --ink or the menu is see-through (`#shareMenu` rule here). No main-page tile yet.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's

@@ -589,7 +589,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (c.kind !== "story") return sharePaper(btn); // the brief and the last card share the whole paper
     MKTShare.toast = (t) => toast(t);
     MKTShare.open(btn, { title: c.h, link: c.l, copied: "Headline and link copied", card: () => ({ name: c.h, bg: PAPER_BG,
-      footL: "", footR: "mktflash.in/paper", // owner, 22 Dec: just the paper's name: no "e-paper", no page number, no line at the bottom
+      footL: "Latest", footR: "mktflash.in/paper", // owner, 22 Dec: just the paper's name: no "e-paper", no page number, "Latest" at the bottom left
       blocks: [
         { k: "meta", t: [c.paper === "et" ? "The Economic Times" : c.name, fShort.format(noon(data.day)), c.sec].join(" · ") },
         { k: "title", t: c.h, serif: true },
@@ -608,7 +608,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     const link = location.origin + location.pathname.replace(/\.html$/, "") + "?d=" + data.day;
     MKTShare.toast = (t) => toast(t);
     MKTShare.open(btn, { title, link, copied: "Link copied", card: () => ({ name: title, bg: PAPER_BG,
-      footL: "", footR: "mktflash.in/paper", label: { t: "TODAY'S PAPER", c: "#221d16", fill: PAPER_BG },
+      footL: "Latest", footR: "mktflash.in/paper", label: { t: "TODAY'S PAPER", c: "#221d16", fill: PAPER_BG },
       blocks: [
         { k: "meta", t: `${names.join(" & ") || "Mint"} · ${fLong.format(noon(data.day))}` },
         { k: "title", t: brief?.length ? "The paper in 5 lines" : "The biggest stories", serif: true },
