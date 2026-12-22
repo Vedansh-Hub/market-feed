@@ -88,7 +88,7 @@ const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * 864e5)
 const getMeta = async (db, k) => (await db.all("SELECT v FROM meta WHERE k = ?", k))[0]?.v ?? null;
 const setMeta = (db, k, v) => db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [k, String(v)]]]);
 
-const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…" };
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", ndash: "–", mdash: "—", hellip: "…", euro: "€", pound: "£", yen: "¥", cent: "¢" };
 const unent = s => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === "#"
   ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m);
 export const strip = h => unent(String(h || "").replace(/<br\s*\/?>|<\/p>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
@@ -115,6 +115,13 @@ export function mintPages(html, day) {
 }
 
 // Cleans one story from the e-paper. null = not a story worth a card (teasers, mastheads, picture boxes).
+// Mint sometimes leaves its page-layout name as the headline ("Delhi Economy & Policy 001 B-StoryJ", 22 Dec); the real one then
+// opens the text, before the dateline: "Govt to table bill … voting rights cap New Delhi: The government…" → [headline, rest], or null.
+export function realHead(h, o) {
+  if (!/\b\d{3}\s+[A-Z]-Story[A-Z]?\b/i.test(h)) return [h, o];
+  const m = String(o || "").match(/^(.{20,160}?)\s+((?:New Delhi|Mumbai|Bengaluru|Chennai|Kolkata|Hyderabad|Pune|Ahmedabad|Gurugram|Noida)(?:\/[A-Z][\w ]+)?:\s.*)$/s);
+  return m ? [m[1].trim(), m[2]] : null;
+}
 export function cleanStory(s, rect) {
   const id = String(rect.Storyid || s.Storyid || "");
   if (!id || /_LAY_/.test(id)) return null;
@@ -131,6 +138,7 @@ export function cleanStory(s, rect) {
   const em = o.slice(0, 160).match(/\S+@\S+\.\w+\s+/);
   if (em) { o = o.slice(em.index + em[0].length); o = o.replace(/^(?:(?:New|Navi)\s)?[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s(?=[A-Z]\s?[a-z])/, ""); }
   o = o.replace(/^([A-Z])\s([a-z])/, "$1$2");
+  const rh = realHead(h, o); if (!rh) return null; [h, o] = rh;
   if (o.toLowerCase().startsWith(h.toLowerCase())) o = o.slice(h.length).trim(); // "Urban India's changes Urban India's changes …"
   const t = o.slice(0, TEXT_CHARS); // the whole story, for the AI summary only (never shown)
   // Mint often puts the story's first paragraph in the "kicker": then it isn't a standfirst, the opening shows it.
@@ -347,7 +355,7 @@ export async function makeBrief(db, client, paper, day, model = MODEL) {
 }
 
 // ---- AI summaries (Haiku) ----
-const SUM_V = "2";
+const SUM_V = "3";
 export const SUM_SYSTEM = `You write the short summary shown on a story card in "Today's paper" on MKT FLASH, a newspaper reader for Indian stock market investors. The card already shows the headline and the paper's standfirst, and a link to the full story.
 This is a NEWSPAPER summary: a reader skims many cards and opens the full story only if it matters to them. So give only what is important and new in this story: the main numbers, decisions, names and dates, what changed, what comes next, and what it means for companies, sectors or investors where the story supports it. Leave out common knowledge, general background everyone knows, scene-setting, quotes that add nothing, and anything the headline or standfirst already says. Every sentence must carry a fact the reader would not guess. For an opinion or feature piece, give its main argument and the strongest evidence for it.
 Length: 3 or 4 sentences, about 55 to 80 words.
@@ -379,8 +387,11 @@ async function prepText(db, today, fetchIt, readArticle) {
 // text is sent as ONE batch of requests of ≤SUM_PER_CALL stories each; every 2 minutes open batches are checked and
 // finished ones applied. A request that failed goes back to waiting; a batch open >26 h is given up and re-queued.
 // Var PAPER_BATCH = "0" = one direct call a minute instead (full price, faster).
-const sumParams = (rows, model) => ({ model, max_tokens: 3000, output_config: { effort: "low" }, system: [{ type: "text", text: SUM_SYSTEM }],
+// 8,000 tokens: Haiku thinks before it writes; at 3,000 about half the answers were cut off (22 Dec: a third of the stories had no summary).
+const sumParams = (rows, model) => ({ model, max_tokens: 8000, output_config: { effort: "low" }, system: [{ type: "text", text: SUM_SYSTEM }],
   messages: [{ role: "user", content: rows.map((r, i) => `### ${i + 1}\nHeadline: ${r.h}${r.k ? "\nStandfirst: " + r.k : ""}\nText: ${r.txt}`).join("\n\n") }] });
+// Answers about a missing/broken text are dropped; "The author argues…" on an opinion piece is fine (dropping it lost 14 good ones, 22 Dec).
+const NO_STORY = /\b(the|this) (article|piece|story|text|page|excerpt)\b[^.]{0,40}\b(not|cut|cuts|missing|paywall|error|unavailable|incomplete|truncated)\b/i;
 function sumSets(rows, text) { // → [statements, how many got a summary]; null = unreadable answer
   let ans = text == null ? null : jsonIn(text, "{", "}");
   if (!ans && text) { // a stray quote inside a summary breaks JSON: read "N": "…" pairs one by one instead
@@ -391,8 +402,9 @@ function sumSets(rows, text) { // → [statements, how many got a summary]; null
   if (!ans) return null;
   let n = 0;
   const st = rows.map((r, i) => {
-    let v = String(ans[String(i + 1)] ?? "").replace(/\s+/g, " ").trim();
-    if (/^SKIP\b/i.test(v) || v.length < 60 || /\b(the|this) (article|piece|story|author)\b/i.test(v)) v = ""; else n++;
+    if (ans[String(i + 1)] == null) return retrySet(r); // missing from the answer (cut off): asked again, never taken as "no summary"
+    let v = String(ans[String(i + 1)]).replace(/\s+/g, " ").trim();
+    if (/^SKIP\b/i.test(v) || v.length < 60 || NO_STORY.test(v)) v = ""; else n++;
     return ["UPDATE paper_story SET s = ?, txt = NULL, sb = NULL WHERE paper = ? AND id = ?", [v.slice(0, 700), r.paper, r.id]];
   });
   return [st, n];
@@ -515,9 +527,13 @@ export async function paperTick(db, env = {}, t = new Date(), opts = {}) {
   } catch (e) { log.aiError = e.message.slice(0, 160); await setMeta(db, "paper_ai_err", `${t.toISOString()} ${log.aiError}`).catch(() => {}); }
   // Summaries: fetch a few stories' text, then one Haiku call. Not while an edition is being read (its own minute budget).
   if (client && env.PAPER_SUM !== "0") try {
-    // Prompt v2 (owner, 20 Dec: "only the important points"): once, today's and yesterday's summaries are written again.
+    // v3 (22 Dec): once, every story of the last BACK_DAYS days that was left without a summary by cut-off answers is asked again,
+    // newest day first (≤TEXT_PER_TICK texts a minute); layout names used as headlines are repaired.
     if (await getMeta(db, "paper_sum_v") !== SUM_V) {
-      await db.batch([["UPDATE paper_story SET s = NULL, sst = 0 WHERE day >= ? AND s IS NOT NULL AND s != '' AND sb IS NULL", [addDays(today, -1)]]]);
+      await db.batch([["UPDATE paper_story SET h = REPLACE(REPLACE(h, '&euro;', '€'), '&pound;', '£') WHERE h LIKE '%&euro;%' OR h LIKE '%&pound;%'", []]]);
+      const bad = await db.all("SELECT id, h, o FROM paper_story WHERE paper = 'mint' AND h LIKE '%-Story%'");
+      await db.batch([["UPDATE paper_story SET s = NULL, sst = 0 WHERE day >= ? AND s = '' AND sb IS NULL", [addDays(today, -BACK_DAYS)]],
+        ...bad.flatMap(b => { const x = realHead(b.h, b.o); return x && x[0] !== b.h ? [["UPDATE paper_story SET h = ?, o = ? WHERE paper = 'mint' AND id = ?", [x[0], x[1], b.id]]] : []; })]);
       await setMeta(db, "paper_sum_v", SUM_V); log.sumRedo = 1;
     }
     const reading = (await db.all("SELECT 1 FROM paper_ed WHERE state = 'pages' LIMIT 1")).length;

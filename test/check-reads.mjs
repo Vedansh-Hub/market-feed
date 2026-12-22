@@ -516,7 +516,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
 
 { // learning starts on TEACH_FROM (owner, 21 Dec evening): nothing taught before that IST day
   const m = await import("../worker/mustread.js");
-  ok(m.TEACH_FROM === "2026-12-23", "learning from flags starts 23 Dec IST");
+  ok(m.TEACH_FROM === "2026-12-28", "learning from flags starts Mon 28 Dec IST");
 }
 console.log(`${n - fails}/${n} must-read checks passed`);
 if (fails) process.exit(1);

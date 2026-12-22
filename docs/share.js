@@ -76,11 +76,11 @@
       for (const row of rows) { let rx = P; if (d) for (const [t, tw] of row) { x.fillStyle = "#f1efeb"; rr(x, rx, y, tw, 20, 5); x.fill(); x.font = `700 10px ${INTER}`; x.fillStyle = "#2b2d31"; x.fillText(t, rx + 8, y + 13.5); rx += tw + 5; } y += 25; }
       return y + 8;
     },
-    box(x, d, b, y) { // tinted box with a small caps label (AI summary / AI note)
+    box(x, d, b, y) { // tinted box with a small caps label (Highlights / AI note)
       const lines = lay(x, b.t, IN - 26, { s: 13, c: TXT }), bh = 34 + lines.length * 21 + 6;
       if (d) {
         x.fillStyle = b.bg || "#f6f5f2"; rr(x, P, y, IN, bh, 10); x.fill();
-        x.font = `700 10.5px ${INTER}`; spacing(x, ".5px"); x.fillStyle = b.c || "#686c72"; x.fillText(b.label || "✦ AI SUMMARY", P + 13, y + 22); spacing(x, "0px");
+        x.font = `700 10.5px ${INTER}`; spacing(x, ".5px"); x.fillStyle = b.c || "#686c72"; x.fillText(b.label || "HIGHLIGHTS", P + 13, y + 22); spacing(x, "0px");
         lines.forEach((l, i) => drawLine(x, l, P + 13, y + 22 + 21 * (i + 1)));
       }
       return y + bh + 12;
@@ -187,7 +187,7 @@
     y = Math.ceil(y + 6 + 44);
     if (d) {
       x.fillStyle = LINE; x.fillRect(0, H - 44, W, 1);
-      x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL || "Get headlines first", P, H - 18);
+      x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL ?? "Get headlines first", P, H - 18);
       x.font = `800 12px ${INTER}`; x.fillStyle = RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
     }
     return y;
@@ -331,13 +331,13 @@
   // the Console's X queue as the first version.
   const tweets = new Map(); // card key + card text → {text, rejected: [], busy, error, copied}
   const fnv = t => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
-  const twKey = it => { const id = String(it.link || it.title || "").slice(0, 500); return id && id + "#" + fnv(cardText(it)); };
+  const twKey = it => { const id = qKey(it); return id && id + "#" + fnv(cardText(it)); };
   async function askTweet(it, fresh) {
     const k = twKey(it); if (!k) return;
     const s = tweets.get(k) || { rejected: [] }; tweets.set(k, s);
     if (s.busy || (s.text && !fresh)) return paintTweet();
     s.busy = true; s.error = ""; s.copied = false; paintTweet();
-    try { const j = await window.MKTAdmin.call("ai/tweet", { k: String(it.link || it.title || "").slice(0, 500), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
+    try { const j = await window.MKTAdmin.call("ai/tweet", { k: qKey(it), card: cardText(it), fresh: !!fresh, rejected: s.rejected }); s.text = j.text || ""; if (!s.text) s.error = "No suggestion came back"; }
     catch (e) { s.error = e.message || "Couldn't write a suggestion"; }
     s.busy = false; paintTweet();
   }
@@ -365,7 +365,9 @@
   }
   const paintQ = paintTweet;
   const queued = new Map(); // card key → {busy, done, err, waiting, note}
-  const qKey = it => String(it.link || it.title || "").slice(0, 500);
+  // One card = its title AND link: all Mint stories on one printed page share a link, so with the link alone sending one made
+  // the others say "Sent for review" too, and the queue refused them as "already waiting" (owner, 22 Dec).
+  const qKey = it => [it.title, it.link].filter(Boolean).join(" | ").slice(0, 500);
   function xPicture(it) { // the X-sized picture as a data URL (PNG; JPEG when the PNG is over X's limit)
     if (cur && cur.item === it && cur.xImg) return cur.xImg;
     const c = canvas(it.card(), true);
@@ -502,6 +504,7 @@ p.twdone{margin:0}
     const m = ensure();
     if (!m.hidden && cur?.btn === btn) return close();
     close(); cur = { btn, item, y: scrollY };
+    if (queued.get(qKey(item))?.done) queued.delete(qKey(item)); // "Sent ✓" only right after sending: it may have been posted or rejected since; the queue itself refuses a double
     try { document.fonts?.load(`800 22px ${INTER}`, (item.title || "") + "₹"); document.fonts?.load(`600 25px ${SERIF}`, item.title || "a"); document.fonts?.load(`italic 400 15px ${SERIF}`, "a"); } catch {} // ready before Picture is tapped
     paintMain();
     m.hidden = false; place();

@@ -310,6 +310,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     </button>
     <a class="back" href="./">← Live feed</a>
   </header>
+  <script src="menu.js"></script><!-- icon row (computers) / round Pages button (phones): owner, 22 Dec -->
   <section class="hero">
     <h1>Notebook</h1>
     <p class="when">Saved headlines, newspaper stories, PIB releases, policies, Insights and your own notes</p>
@@ -541,8 +542,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       return `<article class="item" data-id="${esc(it.id)}"><div>
         <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
         ${it.summary && !(sumOpen.has(it.id) && aiS) ? `<p>${hl(it.summary)}</p>` : ""}
-        ${sumOpen.has(it.id) && aiS ? `<div class="aisum ${lv}"><span class="aitag">✦ AI summary</span>${hl(aiS)}</div>` : ""}
-        <div class="meta"><span class="who"><span><b>${hl(siteOf(it))}</b>${when ? " · " + esc(when) : ""}</span>${lv ? `<span class="lvl ${lv}" title="Marked ${lv === "hot" ? "Important" : "Notable"} on the live feed">${lv === "hot" ? "Important" : "Notable"}</span>` : ""}${aiS ? `<button type="button" class="aibtn" data-act="aisum" aria-expanded="${sumOpen.has(it.id)}" title="The AI summary written for this headline on the live feed">✦ AI summary <span class="ch" aria-hidden="true">▾</span></button>` : ""}</span><button type="button" class="shbtn" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
+        ${sumOpen.has(it.id) && aiS ? `<div class="aisum ${lv}"><span class="aitag">Highlights</span>${hl(aiS)}</div>` : ""}
+        <div class="meta"><span class="who"><span><b>${hl(siteOf(it))}</b>${when ? " · " + esc(when) : ""}</span>${lv ? `<span class="lvl ${lv}" title="Marked ${lv === "hot" ? "Important" : "Notable"} on the live feed">${lv === "hot" ? "Important" : "Notable"}</span>` : ""}${aiS ? `<button type="button" class="aibtn" data-act="aisum" aria-expanded="${sumOpen.has(it.id)}" title="Highlights of this story, from the live feed">Highlights <span class="ch" aria-hidden="true">▾</span></button>` : ""}</span><button type="button" class="shbtn${isPaper(it) ? " adminonly" : ""}" data-act="share" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button></div>
         <div class="nslot">${note}</div>
         ${lrow}
       </div><button class="rm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button></article>`;
@@ -734,7 +735,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       const act = a.dataset.act, id = art?.dataset.id;
       if (act === "share") { // the headline card only, never your note (owner, 20 Dec)
         const it = load().find(x => x.id === id);
-        if (it && it.link && window.MKTShare) { MKTShare.toast = m => toast(m); MKTShare.open(a, { title: it.title, link: it.link, copied: "Headline and link copied", card: () => MKTShare.storedHeadline(it) }); }
+        if (it && it.link && window.MKTShare && (!isPaper(it) || window.MKTAdmin?.is())) { // newspaper stories: admins only (owner, 22 Dec)
+          MKTShare.toast = m => toast(m); MKTShare.open(a, { title: it.title, link: it.link, copied: "Headline and link copied", card: () => MKTShare.storedHeadline(it) }); }
         return;
       }
       if (act === "aisum") { if (!sumOpen.delete(id)) sumOpen.add(id); render(); return; }

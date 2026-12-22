@@ -521,6 +521,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   morning summary re-ask, 36-h repeat check) did their job and were removed in code 68. Real check: workflow "Important AI check", models =
   summary-check / tags-proposal. Model comparison 18 Dec (1,000 headlines): Opus 170 red,
   Sonnet 207, Haiku 342; report /mnt/project-files/important-ai/three-models-1000.md (project files).
+- **Label = "Highlights" (owner, 22 Dec: "No AI tag, only Highlights"; replaces "✦ AI summary" on every page):** live feed,
+  Notebook, Paper, PIB, share pictures (share.js default box label), Console. No ✦, no "AI" beside it; notes in this file that
+  say "AI summary" pill/label mean this one. That AI writes them is still said in the ⓘ guide and the live feed's tooltip: keep
+  that. Insights "Key points", Signals "AI note" and the daily briefs keep their own labels.
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
@@ -903,10 +907,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Two icon groups + Paper tile (20 Dec, owner's own layout):** the Categories (sections) dropdown is GONE (`.secpk` hidden,
   `sel` always "All"; code kept) and the old Topics pill is now called **Categories**. Paper tile `#paperBtn` (front-page icon,
   opens /paper via openPage) after Notebook. Computers: `.tiles` = Search | Archive | Notebook | Paper centred on the screen,
-  `.tiles.tmore` = Chat | Policy | PIB | Signals | Insights at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
+  `.tiles.tmore` = Chat | Policy | PIB | Insights | Signals (order: owner, 22 Dec) at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
   601-1150 px: a thin line before the right group. Phones: filter row = Categories · [Search Archive Notebook Paper]
   (`.ficons`) · Sources; bottom bar unchanged (Signals Policy Chat PIB Insights).
-- **Bottom bar on phones (19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
+- **Bottom bar on phones (REPLACED 22 Dec by the round Pages button, see "Page menu on every page"; 19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
   `placeFilters`) sets html.bnav, moves #searchBtn/#archiveBtn/#notebookBtn (class `.ficon`; since 20 Dec 24 px icon + 9 px name underneath, ≤350 px icons only (23 px); NO ▾ arrows on phones (owner, 20 Dec, twice: they squeeze the middle icons), row 12 px from the screen edges) + a `.fsep` line to the start of
   `nav.filters`, and Notebook/Policy/Chat/PIB/Insights (owner's order, 19 Dec night) into a fixed `#bnav` at the bottom (safe-area padding). `.search` is hidden
   there; Search open (html.sopen) shows the box in the frozen top bar. `bnavScroll`: down >12 px = bar slides away, up = back,
@@ -937,6 +941,21 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "banVisits"; readers from before = 99 = never), gone for good on ✕ or "Show me" ("tourBanOff"). Install card: from the first
   visit, same rules as before (✕ = 30 days, never after install / in the app). Phones: title + short line + full-width button with
   icon. While both show, "Install app" without Chrome's box opens the install sheet (`#instPanel`) instead of steps in the card.
+- **Page menu on every page (owner, 22 Dec: "I have to toggle between pages many times"; picked from drafts in project files
+  page-menu/; docs/menu.js):** computers ≥821 px = icon row `.pg-mrow` in the header of the 8 side pages (Live Insights Paper PIB
+  Signals Policy Chat Archive Notebook; the live feed keeps its own icons; not pinned except on Chat). Phones/narrow = round button
+  `.pg-mbtn` bottom right → list `.pg-mlist` of all nine; slides away scrolling down, back on scrolling up (--mfh / --bnh = its room,
+  so ↑, toasts and Notebook's + sit above it); on Chat and Paper it sits in the header (`inHead`: their bottom corner is taken).
+  It REPLACED the live feed's phone bottom bar (`#bnav` is gone; the class html.bnav still means "phone layout"); the five tiles stay
+  in the page, hidden, as the masters of badges and clicks. "← Live feed" links are hidden while the menu runs. Badges on side pages:
+  PIB brief + unread chat (`refresh`, ≤1 ask / 2 min per tab, sessionStorage "menuNew"). Insights/Signals motion on phones plays when
+  the list opens next (`MKTMenu.wake`). **Every page opens in the SAME tab, computers too** (`openPage`; was a new tab; only the
+  Console still gets one); the feed returns to its place (returnCopy ≤30 min); Ctrl/⌘ + click = new tab. Known cost, told to the
+  owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. **Order (owner, 22 Dec, "visual
+  consistency"):** computers = Live Archive Notebook Paper Chat Policy PIB Insights Signals (`PAGES`; same as the live feed's icons), in three
+  groups with a space + thin line between (`GROUPS`: Live | Archive Notebook Paper | the rest; owner picked draft B, page-menu/pc-groups-sheet.png); phone list =
+  Live Archive Notebook Signals Policy Chat PIB Insights Paper (`PHONE`; Paper last: owner, 22 Dec; the live feed's own list leaves out Archive and Notebook: they are at its top, `ON_TOP`; Paper left the phone top row for the list on 22 Dec, owner's draft A: Categories · Search Archive Notebook, 16 px apart · Sources). New
+  page = one line in `PAGES`, its name in `PHONE` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.
@@ -960,6 +979,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   This month / Upcoming); owner removed the green "N entries changed" strip (19 Dec); phones keep the count + Collapse +
   Status + Order on one line (short labels via `narrowQ`); Save to Notebook = a note labelled Policy; Status / Order are OUR OWN menus (owner, 19 Dec: native selects "old legacy UI"; `DD`, `ddBtn`, `ddShow`: card under the button on laptops, bottom sheet ≤600 px, ↑↓ Enter Esc); detail = a card (`.pcard`: PC pane has a tinted header with the section colour on top; phones/narrow screens open the same card under the row (`.pcard.mini`, no header; phones: label beside value, tight rows, owner "vertical spacing too much"); rows with dividers, footer with Save; owner, 19 Dec); section colours (owner, 19 Dec): one calm hue per kind (`--k1`…`--k7`) on the section chips (dot, tinted when picked) and a dot on each section heading; Collapse all + a set Status/Order filter in soft blue; light/dark is this page's own ("theme:policy", not synced; never flipped = LIGHT, owner 19 Dec); first visit = everything collapsed, then the reader's folds are kept (localStorage "policyFold", owner 19 Dec);
   freshness line under the title (owner, 19 Dec) "Covers November 2026 · updated 5 Dec 2026" (phones: "Covers Nov 2026 · updated 5 Dec"), from the build (`D.month`, `D.asOf`), so it updates itself each month; a tab left open reloads itself when you come back to it after a new month was published (visibilitychange, ≤1 check/10 min, owner 19 Dec); company names stay (footer: exposure maps, not recommendations).
+  **Policy share cards = Highlights (owner, 22 Dec; replaces the table of tracker fields):** meta line (section · New / Updated in <month>, or the
+  next date) + title ("PLI 1.0: Medical devices" for sub-rows) + tags + one box in the section's light colour with 2-3 plain sentences. Texts are written ONCE per
+  monthly file, not when Share is tapped (owner agreed): policy/highlights.mjs (claude-opus-5-5, owner: "one time task") → docs/policy-highlights.json
+  {fingerprint of the row: {s, t}}, found on the page by the same `hlKey` (change both together; a row without a text shows the old table).
+  Workflow "Policy highlights" runs it when policy/*.md or the script is pushed, writes ONLY new/changed rows, commits the JSON and
+  (on main) starts Publish site. So the monthly routine is unchanged; ~$1.50-2.50 a month, not in the Console's AI costs. A full rewrite (408 rows; delete the JSON) = ~$8.
+  Every figure must be printed in the entry (`strayNumbers`), no company names or talk about the tracker (`badWords`); `--check` = check without AI.
 - **PIB press releases page (19 Dec, owner; docs/pib.html at plain /pib, Worker code 66; NOT linked from the main
   page until 19 Dec, AI OFF):** worker/pib.js reads PIB's "all releases" page (https://www.pib.gov.in/allRel.aspx?reg=3&lang=1,
   English, today only, grouped under ministry headings, release number PRID rising, no time per release) from the
@@ -1061,7 +1087,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **Learning from flags is ON (owner, 21 Dec evening, Worker code 162):** the newest 120 marks are Opus's examples
   (`teachRows`/`examplesText`), but only marks made BEFORE today's IST midnight (`dayStartIst`): a flag acts on the page at
   once and teaches the AI from the next day, so the owner can judge each day's ratings. Already-scored pieces keep their
-  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops. **Start moved to 23 Dec IST (owner, 21 Dec 13:14 UTC: wants time to rate 17-22 Dec first; Worker code 165):** `TEACH_FROM` "2026-12-23" (var READS_TEACH_FROM): before that IST day no guide is written and no flags go into scoring; the first guide is written just after 12 AM IST on 23 Dec from every flag made before it. Flags still act on the page at once. Flags = one click each since 21 Dec (★ / ★★ / ★★★ + a "Hide:" button per reason + Other).
+  score. Var READS_TEACH="0" = pause. Owner was told to flag good pieces up too, not only drops. **Start moved to 23 Dec IST (owner, 21 Dec 13:14 UTC: wants time to rate 17-22 Dec first; Worker code 165):** `TEACH_FROM` "2026-12-28" (owner, 22 Dec: moved to Monday for more time; was 23 Dec) (var READS_TEACH_FROM): before that IST day no guide is written and no flags go into scoring; the first guide is written just after 12 AM IST on that day from every flag made before it. Flags still act on the page at once. Flags = one click each since 21 Dec (★ / ★★ / ★★★ + a "Hide:" button per reason + Other).
   **Taste guide (owner, 21 Dec: "it should just learn patterns", Worker code 164):** at the first tick after IST midnight
   `writeTaste` (Opus, effort medium, ≤3 tries 15 min apart, meta reads_taste_try_<day>) reads up to 400 marks made before
   that midnight (stars + reason + the AI's score) + the previous guide and writes a ≤600-word guide (`TASTE_WRITER`) into D1
@@ -1219,7 +1245,14 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
   item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
   days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:
-  test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json). No main-page tile yet.
+  test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json).
+  **Missing summaries fixed (22 Dec, Worker code 169, SUM_V 3):** a third of stories had none: Haiku thinks first, so max_tokens 3,000 cut
+  answers off and the missing ones were stored as "" (= no summary). Now 8,000; a number missing from the answer = asked again (`retrySet`),
+  only SKIP / broken-text wording (`NO_STORY`) = none; "The author argues…" is kept. Empty ones of the last 14 days redone once. Check:
+  workflow "Important AI check", models = paper-batches. "Read more ›" also on cards without a summary (opens the paper's opening lines).
+  **Share pictures (owner, 22 Dec):** just "MINT" / "THE ECONOMIC TIMES" · date · section: no "e-paper"/"print edition", no page numbers, no pill on a story, bottom = "Latest" left (owner, same day: empty looked bare), mktflash.in/paper right; no "Front page" (`notFront`; other sections stay). **Sharing is ADMIN-ONLY (owner, 22 Dec: "I don't want users sharing paper snippets"):** every share control here is `.adminonly` + `MKTAdmin.is()` in shareStory/sharePaper (S key too), and Notebook items "paper:…" have no Share for readers. **Share on the card (owner, 22 Dec):** labelled "Share" pill in the footer of every story, the brief card and the Read-more
+  box (`SHARE()`, `.shr`); the round one under the deck stays (below the fold on laptops). Brief = the whole-paper card. A page
+  using share.js must define --panel, --grey, --chip, --line, --ink or the menu is see-through (`#shareMenu` rule here). No main-page tile yet.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
@@ -1241,7 +1274,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Where: live feed headlines; Archive results; PIB releases (`shareRelease`, "PIB · IMPORTANT" pill) + the day's brief
   (`shareBrief`, link pib?d=<day>#brief); Insights picks (`sharePick`, serif, warm paper, "INSIGHT ★★★"); Signals pulse
   (`sharePulse`) + one signal with its 12-month chart (`shareSignal`, link signals#<id> opens that row); Policy entries
-  (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Notebook
+  (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Share is also on
+  every card in What's new, Announced / Upcoming and the page's search (owner, 22 Dec; `sharePolicy(btn, key, from)`: "add:n" /
+  "upd:n" = that month's change, new words marked green; "watch" = "UPCOMING" pill + next date; policy#p=<item> opens Upcoming
+  for watchlist items; Removed lines have none, they are in "Share this month"); Notebook
   saved headlines (never the reader's note; saved items now keep `ai` {l,s,sv} for the card). **Owner: NO share for chat
   messages or private notes.** The menu closes on Esc, outside tap, or the page scrolling >40 px (not on inner chip rows).
   **X size (owner, 20 Dec: X cut a tall card in the post view):** the X button in the menu opens "Share on X" (Picture /
@@ -1302,6 +1338,8 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   posts one due item a minute; Cancel schedule), Reject (two taps). Dashboard "Needs you": X posts to review / didn't go
   out (/ai/x/qcount). A post stuck "posting" 10 min = failed (never re-posted by itself). Finished rows kept 30 days.
   Nothing posts by itself except what the owner scheduled.
+  **One card = title + link (`qKey`, owner, 22 Dec):** Mint stories on one printed page share a link; keyed by link alone, sending
+  one marked the others "Sent for review" and the queue refused them. "Sent ✓" also clears when the menu is opened again.
   **No jump to the top on phones (owner, 21 Dec):** every Console redraw ran `scrollIntoView` on the open page's chip in
   `#ptabs`, which also scrolled the WHOLE page up to the chip row; now only the chip row scrolls sideways. X queue redraws
   also keep scrollY, pictures keep their shape while re-decoding (`qRatio`, `picHtml`), and the minute refresh redraws

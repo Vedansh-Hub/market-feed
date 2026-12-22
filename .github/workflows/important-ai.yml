@@ -38,6 +38,7 @@ jobs:
           if [ "${{ inputs.models }}" = "notable-missing" ]; then node test/ai-notable-summaries.mjs missing; exit 0; fi
           if [ "${{ inputs.models }}" = "group-test" ]; then node test/ai-group-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "batch-usage" ]; then node test/ai-batch-usage.mjs 24; exit 0; fi
+          if [ "${{ inputs.models }}" = "paper-batches" ]; then node test/ai-paper-batches.mjs 30; exit 0; fi
           if [ "${{ inputs.models }}" = "sift-feeds-test" ]; then node test/ai-sift-feeds-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "screen-test" ]; then node test/ai-screen-test.mjs 4000; exit 0; fi
           if [ "${{ inputs.models }}" = "red-summaries" ]; then node test/ai-notable-summaries.mjs major; exit 0; fi

@@ -1,0 +1,36 @@
+name: Policy highlights
+
+# Writes the short "Highlights" text + tags on the Policy page's share pictures (policy/highlights.mjs → docs/policy-highlights.json)
+# when a new monthly file is pushed. Only new or changed policies are sent to Claude (needs the secret ANTHROPIC_API_KEY).
+# On main it starts "Publish site" afterwards, because a push made by a workflow does not start other workflows.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["policy/*.md", "policy/highlights.mjs"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: policy-highlights-${{ github.ref }}
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node policy/highlights.mjs && node policy/highlights.mjs --check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "policy-bot"; git config user.email "policy-bot@users.noreply.github.com"
+          git add docs/policy-highlights.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -qm "Policy share cards: Highlights written by workflow"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_NAME" = "main" ]; then gh workflow run publish-site.yml --ref main; fi

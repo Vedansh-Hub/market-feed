@@ -60,9 +60,11 @@ const count = page => page.locator("#feed .item").count();
   const until = +(await link.getAttribute("data-archive"));
   check(until === Date.parse(items[1000].published), "A: the link opens the Archive at the newest trimmed headline");
   check(!(await page.locator(`#feed .item[data-id="t1200"]`).count()), "A: old headline t1200 gone");
-  const [tab] = await Promise.all([ctx.waitForEvent("page"), link.click()]);
-  check(new URL(tab.url()).searchParams.get("until") === items[1000].published, "A: tapping it opens the Archive (new tab on desktop) at that time");
-  await tab.close();
+  // It opens in the same tab since 22 Dec: catch the address and stay on the feed for the next checks.
+  let went = "";
+  await page.route(/\/archive\?/, r => { went = r.request().url(); r.fulfill({ status: 204 }); });
+  await link.click(); await expectSoon(() => went);
+  check(went && new URL(went).searchParams.get("until") === items[1000].published, "A: tapping it opens the Archive at that time");
   await page.clock.runFor(10 * 60e3 + 5e3); // the saved copy is read again (with the old headlines)
   check(await count(page) === 1000, `A: re-sent old headlines don't come back (${await count(page)})`);
   check(!(await page.locator("#more").isVisible()), "A: and aren't shown as new");
@@ -75,6 +77,7 @@ const count = page => page.locator("#feed .item").count();
   }
   await ctx.close();
 }
+async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Promise(r => setTimeout(r, 100)); }
 // B. Back after a break: 5 old headlines weren't on the feed when you left (they arrived late).
 {
   const late = ["t1100", "t1101", "t1150", "t1200", "t1250"];
