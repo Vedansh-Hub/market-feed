@@ -947,7 +947,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   icon. While both show, "Install app" without Chrome's box opens the install sheet (`#instPanel`) instead of steps in the card.
 - **Page menu on every page (owner, 22 Dec: "I have to toggle between pages many times"; picked from drafts in project files
   page-menu/; docs/menu.js):** computers ≥821 px = icon row `.pg-mrow` in the header of the 8 side pages (Live Insights Paper PIB
-  Signals Policy Chat Archive Notebook; the live feed keeps its own icons; not pinned except on Chat). Phones/narrow = round button
+  Signals Policy Chat Archive Notebook; the live feed keeps its own icons; PINNED to the top on every page while scrolling, computers only (owner, 22 Dec evening): `--pgh` = 63px there, unset on phones; anything on a page that sticks to the top uses `top:var(--pgh,0px)` + its own offset (Archive month/day bars, Policy tabs/headings/pane, Radar's list, Signals' frozen months), jumps stop below it by `scroll-padding-top`). Phones/narrow = round button
   `.pg-mbtn` bottom right → list `.pg-mlist` of all nine; slides away scrolling down, back on scrolling up (--mfh / --bnh = its room,
   so toasts sit above it); **exact middle of the screen on every page, ↑ beside it on its left, Notebook's + back in its corner
   (owner, 22 Dec evening: in the corner it sat over share/bookmark and people pressed them by mistake; 118 px from the right was tried

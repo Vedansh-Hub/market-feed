@@ -79,7 +79,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 18px center/20px}
 #q:focus{border-color:var(--ink);outline:none}
 /* Tabs: What's new / Coming up / All policies / How to read. Pinned at the top while scrolling. */
-.tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:8px 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs{position:sticky;top:var(--pgh,0px);z-index:5;display:flex;gap:4px;padding:8px 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{all:unset;flex:none;cursor:pointer;padding:7px 13px;border-radius:17px;font-size:14px;font-weight:600;color:var(--grey);white-space:nowrap}
 .tabs button span{font-weight:500;font-variant-numeric:tabular-nums;margin-left:5px;opacity:.8}
@@ -116,7 +116,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .chips button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* Group headings (sub-sections), pinned under the tabs. */
 .gh{margin:0;padding:9px 20px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--chip);
-  position:sticky;top:var(--tabsH,49px);z-index:2;display:flex;justify-content:space-between;gap:10px}
+  position:sticky;top:calc(var(--tabsH,49px) + var(--pgh,0px));z-index:2;display:flex;justify-content:space-between;gap:10px}
 .gh .n{color:var(--grey);font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;flex:none}
 .gh small{display:block;font-size:11px;font-weight:600;color:var(--grey);letter-spacing:.04em}
 .gnote{margin:0;padding:10px 20px 0;color:var(--grey);font-size:13.5px;line-height:1.55}
@@ -340,7 +340,7 @@ html.ixopen{overflow:hidden}
 @media(min-width:1100px){
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
   .split .list{border-right:1px solid var(--line)}
-  .pane{display:block;position:sticky;top:calc(var(--tabsH,49px) + 0px);max-height:calc(100vh - var(--tabsH,49px));overflow:auto;padding:18px 24px 24px}
+  .pane{display:block;position:sticky;top:calc(var(--tabsH,49px) + var(--pgh,0px));max-height:calc(100vh - var(--tabsH,49px) - var(--pgh,0px));overflow:auto;padding:18px 24px 24px}
   .pane h3{margin:0 0 4px;font-size:20px;line-height:1.3}
   .pane .loc{margin-bottom:6px}
   .pane .kv{grid-template-columns:150px minmax(0,1fr)}
@@ -467,7 +467,7 @@ html.ixopen{overflow:hidden}
    size, weight, brightness and letter style only. Section = big, brightest, on a slightly lighter grey band;
    sub-heading = small UPPERCASE grey label; policy = white; parts under a policy = dimmer. Section dot keeps its hue. */
 .is-dark .sech{color:#f3f4f6;font-weight:760;background:#1e2227}
-.is-dark .gh.sub{color:#9ba1a9;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;background:transparent;padding-top:14px;padding-bottom:8px}
+.is-dark .gh.sub{color:#9ba1a9;font-size:12.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;background:var(--panel);padding-top:14px;padding-bottom:8px}
 .is-dark .gh.sub .n{color:#7d838b;letter-spacing:0}
 .is-dark .rh .nm{color:#e4e6ea;font-weight:560}
 .is-dark .row.parent .rh .nm{color:#eef0f3;font-weight:620}
@@ -542,6 +542,7 @@ html.ixopen{overflow:hidden}
 <script>
 {
   const $ = s => document.querySelector(s);
+  const barH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pgh")) || 0; // the pinned top bar on computers (menu.js)
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // The tracker's own formatting: **bold** and *italic* only (everything else is shown as plain text).
   const md = s => esc(s).replace(/\*\*([^*]+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1<i>$2</i>");
@@ -1130,7 +1131,7 @@ html.ixopen{overflow:hidden}
     }
     const rd = row.querySelector(".rd"), open = rd.hidden;
     rd.hidden = !open; row.classList.toggle("open", open); row.querySelector(".rh").setAttribute("aria-expanded", open);
-    if (open) { rd.innerHTML = detailHtml(e, false); openKey = key; } else { if (openKey === key) openKey = ""; const r = row.getBoundingClientRect(); if (r.top < 0) row.scrollIntoView({ block: "start" }); }
+    if (open) { rd.innerHTML = detailHtml(e, false); openKey = key; } else { if (openKey === key) openKey = ""; const r = row.getBoundingClientRect(); if (r.top < barH()) row.scrollIntoView({ block: "start" }); }
   }
   wideQ.addEventListener("change", () => { if (tab === "all" && !query) render(true); });
 
@@ -1191,7 +1192,7 @@ html.ixopen{overflow:hidden}
     document.documentElement.style.setProperty("--tabsH", (query ? 0 : $("#tabs").offsetHeight) + "px");
     fitCards();
     if (!keepScroll) {
-      const top = $("#tabs").hidden ? 0 : $("#tabs").offsetTop;
+      const top = $("#tabs").hidden ? 0 : $("#tabs").offsetTop - barH();
       if (scrollY > top) scrollTo(0, top);
     }
   }
@@ -1238,7 +1239,7 @@ html.ixopen{overflow:hidden}
     }
     body.classList.toggle("clamp", !open);
     t.querySelector("span").textContent = open ? "Show less" : "Show more";
-    if (!open) { const r = card.getBoundingClientRect(); if (r.top < 0) card.scrollIntoView({ block: "start" }); } // closing a long card: keep its top in view
+    if (!open) { const r = card.getBoundingClientRect(); if (r.top < barH()) card.scrollIntoView({ block: "start" }); } // closing a long card: keep its top in view
   });
   $("#ixBtn").addEventListener("click", openIndex);
   $("#ixClose").addEventListener("click", closeIndex);

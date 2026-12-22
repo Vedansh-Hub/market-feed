@@ -79,13 +79,14 @@ html.mmenu header>.brand,html.mmenu header>.adm{flex:none}
 html.mmenu header>a.back:not(.adm){display:none}
 /* The row stands in exactly the same place on every page (owner, 22 Dec: it moved a few pixels from page to page): centred on the header whatever
    sits at its right end, every header 63 px high and 4 px down (pages without the red top line get 4 px), room for the
-   scrollbar always kept; narrower pages (Chat) get a full-width header too */
+   scrollbar always kept, and pinned to the top while scrolling (owner, 22 Dec evening): --pgh = its visible height, 0 on phones; anything
+   else that sticks to the top of a page starts below it (top:var(--pgh,0px)), and jumps stop below it (scroll-padding); narrower pages (Chat) get a full-width header too */
 @media(min-width:821px){html.mmenu{scrollbar-gutter:stable}
-html.mmenu header{position:relative;box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{height:67px;padding-top:16px}
+html.mmenu{--pgh:63px}html.mmenu:not(.mchat){scroll-padding-top:var(--pgh)}
+html.mmenu header{position:sticky;top:0;z-index:12;background:var(--pgbar,var(--panel));box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{top:-4px;height:67px;padding-top:16px}
 html.mmenu header>.brand{margin-right:auto}
 html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
-html.mchat header{position:sticky}
-html.mmenu:not(.mflat) header{background:var(--panel)}html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
+html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
 @media(min-width:821px) and (max-width:1130px){html.mchat header>.adm{display:none!important}} /* no room beside the row; the Console is one tap from the live feed */
 html.mfab body #toTop{right:calc(50% + 38px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 3px)}
 html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
