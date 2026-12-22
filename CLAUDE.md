@@ -1276,8 +1276,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
 - **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
   pick of 8). On /radar readers get this moving teaser, devices with the Console key the real page: the script takes devgate.js's place in radar.html's <head>
   (sets MKTDevLocked, html.tzlock). It plays by itself (owner: a visitor "is not going to toggle them all", must want to wait): 7 stories, ~7-8 s each =
-  headline + empty places ("Which companies feel this?") → lines draw to the companies one by one with the reasons → finale: all 22 links light up + launch
-  button (X), then again from the start. SLOW, only dots and lines (owner, 22 Dec: no moving red beam, no row of story buttons, no counter; "Story 1 of 7" is
+  headline + empty places ("Which companies feel this?") → lines draw to the companies one by one with the reasons → all 22 links light up ~3 s, then the page moves down by itself to "Six ways…" (no closing panel: the page's end has it); back up = starts again. Thin 7-part bar under the radar = progress, not a control. The Paper source is called "Newspaper" here only (`NAME`; owner, "for now"). SLOW, only dots and lines (owner, 22 Dec: no moving red beam, no row of story buttons, no counter; "Story 1 of 7" is
   enough). Mouse over the story = pause; off screen = waits; reduced motion = still. The story panel sits UNDER the big radar, not beside it (owner: attention must not be divided); always dark, no light/dark
   button (owner); "Premium Feature" pill beside "Under development" (owner, 22 Dec). Below: six ways a story reaches a company. Example companies only, NEVER the owner's own list. To open Radar to everyone:
   remove the script tag. Readers on /radar count in Visitors since code 178 (STATS_PAGES + fresh.js). Drafts: project files radar/teaser/.
