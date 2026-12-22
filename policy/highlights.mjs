@@ -1,9 +1,9 @@
 // Policy share cards (owner, 22 Dec): a short plain-English "Highlights" text + topic tags for every policy, written
-// once by Claude Sonnet from the tracker's own words → docs/policy-highlights.json (read by docs/policy.html).
+// once by Claude Opus (owner, 22 Dec: a one-time job, so the best model) from the tracker's own words → docs/policy-highlights.json (read by docs/policy.html).
 // Runs in the "Policy highlights" workflow (it holds the API key) whenever a policy/*.md file or this script is pushed.
 // Texts are kept by a fingerprint of the row, so a new month only pays for rows that are new or whose wording changed.
 //   node policy/highlights.mjs           → writes what is missing
-//   (delete docs/policy-highlights.json before pushing a changed prompt = everything is written again, ~$1)
+//   (delete docs/policy-highlights.json before pushing a changed prompt = everything is written again, ~$2-3)
 //   node policy/highlights.mjs --check   → no AI: every kept text passes the fact check, prints how many are missing
 import { readFileSync, writeFileSync } from "node:fs";
 import { build, plain } from "./build.mjs";
@@ -11,7 +11,7 @@ import { apiClient } from "../worker/rate.js";
 import { TAGS, cleanTags } from "../worker/tags.js";
 
 const OUT = new URL("../docs/policy-highlights.json", import.meta.url);
-const MODEL = process.env.POLICY_MODEL || "claude-sonnet-5-5";
+const MODEL = process.env.POLICY_MODEL || "claude-opus-5-5";
 const SKIP = new Set(["0", "8", "9"]); // how-to, sources and framework tables have no Share button
 
 // SAME FUNCTION as hlKey in docs/policy.html: change both together (cyrb53, public domain).
@@ -30,11 +30,11 @@ const SYSTEM = `You write the "Highlights" text on a share picture for MKT FLASH
 Rules:
 - Use ONLY facts in the entry. Never add background, dates, figures, reasons or effects from your own knowledge. If the entry is thin, write ONE or two short sentences and stop. Never say what is missing or not given ("no figures are given", "no further details"), unless the entry itself makes a point of it (guidelines not yet issued, no floor price set).
 - Say first what the policy does or what changed, then the most important figures and dates, then what it means for demand, spending or trade if the entry says so. Leave minor details out.
-- Copy every figure exactly as the entry prints it, with its unit: do not convert, round, add up or work out percentages. A bare number in "Outlay" is in ₹ crore: write "₹11,000 crore". "BE" = one year's budget estimate. Keep FY27, FY2035-36 as printed. Write dates in full ("20 November 2026").
-- Keep the entry's certainty: proposed, approved, pending, likely, reported and targeted things stay that way. The entry was compiled on the date given: never say "now", "today" or "recently", and call later dates "due" or "from".
+- Copy every figure exactly as the entry prints it, with its unit: do not convert, round, add up or work out percentages. A bare number in "Outlay" is in ₹ crore: write "₹11,000 crore" (a total such as 8,69,000 next to ₹ crore figures is in ₹ crore too). "BE" = one year's budget estimate. Keep FY27, FY2035-36 as printed. Write dates in full ("20 November 2026").
+- Keep the entry's certainty: proposed, approved, pending, likely, reported and targeted things stay that way. The entry was compiled on the date given: never say "now", "today" or "recently", call later dates "due" or "from", and never count time from that date ("in 26 days", "within the week", "eleven months after"): give the date itself.
 - Spell out shorthand (RfS = tender, discom = power distribution company). MTPA is "million tonnes a year" for coal, steel, ports and LNG, but for rare earth magnets, hydrogen and other small volumes (figures in the hundreds or thousands) it is just "tonnes a year". Name the policy in words a newcomer understands, not by initials alone. If you are not certain what an abbreviation stands for, leave it as it is.
 - Never name a company, listed or not, state-owned or private (write "four bidders", "a state-owned miner"). Ministries, regulators and government bodies are fine. No advice, no opinion, no hype.
-- No bold, no lists, no arrows, no semicolons, no dashes between clauses. The reader sees only your text: never mention the entry, the tracker, its wording, last month's version or its rating system.
+- No bold, no lists, no arrows, no semicolons, no dashes between clauses. The reader sees only your text: never mention the entry, the tracker, its wording, last month's version or its rating system, and never write "is described as", "is listed as" or "is rated".
 - For an UPDATED entry you get last month's and this month's wording: report the new facts as news, the most important first. A comparison is fine when dated ("up from 171.05 GW at 30 September 2026").
 
 Also pick 1 to 3 topic tags for the entry, spelled exactly as in this list (name: what goes in), most specific first. A wrong tag is worse than a missing one: only tags the policy is clearly about. BUDGET & TAX only for taxes, customs duties or the Budget itself, never just because a scheme has an outlay. PLI only for production-linked incentive schemes. DATA CENTRES only when data centres are the subject. Another commodity: "COMMODITY - NAME".
@@ -44,7 +44,7 @@ Answer with JSON only: {"s": "the text", "t": ["TAG"]}`;
 
 // Every figure in the text must be printed in the entry, else it is not used (₹11,000 → 11000; 1 Jan → 1).
 const nums = t => (String(t).replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?/g) || []).map(x => String(+x));
-export const strayNumbers = (text, source) => { const have = new Set(nums(source)); return nums(text).filter(n => !have.has(n)); };
+export const strayNumbers = (text, source) => { const have = new Set(nums(source)); for (const m of String(source).matchAll(/\b(20)\d\d[–-](\d\d)\b/g)) have.add(m[1] + m[2]); /* 2022–25 → 2025 */ return nums(text).filter(n => !have.has(n)); };
 
 export function jobs() {
   const files = Object.values(build()), out = new Map();
@@ -64,7 +64,9 @@ const COMPANY = /\b(IndianOil|Indian Oil|Coal India|NTPC|NHPC|SJVN|ONGC|GAIL|BHE
 export function badWords(s, src) {
   if (/\b(the|this|last month's|earlier) (entry|tracker|wording|text)\b/i.test(s)) return "it talks about the entry or its wording";
   if (/\bno (further |other |more )?(details?|figures?|costs?|numbers|information|dates?|rates?)\b[^.]{0,60}\b(given|stated|provided|listed|mentioned)\b|\b(is|are) not (stated|given|specified)\b/i.test(s)) return "it says what is missing";
-  if (/million tonnes/i.test(s) && /\d,\d{3} ?MTPA/.test(src)) return "MTPA here means tonnes a year, not million tonnes";
+  if (/million tonnes/i.test(s) && /magnet|hydrogen|REPM/i.test(src)) return "MTPA here means tonnes a year, not million tonnes";
+  if (/\b(in|within|leaving) (just |only )?\d+ days\b[^.]*\b(laps|expir|run)|\bruns? out in \d+|\bleaving \d+ days/i.test(s)) return "it counts days from the date the entry was compiled";
+  if (/\b(is|are) (described|listed|rated) (as|plausible)\b/i.test(s)) return "it says how the entry describes or rates it";
   return s.match(COMPANY) ? "it names a company: " + s.match(COMPANY)[0] : "";
 }
 const load = () => { try { return JSON.parse(readFileSync(OUT, "utf8")); } catch { return {}; } };
@@ -72,12 +74,13 @@ const load = () => { try { return JSON.parse(readFileSync(OUT, "utf8")); } catch
 async function write(client, j) {
   let note = "", why = "", last = "";
   for (let go = 0; go < 4; go++) {
-    const res = await client.messages.create({ model: MODEL, max_tokens: 3000, output_config: { effort: "low" },
+    const res = await client.messages.create({ model: MODEL, max_tokens: 5000, output_config: { effort: "medium" },
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: j.src + note }] }, { timeout: 90e3 });
     for (const k of ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]) use[k] = (use[k] || 0) + (res.usage?.[k] || 0);
     const text = (res.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     last = `${res.stop_reason} ${text.slice(0, 200)}`;
-    let a = null; try { a = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch {}
+    let a = null; try { a = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); }
+    catch { const m = text.match(/"s":\s*"([^]*?)",\s*"t":\s*\[([^\]]*)\]/); if (m) a = { s: m[1].replace(/\\?"/g, "“").replace(/“([^“]*)“/g, "“$1”"), t: m[2].split(",").map(x => x.replace(/["\s]+/g, " ").trim()) }; } // a quote inside the text broke the JSON
     const s = String(a?.s || "").replace(/\s+/g, " ").trim(), stray = strayNumbers(s, j.src);
     why = !s ? "no answer" : stray.length ? "figures not in the entry: " + stray.join(", ") : s.split(" ").length > 90 ? "too long" : /\*\*|→/.test(s) ? "marks" : badWords(s, j.src);
     if (!why) return { s, t: cleanTags(a.t).slice(0, 3) };
