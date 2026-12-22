@@ -1,6 +1,6 @@
 // The page menu (owner, 22 Dec: "I have to toggle between pages many times, feels inefficient"; he picked the looks).
 //  - Computers and tablets (≥821 px): the live feed's icon row in the header of every other page, one click to any page.
-//  - Phones and narrow windows: a round button bottom-right that opens the list of all nine pages. It slides away while
+//  - Phones and narrow windows: a round button bottom-right that opens the list of pages. It slides away while
 //    scrolling down and comes back on scrolling up. On Chat and Paper it sits in the header instead:
 //    the message box (Chat) and the card buttons (Paper) are in that corner.
 // Side pages load it right after their </header> (not deferred, so the row is there from the first paint) and their
@@ -24,6 +24,8 @@
   ];
   // Icon row: a space with a thin line before these = Live | Archive Notebook Paper | the rest (owner, 22 Dec)
   const GROUPS = ["archive", "chat"];
+  // The live feed on phones already has these three at the top, so its list leaves them out (owner, 22 Dec)
+  const ON_TOP = ["archive", "notebook", "paper"];
   // Phones keep the order they had before the menu (filter row, then the old bottom bar; owner, 22 Dec)
   const PHONE = ["home", "archive", "notebook", "paper", "signals", "policy", "chat", "pib", "mustread"];
   const page = document.querySelector('meta[name="mkt-ver"]')?.dataset.page || "", home = page === "home", chat = page === "chat";
@@ -111,7 +113,7 @@ html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inse
     if (on && !list) {
       veil = document.createElement("div"); veil.className = "pg-mveil2"; veil.addEventListener("click", () => open(false));
       list = document.createElement("nav"); list.className = "pg-mlist" + (inHead ? " top" : ""); list.setAttribute("aria-label", "Pages");
-      list.innerHTML = PHONE.map(id => item(PAGES.find(p => p[0] === id))).join("");
+      list.innerHTML = PHONE.filter(id => !home || !ON_TOP.includes(id)).map(id => item(PAGES.find(p => p[0] === id))).join("");
       document.body.append(veil, list);
     }
     if (!list) return;
