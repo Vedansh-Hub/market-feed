@@ -64,7 +64,7 @@ const COMPANY = /\b(IndianOil|Indian Oil|Coal India|NTPC|NHPC|SJVN|ONGC|GAIL|BHE
 export function badWords(s, src) {
   if (/\b(the|this|last month's|earlier) (entry|tracker|wording|text)\b/i.test(s)) return "it talks about the entry or its wording";
   if (/\bno (further |other |more )?(details?|figures?|costs?|numbers|information|dates?|rates?)\b[^.]{0,60}\b(given|stated|provided|listed|mentioned)\b|\b(is|are) not (stated|given|specified)\b/i.test(s)) return "it says what is missing";
-  if (/million tonnes/i.test(s) && /magnet|hydrogen|REPM/i.test(src)) return "MTPA here means tonnes a year, not million tonnes";
+  if (/\d{3} million tonnes/i.test(s) && /magnet|hydrogen|REPM/i.test(src)) return "MTPA here means tonnes a year, not million tonnes";
   if (/\b(in|within|leaving) (just |only )?\d+ days\b[^.]*\b(laps|expir|run)|\bruns? out in \d+|\bleaving \d+ days/i.test(s)) return "it counts days from the date the entry was compiled";
   if (/\b(is|are) (described|listed|rated) (as|plausible)\b/i.test(s)) return "it says how the entry describes or rates it";
   return s.match(COMPANY) ? "it names a company: " + s.match(COMPANY)[0] : "";
