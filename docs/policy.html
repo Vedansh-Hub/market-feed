@@ -609,6 +609,17 @@ html.ixopen{overflow:hidden}
   const KCOL = ["", "#1d7a72", "#4b57a8", "#9a6510", "#7d4ea3", "#3b7a2c", "#2a6aa3", "#ad4239"];
   // **bold** → bold segment, the rest plain (picture text).
   const rich = v => String(v ?? "").split(/\*\*([^*]+?)\*\*/).map((t, i) => i % 2 ? { t, w: 700, c: "#1d1f22" } : { t: plain(t) }).filter(x => x.t);
+  // The picture's "Highlights" text + tags (owner, 22 Dec: like the headline cards), written once per monthly file by
+  // policy/highlights.mjs → policy-highlights.json, found by a fingerprint of the row. No text yet = the plain fields.
+  let HL = {};
+  function hlKey(parts) { // SAME FUNCTION as in policy/highlights.mjs
+    const s = JSON.stringify(parts); let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  const KTINT = ["", "#ecf5f4", "#eff0f8", "#f8f2e8", "#f5f0f8", "#eef5ec", "#ecf2f8", "#f9efee"]; // the section colour as a light box
   const cleanName = v => plain(v).replace(/^[—–]\s*/, "");
   const watchRows = () => { const w = D.sections.find(x => x.n === "10"); return w ? tables(w).flatMap(b => b.rows.map(r => ({ head: b.head, c: r.c }))) : []; };
   const watchRow = key => watchRows().find(r => rowRef(r.c[0]) === key);
@@ -623,12 +634,13 @@ html.ixopen{overflow:hidden}
   }
   function sharePolicy(btn, key, from) {
     const [kindOf, n] = (from || "").split(":"), c = CH[month];
-    let e, title, when = "", rows = null, month_ = D.month, asOf = D.asOf;
+    let e, title, when = "", rows = null, hk = null, month_ = D.month, asOf = D.asOf;
     if (kindOf === "add" || kindOf === "upd") { // a card in What's new: the picture says what changed that month
       const x = c && (kindOf === "add" ? c.added : c.revised)[+n]; if (!x) return;
       e = { s: x.s, sub: x.sub, p: x.p, head: x.head, c: x.c }; month_ = c.month; asOf = c.asOf || asOf;
       title = cleanName(kindOf === "add" ? x.c[0] : x.name);
       when = (kindOf === "add" ? "New in " : "Updated in ") + monthName(c.month);
+      hk = kindOf === "upd" ? ["u", x.p || "", x.name, ...x.fields.flatMap(f => [f.f, f.was, f.now])] : null;
       if (kindOf === "upd") rows = x.fields.map(f => [plain(f.f), changeRich(f.was, f.now)]);
     } else if (kindOf === "watch") {
       const x = watchRow(key); if (!x) return;
@@ -641,12 +653,18 @@ html.ixopen{overflow:hidden}
       when = e.ch?.k === "new" ? `New in ${monthName(D.changes.month)}` : e.ch?.k === "upd" ? `Updated in ${monthName(D.changes.month)}: ${e.ch.fields.map(f => f.f).join(", ")}` : "";
     }
     MKTShare.toast = toast;
-    const url = entryUrl(key), hue = KCOL[+e.s] || "#2b2d31";
+    const url = entryUrl(key), hue = KCOL[+e.s] || "#2b2d31", hi = HL[hlKey(hk || ["e", e.p || "", ...e.c])];
+    if (e.p) title = `${plain(e.p).replace(/\s*\([^)]*\)\s*$/, "")}: ${title}`; // "PLI 1.0: Medical devices", not just "Medical devices"
     rows ||= e.c.slice(1).map((v, j) => [plain(e.head[j + 1]), v]).filter(([, v]) => plain(v) && plain(v) !== "—").map(([k, v]) => [k, /^outlay$/i.test(k) && money(v) && /^[~₹\s0-9,.]+$/.test(plain(v)) ? money(v) : rich(v)]);
     const said = kindOf ? `${title} (${when.charAt(0).toLowerCase() + when.slice(1)})` : title; // the words sent with the picture
     MKTShare.open(btn, { title: said, link: url, copy: `${said}\n${url}`, copied: "Policy and link copied", card: () => ({ name: title,
       footL: "India's policies, tracked monthly", footR: "mktflash.in/policy", label: { t: kindOf === "watch" ? "UPCOMING" : "POLICY", c: hue },
-      blocks: [
+      blocks: hi ? [
+        { k: "meta", t: (kindOf === "watch" ? when : (SHORT[e.s] || "Policy") + (when ? " · " + when.split(":")[0] : "")), dot: hue },
+        { k: "title", t: title },
+        { k: "tags", t: hi.t || [] },
+        { k: "box", t: hi.s, c: hue, bg: KTINT[+e.s] || "#f3f4f5" }
+      ] : [
         { k: "meta", t: (kindOf === "watch" ? "Policy watchlist" : loc(e.s, e.sub)) + (e.p ? " · " + e.p : ""), dot: hue },
         { k: "title", t: title },
         when ? { k: "text", t: when, w: 700, c: hue, after: 12 } : null,
@@ -1363,6 +1381,7 @@ html.ixopen{overflow:hidden}
     if (m) { tab = m[1]; sec = m[2] && ALL_SECTIONS.includes(m[2]) ? m[2] : ""; }
     if (!c && tab === "new") tab = "all";
     render(true);
+    fetch("policy-highlights.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).then(j => { HL = j; }).catch(() => {}); // after the page is drawn: only Share needs it
     // A shared link to one entry (policy#p=<entry>, owner 20 Dec): open it.
     if (location.hash.startsWith("#p=")) { let k = ""; try { k = decodeURIComponent(location.hash.slice(3)); } catch {} if (ENTRIES.some(x => x.key === k)) goTo("e:" + k); else if (watchRow(k)) goToWatch(k); else history.replaceState(null, "", location.pathname); }
   })();
