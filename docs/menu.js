@@ -42,10 +42,14 @@
 
   const css = document.createElement("style");
   css.textContent = `
-.pg-mrow,.pg-mbtn,.pg-mlist{--mp:var(--card,var(--panel));--mg:var(--grey,var(--mute));--mr:light-dark(#b83a34,#ef7a6f);--mt:light-dark(rgba(192,57,47,.09),rgba(239,122,111,.15));--mh:light-dark(rgba(60,50,40,.07),rgba(255,255,255,.08));font-family:Inter,system-ui,sans-serif}
+.pg-mrow,.pg-mbtn,.pg-mlist{--mp:var(--card,var(--panel));--mg:var(--grey,var(--mute));--mr:light-dark(#17181b,#fff);--mh:light-dark(rgba(60,50,40,.07),rgba(255,255,255,.08));font-family:Inter,system-ui,sans-serif}
 .pg-mi{display:flex;align-items:center;color:var(--ink);text-decoration:none;position:relative;border-radius:10px;-webkit-tap-highlight-color:transparent}
 .pg-mi .pg-mic{position:relative;flex:none;width:21px;height:21px}.pg-mi svg{display:block;width:21px;height:21px}
-.pg-mi[aria-current]{background:var(--mt)}.pg-mi[aria-current],.pg-mi[aria-current] .pg-mn{color:var(--mr)}
+/* The open page: bright icon and name + a short red line, under it in the row, at its left in the phone list (owner, 22 Dec: the red tint looked bad in the dark) */
+.pg-mi[aria-current],.pg-mi[aria-current] .pg-mn{color:var(--mr)}.pg-mi[aria-current] .pg-mn{font-weight:750}
+.pg-mi[aria-current]::after{content:"";position:absolute;background:#c0392f;border-radius:3px}
+.pg-mrow .pg-mi[aria-current]::after{left:50%;width:26px;margin-left:-13px;bottom:-5px;height:3px}
+.pg-mlist .pg-mi[aria-current]::after{left:0;top:12px;bottom:12px;width:3px}
 .pg-mi:focus-visible,.pg-mbtn:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
 @media(hover:hover){.pg-mi:not([aria-current]):hover{background:var(--mh)}}
 .pg-mb{position:absolute;top:-3px;right:-5px;width:9px;height:9px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6)}

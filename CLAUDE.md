@@ -958,6 +958,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   groups with a space + thin line between; the row stands in EXACTLY the same place on every side page (owner, 22 Dec: absolute, centred on the header, 63 px header, scrollbar-gutter; Chat's header is 1,240 wide too; test/check-menu-place.mjs) (`GROUPS`: Live | Archive Notebook Paper | the rest; owner picked draft B, page-menu/pc-groups-sheet.png); phone list =
   Live Archive Notebook Signals Policy Chat PIB Insights Paper Radar (`PHONE`; Radar last, owner, 22 Dec night; the live feed's own list leaves out Archive and Notebook: they are at its top, `ON_TOP`; Paper left the phone top row for the list on 22 Dec, owner's draft A: Categories · Search Archive Notebook, 16 px apart · Sources). New
   page = one line in `PAGES`, its name in `PHONE` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
+- **Selected page in the menu (owner, 22 Dec, picked draft B, project files menu-selected/sheet.png; dark AND light):** no box, no red text (the red
+  tint "looks very bad" in the dark): icon + name bright and bold, a short #c0392f line under it (computers) / at its left (phone list).
 - **Red in every page icon (owner, 22 Dec, picked set A "solid red part", project files red-icons/sheet.png):** each icon has ONE red piece
   (#c0392f, like Chat's bolt and Radar's wedge): bolt filled, Search handle, Archive label, Notebook ribbon, Paper masthead, Policy roof, PIB
   headline, Insights coffee, Signals' falling stroke. Class `.rd` = filled, `.rl` = red stroke (Signals' `.rl` starts 10.5 along the line: `--o`
