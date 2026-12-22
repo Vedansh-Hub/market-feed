@@ -11,7 +11,7 @@ const SYSTEM = `MKT FLASH shows an investor the stories that matter to the compa
 For each company decide if THIS story reports something that really matters to THIS company's business: its sales, costs, loans, collateral or rules. "yes" only if you can say the link in one plain step and the company really has that business. "no" when: the rule or tariff covers products it doesn't make; the story is too small, routine or local to matter to it; the story only says nothing has changed; the link holds for nearly every company.
 For each yes write "w": how it reaches this company, one plain sentence of at most 18 words, with the story's own fact in it. State the link, not a forecast: never say a share, profit or sales will rise or fall.
 Answer with only JSON: {"yes":[{"s":"SYMBOL","w":""}],"no":["SYMBOL"]}`;
-const items = JSON.parse(fs.readFileSync("test/radar-check-sample.json")), client = apiClient(process.env.ANTHROPIC_API_KEY), M = "claude-sonnet-5-5";
+const items = JSON.parse(fs.readFileSync("test/radar-check-sample.json")).filter(i => !process.env.ONLY || i.k === process.env.ONLY), client = apiClient(process.env.ANTHROPIC_API_KEY), M = "claude-sonnet-5-5";
 let usd = 0, bad = 0, at = 0;
 await Promise.all(Array.from({ length: 14 }, async () => { while (at < items.length) {
   const it = items[at++];
