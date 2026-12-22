@@ -44,7 +44,7 @@ across 38 sources, newest first, with exact times in IST.
 - **Shown once final:** a new headline is held for a moment while its AI work runs (repeat check, rating, tags,
   summary) and appears once, complete; plain ones in ~1-2 s, red ones in ~4-10 s, never more than 30 s
   (anything unfinished then goes out as it is and updates live).
-- **AI summaries** under Important (Claude Sonnet, 3-5 sentences) and Notable (Claude Haiku, 2-3 sentences) headlines.
+- **Highlights** (AI-written summaries) under Important (Claude Sonnet, 3-5 sentences) and Notable (Claude Haiku, 2-3 sentences) headlines.
 - **Same story, shown once:** when several sites report the same event, Claude Haiku folds the copies under the first
   headline ("+3 sources"); a repeat is checked before it is rated, so it never costs a rating or sounds an alert.
 - Topic tags picked by Claude Haiku from the headline: 108 tags (the original 70 plus 38 specific ones
@@ -62,7 +62,7 @@ across 38 sources, newest first, with exact times in IST.
   divider with a jump button, and a temporary important-only view; the tab
   title counts new important headlines while you are on another tab
 - Bell = **Notifications** menu: **phone notifications** (Web Push, in the phone's notification panel even with
-  MKT Flash closed) for Important and/or Notable headlines and chat replies/@mentions, any mix, with the AI summary
+  MKT Flash closed) for Important and/or Notable headlines and chat replies/@mentions, any mix, with the Highlights
   attached; plus sounds for important news and replies while the page is open
 
 **Archive**
@@ -75,24 +75,31 @@ across 38 sources, newest first, with exact times in IST.
 
 **Government pages**
 - **Govt. Policy Tracker** (mktflash.in/policy): the owner's monthly tracker of Indian government policy and the
-  listed companies it touches: All policies, What's new this month (word-level changes), Upcoming, Index
+  listed companies it touches: All policies, What's new this month (word-level changes), Upcoming, Index;
+  any entry shares as a picture with plain-word Highlights (written once per monthly file by Claude Opus)
 - **PIB** (mktflash.in/pib): the government's daily press releases (Press Information Bureau), by ministry, back
   to mid-September 2026; one search box over every day; Claude Haiku marks the market-relevant ones in red with
-  tags, short summaries and a daily brief (last 7 days automatically, older days on request); important ones
+  tags, short summaries and a daily brief, written at 6 AM the next morning after a last look at the finished day
+  (last 7 days automatically, older days on request); important ones
   go into the live feed as source "PIB"
 
 **More pages**
+- **One menu on every page** (docs/menu.js): the icon row at the same spot on computers, a round button in the bottom
+  middle on phones; pages open in the same tab and the live feed keeps your place
+- **Radar** (mktflash.in/radar): follow companies; Claude Opus reads every story from the six sources (Headlines, Policy,
+  Insights, Paper, PIB, Signals) and says in one line why it touches them. Readers see a self-playing preview with
+  example companies; the working page is owner-only for now
 - **Today's paper** (mktflash.in/paper): the morning's Mint (Mumbai) and Economic Times as a swipe deck
   (right = save, left = skip, up = open), Claude Haiku summaries, a 5-line brief, "already on MKT Flash" marks
 - **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
   filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points; Archive search over
-  every day's picks; the owner's star/hide flags teach Opus through a nightly taste guide (from 23 Dec 2026)
+  every day's picks; the owner's star/hide flags teach Opus through a nightly taste guide (from 28 Dec 2026)
 - **Signals** (mktflash.in/signals): the economy's pulse from free government data
   (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI): a monthly edition with an AI headline,
   six key numbers marked Good / Bad, and a release calendar (Just out / Coming up)
 - **Share as picture** on every page: a high-quality card of the headline / release / pick / chart, never cut
 - **Posting to X** (owner only): Share → X sends a card to the Console's X queue; Claude Opus writes the post,
-  the owner posts now, schedules or rejects (no links, max 50 a day)
+  the owner posts now, schedules or rejects (no links, max 50 a day); PIB's daily brief joins the queue by itself each morning
 - **Console** (mktflash.in/console, owner only): dashboard, visitors, AI desk and AI costs, Insights taste guide,
   X queue and X account, chat members and reports, Force update
 - **Scraping guard**: bulk data (Archive, PIB, Insights, Paper, Signals) answers only our own pages, with a daily
@@ -101,7 +108,7 @@ across 38 sources, newest first, with exact times in IST.
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
   — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all;
-  tabs Headlines / Notes / Paper / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and AI summary
+  tabs Headlines / Notes / Paper / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and Highlights
 - **Sync**: one private code (no login, no email) keeps your Notebook, settings and
   reading place the same on all your devices, instantly; the cloud button on every
   page shows the state (green check = synced, red cross = not synced) and opens the sync panel
@@ -127,7 +134,7 @@ across 38 sources, newest first, with exact times in IST.
 ## How it works
 
 ```
-  50 feeds ──────▶  Cloudflare Worker + "hub" (worker/worker.js)
+  61 feeds ──────▶  Cloudflare Worker + "hub" (worker/worker.js)
                     keeps 90 days of headlines in its own database,
                     reads fast feeds every 5 s (others 20 s), records when
                     each headline was first seen
@@ -177,7 +184,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`, `v23`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`, `v23`, `v24`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -204,6 +211,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v21 | **Today's paper** (Mint + ET swipe deck with AI summaries); **Insights** (best analysis of the day: Haiku filter, Opus stars in half-price batches, Sonnet key points); **Signals** (economy pulse from government data, behind the under-development gate); **Share as picture** everywhere; AI cost cuts (Haiku screen before Opus, 60 web searches/day); 10 more sources (61 feeds, 38 sources); Console: new layout, Visitors, AI costs; update dot + Force update on every page; two icon groups, Categories pill; Worker code 136 |
 | v22 | **Signals public** with a new top: monthly AI edition (headline + why), six key numbers Good / Bad, release calendar (Just out / Coming up), guessed rows removed; **people count = everyone on the whole site**, each browser once, counted by Stats (not the headline hub); Insights centred cover "The daily edit"; test copy on Cloudflare Pages (mktflash.pages.dev, nothing switched); Worker code 146 |
 | v23 | **Posting to X** from the Console (X queue: Opus writes the post, owner posts / schedules / rejects; Connect X with OAuth 2.0); **Insights**: owner's one-click star/hide flags, nightly taste guide the AI learns from (from 23 Dec), Archive search over every day, Moneycontrol removed; **scraping guard** (bulk data only for our pages, Archive daily allowance, heavy users in the Console, robots.txt); Signals vehicle rows from Vahan's month counts; icons move when new Insights / Signals land; Notebook Paper tab + Important marks on saved headlines; Console floating-card look with folding groups and light/dark; What's new box repaired; Worker code 166 |
+| v24 | **One menu on every page** (icon row in the same place on computers, round button in the bottom middle on phones, same tab, Chat last); a red piece in every page icon, open page marked by a short red line; **Radar**: owner-only working page (Opus matches six sources to the followed companies, marks, own bell, watchlist, $5/day limit) + a public self-playing preview; "AI summary" renamed **Highlights** everywhere; **Policy** share on every card with plain-word Highlights; **PIB** brief at 6 AM the next morning after a last look, new month picker, days with 100+ releases fixed, brief joins the X queue; **Paper** missing summaries fixed, sharing owner-only; Notebook opens on Notes, bookmark removes saved policies; guide + install cards side by side for new readers; X posts written as hooks, in the share menu again; Insights learning starts 28 Dec; Worker code 178 |
 
 ## Adding or removing a feed
 
@@ -229,6 +237,7 @@ GitHub runs these automatically:
 | Safari check | by hand | WebKit (Safari's engine) as iPhone 13, iPhone SE and desktop Safari; screenshots on branch `safari-shots` |
 | Hub stress test | by hand | Real Worker code on GitHub's machine with 1,000–10,000 simulated readers |
 | Important AI check | by hand | Runs the AI jobs on real headlines with the real API key (ratings, tags, summaries, same-story grouping) and writes a report |
+| Policy highlights | a new monthly policy file | Claude Opus writes the share-card Highlights for new or changed entries only |
 | Merge check | by hand | Lists every company-deal merge on real archive headlines, for review |
 | Probe feeds | by hand | Tests a list of candidate feeds |
 | Peek at a URL | by hand | Shows a page / headers / feed titles as GitHub's servers see them |

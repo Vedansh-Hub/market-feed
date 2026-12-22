@@ -2,8 +2,8 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
-them); the list was renumbered on 18 Dec 2026. Last updated 21 Dec 2026 (evening).
-Background on everything is in CLAUDE.md; latest saved version: **v23** (21 Dec, evening); next will be v24.
+them); the list was renumbered on 18 Dec 2026. Last updated 22 Dec 2026 (night).
+Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec, night); next will be v25.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -13,7 +13,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v23** (21 Dec,
 ## 2. Feature ideas (whenever)
 - **2.1** Telegram channel auto-posting Important headlines
 - ~~**2.2** Phone alerts with the app closed~~ ✅ 19 Dec: phone notifications (Important / Notable / chat replies) in the bell menu
-- **2.3** Watchlist (+ company filings for watched stocks)
+- **2.3** ~~Watchlist~~ ✅ 22 Dec as **Radar** (/radar): works for the owner only, readers see a preview. Later: exchange filings, YouTube business channels; opening it to readers = 4.17
 - ~~**2.4** Bookmarks~~ ✅ live 18 Dec as the Notebook, with sync across devices
 - **2.5** Market calendar
 - **2.6** Trending now
@@ -57,7 +57,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v23** (21 Dec,
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
 - ~~**4.12** Delete worker/opus-1000.js~~ ✅ removed 19 Dec (Worker code 68)
 - **4.14** (owner, when ready) Use for mktflash.com (bought 21 Dec): suggested = forward .com → .in, with the Cloudflare move (4.10)
-- **4.15** Insights: after 2-3 weeks of the nightly taste guide (first one 23 Dec IST), consider writing it weekly instead of daily (owner agreed to revisit)
+- **4.15** Insights: after 2-3 weeks of the nightly taste guide (first one 28 Dec IST, moved from 23 Dec), consider writing it weekly instead of daily (owner agreed to revisit)
 - **4.16** Scraping: Cloudflare Bot Fight Mode / "block AI bots" after the Cloudflare move; Turnstile on Archive search only if abuse shows up
 - **4.13** (early Jan) Compare real AI spend (/admin, Anthropic bill) with the ~$60-80/month estimate; check grouping links on busy market days
 - **4.17** Before Radar opens to paying users (owner, 22 Dec: "keep a note of this"): (a) its own database (today it shares the
