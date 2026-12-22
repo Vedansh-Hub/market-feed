@@ -159,6 +159,7 @@ main{padding:0 16px 40px}
 .flag.fl{color:var(--flash)}
 .flag svg{width:12px;height:12px;flex:none}
 .card .by{margin-top:auto;flex:none;font:12.5px Inter;color:var(--faint);display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px dashed var(--line)}
+.card .flags+.by{margin-top:10px}
 .card .by span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .by a{font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .card .by a svg{width:12px;height:12px}
@@ -474,7 +475,9 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     const story = c.kind === "story", sv = story && !!nbGet(c);
     const o = $("#deck .c1 .o");
     // Owner (20 Dec): a summary that doesn't fit gets a small "Read more ›"; tap = the story opens full length, ✕ closes.
-    if (o && o.classList.contains("sum") && o.scrollHeight > o.clientHeight + 2)
+    // Same for the paper's own opening lines on a card without an AI summary (owner, 22 Dec), and for a cut-off standfirst.
+    const k0 = $("#deck .c1 .k"), cutOff = x => x && x.scrollHeight > x.clientHeight + 2;
+    if (story && o && (cutOff(o) || cutOff(k0)))
       o.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read more ›</button>`);
     if (o) { o.classList.toggle("fits", o.scrollHeight <= o.clientHeight + 2); if (o.clientHeight < 40) o.style.visibility = "hidden"; }
     const k = $("#deck .c1 .k"); if (k) k.classList.toggle("cut", k.scrollHeight > k.clientHeight + 2);
@@ -619,11 +622,11 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
         <div class="sumbar"><div class="acts">${SHARE("sharepaper")}</div></div></div>`;
       b.hidden = false; b.querySelector("[data-a=sumx]").focus(); return;
     }
-    if (c?.kind !== "story" || !c.s) return;
+    if (c?.kind !== "story") return;
     b.innerHTML = `<div class="sumin" role="dialog" aria-modal="true" aria-label="${esc(c.h)}">
       <div class="sumtop"><div class="meta">${esc(c.name)} · ${c.paper === "et" ? "" : `Page ${c.p} · `}${esc(c.sec || "")}</div><button type="button" class="sumx" data-a="sumx" aria-label="Close">✕</button></div>
       <h3>${esc(c.h)}</h3>${c.k ? `<p class="sk">${esc(c.k)}</p>` : ""}
-      <p><span class="ai">✦ AI summary</span>${esc(c.s)}</p>
+      ${c.s ? `<p><span class="ai">✦ AI summary</span>${esc(c.s)}</p>` : c.o ? `<p>${esc(c.o)}</p>` : ""}
       <div class="sumbar"><span class="sby">${esc([c.by, c.w ? mins(c.w) + " min read" : ""].filter(Boolean).join(" · "))}</span><div class="acts">${SHARE("share")}<a href="${safeUrl(c.l)}" target="_blank" rel="noopener" data-open>Read in ${esc(c.name)} ${OUT}</a></div></div></div>`;
     b.hidden = false; b.querySelector("[data-a=sumx]").focus();
   }
