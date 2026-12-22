@@ -241,8 +241,10 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 .cbtn:hover{background:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));color:var(--ink)}
 .cbtn[aria-pressed=true]{color:var(--ink)}
 .cbtn[aria-pressed=true] svg{fill:currentColor}
+/* A saved policy is a bookmark, not a note of yours: the same filled bookmark as every other tab (owner, 22 Dec). */
+.card .cfoot .cbtn.bm{color:var(--ink);opacity:1}
 .card.editing .cfoot,.card.editing .lrow [data-act]{display:none}
-@media(hover:hover){.card .cfoot .cbtn{opacity:.55}.card:hover .cfoot .cbtn,.card .cfoot .cbtn:focus-visible,.card .cbtn[aria-pressed=true]{opacity:1}}
+@media(hover:hover){.card .cfoot .cbtn{opacity:.55}.card:hover .cfoot .cbtn,.card .cfoot .cbtn.bm,.card .cfoot .cbtn:focus-visible,.card .cbtn[aria-pressed=true]{opacity:1}}
 .card .ned textarea{background:light-dark(rgba(255,255,255,.6),rgba(0,0,0,.2));border-color:var(--nb);font-size:15px}
 .card .ned textarea::first-line{font-weight:700}
 .card .lchip{background:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.07));border-color:transparent}
@@ -315,8 +317,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     <h1>Notebook</h1>
     <p class="when">Saved headlines, newspaper stories, PIB releases, policies, Insights and your own notes</p>
     <div class="tabs" role="tablist" aria-label="Notebook">
-      <button type="button" role="tab" id="tabH" data-tab="h" aria-selected="true"><span class="lw">Saved headlines</span><span class="lw sw">Headlines</span><span id="nH"></span></button>
-      <button type="button" role="tab" id="tabN" data-tab="n" aria-selected="false">Notes<span id="nN"></span></button>
+      <button type="button" role="tab" id="tabN" data-tab="n" aria-selected="true">Notes<span id="nN"></span></button>
+      <button type="button" role="tab" id="tabH" data-tab="h" aria-selected="false"><span class="lw">Saved headlines</span><span class="lw sw">Headlines</span><span id="nH"></span></button>
       <button type="button" role="tab" id="tabE" data-tab="e" aria-selected="false">Paper<span id="nE"></span></button>
       <button type="button" role="tab" id="tabP" data-tab="p" aria-selected="false">PIB<span id="nP"></span></button>
       <button type="button" role="tab" id="tabO" data-tab="o" aria-selected="false">Policy<span id="nO"></span></button>
@@ -437,7 +439,9 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 
   // Search + filters (18 Dec, owner): every word must appear in the headline, summary, source, note or labels.
   let q = "", src = "", lab = "";
-  let tab = (() => { try { const t = localStorage.getItem("nbTab"); return "hnepoi".includes(t) && t ? t : "h"; } catch { return "h"; } })();
+  let tab = (() => { try { const t = localStorage.getItem("nbTab"); if (t && "nhepoi".includes(t)) return t; } catch {}
+    // Notes come first (owner, 22 Dec). Never picked a tab: Notes, unless there are only saved headlines so far.
+    const all = load(); return all.some(x => tabOf(x) === "h") && !all.some(x => tabOf(x) === "n") ? "h" : "n"; })();
   { const h = { "#pib": "p", "#policy": "o", "#insights": "i", "#paper": "e" }[location.hash]; if (h) { tab = h; history.replaceState(null, "", location.pathname + location.search); } }
   const inTab = it => tabOf(it) === tab;
   const cards = () => tab === "n" || tab === "o"; // note cards (grid, pins) on Notes and Policy
@@ -529,7 +533,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
           <div class="cfoot"><time title="${isNaN(sd) ? "" : "Written " + esc(fWhen.format(sd))}">${isNaN(last) ? "" : (last - sd > 60000 ? "Edited " : "") + esc(fWhen.format(last))}</time>
             <button class="cbtn" type="button" data-act="pin" aria-pressed="${!!it.pinned}" title="${it.pinned ? "Unpin" : "Pin to the top"}" aria-label="${it.pinned ? "Unpin" : "Pin to the top"}">${PIN}</button>
             <button class="cbtn" type="button" data-act="labels" title="Labels" aria-label="Labels">${TAG}</button>
-            <button class="cbtn rm" type="button" title="Delete this note" aria-label="Delete this note">${BIN}</button></div>
+            ${isPolicy(it) ? `<button class="cbtn rm bm" type="button" title="Remove from Notebook" aria-label="Remove from Notebook">${ICON}</button>` : `<button class="cbtn rm" type="button" title="Delete this note" aria-label="Delete this note">${BIN}</button>`}</div>
         </article>`;
       }
       const lv = it.ai?.l === "major" ? "hot" : it.ai?.l === "notable" ? "soft" : "";
@@ -603,7 +607,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const dots = color === undefined ? "" : `<div class="cdots" role="group" aria-label="Note colour">${COLORS.map(([c, n]) => `<button type="button" data-act="ncolor" data-c="${c}" aria-pressed="${c === color}" title="${n}" aria-label="${n}"></button>`).join("")}</div>`;
     return `<div class="ned"><textarea maxlength="${max}" aria-label="Your note" placeholder="${placeholder}"></textarea>${dots}
       <div class="ntact"><button type="button" class="ok" data-act="nsave">Save</button><button type="button" data-act="ncancel">Cancel</button><span class="left"></span>
-      ${del ? `<button type="button" class="del" data-act="ndel">Delete note</button>` : ""}</div></div>`;
+      ${del ? `<button type="button" class="del" data-act="ndel">${del}</button>` : ""}</div></div>`;
   }
   function wireEditor(slot, value, max) {
     const ta = slot.querySelector("textarea");
@@ -626,8 +630,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     if (!slot) { slot = document.createElement("div"); slot.className = "nslot"; art.querySelector(".lrow").before(slot); art.querySelector('.lrow [data-act="edit"]')?.remove(); }
     art.querySelector('.lrow [data-act="labels"]')?.setAttribute("hidden", "");
     art.classList.add("editing");
-    if (isNote(it)) { slot.innerHTML = editorHtml(it.text, TEXT_MAX, "Title on the first line, then your note", true, okColor(it.color)); wireEditor(slot, it.text, TEXT_MAX); }
-    else { slot.innerHTML = editorHtml(it.note, NOTE_MAX, "Your note, e.g. why you saved it or what to check later", !!it.note); wireEditor(slot, it.note, NOTE_MAX); }
+    if (isNote(it)) { slot.innerHTML = editorHtml(it.text, TEXT_MAX, "Title on the first line, then your note", isPolicy(it) ? "Remove" : "Delete note", okColor(it.color)); wireEditor(slot, it.text, TEXT_MAX); }
+    else { slot.innerHTML = editorHtml(it.note, NOTE_MAX, "Your note, e.g. why you saved it or what to check later", it.note ? "Delete note" : ""); wireEditor(slot, it.note, NOTE_MAX); }
   }
   function newNote() {
     if (editing) closeEditor(false);
@@ -637,7 +641,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     const art = document.createElement("article");
     art.className = "item mine card new editing"; art.dataset.id = "new"; art.dataset.color = "";
     const ln = lab ? allLabels(load()).find(l => lkey(l.name) === lab)?.name || "" : "";
-    art.innerHTML = `<div class="nslot">${editorHtml("", TEXT_MAX, "Title on the first line, then your note: a level to watch, an idea, a to-do…", false, "")}</div>
+    art.innerHTML = `<div class="nslot">${editorHtml("", TEXT_MAX, "Title on the first line, then your note: a level to watch, an idea, a to-do…", "", "")}</div>
       ${ln ? `<div class="lrow"><span class="lchip" style="--lc:${lhue(ln)}" aria-pressed="true">${esc(ln)}</span></div>` : ""}`;
     $("#list").classList.add("grid");
     $("#list").prepend(art);
@@ -705,9 +709,12 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   // Remove a saved headline or a note, with a few seconds to undo (it goes back in the same place, note, labels and all).
   function removeAt(list, i) {
     const [gone] = list.splice(i, 1);
+    // The same policy saved on two devices = two copies after a sync (each save has its own id): both go.
+    const twins = isPolicy(gone) ? list.filter(x => x.src === gone.src) : [];
+    if (twins.length) list = list.filter(x => !twins.includes(x));
     if (!save(list)) return;
     S()?.now(); // synced? send it right away
-    toast(isNote(gone) ? "Note deleted" : "Removed from Notebook", () => {
+    toast(isNote(gone) && !isPolicy(gone) ? "Note deleted" : "Removed from Notebook", () => {
       const l = load();
       if (!l.some(x => x.id === gone.id)) { l.splice(Math.min(i, l.length), 0, gone); save(l); S()?.now(); }
     });

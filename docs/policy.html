@@ -816,8 +816,8 @@ html.ixopen{overflow:hidden}
     const list = nbLoad();
     const i = list.findIndex(x => x && x.src === "policy:" + key);
     if (i >= 0) {
-      list.splice(i, 1);
-      if (!nbSave(list)) return;
+      // every copy: the same entry saved on two devices is in the list twice after a sync
+      if (!nbSave(list.filter(x => !(x && x.src === "policy:" + key)))) return;
       saved.delete(key);
       toast("Removed from your Notebook");
     } else {

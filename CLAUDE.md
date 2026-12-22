@@ -656,6 +656,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `ai` {l, s, sv} (`nbAi`); index.html `nbFreshen()` (from renderFeed, 1.5 s debounce) updates saved copies from headlines on the
   page when the rating/summary arrives later (never removes a mark; synced). Notebook: red "Important" / bronze "Notable" dot-word
   in the meta row + "✦ AI summary ▾" button that opens the summary in place of the site's (`sumOpen`, whole, never clamped).
+  **Notes first + bookmark on saved policies (owner, 22 Dec):** tab order Notes | Headlines | Paper | PIB | Policy | Insights; the last
+  tab used still reopens ("nbTab"), never picked = Notes (Headlines if only headlines are saved). A saved policy's card has the filled
+  bookmark (`.cbtn.bm`, "Remove from Notebook") where own notes have the bin; removing it, there or on /policy, removes every copy with
+  the same `src` (saved on two devices = two ids after a sync). Test: test/check-notebook-tabs.mjs (Playwright, local).
   **Six tabs (owner, 21 Dec: + Paper):** Headlines | Notes | Paper | PIB | Policy | Insights (`tabOf`; Paper = id "paper:…" saved
   from /paper, notebook#paper; its "ET"/"Mint" site names count as Economic Times / Livemint via `siteOf`; phone tabs are
   tighter so all six fit at 320/360). Before that, five tabs (owner, 20 Dec): Policy = notes with src "policy:…"
