@@ -1220,6 +1220,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
   days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:
   test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json).
+  **Missing summaries fixed (22 Dec, Worker code 169, SUM_V 3):** a third of stories had none: Haiku thinks first, so max_tokens 3,000 cut
+  answers off and the missing ones were stored as "" (= no summary). Now 8,000; a number missing from the answer = asked again (`retrySet`),
+  only SKIP / broken-text wording (`NO_STORY`) = none; "The author argues…" is kept. Empty ones of the last 14 days redone once. Check:
+  workflow "Important AI check", models = paper-batches. "Read more ›" also on cards without a summary (opens the paper's opening lines).
   **Share on the card (owner, 22 Dec):** labelled "Share" pill in the footer of every story, the brief card and the Read-more
   box (`SHARE()`, `.shr`); the round one under the deck stays (below the fold on laptops). Brief = the whole-paper card. A page
   using share.js must define --panel, --grey, --chip, --line, --ink or the menu is see-through (`#shareMenu` rule here). No main-page tile yet.

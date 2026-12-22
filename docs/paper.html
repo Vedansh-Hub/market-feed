@@ -129,6 +129,7 @@ main{padding:0 16px 40px}
    shrinks to the room left (faded when cut), the opening takes what remains or disappears. */
 .card .k{font:italic 17px/1.42 Newsreader,Georgia,serif;color:var(--body);margin:0 0 8px;flex:0 1 auto;min-height:1.42em;overflow:hidden}
 /* With an AI summary the standfirst gets at most 2 lines, so the summary always has room */
+.card .k[hidden]{display:none!important}
 .card .k.ks{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;flex:none}
 .card .k.cut:not(.ks){-webkit-mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent);mask-image:linear-gradient(#000 calc(100% - 1.6em),transparent)}
 .card .o{font:16px/1.52 Newsreader,Georgia,serif;color:var(--body);margin:0;flex:1 1 0;min-height:0;overflow:hidden;-webkit-mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent);mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent)}
@@ -480,6 +481,11 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (story && o && (cutOff(o) || cutOff(k0)))
       o.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read more ›</button>`);
     if (o) { o.classList.toggle("fits", o.scrollHeight <= o.clientHeight + 2); if (o.clientHeight < 40) o.style.visibility = "hidden"; }
+    // Short phones: a long headline + badges can push the last row out of the card; the standfirst then waits in "Read more".
+    const by = $("#deck .c1.story .by"), box = $("#deck .c1");
+    if (by && k0 && by.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom - 8) {
+      k0.hidden = true; if (!$("#deck .c1 .fullsum")) o?.insertAdjacentHTML("afterend", `<button type="button" class="fullsum" data-a="fullsum">Read more ›</button>`);
+    }
     const k = $("#deck .c1 .k"); if (k) k.classList.toggle("cut", k.scrollHeight > k.clientHeight + 2);
     const ol = $("#deck .c1.brief ol");
     if (ol) { // owner (21 Dec): the brief gets the same "Read more ›" when its lines don't all fit

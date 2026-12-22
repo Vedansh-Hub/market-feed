@@ -3,7 +3,7 @@
 // node:sqlite, no network.
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { paperTick, paperAnswer, paperStatus, paperSchemaReset, mintPages, cleanStory, sectionName, matchFeed, makeBrief, etPrint, pairPapers, ET_PRINT } from "../worker/paper.js";
+import { paperTick, paperAnswer, paperStatus, paperSchemaReset, mintPages, cleanStory, realHead, sectionName, matchFeed, makeBrief, etPrint, pairPapers, ET_PRINT } from "../worker/paper.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -214,6 +214,8 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
     for (const x of text.matchAll(/^### (\d+)\nHeadline: (.*)$/gm)) ans[x[1]] = /Trail of flops/.test(x[2]) ? "SKIP" : `Summary of ${x[2]}: the key numbers, who is involved and what comes next for investors, written in plain words.`;
     return { content: [{ type: "text", text: JSON.stringify(ans) }] };
   };
+  let cutOff = 0; // the first answer is cut off after 3 stories (hit the length limit): the rest must be asked again
+  const answer0 = answer, cutAnswer = body => { const r = answer0(body); if (cutOff++) return r; const t = r.content[0].text, at = t.indexOf('"4":'); return { content: [{ type: "text", text: at > 0 ? t.slice(0, at + 40) : t }] }; };
   const client = {
     messages: { create: async body => {
       const sys = body.system[0].text;
@@ -223,7 +225,7 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
     batches: {
       create: async reqs => { const id = "msgbatch_" + (batches.size + 1); batches.set(id, { reqs, polls: 0 }); return { id }; },
       get: async id => { const b = batches.get(id); b.polls++; return b.polls < 2 ? { processing_status: "in_progress" } : { processing_status: "ended", results_url: "u:" + id }; },
-      results: async url => batches.get(url.slice(2)).reqs.map(r => JSON.stringify({ custom_id: r.custom_id, result: r.custom_id === "g1" && !batches.get(url.slice(2)).failedOnce++ ? { type: "errored" } : { type: "succeeded", message: answer(r.params) } })).join("\n"),
+      results: async url => batches.get(url.slice(2)).reqs.map(r => JSON.stringify({ custom_id: r.custom_id, result: r.custom_id === "g1" && !batches.get(url.slice(2)).failedOnce++ ? { type: "errored" } : { type: "succeeded", message: cutAnswer(r.params) } })).join("\n"),
     },
   };
   const readArticle = async url => { articles.push(url); return articles.length % 4 === 0 ? "" : "ET article text. ".repeat(60); };
@@ -235,8 +237,19 @@ ok(mintPages("<html>nothing</html>", "2026-12-18") === null, "1 page without dat
   ok(!mint.find(s => /Trail of flops/.test(s.h))?.s, "6 SKIP = no summary, the card keeps the opening");
   ok((await db.all("SELECT COUNT(*) AS n FROM paper_story WHERE txt IS NOT NULL"))[0].n === 0, "6 whole texts wiped once summarised");
   ok(et.filter(s => s.s).length > et.length / 2 && articles.every(u => /economictimes\.indiatimes\.com/.test(u)), `6 ET summarised from its free articles (${et.filter(s => s.s).length}/${et.length})`);
-  const tries = (await db.all("SELECT MAX(sst) AS m FROM paper_story"))[0].m;
-  ok(tries <= 2 && new Set(articles).size >= articles.length - et.length, "6 an unreadable article is tried at most twice");
+  { // 22 Dec: stories left empty by cut-off answers are asked again once (v3), and a layout name isn't a headline
+    const [h, o] = realHead("Delhi Economy & Policy 001 B-StoryJ", "Govt to table bill to raise FDI limit in PSBs to 49% New Delhi: The government is set to act.");
+    ok(h === "Govt to table bill to raise FDI limit in PSBs to 49%" && o.startsWith("New Delhi: The"), "6 layout name replaced by the real headline");
+    ok(realHead("A normal headline", "x")[0] === "A normal headline", "6 normal headlines untouched");
+  }
+  const per = {}; for (const u of articles) per[u] = (per[u] || 0) + 1;
+  ok(Math.max(...Object.values(per)) <= 2, "6 an unreadable article is tried at most twice");
+  { // v3 (once): empty ones of the last days are asked again
+    await db.batch([["UPDATE paper_story SET s = '' WHERE paper = 'mint' AND id IN (SELECT id FROM paper_story WHERE paper = 'mint' AND s <> '' LIMIT 4)", []], ["UPDATE meta SET v = '2' WHERE k = 'paper_sum_v'", []]]);
+    for (let i = 0; i < 40; i++) await paperTick(db, {}, new Date(at("2026-12-18", "06:42").getTime() + i * 15e3 * 2), { fetchIt: m.fetchIt, client, readArticle });
+    const left = (await paperAnswer(db, {})).papers[0].stories.filter(s => !s.s).length;
+    ok(left <= 1, `6 v3: stories left without a summary are redone (${left} left)`);
+  }
   const n = sumAsks.length;
   await paperTick(db, {}, at("2026-12-18", "07:00"), { fetchIt: m.fetchIt, client, readArticle });
   ok(sumAsks.length === n, "6 nothing asked again once done");
