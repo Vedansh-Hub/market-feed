@@ -945,7 +945,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   page-menu/; docs/menu.js):** computers ≥821 px = icon row `.pg-mrow` in the header of the 8 side pages (Live Insights Paper PIB
   Signals Policy Chat Archive Notebook; the live feed keeps its own icons; not pinned except on Chat). Phones/narrow = round button
   `.pg-mbtn` bottom right → list `.pg-mlist` of all nine; slides away scrolling down, back on scrolling up (--mfh / --bnh = its room,
-  so ↑, toasts and Notebook's + sit above it); on Chat and Paper it sits in the header (`inHead`: their bottom corner is taken).
+  so toasts sit above it); **118 px from the right edge on every page, ↑ beside it on its left (180 px), Notebook's + back in its corner
+  (owner, 22 Dec evening: in the corner it sat over share/bookmark and people pressed them by mistake; 118 px clears Insights', PIB's and
+  Notebook's side-by-side pairs too; never put a floating button over that column)**; on Chat and Paper it sits in the header (`inHead`: their bottom corner is taken).
   It REPLACED the live feed's phone bottom bar (`#bnav` is gone; the class html.bnav still means "phone layout"); the five tiles stay
   in the page, hidden, as the masters of badges and clicks. "← Live feed" links are hidden while the menu runs. Badges on side pages:
   PIB brief + unread chat (`refresh`, ≤1 ask / 2 min per tab, sessionStorage "menuNew"). Insights/Signals motion on phones plays when

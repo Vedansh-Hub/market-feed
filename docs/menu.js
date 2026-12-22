@@ -1,7 +1,8 @@
 // The page menu (owner, 22 Dec: "I have to toggle between pages many times, feels inefficient"; he picked the looks).
 //  - Computers and tablets (≥821 px): the live feed's icon row in the header of every other page, one click to any page.
-//  - Phones and narrow windows: a round button bottom-right that opens the list of pages. It slides away while
-//    scrolling down and comes back on scrolling up. On Chat and Paper it sits in the header instead:
+//  - Phones and narrow windows: a round button at the bottom, left of every page's share and bookmark buttons (owner,
+//    22 Dec evening: in the corner it sat over them and people pressed them by mistake), the same spot on every page;
+//    it opens the list of pages. The ↑ sits beside it. It slides away while scrolling down, back on scrolling up. On Chat and Paper it sits in the header instead:
 //    the message box (Chat) and the card buttons (Paper) are in that corner.
 // Side pages load it right after their </header> (not deferred, so the row is there from the first paint) and their
 // "← Live feed" link hides; if this file ever fails to load, that link is still there. The live feed loads it too, for
@@ -52,7 +53,7 @@
 .pg-ms{flex:0 12 39px;min-width:5px;align-self:center;height:26px;background:linear-gradient(var(--line,#8885),var(--line,#8885)) center/1px 100% no-repeat}
 .pg-mrow .pg-mi{flex:0 1 66px;min-width:0;flex-direction:column;gap:3px;padding:5px 4px 4px}
 .pg-mrow .pg-mn{font-size:11px;line-height:1.1;font-weight:600;color:var(--mg);white-space:nowrap}
-.pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:14px;bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s;-webkit-tap-highlight-color:transparent}
+.pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:118px;bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s;-webkit-tap-highlight-color:transparent}
 .pg-mbtn svg{width:23px;height:23px}.pg-mbtn .x,.pg-mbtn[aria-expanded=true] .g{display:none}.pg-mbtn[aria-expanded=true] .x{display:block}
 .pg-mbtn>.pg-mb{top:1px;right:1px;width:13px;height:13px;border:2px solid light-dark(#fff,#171a1e)}
 .pg-mbtn.away{transform:translateY(90px);opacity:0;pointer-events:none}
@@ -60,8 +61,8 @@
 .pg-mbtn.top{position:relative;right:auto;bottom:auto;z-index:auto;flex:none;width:38px;height:38px;box-shadow:none}
 .pg-mbtn.top svg{width:18px;height:18px}.pg-mbtn.top>.pg-mb{top:-2px;right:-2px}
 .pg-mveil2{position:fixed;inset:0;z-index:89;background:rgba(18,18,20,.34)}
-.pg-mlist{position:fixed;right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);z-index:90;box-sizing:border-box;width:186px;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:18px;background:var(--mp);box-shadow:0 14px 40px rgba(0,0,0,.28);transform-origin:100% 100%;animation:pg-mpop .14s ease-out}
-.pg-mlist.top{bottom:auto;top:62px;transform-origin:100% 0}
+.pg-mlist{position:fixed;right:118px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);z-index:90;box-sizing:border-box;width:186px;max-height:calc(100dvh - 100px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:18px;background:var(--mp);box-shadow:0 14px 40px rgba(0,0,0,.28);transform-origin:100% 100%;animation:pg-mpop .14s ease-out}
+.pg-mlist.top{right:14px;bottom:auto;top:62px;transform-origin:100% 0}
 .pg-mlist .pg-mi{gap:15px;min-height:47px;padding:0 14px}.pg-mlist .pg-mn{font-size:15px;font-weight:600}
 @keyframes pg-mpop{from{opacity:0;transform:scale(.94)}}
 .pg-mwake .wln{stroke-dasharray:48;animation:pg-mln 1.6s linear 3}.pg-mwake .wst{animation:pg-mst 1.6s ease-in-out 3}
@@ -69,10 +70,9 @@
 @keyframes pg-mst{0%{opacity:0;transform:translateY(3px)}40%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
 html.mmenu header>.brand,html.mmenu header>.adm{flex:none}
 html.mmenu header>a.back:not(.adm){display:none}
-html.mfab:not(.mhome) #toTop,html.mfab #toTop{right:17px;transition:bottom .22s ease,opacity .2s,transform .2s}
-html.mfab:not(.mhome) body #toTop{bottom:calc(max(16px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
-html.mfab:not(.mhome) body .fab{bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--mfh,0px));transition:bottom .22s ease}
-html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px + var(--mfh,0px))}
+html.mfab body #toTop{right:180px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 3px)}
+html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
+@media(max-width:600px){html.mtop header{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.pg-mbtn,.pg-mlist,.pg-mwake .wln,.pg-mwake .wst{transition:none;animation:none}}`;
   document.head.append(css);
 
@@ -141,9 +141,6 @@ html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inse
   function show(on) {
     on = on && !typing;
     btn.classList.toggle("away", !on && !inHead);
-    const h = small.matches && on && !inHead ? "62px" : "0px";
-    html.style.setProperty("--mfh", h);
-    if (home) html.style.setProperty("--bnh", h); // the live feed's ↑, toast and "Back to Arrived late" sit above it
   }
   addEventListener("scroll", () => {
     const y = scrollY, d = y > y0;
@@ -158,7 +155,10 @@ html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inse
   function fit() {
     open(false);
     btn.hidden = !small.matches; if (row) row.hidden = small.matches;
-    html.classList.toggle("mfab", small.matches && !inHead);
+    const low = small.matches && !inHead, h = low ? "62px" : "0px";
+    html.classList.toggle("mfab", low); html.classList.toggle("mtop", small.matches && inHead);
+    html.style.setProperty("--mfh", h);         // toasts (and on the live feed "Back to Arrived late") sit above the button and ↑
+    if (home) html.style.setProperty("--bnh", h);
     show(true);
   }
   small.addEventListener("change", fit); fit();
