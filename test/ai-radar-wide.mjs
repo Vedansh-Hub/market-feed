@@ -27,7 +27,11 @@ async function run(id, model, effort, system, list, read) {
   console.log("WIDE " + JSON.stringify({ id, model, effort, stories: list.length, bad, i, o, usd, halfPricePerStory: usd / 2 / list.length }));
 }
 const take = id => (p, a) => { p.forEach(x => x[id] = []); for (const m of a.m || []) if (p[m.s - 1] && NAMES[m.n - 1]) p[m.s - 1][id].push({ n: NAMES[m.n - 1], w: m.w }); };
-await Promise.all([
+// models = "radar-deep": the same free matching by Sonnet (twice), so the instructions and the model are not mixed up.
+if (process.env.DEEP_ONLY) {
+  await Promise.all([run("free", "claude-sonnet-5-5", "medium", DEEP, items, take("free")), run("wide", "claude-sonnet-5-5", "medium", DEEP, items, take("wide"))]);
+  items.forEach(x => x.pass = true);
+} else await Promise.all([
   run("free", "claude-opus-5-5", "medium", DEEP, items, take("free")),
   (async () => { await run("filter", "claude-sonnet-5-5", "low", WIDE, items, (p, a) => p.forEach((x, j) => x.pass = (a.pass || []).includes(j + 1)));
     await run("wide", "claude-opus-5-5", "medium", DEEP, items.filter(x => x.pass), take("wide")); })(),

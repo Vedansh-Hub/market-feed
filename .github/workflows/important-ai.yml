@@ -51,6 +51,7 @@ jobs:
           if [ "${{ inputs.models }}" = "radar-models" ]; then node test/ai-radar-models.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-both" ]; then node test/ai-radar-both.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-wide" ]; then node test/ai-radar-wide.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "radar-deep" ]; then DEEP_ONLY=1 node test/ai-radar-wide.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "tweet-test" ]; then node test/ai-tweet-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-1star-test" ]; then ONLY="${{ inputs.compare }}" node test/ai-reads-1star-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-top-test" ]; then node test/ai-reads-top-test.mjs; exit 0; fi
