@@ -126,7 +126,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const count = n => { own.textContent = n === 1 ? "1 company" : `${n} companies`; };
     function intro() {
       finale = false; scr.classList.remove("tz-all"); wipe(); clear();
-      i = -1; el = 0; hit = 0; len = LIST + mine.length * ADD + 2300;
+      i = -1; el = 0; hit = 0; len = LIST + mine.length * ADD + 4300; // 4.3 s to take in the full list (owner, 22 Dec)
       $$(".tz-src").forEach(t => t.classList.remove("on"));
       $$(".tz-co").forEach(c => c.classList.add("off"));
       count(0);
