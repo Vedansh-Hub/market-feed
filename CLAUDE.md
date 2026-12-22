@@ -1279,7 +1279,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   headline + empty places ("Which companies feel this?") → lines shoot to the companies with the reasons → buttons fill like a progress bar, "N links found"
   rises → finale: all 28 links light up + launch button (X), then again from the start. Tap a button = that story; mouse over the list = pause; off screen =
   waits; reduced motion = still. The story panel sits UNDER the big radar, not beside it (owner: attention must not be divided); always dark, no light/dark
-  button (owner). Below: six ways a story reaches a company. Example companies only, NEVER the owner's own list. To open Radar to everyone:
+  button (owner); "Premium Feature" pill beside "Under development" (owner, 22 Dec). Below: six ways a story reaches a company. Example companies only, NEVER the owner's own list. To open Radar to everyone:
   remove the script tag. Readers on /radar count in Visitors since code 178 (STATS_PAGES + fresh.js). Drafts: project files radar/teaser/.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
