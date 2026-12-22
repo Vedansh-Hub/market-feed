@@ -58,7 +58,8 @@ main{padding:0 20px 40px}
 .eb svg{width:17px;height:17px}
 /* Heartbeat on the Signals icon (owner picked draft A, 20 Dec): the line draws itself, holds, fades out. */
 .eb path{stroke-dasharray:40;animation:ebBeat 1.8s ease-in-out infinite}
-@keyframes ebBeat{0%{stroke-dashoffset:40;opacity:.3}45%{stroke-dashoffset:0;opacity:1}75%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-40;opacity:.3}}
+.eb .rl{--o:10.5px} /* the red stroke starts 10.5 along the line */
+@keyframes ebBeat{0%{stroke-dashoffset:calc(40px + var(--o,0px));opacity:.3}45%{stroke-dashoffset:var(--o,0px);opacity:1}75%{stroke-dashoffset:var(--o,0px);opacity:1}100%{stroke-dashoffset:calc(var(--o,0px) - 40px);opacity:.3}}
 @media(prefers-reduced-motion:reduce){.eb path{animation:none}}
 /* Top section = owner's pick "H · ticker row" (20 Dec): the AI headline + its line, then six key numbers in one row. */
 h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:8px 0 6px;max-width:940px}
@@ -184,7 +185,7 @@ tr.det td{background:var(--card);text-align:left;white-space:normal;padding:0}
   <main>
     <section class="mast">
       <div class="mrow">
-        <div class="eb" id="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/></svg>Signals</div>
+        <div class="eb" id="eb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/></svg>Signals</div>
         <div class="when" id="when">&nbsp;</div>
       </div>
       <div class="ed" id="ed" hidden></div>
