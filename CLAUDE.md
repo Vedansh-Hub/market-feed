@@ -907,7 +907,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Two icon groups + Paper tile (20 Dec, owner's own layout):** the Categories (sections) dropdown is GONE (`.secpk` hidden,
   `sel` always "All"; code kept) and the old Topics pill is now called **Categories**. Paper tile `#paperBtn` (front-page icon,
   opens /paper via openPage) after Notebook. Computers: `.tiles` = Search | Archive | Notebook | Paper centred on the screen,
-  `.tiles.tmore` = Chat | Policy | PIB | Signals | Insights at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
+  `.tiles.tmore` = Chat | Policy | PIB | Insights | Signals (order: owner, 22 Dec) at the right edge (≥1001 px grid 1fr auto 1fr; filters left);
   601-1150 px: a thin line before the right group. Phones: filter row = Categories · [Search Archive Notebook Paper]
   (`.ficons`) · Sources; bottom bar unchanged (Signals Policy Chat PIB Insights).
 - **Bottom bar on phones (REPLACED 22 Dec by the round Pages button, see "Page menu on every page"; 19 Dec, owner; friend's idea, owner's layout):** at ≤600 px `placeBottom()` (matchMedia, like
@@ -951,8 +951,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   PIB brief + unread chat (`refresh`, ≤1 ask / 2 min per tab, sessionStorage "menuNew"). Insights/Signals motion on phones plays when
   the list opens next (`MKTMenu.wake`). **Every page opens in the SAME tab, computers too** (`openPage`; was a new tab; only the
   Console still gets one); the feed returns to its place (returnCopy ≤30 min); Ctrl/⌘ + click = new tab. Known cost, told to the
-  owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. New
-  page = one line in `PAGES` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
+  owner: the feed's alert sound stops while another page is open. Side pages load menu.js right after </header>, not deferred. **Order (owner, 22 Dec, "visual
+  consistency"):** computers = Live Archive Notebook Paper Chat Policy PIB Insights Signals (`PAGES`; same as the live feed's icons); phone list =
+  the old phone order Live Archive Notebook Paper Signals Policy Chat PIB Insights (`PHONE`). New
+  page = one line in `PAGES`, its name in `PHONE` + a tile on the live feed. Older notes here that say "new tab on laptops" or "bottom bar" are history.
 - **Footer + back-to-top on /policy and /pib (19 Dec, owner: "only on policy and PIB"; not Archive/Notebook/Chat):**
   docs/sitefoot.js (loaded last, not deferred; wording in the script tag's data-note) adds the grey "Not investment
   advice…" line in the page's own words, "Made by VaR" (copy of index.html `.madeby`: change both) and the round ↑ `#toTop`.

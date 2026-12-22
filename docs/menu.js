@@ -6,21 +6,24 @@
 // Side pages load it right after their </header> (not deferred, so the row is there from the first paint) and their
 // "← Live feed" link hides; if this file ever fails to load, that link is still there. The live feed loads it too, for
 // phones only (≤600 px, in place of its old bottom bar): its own icons stay the masters there, the menu copies their
-// badges and passes taps on to them. New page = one line in PAGES (+ its tile on the live feed).
+// badges and passes taps on to them. New page = one line in PAGES and its name in PHONE (+ its tile on the live feed).
 (() => {
   const S = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  // [page (mkt-ver), address, name, icon, the live feed's own button]
+  // [page (mkt-ver), address, name, icon, the live feed's own button], in the order of the icon row (owner, 22 Dec;
+  // the live feed's own icons follow the same order)
   const PAGES = [
     ["home", "./", "Live", '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', ""],
-    ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
-    ["paper", "paper", "Paper", '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8.5h18"/><path d="M6.5 12h5M6.5 15.5h5M14.5 12h3M14.5 15.5h3"/>', "paperBtn"],
-    ["pib", "pib", "PIB", '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/>', "pibBtn"],
-    ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
-    ["policy", "policy", "Policy", '<path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/>', "policyBtn"],
-    ["chat", "chat", "Chat", '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="none"/>', "chatBtn"],
     ["archive", "archive", "Archive", '<rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><path d="M10 12.5h4"/>', "archiveBtn"],
     ["notebook", "notebook", "Notebook", '<path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path d="M8 7h7"/>', "notebookBtn"],
+    ["paper", "paper", "Paper", '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 8.5h18"/><path d="M6.5 12h5M6.5 15.5h5M14.5 12h3M14.5 15.5h3"/>', "paperBtn"],
+    ["chat", "chat", "Chat", '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="none"/>', "chatBtn"],
+    ["policy", "policy", "Policy", '<path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/>', "policyBtn"],
+    ["pib", "pib", "PIB", '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h5M7.5 11.5h5M7.5 15h3"/>', "pibBtn"],
+    ["mustread", "mustread", "Insights", '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/>', "readsBtn"],
+    ["signals", "signals", "Signals", '<path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/>', "signalsBtn"],
   ];
+  // Phones keep the order they had before the menu (filter row, then the old bottom bar; owner, 22 Dec)
+  const PHONE = ["home", "archive", "notebook", "paper", "signals", "policy", "chat", "pib", "mustread"];
   const page = document.querySelector('meta[name="mkt-ver"]')?.dataset.page || "", home = page === "home", chat = page === "chat";
   const inHead = chat || page === "paper";      // phones: button in the header, the bottom corner is taken there
   const html = document.documentElement, head = document.querySelector("header");
@@ -105,7 +108,7 @@ html.mfab:not(.mhome) body.hasfab .toast{bottom:calc(max(18px,env(safe-area-inse
     if (on && !list) {
       veil = document.createElement("div"); veil.className = "pg-mveil2"; veil.addEventListener("click", () => open(false));
       list = document.createElement("nav"); list.className = "pg-mlist" + (inHead ? " top" : ""); list.setAttribute("aria-label", "Pages");
-      list.innerHTML = PAGES.map(item).join("");
+      list.innerHTML = PHONE.map(id => item(PAGES.find(p => p[0] === id))).join("");
       document.body.append(veil, list);
     }
     if (!list) return;
