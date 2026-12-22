@@ -70,8 +70,14 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .dtitle b{display:block;font-size:18px;letter-spacing:-.2px}
 .dtitle #dSmall{font-size:12.5px;color:var(--grey)}
 .dtitle .sm{display:none}
-@media(max-width:600px){.dtitle .lg{display:none}.dtitle .sm{display:inline}.dnav{gap:6px}.month{padding:6px 4px;font-size:12.5px}}
-.month{flex:none;font-size:13px;font-weight:600;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:38px}
+@media(max-width:600px){.dtitle .lg{display:none}.dtitle .sm{display:inline}.dnav{gap:6px}}
+/* Month picker: our own menu (owner, 22 Dec: "a better UI" than the browser's plain dropdown); bottom sheet on phones like Ministries */
+.mowrap{position:relative;flex:none}
+.month{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink);border:1px solid var(--line);border-radius:19px;padding:7px 10px 7px 14px;min-height:38px}
+.month:hover,.month[aria-expanded=true]{background:var(--chip)}
+.month:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.month svg{flex:none;width:14px;height:14px;color:var(--grey);transition:transform .15s}
+.month[aria-expanded=true] svg{transform:rotate(180deg)}
 .strip{display:flex;gap:6px;overflow-x:auto;margin-top:12px;padding:2px;scrollbar-width:none;scroll-snap-type:x proximity;
   --fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
 .strip::-webkit-scrollbar{display:none}
@@ -137,6 +143,11 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .mpanel .mlist button.on{background:var(--chip);font-weight:700}
 .mpanel .mlist button.on b{color:var(--ink)}
 .mpanel .mlist .all{grid-column:1/-1}
+#mopanel{width:316px}
+#mopanel .mlist{grid-template-columns:1fr}
+#mopanel .ck{flex:none;width:16px;height:16px;visibility:hidden}
+#mopanel .on .ck{visibility:visible}
+@media(max-width:600px){#mopanel{width:auto}#mopanel .mlist button{min-height:46px}}
 @media(max-width:600px){
   .mpanel{position:fixed;top:auto;left:0;right:0;bottom:0;width:auto;max-height:78vh;border-radius:16px 16px 0 0;border-width:1px 0 0}
   .mpanel .mlist{grid-template-columns:1fr;padding-bottom:max(14px,env(safe-area-inset-bottom))}
@@ -243,7 +254,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .dtitle{line-height:1.2}
   .dtitle b{font-size:15px}
   .dtitle #dSmall{font-size:12px}
-  .month{min-height:32px;padding:4px 4px;font-size:12px}
+  .month{min-height:34px;padding:4px 7px 4px 11px;gap:4px;font-size:12.5px}
   .strip{margin-top:8px;gap:5px}
   .strip button{width:44px;padding:5px 0 4px;border-radius:9px}
   .strip button small{font-size:9.5px}
@@ -259,7 +270,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   #list{padding:12px 12px 4px}
   .rel{padding:10px 4px 10px 12px}
 }
-@media(max-width:400px){.eyebrow .gov{display:none}.brand{font-size:16.5px;gap:5px}.back{padding:6px 11px}.month{max-width:92px}.arrow{width:34px;height:34px}}
+@media(max-width:400px){.eyebrow .gov{display:none}.brand{font-size:16.5px;gap:5px}.back{padding:6px 11px}.arrow{width:34px;height:34px}}
 </style>
 </head>
 <body>
@@ -279,7 +290,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <button type="button" class="arrow" id="older" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
       <div class="dtitle" aria-live="polite"><b id="dBig">—</b><span id="dSmall"></span></div>
       <button type="button" class="arrow" id="newer" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
-      <select class="month" id="month" aria-label="Month"></select>
+      <div class="mowrap">
+        <button type="button" class="month" id="month" aria-haspopup="dialog" aria-expanded="false"><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mveil" id="moveil" hidden></div>
+        <div class="mpanel" id="mopanel" role="dialog" aria-label="Choose a month" hidden><div class="mh">Go to month<button type="button" id="moclose" aria-label="Close">✕</button></div><div class="mlist" id="molist"></div></div>
+      </div>
     </div>
     <div class="strip" id="strip" aria-label="Days of the month"></div>
     <div class="sbar" id="sbar" aria-hidden="true" hidden><i><i></i></i></div>
@@ -589,7 +604,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const months = [...new Set(days.map(d => d[0].slice(0, 7)))];
     const cur = data.day.slice(0, 7);
     if (!months.includes(cur)) months.unshift(cur);
-    $("#month").innerHTML = months.map(m => `<option value="${m}" ${m === cur ? "selected" : ""}>${MONTHS[+m.slice(5) - 1].slice(0, 3)} ’${m.slice(2, 4)}</option>`).join("");
+    const short = `${MONTHS[+cur.slice(5) - 1].slice(0, 3)} ’${cur.slice(2, 4)}`;
+    $("#month span").textContent = short;
+    $("#month").setAttribute("aria-label", `Month: ${short}. Change`);
+    if ($("#mopanel").hidden) $("#molist").innerHTML = months.map(m => {
+      const n = days.reduce((t, d) => t + (d[0].startsWith(m) ? d[1] : 0), 0);
+      return `<button type="button" data-mo="${m}" class="${m === cur ? "on" : ""}" ${m === cur ? 'aria-current="true"' : ""}>` +
+        '<svg class="ck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' +
+        `<span class="nm">${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}</span><b>${n.toLocaleString("en-IN")} releases</b></button>`;
+    }).join("");
     $("#strip").innerHTML = days.filter(d => d[0].startsWith(cur)).map(([d, n, r]) =>
       `<button type="button" data-d="${d}" class="${d === data.day ? "on" : ""}" aria-pressed="${d === data.day}" aria-label="${esc(fWeek.format(noon(d)) + ", " + fDate.format(noon(d)))}: ${n} releases">` +
       `<small>${esc(fWd.format(noon(d)))}</small><b>${+d.slice(8)}</b><span>${aiOn && r ? `<em class="m">${r}</em>/` : ""}${n}</span></button>`).join("");
@@ -667,10 +690,30 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#older").addEventListener("click", () => step(1));
   $("#newer").addEventListener("click", () => step(-1));
   document.addEventListener("keydown", e => {
-    if (e.target.closest("input,textarea,select") || !data || !$("#mpanel").hidden || searching()) return;
+    if (e.target.closest("input,textarea,select") || !data || !$("#mpanel").hidden || !$("#mopanel").hidden || searching()) return;
     if (e.key === "ArrowLeft") step(1); else if (e.key === "ArrowRight") step(-1);
   });
-  $("#month").addEventListener("change", e => { const d = data.days.find(x => x[0].startsWith(e.target.value)); if (d) load(d[0]); });
+  const moOpen = open => {
+    $("#mopanel").hidden = $("#moveil").hidden = !open; $("#month").setAttribute("aria-expanded", String(open));
+    (open ? $("#molist .on") || $("#molist button") : $("#month"))?.focus({ preventScroll: true });
+  };
+  $("#month").addEventListener("click", () => { if (data) moOpen($("#mopanel").hidden); });
+  $("#moclose").addEventListener("click", () => moOpen(false));
+  $("#moveil").addEventListener("click", () => moOpen(false));
+  $("#molist").addEventListener("click", e => {
+    const b = e.target.closest("[data-mo]"); if (!b) return;
+    moOpen(false);
+    const d = data.days.find(x => x[0].startsWith(b.dataset.mo)); // newest day of that month
+    if (d && b.dataset.mo !== data.day.slice(0, 7)) load(d[0]);
+  });
+  addEventListener("keydown", e => {
+    if ($("#mopanel").hidden) return;
+    if (e.key === "Escape") return moOpen(false);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!step) return;
+    e.preventDefault();
+    const bs = [...document.querySelectorAll("#molist button")];
+    bs[Math.min(bs.length - 1, Math.max(0, bs.indexOf(document.activeElement) + step))]?.focus();
+  });
   $("#strip").addEventListener("scroll", paintSlider, { passive: true });
   addEventListener("resize", () => { if (data) paintSlider(); });
   $("#sbar").addEventListener("pointerdown", e => { e.preventDefault(); $("#sbar").setPointerCapture(e.pointerId); $("#strip").classList.add("drag"); slideTo(e); });
@@ -741,7 +784,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Today stays fresh: back on the tab, or every minute while it's open and in view (one small request).
   // A new day (owner, 19 Dec): a tab left on the newest day moves to the next one as soon as PIB's first release of it is read.
   const refresh = async () => {
-    if (document.hidden || !data || editing !== null || data.day !== data.days[0]?.[0] || !$("#mpanel").hidden) return;
+    if (document.hidden || !data || editing !== null || data.day !== data.days[0]?.[0] || !$("#mpanel").hidden || !$("#mopanel").hidden) return;
     const was = data.day; await load(was, true);
     const top = data.days[0]?.[0];
     if (top && top !== was && data.day === was && editing === null) load(top, true);
