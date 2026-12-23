@@ -1301,7 +1301,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   not votes; the reader gets a thank-you and NO answer later: owner, 23 Dec). Tables `radar_sug`, `radar_rev` (old + new kept for good). Console → Content & AI → Radar companies: old and new side by side,
   Undo, Edit, Check now. Nothing ever waits there (owner, 23 Dec, Worker code 184: the AI's final text IS final, users' requests correct it; never push approvals to him). ~8 cents a check, up to 20 with suggestions, ~16 for a first description (workflow models = radar-review).
   Copying Screener.in's About texts was asked and turned down: its terms allow personal, non-commercial viewing only.
-  **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** red tile with the turning Red sweep logo and spreading rings, "N of
+  **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** the Red sweep logo itself, no red tile (owner, 23 Dec: ink ring, turning red wedge, as in the menu) and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), cost card (tap = details), big main tabs (`.vt`),
   under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both).
   Same evening (owner): bell in the header beside light/dark, no Add stocks button at the top (it is in the Watchlist), Watchlist = FIRST tab (opens on Events),
