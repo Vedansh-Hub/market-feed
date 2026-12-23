@@ -1285,7 +1285,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   used up = stories wait. Marks Correct/Wrong + why (admin): wrong = gone at once; learning guide once a WEEK, Mondays from 28 Dec 2026 (`LEARN_FROM`).
   Matches kept forever. Own bell (push.js subs column `x`: 1 everything, 2 only the company itself; localStorage "radarBell"; shares the browser's one push
   address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|find|whatif|bell>. Page: four views (Events, Table,
-  Company, Circle; owner wanted all four) + a **Watchlist** tab (find / add / correct / take off with Undo).
+  Company, Circle; owner wanted all four) + a **Watchlist** tab (find / add / correct / take off with Undo; ONLY the companies, A to Z, no news in it: owner, 23 Dec).
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** red tile with the turning Red sweep logo and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), cost card (tap = details), big main tabs (`.vt`),
   under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both).
