@@ -46,6 +46,7 @@ jobs:
           if [ "${{ inputs.models }}" = "radar-wording" ]; then node test/ai-radar-wording.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-review" ]; then node test/ai-radar-review.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-review-2" ]; then FROM=1 TO=3 node test/ai-radar-review.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "radar-long" ]; then node test/ai-radar-long.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-cache" ]; then node test/ai-radar-cache.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-cache-live" ]; then node test/ai-radar-cache.mjs live; exit 0; fi
           if [ "${{ inputs.models }}" = "tweet-test" ]; then node test/ai-tweet-test.mjs; exit 0; fi
