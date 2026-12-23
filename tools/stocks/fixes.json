@@ -6,6 +6,12 @@
     },
     "INE417T": {
       "also": "policybazaar paisabazaar"
+    },
+    "INE255X": {
+      "name": "MSTC"
+    },
+    "INE999A": {
+      "name": "KSB"
     }
   }
 }

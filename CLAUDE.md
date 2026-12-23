@@ -1280,12 +1280,18 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. **Remembered instructions (owner, 23 Dec: "yes go ahead", Worker code 181):** instructions + guide + company list
   = ONE system block with a 1-hour prompt cache (`readParams`; it must stay identical in every request, nothing that changes per request may go in it). Test: 9 of 10
   requests reused it; ~15-30% off story reading; it only pays above ~51% reuse. Real use: workflow models = radar-cache-live. Repeats aren't read twice (`same`); Sonnet groups stories of one
-  development (`group`); Haiku finds/describes a typed company and asks back (`findOne`); Opus writes each company's "what moves it" + its Signals links
+  development (`group`); Opus writes each company's "what moves it" + its Signals links
   (`profile`) and "What if". New company = from the next story on, or with the tick "also today's stories and the Policy page". Limit $5/day (RADAR_DAY_USD);
   used up = stories wait. Marks Correct/Wrong + why (admin): wrong = gone at once; learning guide once a WEEK, Mondays from 28 Dec 2026 (`LEARN_FROM`).
   Matches kept forever. Own bell (push.js subs column `x`: 1 everything, 2 only the company itself; localStorage "radarBell"; shares the browser's one push
-  address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|find|whatif|bell>. Page: four views (Events, Table,
+  address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|whatif|bell>. Page: four views (Events, Table,
   Company, Circle; owner wanted all four) + a **Watchlist** tab (find / add / correct / take off with Undo; ONLY the companies, A to Z, no news in it: owner, 23 Dec).
+  **Companies are PICKED, never typed in (owner, 23 Dec, Worker code 189):** docs/stocks.json = every company on NSE + BSE incl. SME (~5,600, ~127 KB zipped, biggest first; rows [issuer
+  code, name, NSE symbol, BSE symbol if different, BSE number, where, other words]), made by tools/stocks/build.mjs in the "Stock list" workflow, Sundays 9 AM IST; a missing or shrunken
+  exchange list changes nothing. ID = first 7 characters of the ISIN (stays the same through a new name, split or new face value) = `radar_co.lid`, unique, so two readers can never
+  create (and pay for) the same company twice. `syncListed` once a day takes over new names (Opus is told that night, so the description keeps the old name too), and finds a company
+  whose code changed by its symbol or BSE number; one that left the exchanges stays for its followers. Corrections (names, other search words, hide) = tools/stocks/fixes.json. Foreign
+  companies can't be added. A new company has no text until Opus writes it (`ready()` keeps it out of the matching until then).
   **Descriptions write and update themselves (owner, 23 Dec, Worker code 183; replaces the day's "Improve" box, code 182; owner: "the less users' friction the better"):** each company has
   ONE description (`radar_co.about`, NO word limit since code 187 (owner: "small companies 30 words, large ones more"; the AI decides, every sentence must help link news; `ABOUT_MAX` 4,000 characters is only a safety stop; first texts were ~120 words): owner read and approved the first 17, `RADAR_LONG` in radar-seed.js, loaded once; longer = more news linked, too long = weak links; page folds at 3 lines, "Read more"), shared by everyone who will ever follow it (one price per company), and it is all the matching AI knows. `review` (Opus +
   web search, `REVIEW_SYSTEM`; one search, 2 for a first text, up to 3 with suggestions; an update, never a rewrite) runs from `reviewDue` in the minute timer: a new company at once, before its moves and first look
