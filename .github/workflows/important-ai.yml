@@ -44,6 +44,8 @@ jobs:
           if [ "${{ inputs.models }}" = "red-summaries" ]; then node test/ai-notable-summaries.mjs major; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-e2e" ]; then node test/ai-radar-e2e.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "radar-wording" ]; then node test/ai-radar-wording.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "radar-cache" ]; then node test/ai-radar-cache.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "radar-cache-live" ]; then node test/ai-radar-cache.mjs live; exit 0; fi
           if [ "${{ inputs.models }}" = "tweet-test" ]; then node test/ai-tweet-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-1star-test" ]; then ONLY="${{ inputs.compare }}" node test/ai-reads-1star-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-top-test" ]; then node test/ai-reads-top-test.mjs; exit 0; fi

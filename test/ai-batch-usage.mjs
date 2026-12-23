@@ -4,7 +4,7 @@ const key = process.env.ANTHROPIC_API_KEY, hours = +(process.argv[2] || 24);
 const H = { "x-api-key": key, "anthropic-version": "2023-06-01" };
 const since = Date.now() - hours * 3600e3;
 // $ per million tokens at full price: input, output, cache read, cache write (1 h)
-const PRICE = { "claude-opus-5-5": [4, 20, 0.4, 8], "claude-sonnet-5-5": [2, 10, 0.1, 4], "claude-haiku-5-5": [0.1, 0.5, 0.01, 0.2] };
+const PRICE = { "claude-opus-5-5": [4, 20, 0.2, 8], "claude-sonnet-5-5": [2, 10, 0.1, 4], "claude-haiku-5-5": [0.1, 0.5, 0.01, 0.2] };
 const sum = {};
 let after = null, n = 0;
 outer: for (let page = 0; page < 20; page++) {

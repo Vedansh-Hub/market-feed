@@ -1277,7 +1277,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
   helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =
   radar-wording, ~$0.70). "Not investment advice" line under the title too (`.adv`; the footer note stays). **Tell the owner about ANY change to `RADAR_SYSTEM`** (he objected
-  to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. Repeats aren't read twice (`same`); Sonnet groups stories of one
+  to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. **Remembered instructions (owner, 23 Dec: "yes go ahead", Worker code 181):** instructions + guide + company list
+  = ONE system block with a 1-hour prompt cache (`readParams`; it must stay identical in every request, nothing that changes per request may go in it). Test: 9 of 10
+  requests reused it; ~15-30% off story reading; it only pays above ~51% reuse. Real use: workflow models = radar-cache-live. Repeats aren't read twice (`same`); Sonnet groups stories of one
   development (`group`); Haiku finds/describes a typed company and asks back (`findOne`); Opus writes each company's "what moves it" + its Signals links
   (`profile`) and "What if". New company = from the next story on, or with the tick "also today's stories and the Policy page". Limit $5/day (RADAR_DAY_USD);
   used up = stories wait. Marks Correct/Wrong + why (admin): wrong = gone at once; learning guide once a WEEK, Mondays from 28 Dec 2026 (`LEARN_FROM`).
