@@ -198,7 +198,8 @@ Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","r":1}]
 export function readParams(stories, cos, guide = "", model = OPUS) {
   const list = "The radar list:\n" + cos.map((c, i) => `${i + 1}. ${c.name}${c.place ? ` (${c.place})` : ""}: ${c.about}`).join("\n");
   return { model, max_tokens: 12000, output_config: { effort: "medium" },
-    system: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it):\n" + guide, list].filter(Boolean).join("\n\n"),
+    // The same for every ten stories, so it is remembered for an hour at a lower price (owner, 23 Dec). The words the AI reads are unchanged.
+    system: [{ type: "text", cache_control: { type: "ephemeral", ttl: "1h" }, text: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it):\n" + guide, list].filter(Boolean).join("\n\n") }],
     messages: [{ role: "user", content: stories.map((s, i) => `Story ${i + 1}\nSource: ${SRC[s.src]}${s.site ? ", " + s.site : ""}\nTitle: ${s.title}${s.body ? "\n" + s.body : ""}`).join("\n\n") }] };
 }
 export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r}] | null = unreadable

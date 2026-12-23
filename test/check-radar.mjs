@@ -28,7 +28,7 @@ const getPolicy = async u => u.includes("highlights") ? { [entryKey(["**Copper m
 // A made-up AI: Sunlite for copper, Kalyani for wagons, "about itself" for Afcom.
 let batches = {}, bn = 0, sentReqs = [], broken = 0, direct = [];
 const answer = p => {
-  const user = p.messages[0].content, list = [...p.system.matchAll(/^(\d+)\. (.+?) \(/gm)].map(m => m[2]), n = x => list.findIndex(y => y.startsWith(x)) + 1, m = [];
+  const user = p.messages[0].content, list = [...p.system[0].text.matchAll(/^(\d+)\. (.+?) \(/gm)].map(m => m[2]), n = x => list.findIndex(y => y.startsWith(x)) + 1, m = [];
   user.split(/^Story \d+$/m).slice(1).forEach((s, i) => { if (/copper/i.test(s) && n("Sunlite")) m.push({ s: i + 1, n: n("Sunlite"), w: "Copper is its raw material", c: "costs", r: 1 }); if (/wagon/i.test(s) && n("Kalyani")) m.push({ s: i + 1, n: n("Kalyani"), w: "It casts wagon parts", c: "demand", r: 1 }); if (/afcom/i.test(s) && n("Afcom")) m.push({ s: i + 1, n: n("Afcom"), w: "Its own order", c: "self" }); });
   return "Sure: " + JSON.stringify({ m });
 };
@@ -53,7 +53,8 @@ ok(RADAR_SEED.every(c => c.about.split(" ").length <= 24), "details stay short")
 await run(1); for (let i = 2; i < 6; i++) await run(i);
 const asked = sentReqs.map(r => r.params.messages[0].content).join("\n");
 ok(asked.includes("Copper jumps") && asked.includes("A plain text.") && !asked.includes("Copper yesterday") && !asked.includes("all-time high") && !asked.includes("Sensex ends flat\nx"), "first look = today's stories + the Policy page, not yesterday, not repeats");
-ok(sentReqs[0].params.system.startsWith(RADAR_SYSTEM) && sentReqs[0].params.model === "claude-opus-5-5", "Opus, with the agreed instructions");
+ok(sentReqs[0].params.system[0].text.startsWith(RADAR_SYSTEM) && sentReqs[0].params.model === "claude-opus-5-5", "Opus, with the agreed instructions");
+ok(new Set(sentReqs.map(r => r.params.system[0].text)).size === 1 && sentReqs.every(r => r.params.system.length === 1 && r.params.system[0].cache_control?.ttl === "1h"), "the repeated part is identical in every request and remembered for an hour");
 ok([RADAR_SYSTEM, PROFILE_SYSTEM].every(x => x.includes(WORDING)) && /buy, sell or hold/.test(WORDING) && /price target/.test(WORDING), "reasons may never read as advice");
 let F = await radarFeed(db, {}, at(6));
 const cu = F.events.find(e => e.title === "Copper jumps to a record");

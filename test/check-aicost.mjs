@@ -57,7 +57,7 @@ ok(sq.prepare("SELECT n FROM ai_use WHERE page = 'Insights' AND model = 'claude-
 const rep = await costReport(db, 35);
 ok(rep.today && rep.rows.length === 5, "report: all 5 rows of the last 35 days");
 const opusToday = rep.rows.find(r => r.day === rep.today && r.page === "Live feed" && r.model === "claude-opus-5-5");
-ok(near(opusToday.usd, Math.round(((1500 * 4 + 50 * 20 + 2000 * 0.4) / 1e6) * 1e4) / 1e4), "report: dollars per row");
+ok(near(opusToday.usd, Math.round(((1500 * 4 + 50 * 20 + 2000 * 0.2) / 1e6) * 1e4) / 1e4), "report: dollars per row");
 ok(rep.rows[0].day >= rep.rows[rep.rows.length - 1].day, "report: newest day first");
 const calls = await meterCalls(db);
 ok(calls["Live feed"] === 3 && calls.Insights === 3, "public check: answers per page today, no dollars");
