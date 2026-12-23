@@ -141,6 +141,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 /* Tabs (owner, 18 Dec: no "All"; 20 Dec: Headlines, Notes, PIB, Policy, Insights). */
 .tabs{display:inline-flex;gap:4px;margin-top:14px;padding:4px;border:1px solid var(--line);border-radius:22px;background:var(--bg)}
 .tabs button{font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:4px 16px;border:0;border-radius:18px;background:none;color:var(--grey);cursor:pointer;white-space:nowrap}
+.tabs button[hidden]{display:none}
 .tabs button span{font-weight:500;margin-left:6px;opacity:.75}
 .tabs button span:empty{display:none}
 .tabs button span.lw{font-weight:inherit;margin:0;opacity:1}
@@ -315,11 +316,11 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   <script src="menu.js"></script><!-- icon row (computers) / round Pages button (phones): owner, 22 Dec -->
   <section class="hero">
     <h1>Notebook</h1>
-    <p class="when">Saved headlines, newspaper stories, PIB releases, policies, Insights and your own notes</p>
+    <p class="when">Saved headlines, PIB releases, policies, Insights and your own notes</p>
     <div class="tabs" role="tablist" aria-label="Notebook">
       <button type="button" role="tab" id="tabN" data-tab="n" aria-selected="true">Notes<span id="nN"></span></button>
       <button type="button" role="tab" id="tabH" data-tab="h" aria-selected="false"><span class="lw">Saved headlines</span><span class="lw sw">Headlines</span><span id="nH"></span></button>
-      <button type="button" role="tab" id="tabE" data-tab="e" aria-selected="false">Paper<span id="nE"></span></button>
+      <button type="button" role="tab" id="tabE" data-tab="e" aria-selected="false" hidden>Paper<span id="nE"></span></button>
       <button type="button" role="tab" id="tabP" data-tab="p" aria-selected="false">PIB<span id="nP"></span></button>
       <button type="button" role="tab" id="tabO" data-tab="o" aria-selected="false">Policy<span id="nO"></span></button>
       <button type="button" role="tab" id="tabI" data-tab="i" aria-selected="false">Insights<span id="nI"></span></button>
@@ -341,12 +342,6 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       <h2>Your notes live here</h2>
       <p>Jot down a level to watch, a trade idea or a to-do. Give each note a colour, pin the important ones, add labels. Notes stay on this device, or on all your devices with sync.</p>
       <button class="home" type="button" data-new style="border-color:var(--ink);background:var(--ink);color:var(--panel);cursor:pointer;font:inherit;font-weight:600;font-size:14px">+ Write your first note</button>
-    </div>
-    <div class="empty" id="emptyE" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8M10 10h8M10 14h8M10 18h5"/></svg>
-      <h2>No newspaper stories saved yet</h2>
-      <p>Swipe a story right (or tap save) in Today's paper to keep it here. Add your own note and labels to it here, like any saved headline.</p>
-      <a class="home" href="paper">Open Today's paper</a>
     </div>
     <div class="empty" id="emptyP" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>
@@ -417,7 +412,8 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   // get their own tabs too (20 Dec, owner). A policy entry stays a note card: edit, pin, colour as before.
   const isPolicy = it => isNote(it) && String(it.src || "").startsWith("policy:");
   const isRead = it => String(it.id).startsWith("read:");
-  // Stories saved from Today's paper (id "paper:<paper>:<id>") have their own tab (21 Dec, owner).
+  // Stories saved from Today's paper (id "paper:<paper>:<id>"; the page was taken off the site on 24 Dec) keep their own tab,
+  // shown only while there are some.
   const isPaper = it => String(it.id).startsWith("paper:");
   // Which tab an item lives in: h headlines, n notes, e paper, p PIB, o policy, i Insights.
   const tabOf = it => isPolicy(it) ? "o" : isNote(it) ? "n" : isPib(it) ? "p" : isRead(it) ? "i" : isPaper(it) ? "e" : "h";
@@ -440,10 +436,13 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   // Search + filters (18 Dec, owner): every word must appear in the headline, summary, source, note or labels.
   let q = "", src = "", lab = "";
   let tab = (() => { try { const t = localStorage.getItem("nbTab"); if (t && "nhepoi".includes(t)) return t; } catch {}
-    // Notes come first (owner, 22 Dec). Never picked a tab: Notes, unless there are only saved headlines so far.
-    const all = load(); return all.some(x => tabOf(x) === "h") && !all.some(x => tabOf(x) === "n") ? "h" : "n"; })();
+    return ""; })();
   { const h = { "#pib": "p", "#policy": "o", "#insights": "i", "#paper": "e" }[location.hash]; if (h) { tab = h; history.replaceState(null, "", location.pathname + location.search); } }
+  const firstTab = () => { const all = load(); return all.some(x => tabOf(x) === "h") && !all.some(x => tabOf(x) === "n") ? "h" : "n"; };
   const inTab = it => tabOf(it) === tab;
+  // Never picked a tab: Notes first, unless there are only saved headlines so far (owner, 22 Dec). Paper's tab only while it holds something.
+  const noPaper = () => tab === "e" && !load().some(isPaper);
+  if (!tab || noPaper()) tab = firstTab();
   const cards = () => tab === "n" || tab === "o"; // note cards (grid, pins) on Notes and Policy
   let editing = null, stale = false; // an open editor: redraws wait until it closes (nothing typed is lost)
   const sumOpen = new Set(); // saved headlines whose AI summary is open (this visit only)
@@ -469,6 +468,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
     if (editing) { stale = true; return; }
     stale = false;
     const pi = document.querySelector(".lpick input"); if (pi) pickDraft = pi.value;
+    if (noPaper()) tab = firstTab(); // its last story was removed
     const all = load(), list = all.filter(inTab);
     // Filters that no longer fit anything switch themselves off.
     if (src && !list.some(x => siteOf(x) === src)) src = "";
@@ -483,11 +483,11 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       $("#n" + K).textContent = per[k] ? per[k].toLocaleString("en-IN") : "";
       $("#tab" + K).setAttribute("aria-selected", tab === k);
     }
+    $("#tabE").hidden = !per.e;
     $("#takeNote").hidden = $("#fab").hidden = tab !== "n" || !list.length;
     document.body.classList.toggle("hasfab", tab === "n" && list.length > 0);
     $("#list").classList.toggle("grid", cards());
     $("#empty").hidden = tab !== "h" || list.length > 0;
-    $("#emptyE").hidden = tab !== "e" || list.length > 0;
     $("#emptyP").hidden = tab !== "p" || list.length > 0;
     $("#emptyN").hidden = tab !== "n" || list.length > 0;
     $("#emptyO").hidden = tab !== "o" || list.length > 0;

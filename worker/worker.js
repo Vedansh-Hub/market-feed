@@ -17,7 +17,6 @@ import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
-import { paperTick, paperAnswer, paperStatus } from "./paper.js";
 import { radarTick, radarAnswer, radarClient, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
@@ -351,8 +350,8 @@ export async function fetchFeed(f) {
 
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
-// Everything else behind the pages (Radar, PIB, Insights, Signals, Paper, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "3 · 2026-12-23 (sync also carries the reading place in the paper)"; // shown by /reads/status
+// Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
+const SIDE = "5 · 2026-12-24 (Today's paper taken off the site)"; // shown by /reads/status
 const CODE = "2026-12-24a (live feed: 1 full day + Important and Notable of 3 days, loaded in two steps)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1128,7 +1127,7 @@ const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: 
 const statsDO = env => env.STATS.get(env.STATS.idFromName("main"), { locationHint: "apac" });
 
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
-const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper", "radar"];
+const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "radar"];
 const FORCE_CACHE = "https://edge-cache.mktflash.in/force";
 async function forceState(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)").run();
@@ -1283,7 +1282,7 @@ const chatRoom = env => env.CHATROOM.get(env.CHATROOM.idFromName("main"), { loca
 // The front door: which websites may ask, and how often one address may ask.
 const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").split(/[\s,]+/).filter(Boolean));
 // Bulk data addresses → their kind for the scraping guard (see the entry's fetch).
-const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/paper": "paper", "/alt": "alt" };
+const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/alt": "alt" };
 const ARCHIVE_DAY_MAX = 1500;
 async function guardCount(env, ip, kind, cf) {
   const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "" });
@@ -1339,11 +1338,11 @@ export default {
     if (url.pathname === "/robots.txt") return new Response("# MKT Flash's data service: for https://mktflash.in only.\nUser-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "max-age=86400" } });
     if (url.pathname === "/tick" || url.pathname === "/changes" || url.pathname === "/ai" || url.pathname === "/console") return new Response("not here", { status: 404 }); // only the timer may use these
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const kind = url.pathname === "/live/ws" ? env.LIMIT_LIVE : url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") || url.pathname.startsWith("/paper") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
+    const kind = url.pathname === "/live/ws" ? env.LIMIT_LIVE : url.pathname === "/archive" || url.pathname.startsWith("/pib") || url.pathname.startsWith("/reads") || url.pathname.startsWith("/alt") ? env.LIMIT_ARCHIVE : url.pathname === "/ws" ? env.LIMIT_LIVE : url.pathname.startsWith("/sync") || url.pathname.startsWith("/push/") ? env.LIMIT_SYNC
       : url.pathname.startsWith("/chat/admin") || url.pathname.startsWith("/ai/") ? env.LIMIT_ADMIN : url.pathname.startsWith("/chat") ? env.LIMIT_CHAT : env.LIMIT_FEED;
     if (await overLimit(kind, ip)) return refuse(429, "Too many requests from this address. Try again in a minute.", origin);
     // Scraping guard (21 Dec, owner: "our pages don't have this security"). The bulk data (Archive, PIB, Insights,
-    // Paper, Signals) answers only our own pages: a browser on mktflash.in always sends its Origin, plain copying
+    // Signals) answers only our own pages: a browser on mktflash.in always sends its Origin, plain copying
     // scripts usually don't. (A script can fake it; this stops the lazy ones. /pib/rss and the */status checks stay
     // open.) Each such request is counted per address per IST day in Stats (Console → Visitors → Heavy users),
     // and the Archive has a daily allowance per address (var ARCHIVE_DAY_MAX, default 1,500 = ~150,000 headlines;
@@ -1460,21 +1459,8 @@ export default {
         return stamp(json(text), origin);
       } catch (e) { console.log("alt failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
-    // Today's paper (20 Dec, owner: Mint Mumbai in our own "swipe deck" design; worker/paper.js). Never touches the hub.
-    if (url.pathname === "/paper" || url.pathname === "/paper/status") {
-      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
-      try {
-        const db = d1(env.ARCHIVE);
-        if (url.pathname === "/paper/status") return stamp(json(JSON.stringify(await paperStatus(db))), origin);
-        const d = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("d") || "") ? url.searchParams.get("d") : "";
-        const key = "https://edge-cache.mktflash.in/paper?d=" + d;
-        const hit = await caches.default.match(key).catch(() => null);
-        if (hit) return stamp(json(await hit.text()), origin);
-        const text = JSON.stringify(await paperAnswer(db, { d }));
-        ctx.waitUntil(caches.default.put(key, new Response(text, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "max-age=60" } })).catch(() => {}));
-        return stamp(json(text), origin);
-      } catch (e) { console.log("paper failed:", e.message); return refuse(503, "Not available right now.", origin); }
-    }
+    // Today's paper was taken off the site on 24 Dec (owner); its code is kept in parked/paper/. (Pages still open somewhere ask here.)
+    if (url.pathname.startsWith("/paper")) return refuse(410, "Today's paper is no longer on MKT Flash.", origin);
     // X sends the owner's browser back here after "Authorize" (worker/xpost.js); the one-time state check is the lock.
     if (url.pathname === "/x/callback") {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
@@ -1600,11 +1586,6 @@ export default {
     if (env.ARCHIVE && env.ALT_OFF !== "1" && [3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58].includes(minute))
       ctx.waitUntil(altTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ALT_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Signals" }) : null })
         .then(l => console.log("alt:", JSON.stringify(l))).catch(e => console.log("alt failed:", e.message)));
-    // Today's paper (20 Dec): Mint's Mumbai edition from 05:00 IST, read slowly (≤50 requests a minute), then two small
-    // Haiku calls (on our feed first? + 5-line brief), then the last 14 days once. Var PAPER_OFF = "1" stops it; PAPER_AI = "0" = no AI.
-    if (env.ARCHIVE && env.PAPER_OFF !== "1")
-      ctx.waitUntil(paperTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.PAPER_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Paper" }) : null, readArticle: fetchArticle })
-        .then(l => console.log("paper:", JSON.stringify(l))).catch(e => console.log("paper failed:", e.message)));
     // Radar (22 Dec): reads what the six sources already published and matches it to the followed companies with Opus, in
     // half-price batches. Var RADAR_OFF = "1" stops it; RADAR_DAY_USD = the daily spending limit (default $5).
     if (env.ARCHIVE && env.RADAR_OFF !== "1")

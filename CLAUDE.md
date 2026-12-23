@@ -152,7 +152,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Safari check reads the count from `#sum` (or `#status` on the hub fallback).
   Tested locally with 115k headlines over 360 days at 360/412/1280 + dark: no overflow,
   no errors; check-archive.mjs also checks counts add up and periods are exact.
-- Opening: the page asks the hub without `since` (newest 800); the saved copy
+- Opening: the page asks the hub without `since` (the opening list, then `?rest=`, see "1 full day"); the saved copy
   (`FEED_URL` = LIVE_URL + "saved") is fetched only if the hub can't answer
   (and then labelled "Showing saved headlines from …").
 - **Saved copy (16 Dec, replaces GitHub's 30-minute job + docs/feed.json,
@@ -357,7 +357,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
   date-only items from the last 2 days). The page asks for 2 hours before
   its newest headline (`OVERLAP`) because sites add stories late.
-- No parameters → the newest 800 headlines (what the page asks on opening).
+- No parameters → the opening list: newest 300 + Important/Notable of 3 days (`allFrom`); then `?rest=<allFrom>` → the rest of the last 24 h.
 - **Cloudflare Workers Paid plan since 16 Dec 2026** ($5/month, owner's
   account): up to 30 s CPU per request, 10M requests/month included. So the
   Worker reads every changed feed in one request (`MAX_PARSES` = 100; it was
@@ -617,14 +617,23 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   both the hub and the Worker's /saved copy are unreachable (`history()` and
   `checkHistory()` fall back to `deviceCopy()`), with the usual "Showing saved
   headlines from …" label. Tested offline at 360/1280.
-- **Long-open tabs are trimmed (18 Dec, TODO 2.9):** the page keeps ~`KEEP_MAX` (1,000)
-  headlines; at `TRIM_AT` (1,100) `trimOld()` (every minute + on leaving) drops the oldest,
-  only when at the top (scrollY < 200) or the tab is hidden. `pickTrim()` never drops
-  protected ones (unread, `justIn`, `pending`, the open away card's range) and keeps a
-  story with all its copies. Trimmed IDs go in `trimmedIds` (`ingest` ignores them: no
-  re-adding as "new"); the feed ends with "Older headlines are in the Archive"
-  (`olderHtml`, `openArchive(trimmedBefore, search)`). Tests: check-trim.mjs (rule),
-  check-trim-page.mjs (Playwright, local, 1,300 made-up headlines; not in CI).
+- **1 full day + 2 more days of Important/Notable, loaded fast (24 Dec, owner's pick after measuring 300 / 800 / 1 / 2 days; Worker code
+  195):** so someone back at night can tap Notable and read all the worthy ones. Three speed parts: (1) **two steps**: opening answer =
+  newest `FULL_LIST` 300 + every Important/Notable since midnight IST 2 days ago (`HOT_DAYS` 3) with their copies (`Hub.opening`), then
+  `?rest=<allFrom>` = what was left out of the last 24 h (`restOfDay`, edge-cached 2 s). `allFrom` = newest headline left out: the page's
+  list is complete only AFTER it; in All a line "Only Important and Notable below · every headline is in the Archive" (`sparseHtml`) marks
+  it, counts for a longer absence get a "+" (`missed`). The away card waits for step 2 (≤4 s; later = `settleOpening`). (2) **Only rows
+  near the screen are drawn** (`DRAW_ROWS` 60, `takeRows`/`drawMore`, `.feedmore` marker watched 2,000 px ahead): NEVER look for a
+  headline's element with querySelector alone: use `itemEl(id)` / `drawTo(id)`, which draw down to it first (jumps, notifications, return
+  copy). ⓘ guide open = no drawing above it (`guideAt`). Tests that count rows: dispatch "beforeprint" = draw all. (3) `regroup` compares
+  only headlines sharing words (`byWord`; same result as before on 3,680 real headlines, ~8x faster). Slower phone (simulated): headlines
+  on screen ~1.0 s, redraw ~0.15 s, "Where I left off" 9 h down ~0.7 s. Tests: check-opening.mjs (CI), check-fullday.mjs (Playwright, local, real Hub).
+- **Long-open tabs are trimmed (18 Dec, TODO 2.9; rule changed 24 Dec):** `trimOld()` (every minute + on leaving) cuts back to what a
+  fresh opening shows: the last 24 h (at least `KEEP_MAX` 300) + Important/Notable of 3 days, once ≥`TRIM_STEP` 100 can go, only at the
+  top (scrollY < 200; hidden while scrolled down = only past `DEEP_MAX`). `pickTrim()` never drops protected ones (unread, `justIn`,
+  `pending`, the open away card's range) and keeps a story with all its copies. Trimmed IDs go in `trimmedIds` (`ingest` ignores them: no
+  re-adding as "new"); the feed ends with "Older headlines are in the Archive" (`olderHtml`). Tests: check-trim.mjs (rule),
+  check-trim-page.mjs (Playwright, local, made-up headlines; not in CI).
 - **"How MKT Flash works" guide + ⓘ button (18 Dec, owner; was a book icon, owner: books mean notes):** `#guide` section after the
   feed (before the footer) explains every button/label for new readers and has a **"What's new"**
   list for existing ones (owner: the button stays for good, to announce new features). The ⓘ button
@@ -1226,7 +1235,13 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
-- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 103; PUBLIC since 20 Dec ~14:05 UTC, owner: "open for public"; devgate removed):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
+- **Today's paper REMOVED (24 Dec, owner: he read every story and most weren't worth the time; "keep it in code, I might use this UI
+  in future"):** page, Worker part, tests and samples are parked in `parked/paper/` (its README says what is there and how to bring it
+  back); nothing there is published or run. docs/paper.html now only forwards to the live feed; /paper on the Worker = 410. No more
+  Mint / ET print reading. The archive D1 keeps one edition (23 Dec) in paper_ed / paper_story. Saved Paper stories stay in
+  Notebooks: that tab shows only while there are some. Radar has FIVE sources now (older Paper matches stay in its lists). Notes
+  elsewhere in this file that mention a Paper tile, page or source are history; the next note describes the parked code.
+- **Today's paper (20 Dec, owner; WAS docs/paper.html at plain /paper, Worker code 103; PUBLIC since 20 Dec ~14:05 UTC, owner: "open for public"; devgate removed):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
   it from 19 looks A-S in project files newspaper/) + all 10 extras. worker/paper.js: minute cron from 05:00 IST reads
   Mint's public e-paper JSON (edition page `__NEXT_DATA__` → `getingRectangleObject` boxes per page → `getstorydetail`),
   ≤50 requests a minute one at a time, browser identity (owner allowed: "once a day like a normal reader"); not out = retry
@@ -1545,6 +1560,8 @@ node test/check-bundle.mjs    # Playwright, 360/412/1280: SEBI appeals bundled i
 node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
                               # tints; away card hides once all seen without moving the page
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
+node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
+node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)
@@ -1553,7 +1570,6 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
-node test/check-paper-sync.mjs     # Playwright: two devices reading the same paper with sync on
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with

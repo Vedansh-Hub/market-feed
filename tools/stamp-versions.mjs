@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 
 const dir = process.argv[2] || "docs";
-const PAGES = { home: "index.html", archive: "archive.html", notebook: "notebook.html", chat: "chat.html", policy: "policy.html", pib: "pib.html", mustread: "mustread.html", signals: "signals.html", paper: "paper.html", radar: "radar.html" };
+const PAGES = { home: "index.html", archive: "archive.html", notebook: "notebook.html", chat: "chat.html", policy: "policy.html", pib: "pib.html", mustread: "mustread.html", signals: "signals.html", radar: "radar.html" };
 const META = /<meta name="mkt-ver" data-page="([a-z]+)" content="dev">/;
 const out = {};
 for (const [page, file] of Object.entries(PAGES)) {

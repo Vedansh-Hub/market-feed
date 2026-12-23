@@ -3,7 +3,7 @@
 // node:sqlite, no network.
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { paperTick, paperAnswer, paperStatus, paperSchemaReset, mintPages, cleanStory, realHead, sectionName, matchFeed, makeBrief, etPrint, pairPapers, ET_PRINT } from "../worker/paper.js";
+import { paperTick, paperAnswer, paperStatus, paperSchemaReset, mintPages, cleanStory, realHead, sectionName, matchFeed, makeBrief, etPrint, pairPapers, ET_PRINT } from "./paper.js";
 let fails = 0;
 const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const nodeDb = raw => ({
@@ -14,9 +14,9 @@ const nodeDb = raw => ({
 const freshDb = () => { paperSchemaReset(); return nodeDb(new DatabaseSync(":memory:")); };
 
 // --- a made-up Mint built from the real 18 Dec sample ---
-const sample = JSON.parse(readFileSync(new URL("../tools/paper/sample-2026-12-18.json", import.meta.url)));
+const sample = JSON.parse(readFileSync(new URL("./samples/sample-2026-12-18.json", import.meta.url)));
 // ET's real Print Edition page of 20 Dec (trimmed), re-dated to the day asked for.
-const etSample = readFileSync(new URL("../tools/paper/et-print-2026-12-20.html", import.meta.url), "utf8");
+const etSample = readFileSync(new URL("./samples/et-print-2026-12-20.html", import.meta.url), "utf8");
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const etPage = day => { const [y, m, d] = day.split("-"); return etSample.replaceAll("2026/dec/20", `${y}/${MON[+m - 1]}/${+d}`).replaceAll("dropdownvale=2026-12-20", "dropdownvale=" + day); };
 function fakeMint(days, etDays = []) {

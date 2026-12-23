@@ -2,7 +2,7 @@
 //   node test/check-page.mjs
 import { readFile } from "node:fs/promises";
 let bad = false;
-for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html", "docs/chat.html", "docs/console.html", "docs/policy.html", "docs/pib.html", "docs/mustread.html", "docs/signals.html", "docs/paper.html", "docs/radar.html"]) {
+for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html", "docs/chat.html", "docs/console.html", "docs/policy.html", "docs/pib.html", "docs/mustread.html", "docs/signals.html", "docs/radar.html"]) {
   const html = await readFile(file, "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   try {

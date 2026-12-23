@@ -121,6 +121,7 @@ export async function collect(db, t, hasCo) {
   // PIB: every release.
   const pib = await table(() => db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE day >= ? AND ${NOT_YET}'pib:' || pib.id) LIMIT 300`, day0));
   await save(pib.map(r => { const a = parse(r.ai, {}); return add("pib:" + r.id, "pib", r.day, r.seen > r.day + "T18:29:59" ? r.day + "T12:00:00.000Z" : r.seen, r.title, r.ministry, `https://www.pib.gov.in/PressReleasePage.aspx?PRID=${r.id}`, a.s || a.w, null, st); }));
+  // (24 Dec: Today's paper was taken off the site, parked/paper/; no new rows, so this finds nothing.)
   // The paper, once its summaries are in (or it is past 10 AM IST). A story our feed had already = that headline's matches.
   const today = istDay(t), late = t.getTime() > Date.parse(today + "T10:00:00+05:30");
   const paper = await table(() => db.all(`SELECT paper, id, day, p, h, k, o, web, f, dup, s FROM paper_story WHERE day >= ? AND ${NOT_YET}'paper:' || paper_story.paper || ':' || paper_story.id) LIMIT 400`, day0));

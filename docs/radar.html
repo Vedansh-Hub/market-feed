@@ -20,7 +20,7 @@
 </style>
 <script src="radar-teaser.js"></script><!-- the real page is admin only for now; readers get the moving teaser (owner, 22 Dec) -->
 <style>
-/* Radar (owner, 22 Dec): the companies you follow and everything new in the six sources that touches their business.
+/* Radar (owner, 22 Dec): the companies you follow and everything new in the five sources that touches their business.
    Four views of the same matches (owner liked all four drafts): Events, Table, Company, Circle; the first tab = the Watchlist itself (the page still opens on Events).
    The top = owner's pick "B, big title" (22 Dec, drafts in project files radar/redesign/). Data: POST /ai/radar/feed (worker/radar.js). */
 :root[data-theme=light]{color-scheme:light}
@@ -182,6 +182,7 @@ if (!window.MKTDevLocked) {
   const safe = u => /^https?:\/\//i.test(u || "") ? esc(u) : "";
   const S = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const SRC = { h: "Headlines", policy: "Policy", reads: "Insights", paper: "Paper", pib: "PIB", signals: "Signals" };
+  const LIVE = Object.keys(SRC).filter(k => k !== "paper"); // the paper was taken off the site on 24 Dec: its older stories stay in the lists
   const ICON = { h: '<path class="rd" d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#c0392f" stroke="none"/><path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', policy: '<path d="M3 21h18M4 10h16M12 3 4 7.5V10h16V7.5zM6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/>', reads: '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/>',
     paper: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path class="rd" d="M5.4 6.4h13.2v3.8H5.4z" fill="#c0392f" stroke="none"/><path d="M6.5 13.2h5M6.5 16.4h5M14.5 13.2h3M14.5 16.4h3"/>', pib: '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0M7.5 14.6h5"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/>', signals: '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/>' };
   const CH = { self: "About it", demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans", competition: "Competition" };
@@ -269,7 +270,7 @@ if (!window.MKTDevLocked) {
     },
     table() {
       if (!D.cos.length) return nothing();
-      const all = events({ src: "all", chan }), K = Object.keys(SRC), rows = D.cos.map(c => { const cell = {}; let n = 0; for (const e of all) { const x = e.cs.find(y => y.cid === c.cid); if (!x) continue; n++; for (const k of new Set(e.s.map(s => s.src))) (cell[k] ||= []).push([e, x]); } return { c, cell, n }; }).filter(r => r.n).sort((a, b) => b.n - a.n), quiet = D.cos.length - rows.length;
+      const all = events({ src: "all", chan }), K = LIVE, rows = D.cos.map(c => { const cell = {}; let n = 0; for (const e of all) { const x = e.cs.find(y => y.cid === c.cid); if (!x || !e.s.some(s => LIVE.includes(s.src))) continue; n++; for (const k of new Set(e.s.map(s => s.src))) (cell[k] ||= []).push([e, x]); } return { c, cell, n }; }).filter(r => r.n).sort((a, b) => b.n - a.n), quiet = D.cos.length - rows.length;
       if (!rows.length) return nothing();
       const btn = (r, k, inner, cls = "c") => `<button type="button" class="${cls}" data-a="co" data-id="${r.c.cid}" data-src="${k}">${inner}</button>`;
       return `<div class="bdw"><table class="bd"><tr><th>Company</th>${K.map(k => `<th><span>${S(ICON[k])}${SRC[k]}</span></th>`).join("")}</tr>${rows.map(r => `<tr><td>${nm(r.c)}</td>${K.map(k => { const l = r.cell[k]; return `<td>${l ? btn(r, k, `${chTag(l[0][1].top.c)}<span class="tt">${esc(l[0][0].title)}</span>${l.length > 1 ? `<span class="mo">+${l.length - 1} more</span>` : ""}`) : '<span class="no">·</span>'}</td>`; }).join("")}</tr>`).join("")}</table></div>
@@ -292,14 +293,14 @@ if (!window.MKTDevLocked) {
         ${c.moves.length ? `<h2>What usually moves its business</h2><div class="mv">${c.moves.map(m => `<div class="r"><b>${esc(m.t)}</b>${chTag(m.c)}<span class="tw">${esc(m.w)}</span></div>`).join("")}</div>` : ""}</section></div>`;
     },
     circle() {
-      const ev = events().map(e => ({ e, r: Math.min(...e.cs.map(c => c.r)), k: e.s[0].src })).sort((a, b) => a.r - b.r || (a.e.t < b.e.t ? 1 : -1));
+      const ev = events().map(e => ({ e, r: Math.min(...e.cs.map(c => c.r)), k: (e.s.find(s => LIVE.includes(s.src)) || {}).src })).sort((a, b) => a.r - b.r || (a.e.t < b.e.t ? 1 : -1));
       if (!ev.length) return nothing();
-      const K = Object.keys(SRC), cx = 340, cy = 330, P = (a, r) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)], col = ["var(--ink)", "var(--near)", "var(--far)"];
+      const K = LIVE, cx = 340, cy = 330, P = (a, r) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)], col = ["var(--ink)", "var(--near)", "var(--far)"];
       // places in one slice of the circle, per ring: [angle from its middle, distance from the centre]
       const spot = [[[0, 72], [-16, 90], [16, 90], [0, 44]], [[0, 148], [-19, 150], [19, 150], [-9, 176], [10, 176]], [[0, 236], [-18, 238], [18, 238], [-9, 263], [9, 263], [-9, 211], [9, 211]]], used = {}, dots = [], over = {};
-      ev.forEach((x, i) => { const id = x.k + x.r, n = used[id] = (used[id] || 0) + 1, p = spot[x.r][n - 1]; x.n = i + 1; if (!p) { over[id] = (over[id] || 0) + 1; return; } dots.push([...P(K.indexOf(x.k) * 60 + p[0], p[1]), x]); });
-      const lab = i => { const p = P(i * 60, i % 3 ? 306 : i ? 304 : 296); return `<text x="${p[0]}" y="${p[1] + 5}" text-anchor="${i % 3 === 0 ? "middle" : i < 3 ? "start" : "end"}" font-size="15" font-weight="700"${i % 3 ? ` dx="${i < 3 ? -26 : 26}"` : ""}>${SRC[K[i]]}</text>`; };
-      const svg = `<svg class="big" viewBox="0 0 680 660" font-family="Inter" fill="var(--ink)" role="group" aria-label="Radar circle">${[[280, "var(--soft)"], [193, "color-mix(in srgb,var(--near) 10%,var(--card))"], [108, "var(--card)"]].map(([r, f]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" stroke="var(--line)"/>`).join("")}${[30, 90, 150, 210, 270, 330].map(a => { const p = P(a, 280); return `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="var(--line)"/>`; }).join("")}${K.map((_, i) => lab(i)).join("")}${dots.map(([x, y, d]) => `<g class="dot" data-a="dot" data-id="${d.n}" tabindex="0" role="button" aria-label="${d.n}: ${esc(name(d.e.cs[0].cid))}, ${esc(d.e.title)}"><title>${esc(d.e.cs.map(c => name(c.cid)).join(", "))}: ${esc(d.e.title)}</title><circle cx="${x}" cy="${y}" r="13" style="fill:${col[d.r]}"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--panel)">${d.n}</text></g>`).join("")}</svg>`;
+      ev.forEach((x, i) => { const id = x.k + x.r, n = used[id] = (used[id] || 0) + 1, p = K.includes(x.k) && spot[x.r][n - 1]; x.n = i + 1; if (!p) { over[id] = (over[id] || 0) + 1; return; } dots.push([...P(K.indexOf(x.k) * 72 + p[0], p[1]), x]); });
+      const lab = i => { const p = P(i * 72, i ? 306 : 296), r = p[0] > cx; return `<text x="${p[0]}" y="${p[1] + 5}" text-anchor="${!i ? "middle" : r ? "start" : "end"}" font-size="15" font-weight="700"${i ? ` dx="${r ? -26 : 26}"` : ""}>${SRC[K[i]]}</text>`; };
+      const svg = `<svg class="big" viewBox="0 0 680 660" font-family="Inter" fill="var(--ink)" role="group" aria-label="Radar circle">${[[280, "var(--soft)"], [193, "color-mix(in srgb,var(--near) 10%,var(--card))"], [108, "var(--card)"]].map(([r, f]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" stroke="var(--line)"/>`).join("")}${[36, 108, 180, 252, 324].map(a => { const p = P(a, 280); return `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="var(--line)"/>`; }).join("")}${K.map((_, i) => lab(i)).join("")}${dots.map(([x, y, d]) => `<g class="dot" data-a="dot" data-id="${d.n}" tabindex="0" role="button" aria-label="${d.n}: ${esc(name(d.e.cs[0].cid))}, ${esc(d.e.title)}"><title>${esc(d.e.cs.map(c => name(c.cid)).join(", "))}: ${esc(d.e.title)}</title><circle cx="${x}" cy="${y}" r="13" style="fill:${col[d.r]}"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--panel)">${d.n}</text></g>`).join("")}</svg>`;
       const more = Object.values(over).reduce((a, b) => a + b, 0);
       return `<div class="rd"><div>${svg}<p class="cap">Centre: about the company. Blue ring: its own industry. Outer ring: the wider economy.${more ? ` ${more} more are only in the list.` : ""}</p></div><div><h2>Closest first</h2>${cut("cir", ev, 40, x => `<div class="l" id="l${x.n}"><span class="nb" style="background:${col[x.r]}">${x.n}</span><div><b>${x.e.cs.map(nm).join(", ")}</b>${lnk(x.e.s[0], x.e.title)}${x.r ? `<br>${chTag(x.e.cs.find(c => c.r === x.r).top.c)} &nbsp;<span style="color:var(--grey)">${esc(x.e.cs.find(c => c.r === x.r).top.w)}</span>` : ""}${srcLine(x.e)}</div></div>`)}</div></div>`;
     },
@@ -318,7 +319,7 @@ if (!window.MKTDevLocked) {
     paintMeter();
     $("#views").innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-a="view" data-id="${k}" aria-pressed="${view === k}">${S(i)}${t}${k === "watch" ? `<em>${D.cos.length}</em>` : ""}</button>`).join("");
     $("#sub").hidden = view === "watch";
-    const tb = view === "table", L = tb ? ["all", ...Object.keys(CH)] : ["all", ...Object.keys(SRC)], cur = tb ? chan : src;
+    const tb = view === "table", L = tb ? ["all", ...Object.keys(CH)] : ["all", ...LIVE], cur = tb ? chan : src;
     const np = priceCount();
     const of = k => events(tb ? { src: "all", chan: k } : { src: k, ...(view === "company" ? { cid: co } : {}) }).length || "";
     $("#chips").innerHTML = L.map(k => `<button type="button" data-a="chip" data-id="${k}" aria-pressed="${cur === k}">${!tb && ICON[k] ? S(ICON[k]) : ""}${k === "all" ? (tb ? "Everything" : "All") : (tb ? CH : SRC)[k]}<em>${of(k)}</em></button>`).join("") + (np ? `<button type="button" data-a="price" aria-pressed="${showPrice}" title="Broker calls and share-price talk are hidden unless you want them">Share-price talk<em>${np}</em></button>` : "");

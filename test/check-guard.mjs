@@ -1,4 +1,4 @@
-// Scraping guard (21 Dec, owner): bulk data (Archive, PIB, Insights, Paper, Signals) only for our own pages,
+// Scraping guard (21 Dec, owner): bulk data (Archive, PIB, Insights, Signals) only for our own pages,
 // a daily Archive allowance per address, and the Console's "heavy users" list (worker/stats.js).
 // The real Worker entry + the real Stats class on node:sqlite; D1 and the edge cache are stand-ins.
 //   node test/check-guard.mjs
@@ -34,17 +34,17 @@ const call = async (path, headers = {}, ip = "1.2.3.4") => {
 let bad = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); if (!c) bad++; };
 
 // 1. No Origin = a script, not our page: refused on the bulk addresses.
-for (const p of ["/archive", "/pib", "/pib?q=steel", "/pib/judge?d=2026-12-01", "/reads", "/paper", "/alt"]) {
+for (const p of ["/archive", "/pib", "/pib?q=steel", "/pib/judge?d=2026-12-01", "/reads", "/alt"]) {
   const r = await call(p);
   ok(r.status === 403, `${p} without Origin → 403`);
 }
 // 2. With our page's Origin: answered (whatever the stand-in database gives, but never 403/429).
-for (const p of ["/pib", "/reads", "/paper", "/alt"]) {
+for (const p of ["/pib", "/reads", "/alt"]) {
   const r = await call(p, ORIGIN);
   ok(r.status !== 403 && r.status !== 429, `${p} from mktflash.in → answered (${r.status})`);
 }
 // 3. Health checks, the PIB feed and the live feed stay open to scripts.
-for (const p of ["/pib/status", "/reads/status", "/paper/status", "/alt/status", "/pib/rss"]) {
+for (const p of ["/pib/status", "/reads/status", "/alt/status", "/pib/rss"]) {
   const r = await call(p);
   ok(r.status !== 403, `${p} without Origin → still open (${r.status})`);
 }
@@ -70,7 +70,7 @@ ok(!/9\.9\.9\.9|1\.2\.3\.4|8\.8\.8\.8/.test(all) && /^[0-9a-f]{12}$/.test(top.h)
 const nine = rep.heavy.find(x => x.k.capped);
 ok(nine && nine.k.archive === 4 && nine.k.capped === 1, "the capped address shows 4 Archive requests, 1 capped");
 const one = rep.heavy.find(x => x.k.refused);
-ok(one && one.k.refused === 7 && one.k.pib >= 1, "the script address shows 7 refused + its allowed requests");
+ok(one && one.k.refused === 6 && one.k.pib >= 1, "the script address shows 6 refused + its allowed requests");
 ok(top.total >= rep.heavy[rep.heavy.length - 1].total, "busiest first");
 
 console.log(bad ? `\n${bad} FAILED` : "\nAll guard checks passed");

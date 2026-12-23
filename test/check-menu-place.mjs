@@ -5,7 +5,7 @@ import http from "node:http";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const docs = new URL("../docs/", import.meta.url).pathname, shots = process.argv[2];
-const PAGES = ["archive", "notebook", "paper", "chat", "policy", "pib", "mustread", "signals", "radar", "radar*"]; // * = Console unlocked
+const PAGES = ["archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "radar", "radar*"]; // * = Console unlocked
 const server = http.createServer((q, r) => {
   let f = docs + q.url.split(/[?#]/)[0].slice(1);
   if (!fs.existsSync(f)) f += ".html";

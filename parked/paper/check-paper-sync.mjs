@@ -4,7 +4,7 @@
 import { createRequire } from "node:module";
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { syncAnswer } from "../worker/sync.js";
+import { syncAnswer } from "../../worker/sync.js";
 const { chromium } = createRequire(import.meta.url)("playwright");
 let bad = 0;
 const ok = (c, m) => { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) bad++; };
@@ -18,7 +18,7 @@ const et = { paper: "et", name: "ET", stories: ["e1", "e2"].map(story) };
 let papers = [mint];
 let posts = 0;
 const socks = new Set();
-const docs = new URL("../docs/", import.meta.url).pathname;
+const docs = new URL("../../docs/", import.meta.url).pathname;
 const TYPE = { html: "text/html", js: "text/javascript", json: "application/json", woff2: "font/woff2", png: "image/png" };
 
 const browser = await chromium.launch();
