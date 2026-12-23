@@ -1,0 +1,21 @@
+name: Bloomberg feed test
+
+# Puts the separate one-day counting Worker (tools/bloomberg-test) on Cloudflare. Never touches the live Worker.
+on:
+  push:
+    branches: ["claude/*"]
+    paths: ["tools/bloomberg-test/**", ".github/workflows/bloomberg-test.yml"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.175.0"
+          workingDirectory: tools/bloomberg-test
+          command: deploy
