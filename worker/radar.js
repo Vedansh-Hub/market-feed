@@ -407,12 +407,13 @@ const triesOf = (c, t) => { const [d, n, at] = String(c.rtry || "").split("|"); 
 const described = (c, t) => !!c.checked || triesOf(c, t).n >= TRIES; // written, or given up for today
 // Puts a text in use. Changed = what moves the company is worked out again.
 const useText = (cid, about) => ["UPDATE radar_co SET about = ?, moves = NULL, ptries = 0 WHERE cid = ? AND about != ?", [about, cid, about]];
+// One search costs about 8 cents all in (mostly reading what it finds), so a plain check gets one; suggestions get up to three.
 export async function review(db, client, cid, t, kind = "now", model = OPUS) {
   const c = (await db.all("SELECT cid, name, place, about, at, checked, hold FROM radar_co WHERE cid = ?", +cid || 0))[0]; if (!c) return { error: "That company isn't on Radar" };
   const sug = await db.all("SELECT id, kind, text FROM radar_sug WHERE cid = ? AND st = 'wait' ORDER BY kind = 'wrong' DESC, id DESC LIMIT 40", c.cid);
   const news = await db.all("SELECT DISTINCT s.title, s.site, s.t FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = ? AND m.a = 1 AND m.p = 0 AND m.mark IS NOT 0 AND s.t > ? ORDER BY s.t DESC LIMIT 30", c.cid, c.checked || c.at);
   const text = `Today: ${istDay(t)}\nCompany: ${c.name} (${c.place || "listed"})\nLast check: ${c.checked ? istDay(new Date(c.checked)) : "never"}\nPresent description: ${c.about}\n\nReaders' suggestions:\n${sug.map((x, i) => `${i + 1}. ${x.kind === "wrong" ? "Something is wrong" : "Something is missing"}: ${x.text}`).join("\n") || "(none)"}\n\nHeadlines about it since the last check:\n${news.map(x => `- ${istDay(new Date(x.t))} ${x.title}${x.site ? ` (${x.site})` : ""}`).join("\n") || "(none)"}`;
-  const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "low" }, system: REVIEW_SYSTEM, messages: [{ role: "user", content: text }], tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }] }, { timeout: 120e3 });
+  const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "low" }, system: REVIEW_SYSTEM, messages: [{ role: "user", content: text }], tools: [{ type: "web_search_20250305", name: "web_search", max_uses: sug.length ? 3 : 1 }] }, { timeout: 120e3 });
   const o = jsonOf(textOf(res), "about"), whole = clean(o?.about, 2000);
   const about = whole.length <= ABOUT_MAX ? whole : whole.slice(0, ABOUT_MAX).replace(/^(.*[.;])\s.*$/, "$1"); // a little too long: ends at a whole sentence
   if (about.length < 20) throw new Error("description: unreadable answer");
