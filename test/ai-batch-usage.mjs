@@ -15,9 +15,10 @@ outer: for (let page = 0; page < 20; page++) {
     if (b.processing_status !== "ended" || !b.results_url) continue;
     const text = await (await fetch(b.results_url, { headers: H })).text();
     for (const line of text.split("\n").filter(Boolean)) {
-      const m = JSON.parse(line).result?.message;
+      const row = JSON.parse(line), m = row.result?.message;
       if (!m) continue;
-      const s = sum[m.model] ||= { calls: 0, in: 0, out: 0, cr: 0, cw: 0 };
+      const id = row.custom_id || "", job = id.startsWith("s_") ? "Insights score" : id.startsWith("b_") ? "Insights key points" : /^r\d/.test(id) ? "Radar" : /^g\d/.test(id) ? "Paper" : "other";
+      const s = sum[job + " · " + m.model] ||= { calls: 0, in: 0, out: 0, cr: 0, cw: 0 };
       const u = m.usage || {};
       s.calls++; s.in += u.input_tokens || 0; s.out += u.output_tokens || 0;
       s.cr += u.cache_read_input_tokens || 0; s.cw += u.cache_creation_input_tokens || 0;
@@ -28,7 +29,7 @@ outer: for (let page = 0; page < 20; page++) {
 }
 console.log(`Batches in the last ${hours} h: ${n}`);
 for (const [model, s] of Object.entries(sum)) {
-  const p = PRICE[model] || [0, 0, 0, 0];
+  const p = PRICE[model.split(" · ").pop()] || [0, 0, 0, 0];
   const cost = (s.in * p[0] + s.out * p[1] + s.cr * p[2] + s.cw * p[3]) / 1e6 / 2; // batch = half price
   const avg = v => Math.round(v / s.calls);
   console.log(`${model}: ${s.calls} answers | avg in ${avg(s.in)} out ${avg(s.out)} cache-read ${avg(s.cr)} cache-write ${avg(s.cw)} | total $${cost.toFixed(2)} = ${(100 * cost / s.calls).toFixed(3)} cents each (batch price)`);
