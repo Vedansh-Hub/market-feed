@@ -91,7 +91,10 @@ export function jsonOf(text, key) {
 const add = (k, src, day, t, title, site, link, body, same, st) =>
   ["INSERT OR IGNORE INTO radar_story (k, src, day, t, title, site, link, body, same, st) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [k, src, day, t, clean(title, 400), site || null, link || null, clean(body, BODY) || null, same || null, st]];
-const followed = db => db.all("SELECT DISTINCT c.cid, c.name, c.place, c.about, c.moves, c.sig, c.checked, c.lid FROM radar_co c JOIN radar_follow f ON f.cid = c.cid ORDER BY c.cid");
+const COLS = "cid, name, place, about, moves, sig, checked, lid";
+const followed = db => db.all(`SELECT ${COLS} FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow) ORDER BY cid`);
+// The companies stories are read for: also those taken off less than GONE_MS ago, so a history that comes back has no hole in it.
+const tracked = (db, t) => db.all(`SELECT ${COLS} FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow) OR gone >= ? ORDER BY cid`, new Date(t.getTime() - GONE_MS).toISOString());
 const NOT_YET = "NOT EXISTS (SELECT 1 FROM radar_story s WHERE s.k = ";
 
 export async function collect(db, t, hasCo) {
@@ -263,9 +266,9 @@ export async function plan(db, t, cos) {
   return n;
 }
 // A company's history is shared by everyone who adds it, as long as somebody has followed it all along. Once nobody has for GONE_MS
-// (time for Undo) the chain is broken: its matches are deleted, and whoever adds it later starts fresh (owner, 23 Dec). Kept: the
+// (6 hours: owner, 23 Dec) the chain is broken: its matches are deleted, and whoever adds it later starts fresh (owner, 23 Dec). Kept: the
 // description, the Policy page's matches (paid once, still true) and the owner's Correct / Wrong marks (they teach the AI; `since` hides them).
-export const GONE_MS = 10 * 60e3;
+export const GONE_MS = 6 * 3600e3;
 export async function brokenChains(db, t) {
   await db.batch([
     ["UPDATE radar_co SET gone = ?, polr = CASE WHEN pol = 1 THEN polr ELSE (SELECT COALESCE(MAX(rowid), 0) FROM radar_story) END WHERE gone IS NULL AND cid NOT IN (SELECT cid FROM radar_follow)", [t.toISOString()]],
@@ -373,16 +376,16 @@ export async function group(db, client, t, model = SONNET) {
 
 // ---- 4. the bell ---------------------------------------------------------------------------------------------------------
 export async function notify(db, send, t) {
-  const rows = await db.all(`SELECT m.k, m.cid, m.w, m.a, c.name, s.title, s.t, s.ev FROM radar_match m JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k
+  const rows = await db.all(`SELECT m.k, m.cid, m.w, m.a, c.name, s.title, s.t, s.ev, m.cid IN (SELECT cid FROM radar_follow) AS f FROM radar_match m JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k
     WHERE m.told = 0 AND m.mark IS NOT 0 AND s.ev IS NOT NULL ORDER BY m.a DESC, s.t DESC LIMIT 200`);
   if (!rows.length) return null;
   await db.batch([["UPDATE radar_match SET told = 1 WHERE told = 0 AND k IN (SELECT value FROM json_each(?))", [JSON.stringify([...new Set(rows.map(r => r.k))])]]]);
-  // An event a company was already told about doesn't ring again; nor does news older than a day or share-price talk.
+  // An event a company was already told about doesn't ring again; nor does a company nobody follows, news older than a day or share-price talk.
   const seen = new Set((await db.all("SELECT DISTINCT s.ev, m.cid FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.told = 1 AND m.k NOT IN (SELECT value FROM json_each(?)) AND s.ev IN (SELECT value FROM json_each(?))",
     JSON.stringify([...new Set(rows.map(r => r.k))]), JSON.stringify([...new Set(rows.map(r => r.ev))]))).map(r => r.ev + "|" + r.cid));
   const price = new Set((await db.all("SELECT k, cid FROM radar_match WHERE p = 1 AND k IN (SELECT value FROM json_each(?))", JSON.stringify(rows.map(r => r.k)))).map(r => r.k + "|" + r.cid));
   const list = [];
-  for (const r of rows) { const id = r.ev + "|" + r.cid; if (seen.has(id) || price.has(r.k + "|" + r.cid) || Date.parse(r.t) < t.getTime() - 864e5) continue; seen.add(id); list.push({ name: r.name, title: r.title, w: r.w, a: r.a }); }
+  for (const r of rows) { const id = r.ev + "|" + r.cid; if (!r.f || seen.has(id) || price.has(r.k + "|" + r.cid) || Date.parse(r.t) < t.getTime() - 864e5) continue; seen.add(id); list.push({ name: r.name, title: r.title, w: r.w, a: r.a }); }
   if (list.length && send) await send(list);
   return list.length ? `${list.length} for the bell` : null;
 }
@@ -615,7 +618,7 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
     if (!await getMeta(db, "radar_long_v")) await step("long", () => loadLong(db, t));
     if (await getMeta(db, "radar_list_day") !== istDay(t) && m % 10 === 3 || !await getMeta(db, "radar_list_day")) await step("listed", async () => { const n = await syncListed(db, t, getStocks); await setMeta(db, "radar_list_day", istDay(t)); return n; });
     await step("chains", () => brokenChains(db, t));
-    const ready = async () => (await followed(db)).filter(c => c.about); // a company just added has no description yet: nothing to match with
+    const ready = async () => (await tracked(db, t)).filter(c => c.about); // a company just added has no description yet: nothing to match with
     let cos = await ready();
     if (await getMeta(db, "radar_policy_day") !== istDay(t) && m % 10 === 0 || !await getMeta(db, "radar_policy_day")) await step("policy", () => collectPolicy(db, t, cos.length > 0, getPolicy));
     if (m % 5 === 1 || !await getMeta(db, "radar_started")) { // (the very first round only fills the shelf)
