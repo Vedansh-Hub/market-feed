@@ -30,7 +30,7 @@ for (const m of n1) show("NEW", m);
 for (const m of o1.filter(x => ADVICE.test(x.w))) show("OLD", m);
 for (const m of o1.filter(x => S(o2).has(key(x)) && !S(n1).has(key(x)))) show("LOST", m);
 const raw = new DatabaseSync(":memory:"), db = { all: async (q, ...p) => raw.prepare(q).all(...p).map(r => ({ ...r })), run: async q => { raw.exec(q); }, batch: async l => { for (const [q, p] of l) raw.prepare(q).run(...p); } };
-await radarSchema(db); await addCompanies(db, RADAR_SEED, new Date(), 0);
+await radarSchema(db); await addCompanies(db, RADAR_SEED, new Date());
 for (const q of ["copper prices double", "the government bans Chinese CCTV and drone parts"]) for (const m of (await whatIf(db, client, q)).m || []) console.log("IF", q, "→", cos[m.cid - 1]?.name, ADVICE.test(m.w) ? "!!" : "", m.w);
 for (const c of (await db.all("SELECT cid, name, place, about FROM radar_co LIMIT 3"))) await profile(db, client, c);
 for (const c of await db.all("SELECT name, moves, sig FROM radar_co WHERE moves IS NOT NULL")) console.log("MOVES", JSON.stringify(c));

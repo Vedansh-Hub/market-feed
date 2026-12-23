@@ -55,18 +55,21 @@ ok(st["h:a"] === "idle" && st["h:b"] === "same" && st["paper:mint:9"] === "same"
 ok(!st["reads:r2"] && !st["h:p"] && !st["h:n"], "left out: unscored Insights, PIB's own headlines, a new feed's old ones");
 ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_co").get().n === 17 && RADAR_SEED.length === 17, "the owner's 17 companies loaded");
 ok(RADAR_SEED.every(c => c.about.split(" ").length <= 24), "details stay short");
-await run(1); for (let i = 2; i < 6; i++) await run(i);
+for (let i = 1; i < 4; i++) await run(i);
+ok(sentReqs.length === 1 && sentReqs[0].params.messages[0].content.includes("A plain text.") && !sentReqs[0].params.messages[0].content.includes("Copper jumps"), "a new company: the Policy page once, no earlier story");
+ok(bell.length === 0 && !raw.prepare("SELECT COUNT(*) AS n FROM radar_co WHERE pol = 1").get().n, "and it never rings the bell");
+raw.exec("UPDATE radar_story SET st = 'new' WHERE st = 'idle' AND src != 'policy' AND day = '2026-12-22'; INSERT OR REPLACE INTO meta VALUES ('radar_wait', '1')"); // as if they had just come in
+for (let i = 4; i < 9; i++) await run(i); bell = [];
 const asked = sentReqs.map(r => r.params.messages[0].content).join("\n");
-ok(asked.includes("Copper jumps") && asked.includes("A plain text.") && !asked.includes("Copper yesterday") && !asked.includes("all-time high") && !asked.includes("Sensex ends flat\nx"), "first look = today's stories + the Policy page, not yesterday, not repeats");
+ok(asked.includes("Copper jumps") && asked.includes("A plain text.") && !asked.includes("Copper yesterday") && !asked.includes("all-time high"), "read: the stories and the Policy page, not repeats");
 ok(sentReqs[0].params.system[0].text.startsWith(RADAR_SYSTEM) && sentReqs[0].params.model === "claude-opus-5-5", "Opus, with the agreed instructions");
 ok(new Set(sentReqs.map(r => r.params.system[0].text)).size === 1 && sentReqs.every(r => r.params.system.length === 1 && r.params.system[0].cache_control?.ttl === "1h"), "the repeated part is identical in every request and remembered for an hour");
 ok([RADAR_SYSTEM, PROFILE_SYSTEM].every(x => x.includes(WORDING)) && /buy, sell or hold/.test(WORDING) && /price target/.test(WORDING), "reasons may never read as advice");
-let F = await radarFeed(db, {}, at(6));
+let F = await radarFeed(db, {}, at(8));
 const cu = F.events.find(e => e.title === "Copper jumps to a record");
 ok(cu && cu.s.length >= 3 && cu.s.some(s => s.k === "h:b" && s.same) && cu.s.some(s => s.k === "paper:mint:9"), "one card for the copper story, with its repeats and the paper");
 ok(F.events.some(e => e.s[0].src === "policy" && e.title === "Copper mission") && F.events.filter(e => e.s[0].src === "policy").length === 2, "each policy is its own card");
 ok(F.events.some(e => e.s[0].k === "signals:coal:2026-11" && /up 10\.0%/.test(e.title) && e.m.length === 1), "Signals: linked without reading (coal → Eimco)");
-ok(bell.length === 0, "a first look never rings the bell");
 ok(F.cos.length === 17 && F.cos[0].moves.length === 1, "what moves each company");
 const before = sentReqs.length;
 head("e", 10, "Afcom orders two freighters"); head("f", 11, "Copper slips from its record"); await run(20);
@@ -101,7 +104,7 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
 { // descriptions: written once, checked every 3 months or the night after a mistake is reported, readers only suggest
   const co = n => raw.prepare("SELECT cid, about, moves, checked FROM radar_co WHERE cid = ?").get(n), A = (w, b, t = at(300), c = client) => radarAnswer(db, {}, w, b, { client: c, t }), tick = t => radarTick(db, {}, new Date(t), { client, getPolicy, getStocks }), said = []; const plain0 = rev;
   ok(co(3).about.endsWith("; checked") && co(3).checked && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'first' AND st = 'saved'").get().n === 17, "every new company's description is written by itself, once");
-  ok(sentReqs[0].params.system[0].text.includes("; checked"), "and before its first look");
+  ok(sentReqs[0].params.system[0].text.includes("; checked"), "and before it is matched");
   ok((await A("suggest", { cid: 3, kind: "wrong", text: "It no longer <b>sells</b> GPUs" }))[1] === 200 && (await A("suggest", { cid: 4, kind: "add", text: "It also sells scrap" }))[1] === 200 && (await A("suggest", { cid: 999, text: "hello there" }))[1] === 400 && (await A("suggest", { cid: 3, text: "x" }))[1] === 400, "suggest a mistake or an addition");
   { const f = (await A("feed", {}))[0].cos, at = n => f.find(c => c.cid === n); ok(at(3).soon === 1 && !at(4).soon, "a reported mistake shows the next update as tonight, a missing fact doesn't"); }
   for (let i = 0; i < 5; i++) await A("suggest", { cid: 4, text: "again and again" }); ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_sug WHERE cid = 4").get().n === 5, "five waiting at most for one company");
@@ -145,8 +148,8 @@ await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(
   ok((await add({ cid: 1 }))[1] === 200 && await count() === 17, "Undo puts a company back");
   ok((await add({ companies: [{ name: "Typed Ltd", about: "x" }] }))[1] === 400 && (await add({ ids: ["INE999Z"] }))[1] === 400 && (await add({ ids: ["INE002A", "nope"] }))[1] === 400 && await count() === 17, "nothing typed in and no unknown code gets in");
   await add({ ids: ["INE694D", "INE158B"] }); ok(await count() === 17, "a company that is already here isn't made twice, also under a slightly different name");
-  await add({ ids: ["INE018A"], back: true }); const lt = co("lid = 'INE018A'"); ok(lt.name === "Larsen & Toubro" && lt.about === "" && lt.place === "India · NSE, BSE", "a new company is added with its name from the list");
-  raw.exec("INSERT INTO radar_follow (who, cid, at, back) SELECT 'other', cid, 'x', 0 FROM radar_co WHERE lid = 'INE018A'"); await add({ ids: ["INE018A"] }); ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_co WHERE lid = 'INE018A'").get().n === 1, "a second reader gets the same company");
+  await add({ ids: ["INE018A"] }); const lt = co("lid = 'INE018A'"); ok(lt.name === "Larsen & Toubro" && lt.about === "" && lt.place === "India · NSE, BSE", "a new company is added with its name from the list"); ok(raw.prepare("SELECT GROUP_CONCAT(lid) AS l FROM radar_co WHERE pol = 1").get().l === "INE018A", "only it still needs the Policy page");
+  raw.exec("INSERT INTO radar_follow (who, cid, at) SELECT 'other', cid, 'x' FROM radar_co WHERE lid = 'INE018A'"); await add({ ids: ["INE018A"] }); ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_co WHERE lid = 'INE018A'").get().n === 1, "a second reader gets the same company");
   ok(!(await radarAnswer(db, {}, "whatif", { text: "x" }, { client: { messages: { create: async p => { ok(!JSON.stringify(p).includes("Larsen"), "a company without a description isn't sent to the matching AI yet"); return msg('{"m":[]}'); } } }, t: at(300) }))[0].error, "What if still answers");
   await radarTick(db, {}, new Date("2027-04-01T06:04:00Z"), { client, getPolicy, getStocks }); const l2 = co("lid = 'INE018A'"); ok(l2.about.includes("none yet") && l2.checked && l2.moves, "its first description is written at once, then what moves it");
   // a new name, a changed code, a company that left the list

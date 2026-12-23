@@ -1281,7 +1281,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   = ONE system block with a 1-hour prompt cache (`readParams`; it must stay identical in every request, nothing that changes per request may go in it). Test: 9 of 10
   requests reused it; ~15-30% off story reading; it only pays above ~51% reuse. Real use: workflow models = radar-cache-live. Repeats aren't read twice (`same`); Sonnet groups stories of one
   development (`group`); Opus writes each company's "what moves it" + its Signals links
-  (`profile`) and "What if". New company = from the next story on, or with the tick "also today's stories and the Policy page". Limit $5/day (RADAR_DAY_USD);
+  (`profile`) and "What if". New company = the Policy page once (`policyLook`, `radar_co.pol`; once per company ever, no bell), then only stories read after it was added, no other look back, no tick box (owner, 23 Dec, Worker code 190). Limit $5/day (RADAR_DAY_USD);
   used up = stories wait. Marks Correct/Wrong + why (admin): wrong = gone at once; learning guide once a WEEK, Mondays from 28 Dec 2026 (`LEARN_FROM`).
   Matches kept forever. Own bell (push.js subs column `x`: 1 everything, 2 only the company itself; localStorage "radarBell"; shares the browser's one push
   address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|whatif|bell>. Page: four views (Events, Table,
@@ -1295,7 +1295,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   companies can't be added. A new company has no text until Opus writes it (`ready()` keeps it out of the matching until then).
   **Descriptions write and update themselves (owner, 23 Dec, Worker code 183; replaces the day's "Improve" box, code 182; owner: "the less users' friction the better"):** each company has
   ONE description (`radar_co.about`, NO word limit since code 187 (owner: "small companies 30 words, large ones more"; the AI decides, every sentence must help link news; `ABOUT_MAX` 4,000 characters is only a safety stop; first texts were ~120 words): owner read and approved the first 17, `RADAR_LONG` in radar-seed.js, loaded once; longer = more news linked, too long = weak links; page folds at 3 lines, "Read more"), shared by everyone who will ever follow it (one price per company), and it is all the matching AI knows. `review` (Opus +
-  web search, `REVIEW_SYSTEM`; one search, 2 for a first text, up to 3 with suggestions; an update, never a rewrite) runs from `reviewDue` in the minute timer: a new company at once, before its moves and first look
+  web search, `REVIEW_SYSTEM`; one search, 2 for a first text, up to 3 with suggestions; an update, never a rewrite) runs from `reviewDue` in the minute timer: a new company at once, before its moves and the Policy page
   (applied by itself); every 3 months (`REVIEW_DAYS` 90); just after midnight IST when a reader reported a mistake or 3 different people suggested something (`SUG_PEOPLE`). It also gets Radar's own
   headlines about the company since the last check. 3 tries a day. Page: "Last checked <date> · Next update <date, or tonight: feed's `soon`>" + a "Suggest a change" button (missing / wrong, 300 characters, ≤5 waiting per company; proof decides,
   not votes; the reader gets a thank-you and NO answer later: owner, 23 Dec). Tables `radar_sug`, `radar_rev` (old + new kept for good). Console → Content & AI → Radar companies: old and new side by side,

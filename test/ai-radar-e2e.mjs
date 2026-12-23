@@ -20,6 +20,7 @@ const getPolicy = async u => JSON.parse(fs.readFileSync("docs/" + u.split("/").p
 const T0 = Date.now(), bell = [];
 for (let i = 0; i < 45; i++) { // the clock runs a minute a round, starting at :01
   const l = await radarTick(db, {}, new Date(T0 + i * 60e3), { client, send: async x => bell.push(...x), getPolicy }); if (Object.keys(l).length) console.log("TICK " + i + " " + JSON.stringify(l));
+  if (!i) raw.exec("UPDATE radar_story SET st = 'new' WHERE st = 'idle' AND src != 'policy'; INSERT OR REPLACE INTO meta VALUES ('radar_wait', '1')"); // as if they had just come in
   if (i > 6 && !raw.prepare("SELECT COUNT(*) AS n FROM radar_req").get().n && !raw.prepare("SELECT COUNT(*) AS n FROM radar_story WHERE ev IS NULL AND same IS NULL AND k IN (SELECT k FROM radar_match)").get().n) break;
   await new Promise(r => setTimeout(r, i < 3 ? 1000 : 40e3));
 }
