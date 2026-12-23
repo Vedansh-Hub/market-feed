@@ -18,4 +18,9 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.175.0"
           workingDirectory: tools/bloomberg-test
-          command: deploy
+          command: delete --name mktflash-feed-test --force
+      - name: Check it is gone, and the live Worker still answers
+        run: |
+          sleep 10
+          curl -s -o /dev/null -w "test worker: %{http_code}\n" https://mktflash-feed-test.vedanshinfomarket.workers.dev/
+          curl -s -o /dev/null -w "live worker: %{http_code}\n" https://api.mktflash.in/health
