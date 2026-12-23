@@ -350,7 +350,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "4 · 2026-12-24 (Today's paper taken off the site)"; // shown by /reads/status
+const SIDE = "5 · 2026-12-24 (Today's paper taken off the site)"; // shown by /reads/status
 const CODE = "2026-12-23m (Radar: descriptions checked on quarter-end dates, new policies read the same hour)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1421,10 +1421,6 @@ export default {
       } catch (e) { console.log("alt failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
     // Today's paper was taken off the site on 24 Dec (owner); its code is kept in parked/paper/. (Pages still open somewhere ask here.)
-    if (url.pathname === "/paper/status") { // TEMPORARY: shows that the clean-up below ran
-      const r = await env.ARCHIVE.prepare("SELECT day, COUNT(*) AS n FROM paper_story GROUP BY day").all(), e = await env.ARCHIVE.prepare("SELECT paper, day FROM paper_ed").all();
-      return stamp(json(JSON.stringify({ stories: r.results, editions: e.results })), origin);
-    }
     if (url.pathname.startsWith("/paper")) return refuse(410, "Today's paper is no longer on MKT Flash.", origin);
     // X sends the owner's browser back here after "Authorize" (worker/xpost.js); the one-time state check is the lock.
     if (url.pathname === "/x/callback") {
@@ -1551,11 +1547,6 @@ export default {
     if (env.ARCHIVE && env.ALT_OFF !== "1" && [3, 8, 13, 18, 23, 28, 33, 38, 43, 48, 53, 58].includes(minute))
       ctx.waitUntil(altTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ALT_AI !== "0" && env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: "Signals" }) : null })
         .then(l => console.log("alt:", JSON.stringify(l))).catch(e => console.log("alt failed:", e.message)));
-    // TEMPORARY, one-off (owner, 24 Dec: "only leave 1 day entry which is today's"): the stored papers except 23 Dec's go.
-    if (env.ARCHIVE) ctx.waitUntil((async () => {
-      const db = env.ARCHIVE, has = await db.prepare("SELECT (SELECT COUNT(*) FROM paper_story WHERE day = '2026-12-23') AS keep, (SELECT COUNT(*) FROM paper_story WHERE day <> '2026-12-23') + (SELECT COUNT(*) FROM paper_ed WHERE day <> '2026-12-23') AS old").first();
-      if (has.keep && has.old) await db.batch([db.prepare("DELETE FROM paper_story WHERE day <> '2026-12-23'"), db.prepare("DELETE FROM paper_ed WHERE day <> '2026-12-23'"), db.prepare("DELETE FROM meta WHERE k LIKE 'paper!_%' ESCAPE '!'")]);
-    })().catch(e => console.log("paper clean-up failed:", e.message)));
     // Radar (22 Dec): reads what the six sources already published and matches it to the followed companies with Opus, in
     // half-price batches. Var RADAR_OFF = "1" stops it; RADAR_DAY_USD = the daily spending limit (default $5).
     if (env.ARCHIVE && env.RADAR_OFF !== "1")
