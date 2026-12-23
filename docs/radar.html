@@ -362,7 +362,7 @@ if (!window.MKTDevLocked) {
   }
   function search(v) { // best first; equally good ones: the bigger company first (the list's own order)
     const f = flat(v), w = words(v); if (!f) return [];
-    const rank = c => c.s.includes(f) || c.no === f ? 0 : f.length > 1 && c.i === f || c.f.startsWith(f) || c.s.some(x => x.startsWith(f)) ? 1 : w.length && w.every(q => c.w.some(x => x.startsWith(q))) ? 2 : f.length > 2 && c.f.includes(f) ? 3 : 9;
+    const rank = c => c.s.includes(f) || c.no === f ? 0 : f.length > 1 && (c.i === f || c.i + "l" === f) || c.f.startsWith(f) || c.s.some(x => x.startsWith(f)) ? 1 : w.length && w.every(q => c.w.some(x => x.startsWith(q))) ? 2 : f.length > 2 && c.f.includes(f) ? 3 : 9;
     return L.map(c => [rank(c), c]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
   }
   function addBox() {

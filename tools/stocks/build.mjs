@@ -21,7 +21,7 @@ const KEEP = /^(of|and|the|for|in)$/i, tidy = n => n.replace(/[A-Z][A-Z']{3,}/g,
 const caps = n => { const w = n.match(/[A-Za-z]{4,}/g) || []; return n === n.toUpperCase() || w.length > 1 && w.every(x => x === x.toUpperCase()); }; // "HINDUSTHAN INSULATORS and INDUSTRIES" too
 export const shown = n => { // "ABB INDIA LIMITED" → "ABB India"
   let s = String(n || "").replace(/\s+/g, " ").trim().replace(/[\s,.-]*\(?\b(limited|ltd)\b\.?\)?[\s.]*$/i, "").replace(/-\$$/, "").trim();
-  if (caps(s)) s = tidy(s).split(" ").map((w, i) => i && KEEP.test(w) ? w.toLowerCase() : w).join(" ");
+  if (caps(String(n))) s = tidy(s).split(" ").map((w, i) => i && KEEP.test(w) ? w.toLowerCase() : w).join(" ");
   return s;
 };
 export function merge(nse, sme, bse, fixes = {}) {
