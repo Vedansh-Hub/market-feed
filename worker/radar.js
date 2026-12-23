@@ -58,8 +58,9 @@ let schemaDone = false;
 export async function radarSchema(db) {
   if (schemaDone) return;
   for (const s of SCHEMA) await db.run(s);
-  // checked = last check of the description, rtry = failed tries "day|n|when" (an old column "hold" is unused); pol = 1: the Policy page is still to be read for it
-  for (const [c, type] of [["checked", "TEXT"], ["rtry", "TEXT"], ["lid", "TEXT"], ["ln", "TEXT"], ["sym", "TEXT"], ["pol", "INTEGER NOT NULL DEFAULT 0"]]) {
+  // checked = last check of the description, rtry = failed tries "day|n|when" (an old column "hold" is unused); pol = 1: the Policy page is still to be read for it,
+  // from the row after polr; gone = since when nobody follows it; since = its history starts here (see brokenChains)
+  for (const [c, type] of [["checked", "TEXT"], ["rtry", "TEXT"], ["lid", "TEXT"], ["ln", "TEXT"], ["sym", "TEXT"], ["pol", "INTEGER NOT NULL DEFAULT 0"], ["polr", "INTEGER NOT NULL DEFAULT 0"], ["gone", "TEXT"], ["since", "TEXT"]]) {
     try { await db.all(`SELECT ${c} FROM radar_co LIMIT 1`); }
     catch { try { await db.run(`ALTER TABLE radar_co ADD COLUMN ${c} ${type}`); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } }
   }
@@ -261,15 +262,26 @@ export async function plan(db, t, cos) {
   for (const p of chunk(st, 80)) await db.batch(p);
   return n;
 }
+// A company's history is shared by everyone who adds it, as long as somebody has followed it all along. Once nobody has for GONE_MS
+// (time for Undo) the chain is broken: its matches are deleted, and whoever adds it later starts fresh (owner, 23 Dec). Kept: the
+// description, the Policy page's matches (paid once, still true) and the owner's Correct / Wrong marks (they teach the AI; `since` hides them).
+export const GONE_MS = 10 * 60e3;
+export async function brokenChains(db, t) {
+  await db.batch([
+    ["UPDATE radar_co SET gone = ?, polr = CASE WHEN pol = 1 THEN polr ELSE (SELECT COALESCE(MAX(rowid), 0) FROM radar_story) END WHERE gone IS NULL AND cid NOT IN (SELECT cid FROM radar_follow)", [t.toISOString()]],
+    ["DELETE FROM radar_match WHERE mark IS NULL AND cid IN (SELECT cid FROM radar_co WHERE gone < ? AND cid NOT IN (SELECT cid FROM radar_follow)) AND k NOT IN (SELECT k FROM radar_story WHERE src = 'policy')", [new Date(t.getTime() - GONE_MS).toISOString()]]]);
+}
+// Someone adds a company nobody followed: after a real gap its history starts now, and only policies that came in meanwhile are read.
+const comeBack = (col, v, t) => [`UPDATE radar_co SET since = CASE WHEN gone < ?1 THEN ?2 ELSE since END, pol = CASE WHEN gone < ?1 THEN 1 ELSE pol END, gone = NULL WHERE ${col} = ?3 AND gone IS NOT NULL`, [new Date(t.getTime() - GONE_MS).toISOString(), t.toISOString(), v]];
 // The Policy page is read once for every new company (owner, 23 Dec: policies stay relevant for months), whoever adds it and only
 // the first time. Companies added together are read together. These matches never ring the bell (back = 1).
 export async function policyLook(db, t) {
-  const f = await db.all("SELECT cid, checked, rtry, about FROM radar_co WHERE pol = 1 AND at < ? AND cid IN (SELECT cid FROM radar_follow) ORDER BY cid", new Date(t.getTime() - 60e3).toISOString());
+  const f = await db.all("SELECT cid, checked, rtry, about, polr FROM radar_co WHERE pol = 1 AND at < ? AND cid IN (SELECT cid FROM radar_follow) ORDER BY cid", new Date(t.getTime() - 60e3).toISOString());
   if (!f.length || f.some(r => !described(r, t))) return 0; // their full descriptions first
-  const cids = f.filter(r => r.about).map(r => r.cid), st = []; let n = 0; if (!cids.length) return 0;
-  const rows = await db.all("SELECT k FROM radar_story WHERE src = 'policy' AND body IS NOT NULL AND st != 'new' ORDER BY rowid");
+  const cs = f.filter(r => r.about), cids = cs.map(r => r.cid), st = []; let n = 0; if (!cids.length) return 0;
+  const all = await db.all("SELECT k, rowid AS id FROM radar_story WHERE src = 'policy' AND body IS NOT NULL AND st != 'new' ORDER BY rowid"); if (!all.length) return 0; // not loaded yet
+  const rows = all.filter(r => r.id > Math.min(...cs.map(c => c.polr)));
   for (const p of chunk(rows.map(r => r.k), PER_REQ)) for (const c of chunk(cids, CO_PER_REQ)) { n++; st.push(["INSERT INTO radar_req (ks, cids, back, at) VALUES (?, ?, 1, ?)", [JSON.stringify(p), JSON.stringify(c), t.toISOString()]]); }
-  if (!n) return 0;
   st.push(["UPDATE radar_co SET pol = 0 WHERE cid IN (SELECT value FROM json_each(?))", [JSON.stringify(cids)]]);
   for (const p of chunk(st, 80)) await db.batch(p);
   return n;
@@ -394,9 +406,10 @@ export async function addListed(db, ids, t, get, who = "admin") {
   for (const r of rows) {
     st.push(["UPDATE radar_co SET lid = ? WHERE lid IS NULL AND nk = ? AND NOT EXISTS (SELECT 1 FROM radar_co WHERE lid = ?)", [r[0], nameKey(r[1]), r[0]]]); // here from before the list
     st.push(["INSERT INTO radar_co (name, nk, lid, ln, sym, place, about, at, pol) SELECT ?, ?, ?, ?, ?, ?, '', ?, 1 WHERE NOT EXISTS (SELECT 1 FROM radar_co WHERE lid = ?)", [r[1], "id:" + r[0], r[0], r[1], symOf(r), placeOf(r), at, r[0]]]); // Opus writes its description next
+    st.push(comeBack("lid", r[0], t));
     st.push(["INSERT OR IGNORE INTO radar_follow (who, cid, at) SELECT ?, cid, ? FROM radar_co WHERE lid = ?", [who, at, r[0]]]);
   }
-  for (const p of chunk(st, 78)) await db.batch(p);
+  for (const p of chunk(st, 80)) await db.batch(p);
   return { ok: true, n: rows.length };
 }
 // Once a day the companies here are held against the list: a new name is taken over (and Opus told, so the description names the old
@@ -601,6 +614,7 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
     if (!await getMeta(db, "radar_seed_v")) await step("seed", async () => { const n = await addCompanies(db, RADAR_SEED, t); await setMeta(db, "radar_seed_v", "1"); await setMeta(db, "radar_long_v", "1"); return n; });
     if (!await getMeta(db, "radar_long_v")) await step("long", () => loadLong(db, t));
     if (await getMeta(db, "radar_list_day") !== istDay(t) && m % 10 === 3 || !await getMeta(db, "radar_list_day")) await step("listed", async () => { const n = await syncListed(db, t, getStocks); await setMeta(db, "radar_list_day", istDay(t)); return n; });
+    await step("chains", () => brokenChains(db, t));
     const ready = async () => (await followed(db)).filter(c => c.about); // a company just added has no description yet: nothing to match with
     let cos = await ready();
     if (await getMeta(db, "radar_policy_day") !== istDay(t) && m % 10 === 0 || !await getMeta(db, "radar_policy_day")) await step("policy", () => collectPolicy(db, t, cos.length > 0, getPolicy));
@@ -638,8 +652,8 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const soon = new Set((await db.all("SELECT cid FROM radar_sug WHERE st = 'wait' GROUP BY cid HAVING SUM(kind = 'wrong') > 0 OR COUNT(DISTINCT who) >= ?", SUG_PEOPLE)).map(r => r.cid));
   const cos = (await followed(db)).map(c => ({ cid: c.cid, lid: c.lid, checked: c.checked, ...(soon.has(c.cid) ? { soon: 1 } : {}), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
-  const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k
-    WHERE m.mark IS NOT 0 AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
+  const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k JOIN radar_co c ON c.cid = m.cid
+    WHERE m.mark IS NOT 0 AND (s.src = 'policy' OR c.since IS NULL OR m.at >= c.since) AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
   const ks = JSON.stringify([...new Set(ms.map(m => m.k))]);
   const ss = await db.all("SELECT k, src, t, title, site, link, ev, same FROM radar_story WHERE k IN (SELECT value FROM json_each(?1)) OR same IN (SELECT value FROM json_each(?1))", ks);
   const evOf = new Map(ss.filter(s => s.ev).map(s => [s.k, s.ev]));
@@ -661,7 +675,7 @@ export async function radarAnswer(db, env, what, b, { client, bell, getStocks, t
   if (what === "mark") { const r = await mark(db, b, t); return [r, r.error ? 400 : 200]; }
   if (what === "remove") { await db.batch([["DELETE FROM radar_follow WHERE who = 'admin' AND cid = ?", [+b.cid || 0]]]); return [{ ok: true }, 200]; }
   if (what === "add") {
-    if (b.cid) { await db.batch([["INSERT OR IGNORE INTO radar_follow (who, cid, at) SELECT 'admin', cid, ? FROM radar_co WHERE cid = ?", [t.toISOString(), +b.cid]]]); return [{ ok: true, n: 1 }, 200]; } // Undo of "take off"
+    if (b.cid) { await db.batch([comeBack("cid", +b.cid, t), ["INSERT OR IGNORE INTO radar_follow (who, cid, at) SELECT 'admin', cid, ? FROM radar_co WHERE cid = ?", [t.toISOString(), +b.cid]]]); return [{ ok: true, n: 1 }, 200]; } // Undo of "take off"
     const r = await addListed(db, b.ids, t, getStocks); return [r, r.error ? 400 : 200];
   }
   if (what === "suggest") { const r = await suggest(db, b, t); return [r, r.error ? 400 : 200]; }
