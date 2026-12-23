@@ -46,10 +46,10 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS radar_match_mark ON radar_match (marka)",
   "CREATE TABLE IF NOT EXISTS radar_event (ev INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, at TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS radar_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, at TEXT NOT NULL, model TEXT, text TEXT NOT NULL, marks INTEGER NOT NULL)",
-  // Readers' suggestions about a description. kind: wrong / add. st: wait / yes (used) / had (was already there) / no. rid = the review that decided.
+  // Readers' suggestions about a description (their fate is only in the Console, readers get no answer: owner, 23 Dec). kind: wrong / add. st: wait / yes (used) / had (was already there) / no. rid = the review that decided.
   "CREATE TABLE IF NOT EXISTS radar_sug (id INTEGER PRIMARY KEY AUTOINCREMENT, cid INTEGER NOT NULL, who TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL, st TEXT NOT NULL DEFAULT 'wait', why TEXT, rid INTEGER)",
   "CREATE INDEX IF NOT EXISTS radar_sug_cid ON radar_sug (cid, st)",
-  // Every check of a description. kind: first / quarter / wrong / many / now / owner. st: saved / same (nothing to change) / wait (owner decides) / no / undone.
+  // Every check of a description. kind: first / quarter / wrong / many / now / owner. st: saved / same (nothing to change) / undone (no = older, not used).
   "CREATE TABLE IF NOT EXISTS radar_rev (rid INTEGER PRIMARY KEY AUTOINCREMENT, cid INTEGER NOT NULL, at TEXT NOT NULL, kind TEXT NOT NULL, old TEXT NOT NULL, about TEXT NOT NULL, note TEXT, st TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS radar_rev_st ON radar_rev (st, rid)",
   "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
@@ -58,11 +58,10 @@ let schemaDone = false;
 export async function radarSchema(db) {
   if (schemaDone) return;
   for (const s of SCHEMA) await db.run(s);
-  // checked = last check of the description, rtry = failed tries "day|n|when", hold = 1: the next new text waits for the owner's yes
-  // (the companies from before 23 Dec: the owner wanted to see old and new first).
-  for (const [c, type, then] of [["checked", "TEXT"], ["rtry", "TEXT"], ["hold", "INTEGER NOT NULL DEFAULT 0", "UPDATE radar_co SET hold = 1"]]) {
+  // checked = last check of the description, rtry = failed tries "day|n|when" (an old column "hold" is unused)
+  for (const [c, type] of [["checked", "TEXT"], ["rtry", "TEXT"]]) {
     try { await db.all(`SELECT ${c} FROM radar_co LIMIT 1`); }
-    catch { try { await db.run(`ALTER TABLE radar_co ADD COLUMN ${c} ${type}`); if (then) await db.run(then); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } }
+    catch { try { await db.run(`ALTER TABLE radar_co ADD COLUMN ${c} ${type}`); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } }
   }
   schemaDone = true;
 }
@@ -409,7 +408,7 @@ const described = (c, t) => !!c.checked || triesOf(c, t).n >= TRIES; // written,
 const useText = (cid, about) => ["UPDATE radar_co SET about = ?, moves = NULL, ptries = 0 WHERE cid = ? AND about != ?", [about, cid, about]];
 // One search costs about 8 cents all in (mostly reading what it finds), so a plain check gets one; suggestions get up to three.
 export async function review(db, client, cid, t, kind = "now", model = OPUS) {
-  const c = (await db.all("SELECT cid, name, place, about, at, checked, hold FROM radar_co WHERE cid = ?", +cid || 0))[0]; if (!c) return { error: "That company isn't on Radar" };
+  const c = (await db.all("SELECT cid, name, place, about, at, checked FROM radar_co WHERE cid = ?", +cid || 0))[0]; if (!c) return { error: "That company isn't on Radar" };
   const sug = await db.all("SELECT id, kind, text FROM radar_sug WHERE cid = ? AND st = 'wait' ORDER BY kind = 'wrong' DESC, id DESC LIMIT 40", c.cid);
   const news = await db.all("SELECT DISTINCT s.title, s.site, s.t FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = ? AND m.a = 1 AND m.p = 0 AND m.mark IS NOT 0 AND s.t > ? ORDER BY s.t DESC LIMIT 30", c.cid, c.checked || c.at);
   const text = `Today: ${istDay(t)}\nCompany: ${c.name} (${c.place || "listed"})\nLast check: ${c.checked ? istDay(new Date(c.checked)) : "never"}\nPresent description: ${c.about}\n\nReaders' suggestions:\n${sug.map((x, i) => `${i + 1}. ${x.kind === "wrong" ? "Something is wrong" : "Something is missing"}: ${x.text}`).join("\n") || "(none)"}\n\nHeadlines about it since the last check:\n${news.map(x => `- ${istDay(new Date(x.t))} ${x.title}${x.site ? ` (${x.site})` : ""}`).join("\n") || "(none)"}`;
@@ -417,19 +416,19 @@ export async function review(db, client, cid, t, kind = "now", model = OPUS) {
   const o = jsonOf(textOf(res), "about"), whole = clean(o?.about, 2000);
   const about = whole.length <= ABOUT_MAX ? whole : whole.slice(0, ABOUT_MAX).replace(/^(.*[.;])\s.*$/, "$1"); // a little too long: ends at a whole sentence
   if (about.length < 20) throw new Error("description: unreadable answer");
-  const st = about === c.about ? "same" : c.hold ? "wait" : "saved", at = t.toISOString();
+  const st = about === c.about ? "same" : "saved", at = t.toISOString();
   const by = new Map((Array.isArray(o.sug) ? o.sug : []).map(x => [+x?.n, x])), w = [
-    ["UPDATE radar_rev SET st = 'no' WHERE cid = ? AND st = 'wait'", [c.cid]], // an older proposal nobody decided on
     ["INSERT INTO radar_rev (cid, at, kind, old, about, note, st) VALUES (?, ?, ?, ?, ?, ?, ?)", [c.cid, at, kind, c.about, about, clean(o.note, 220) || null, st]],
     ["UPDATE radar_co SET checked = ?, rtry = NULL WHERE cid = ?", [at, c.cid]]];
   if (st === "saved") w.push(useText(c.cid, about));
-  if (st === "same") w.push(["UPDATE radar_co SET hold = 0 WHERE cid = ?", [c.cid]]);
   sug.forEach((x, i) => { const a = by.get(i + 1), r = ["yes", "had"].includes(a?.r) ? a.r : "no"; w.push(["UPDATE radar_sug SET st = ?, why = ?, rid = (SELECT MAX(rid) FROM radar_rev WHERE cid = ?) WHERE id = ?", [r, r === "no" ? clean(a?.w, 200) || "It couldn't be confirmed" : null, c.cid, x.id]]); });
   for (const p of chunk(w, 80)) await db.batch(p);
   return { cid: c.cid, st, old: c.about, about };
 }
 // Whose turn it is: new companies at once; the rest from midnight on, so everything suggested the day before is in.
 export async function reviewDue(db, client, t, max = 6) {
+  // Texts that waited for the owner's yes (code 183) go in use by themselves (owner, 23 Dec: nobody has to approve anything).
+  for (const r of await db.all("SELECT rid, cid, about FROM radar_rev WHERE st = 'wait' ORDER BY rid LIMIT 40")) await db.batch([["UPDATE radar_rev SET st = 'saved' WHERE rid = ?", [r.rid]], useText(r.cid, r.about)]);
   const mid = midnight(t).toISOString(), old = new Date(t.getTime() - REVIEW_DAYS * 864e5).toISOString();
   const all = await db.all(`SELECT c.cid, c.checked, c.rtry, (SELECT COUNT(*) FROM radar_sug s WHERE s.cid = c.cid AND s.st = 'wait' AND s.kind = 'wrong' AND s.at < ?1) AS wrong,
     (SELECT COUNT(DISTINCT s.who) FROM radar_sug s WHERE s.cid = c.cid AND s.st = 'wait' AND s.at < ?1) AS people FROM radar_co c WHERE c.cid IN (SELECT cid FROM radar_follow) ORDER BY c.checked IS NOT NULL, c.checked`, mid);
@@ -448,34 +447,24 @@ export async function suggest(db, b, t, who = "admin") {
   await db.batch([["INSERT INTO radar_sug (cid, who, kind, text, at) VALUES (?, ?, ?, ?, ?)", [cid, who, kind, text, t.toISOString()]]]);
   return { ok: true };
 }
-// The Console: every check with old and new text, what readers suggested, and the owner's yes / no / undo / own words.
+// The Console: every check with old and new text, what readers suggested; the owner can undo a change or write own words, but never has to.
 export async function profiles(db) {
   const cos = await db.all("SELECT c.cid, c.name, c.place, c.about, c.checked, (SELECT COUNT(*) FROM radar_sug s WHERE s.cid = c.cid AND s.st = 'wait') AS sug, (SELECT MAX(rid) FROM radar_rev r WHERE r.cid = c.cid AND r.st = 'saved') AS last FROM radar_co c WHERE c.cid IN (SELECT cid FROM radar_follow) ORDER BY c.name");
-  const revs = await db.all("SELECT r.*, c.name FROM radar_rev r JOIN radar_co c ON c.cid = r.cid WHERE r.st = 'wait' OR r.rid IN (SELECT rid FROM radar_rev ORDER BY rid DESC LIMIT 100) ORDER BY r.rid DESC");
+  const revs = await db.all("SELECT r.*, c.name FROM radar_rev r JOIN radar_co c ON c.cid = r.cid WHERE r.rid IN (SELECT rid FROM radar_rev ORDER BY rid DESC LIMIT 100) ORDER BY r.rid DESC");
   const sugs = await db.all("SELECT id, cid, kind, text, at, st, why, rid FROM radar_sug ORDER BY id DESC LIMIT 400");
   return { cos, revs, sugs, days: REVIEW_DAYS };
 }
-const takeBack = rid => ["UPDATE radar_sug SET st = 'no', why = 'Taken back after a second look' WHERE rid = ? AND st = 'yes'", [rid]];
 export async function decide(db, b, t) {
   if (b.do === "edit") { // the owner's own words
     const a = clean(b.about, ABOUT_MAX), c = (await db.all("SELECT cid, about FROM radar_co WHERE cid = ?", +b.cid || 0))[0]; if (!c || a.length < 10) return { error: "Write a few words about its business" };
-    if (a !== c.about) await db.batch([["UPDATE radar_rev SET st = 'no' WHERE cid = ? AND st = 'wait'", [c.cid]], ["INSERT INTO radar_rev (cid, at, kind, old, about, st) VALUES (?, ?, 'owner', ?, ?, 'saved')", [c.cid, t.toISOString(), c.about, a]], ["UPDATE radar_co SET hold = 0 WHERE cid = ?", [c.cid]], useText(c.cid, a)]);
+    if (a !== c.about) await db.batch([["INSERT INTO radar_rev (cid, at, kind, old, about, st) VALUES (?, ?, 'owner', ?, ?, 'saved')", [c.cid, t.toISOString(), c.about, a]], useText(c.cid, a)]);
     return { ok: true };
   }
-  const ids = (Array.isArray(b.rids) ? b.rids : [b.rid]).map(Number).filter(Boolean).slice(0, 100), w = []; let n = 0;
-  for (const rid of ids) {
-    const r = (await db.all("SELECT * FROM radar_rev WHERE rid = ?", rid))[0]; if (!r) continue;
-    if (b.do === "undo") {
-      const last = (await db.all("SELECT MAX(rid) AS n FROM radar_rev WHERE cid = ? AND st = 'saved'", r.cid))[0].n;
-      if (r.st !== "saved" || last !== rid) return { error: "Only the newest change can be undone" };
-      w.push(["UPDATE radar_rev SET st = 'undone' WHERE rid = ?", [rid]], useText(r.cid, r.old), takeBack(rid)); n++;
-    } else if (r.st === "wait" && (b.do === "yes" || b.do === "no")) {
-      w.push(["UPDATE radar_rev SET st = ? WHERE rid = ?", [b.do === "yes" ? "saved" : "no", rid]], ["UPDATE radar_co SET hold = 0 WHERE cid = ?", [r.cid]], b.do === "yes" ? useText(r.cid, r.about) : takeBack(rid)); n++;
-    }
-  }
-  if (!n) return { error: "That one was already decided" };
-  for (const p of chunk(w, 80)) await db.batch(p);
-  return { ok: true, n };
+  if (b.do !== "undo") return { error: "Unknown request" };
+  const r = (await db.all("SELECT * FROM radar_rev WHERE rid = ?", +b.rid || 0))[0];
+  if (r?.st !== "saved" || (await db.all("SELECT MAX(rid) AS n FROM radar_rev WHERE cid = ? AND st = 'saved'", r.cid))[0].n !== r.rid) return { error: "Only the newest change can be undone" };
+  await db.batch([["UPDATE radar_rev SET st = 'undone' WHERE rid = ?", [r.rid]], useText(r.cid, r.old), ["UPDATE radar_sug SET st = 'no', why = 'Taken back after a second look' WHERE rid = ? AND st = 'yes'", [r.rid]]]);
+  return { ok: true };
 }
 export async function addCompanies(db, list, t, back = 1, who = "admin") {
   const st = [], at = t.toISOString(); let n = 0;
@@ -602,8 +591,7 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
 // ---- the page's questions (all under /ai/radar/, master key checked by worker.js) ------------------------------------------
 export async function radarFeed(db, env, t = new Date(), days = 30) {
   await radarSchema(db);
-  const sugs = {}; for (const x of await db.all("SELECT s.cid, s.kind, s.text, s.at, CASE WHEN r.st = 'wait' THEN 'wait' ELSE s.st END AS st, s.why FROM radar_sug s LEFT JOIN radar_rev r ON r.rid = s.rid WHERE s.who = 'admin' AND s.at > ? ORDER BY s.id DESC LIMIT 300", new Date(t.getTime() - 120 * 864e5).toISOString())) (sugs[x.cid] ||= []).push({ kind: x.kind, text: x.text, at: x.at, st: x.st, why: x.why || "" });
-  const cos = (await followed(db)).map(c => ({ cid: c.cid, checked: c.checked, sug: (sugs[c.cid] || []).slice(0, 6), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
+  const cos = (await followed(db)).map(c => ({ cid: c.cid, checked: c.checked, name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
   const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k
     WHERE m.mark IS NOT 0 AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
@@ -630,7 +618,6 @@ export async function radarAnswer(db, env, what, b, { client, bell, t = new Date
   if (what === "add") { const n = await addCompanies(db, b.companies, t, b.back ? 1 : 0); return n ? [{ ok: true, n }, 200] : [{ error: "no company" }, 400]; }
   if (what === "suggest") { const r = await suggest(db, b, t); return [r, r.error ? 400 : 200]; }
   if (what === "profiles") return [await profiles(db), 200];
-  if (what === "count") return [{ wait: (await db.all("SELECT COUNT(*) AS n FROM radar_rev WHERE st = 'wait'"))[0].n }, 200];
   if (what === "decide") { const r = await decide(db, b, t); return [r, r.error ? 400 : 200]; }
   if (what === "bell") return bell ? bell(b) : [{ error: "Notifications are not available right now" }, 503];
   if (what === "find" || what === "whatif" || what === "check") {

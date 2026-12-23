@@ -430,7 +430,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // Badges: amber = join requests waiting, red = reported messages still to decide. Grey = plain counts.
   function badges() {
     const rep = roomInfo ? roomInfo.reported.filter(r => r.reports).length : 0;
-    return { radar: rdWait ? [rdWait, ""] : null, requests: counts.requests ? [counts.requests, ""] : null, reports: rep ? [rep, " r"] : null };
+    return { requests: counts.requests ? [counts.requests, ""] : null, reports: rep ? [rep, " r"] : null };
   }
   const plainCount = v => ({ members: counts.members, banned: counts.banned })[v];
   const badgeHtml = b => b ? `<span class="n${b[1]}">${b[0]}</span>` : "";
@@ -497,9 +497,9 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // The importance guide (AI): written and rewritten by the model itself from your flags (worker/rate.js).
   const AI_API = API.replace(/chat\/admin\/$/, "ai/");
   let guideV = 0, guideBusy = false;
-  // Radar's company descriptions (owner, 23 Dec): AI writes and checks them; here the owner sees old and new, says yes or no, undoes or edits.
-  let rdWait = 0, rdOpen = 0, rdEdit = 0, rdBusy = "", rdMsg = "", rdAll = false;
-  const RK = { first: "First description", quarter: "3-month check", wrong: "Reported mistake", many: "Suggestions from 3 people", now: "Checked by you", owner: "Your own words" }, RS = { saved: "In use", same: "Nothing to change", wait: "Waiting for you", no: "Not used", undone: "Undone" }, SS = { wait: "Waiting", yes: "Added", had: "Already there", no: "Not added" };
+  // Radar's company descriptions (owner, 23 Dec): AI writes and checks them; nothing waits for the owner; here old and new can be looked up, undone or edited.
+  let rdOpen = 0, rdEdit = 0, rdBusy = "", rdMsg = "";
+  const RK = { first: "First description", quarter: "3-month check", wrong: "Reported mistake", many: "Suggestions from 3 people", now: "Checked by you", owner: "Your own words" }, RS = { saved: "In use", same: "Nothing to change", no: "Not used", undone: "Undone" }, SS = { wait: "Waiting", yes: "Added", had: "Already there", no: "Not added" };
   // Words of b that a doesn't have, marked (longest common run of words).
   function diffW(a, b) {
     const A = a.split(/\s+/), B = b.split(/\s+/), k = w => w.toLowerCase().replace(/^[^\w]+|[^\w]+$/g, ""), T = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
@@ -512,16 +512,15 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   function rdRev(r, newest) {
     const dis = rdBusy ? " disabled" : "";
     return `<div class="it"><div class="l1"><b>${esc(r.name)}</b> <span class="meta">${RK[r.kind] || ""} · ${esc(when(r.at))} · ${RS[r.st]}</span></div>
-      ${r.st === "same" ? `<div class="txt">${esc(r.about)}</div>` : `<div class="r2"><div><small>${r.st === "wait" ? "Now" : "Before"}</small>${diffW(r.about, r.old)}</div><div class="nw"><small>${r.st === "wait" ? "New" : "After"}</small>${diffW(r.old, r.about)}</div></div>`}
+      ${r.st === "same" ? `<div class="txt">${esc(r.about)}</div>` : `<div class="r2"><div><small>Before</small>${diffW(r.about, r.old)}</div><div class="nw"><small>After</small>${diffW(r.old, r.about)}</div></div>`}
       ${r.note ? `<div class="meta">${esc(r.note)}</div>` : ""}${rdSugs(data.sugs.filter(x => x.rid === r.rid))}
-      ${r.st === "wait" ? `<div class="acts"><button type="button" class="main" data-a="rdYes" data-id="${r.rid}"${dis}>Use the new one</button><button type="button" data-a="rdNo" data-id="${r.rid}"${dis}>Keep the old one</button></div>` : newest ? `<div class="acts"><button type="button" data-a="rdUndo" data-id="${r.rid}"${dis}>Undo this change</button></div>` : ""}</div>`;
+      ${newest ? `<div class="acts"><button type="button" data-a="rdUndo" data-id="${r.rid}"${dis}>Undo this change</button></div>` : ""}</div>`;
   }
   function radarHtml() {
-    const w = data.revs.filter(r => r.st === "wait"), done = data.revs.filter(r => r.st !== "wait"), last = new Set(data.cos.map(c => c.last)), dis = rdBusy ? " disabled" : "";
+    const done = data.revs, last = new Set(data.cos.map(c => c.last)), dis = rdBusy ? " disabled" : "";
     const todo = data.cos.filter(c => !c.checked).length;
-    return `<div class="bar"><span>What Radar knows about each company. AI writes it when a company is added and checks it every ${data.days / 30} months, or the night after someone reports a mistake or 3 people suggest something.</span></div>
+    return `<div class="bar"><span>What Radar knows about each company. AI writes it when a company is added and checks it every ${data.days / 30} months, or the night after someone reports a mistake or 3 people suggest something. New texts go in use by themselves; you don't have to do anything here.</span></div>
       ${rdMsg ? `<div class="bar"><b class="warn">${esc(rdMsg)}</b></div>` : ""}${todo ? `<div class="bar"><b>${todo} ${todo === 1 ? "description is" : "descriptions are"} being written now</b></div>` : ""}
-      ${w.length ? `<div class="bar"><b>${w.length} waiting for you</b>${w.length > 1 ? `<button type="button" class="${rdAll ? "sure" : "main"}" data-a="rdAll"${dis}>${rdAll ? "Tap again to use all" : `Use all ${w.length}`}</button>` : ""}</div><div class="list">${w.map(r => rdRev(r)).join("")}</div>` : ""}
       <div class="bar"><b>Companies (${data.cos.length})</b></div><div class="list">${data.cos.map(c => { const s = data.sugs.filter(x => x.cid === c.cid && x.st === "wait"), op = rdOpen === c.cid; return `<div class="it"><button type="button" class="rh" data-a="rdOpen" data-id="${c.cid}" aria-expanded="${op}"><b>${esc(c.name)}</b><span class="meta">${c.checked ? "checked " + esc(when(c.checked)) : "being written"}${s.length ? ` · ${s.length} suggestion${s.length === 1 ? "" : "s"}` : ""} ${op ? "▴" : "▾"}</span></button>
         ${!op ? "" : rdEdit === c.cid ? `<textarea id="rdText" rows="6" maxlength="500" aria-label="Description">${esc(c.about)}</textarea><div class="acts"><button type="button" class="main" data-a="rdSave" data-id="${c.cid}"${dis}>Save</button><button type="button" data-a="rdEditOff">Cancel</button></div>`
           : `<div class="txt">${esc(c.about)}</div>${rdSugs(s)}<div class="acts"><button type="button" data-a="rdCheck" data-id="${c.cid}"${dis}>${rdBusy === "c" + c.cid ? "Checking… (up to 30 seconds)" : "Check now"}</button><button type="button" data-a="rdEditOn" data-id="${c.cid}"${dis}>Edit</button></div>`}</div>`; }).join("")}</div>
@@ -533,11 +532,10 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (a === "rdOpen") { rdOpen = rdOpen === id ? 0 : id; rdEdit = 0; return rdPaint(); }
     if (a === "rdEditOn") { rdEdit = id; rdPaint(); return $("#rdText").focus(); }
     if (a === "rdEditOff") { rdEdit = 0; return rdPaint(); }
-    if (a === "rdAll" && !rdAll) { rdAll = true; return rdPaint(); }
-    const body = a === "rdSave" ? { do: "edit", cid: id, about: $("#rdText").value } : a === "rdAll" ? { do: "yes", rids: data.revs.filter(r => r.st === "wait").map(r => r.rid) } : { do: { rdYes: "yes", rdNo: "no", rdUndo: "undo" }[a], rid: id };
-    rdBusy = a === "rdCheck" ? "c" + id : "x"; rdAll = false; if (a === "rdSave") b.disabled = true; else rdPaint();
+    const body = a === "rdSave" ? { do: "edit", cid: id, about: $("#rdText").value } : { do: "undo", rid: id };
+    rdBusy = a === "rdCheck" ? "c" + id : "x"; if (a === "rdSave") b.disabled = true; else rdPaint();
     try {
-      if (a === "rdCheck") { const r = await callAi("radar/check", { cid: id }); rdMsg = r.st === "same" ? "Checked: nothing to change." : r.st === "wait" ? "Checked: a new text is waiting for you." : "Checked and updated. Old and new are under Earlier checks."; }
+      if (a === "rdCheck") { const r = await callAi("radar/check", { cid: id }); rdMsg = r.st === "same" ? "Checked: nothing to change." : "Checked and updated. Old and new are under Earlier checks."; }
       else await callAi("radar/decide", body);
       rdEdit = 0;
     } catch (e) { if (e.message === "locked") return; rdMsg = e.message; }
@@ -775,7 +773,6 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (paused) needs.push(["r", "Chat is paused", "room"]);
     if (xqCount?.wait) needs.push(["a", `<b>${xqCount.wait}</b> X post${xqCount.wait === 1 ? "" : "s"} to review`, "xqueue"]);
     if (xqCount?.failed) needs.push(["r", `<b>${xqCount.failed}</b> X post${xqCount.failed === 1 ? "" : "s"} didn't go out`, "xqueue"]);
-    if (rdWait) needs.push(["a", `<b>${rdWait}</b> Radar description${rdWait === 1 ? "" : "s"} to look at`, "radar"]);
     if (due != null && due <= 0) needs.push(["g", "AI guide rewrite due within the hour", "guide"]);
     const needHtml = `<div class="needs"><span class="lbl">NEEDS YOU</span>${needs.length ? needs.map(([d, h, to]) => `<button type="button" class="np" data-view="${to}"><span class="dot ${d}"></span><span>${h}</span></button>`).join("")
       : `<span class="np"><span class="dot g"></span>All good, nothing needs you</span>`}</div>`;
@@ -1011,12 +1008,12 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   async function load(auto) {
     try {
       if (view === "summary" || view === "stats" || view === "visitors" || view === "vdays" || view === "cost") {
-        const [c, l, r, xq, rd] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null), callAi("radar/count", {}).catch(() => null)]); rdWait = rd?.wait ?? rdWait;
+        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null)]);
         counts = l.counts || counts; roomInfo = r || roomInfo; xqCount = xq || xqCount; data = { rows: [], c, req: l.rows || [] };
       }
       else if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
-      else if (view === "radar") { data = { rows: [], ...(await callAi("radar/profiles", {})) }; rdWait = data.revs.filter(r => r.st === "wait").length; }
+      else if (view === "radar") { data = { rows: [], ...(await callAi("radar/profiles", {})) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "xacct") { data = { rows: [], x: await callAi("x/status") }; }
       else if (view === "xqueue") { const q = await callAi("x/queue"); if (auto && data?.q && JSON.stringify(q) === JSON.stringify(data.q)) return; data = { rows: [], q }; (q.open || []).filter(r => r.draw).forEach(qDraw); } // the minute refresh with nothing new = no redraw

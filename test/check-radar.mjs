@@ -96,7 +96,7 @@ ok(sentReqs.length === n2 && S.today > 5 && (await radarFeed(db, {}, new Date("2
 ok((await radarAnswer(db, {}, "whatif", { text: "x" }, { client, t: new Date("2027-01-05T11:08:00Z") }))[1] === 429, "nor asked from the page");
 await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes on, nothing lost");
 { // descriptions: written once, checked every 3 months or the night after a mistake is reported, readers only suggest
-  const co = n => raw.prepare("SELECT cid, about, moves, checked, hold FROM radar_co WHERE cid = ?").get(n), A = (w, b, t = at(300), c = client) => radarAnswer(db, {}, w, b, { client: c, t }), tick = t => radarTick(db, {}, new Date(t), { client, getPolicy }), said = []; const plain0 = rev;
+  const co = n => raw.prepare("SELECT cid, about, moves, checked FROM radar_co WHERE cid = ?").get(n), A = (w, b, t = at(300), c = client) => radarAnswer(db, {}, w, b, { client: c, t }), tick = t => radarTick(db, {}, new Date(t), { client, getPolicy }), said = []; const plain0 = rev;
   ok(co(3).about.endsWith("; checked") && co(3).checked && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'first' AND st = 'saved'").get().n === 17, "every new company's description is written by itself, once");
   ok(sentReqs[0].params.system[0].text.includes("; checked"), "and before its first look");
   ok((await A("suggest", { cid: 3, kind: "wrong", text: "It no longer <b>sells</b> GPUs" }))[1] === 200 && (await A("suggest", { cid: 4, kind: "add", text: "It also sells scrap" }))[1] === 200 && (await A("suggest", { cid: 999, text: "hello there" }))[1] === 400 && (await A("suggest", { cid: 3, text: "x" }))[1] === 400, "suggest a mistake or an addition");
@@ -106,16 +106,16 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   ok(!said.length, "a mistake waits for the coming midnight");
   await tick("2026-12-23T18:35:00Z"); const u = said[0]?.messages[0].content || "";
   ok(said.length === 1 && /1\. Something is wrong: It no longer sells GPUs/.test(u) && said[0].model === "claude-opus-5-5" && said[0].tools[0].name === "web_search", "that night it is checked on the web; an addition from one person waits");
-  ok(co(3).about.startsWith("Rents AI") && raw.prepare("SELECT st FROM radar_sug WHERE cid = 3").get().st === "yes", "only that company is updated, and the reader sees Added");
-  const F3 = (await radarFeed(db, {}, new Date("2026-12-23T18:40:00Z"))).cos.find(c => c.cid === 3); ok(F3.sug[0].st === "yes" && F3.checked.startsWith("2026-12-23"), "the page gets the date and the answer");
+  ok(co(3).about.startsWith("Rents AI") && raw.prepare("SELECT st FROM radar_sug WHERE cid = 3").get().st === "yes", "only that company is updated, and the Console sees what was used");
+  const F3 = (await radarFeed(db, {}, new Date("2026-12-23T18:40:00Z"))).cos.find(c => c.cid === 3); ok(!("sug" in F3) && F3.checked.startsWith("2026-12-23"), "the page gets the date, never what became of a suggestion");
   raw.exec("INSERT INTO radar_sug (cid, who, kind, text, at) VALUES (4, 'b', 'add', 'two', '2026-12-23T10:00:00Z'), (4, 'c', 'add', 'three', '2026-12-23T10:00:00Z')"); await tick("2026-12-24T18:31:00Z");
   ok(said.length === 2 && /7\. /.test(said[1].messages[0].content) && raw.prepare("SELECT why FROM radar_sug WHERE cid = 4 AND st = 'no' ORDER BY id DESC").all().some(x => x.why === "No source says so"), "three people = checked that night, with every suggestion and the reason for a no");
   let [P1] = await A("profiles", {}); const r3 = P1.revs.find(r => r.cid === 3 && r.st === "saved" && r.kind === "wrong");
   ok(P1.cos.length === 17 && r3.old.endsWith("; checked") && r3.note === "GPU part corrected", "the Console sees old, new and why");
   await A("decide", { do: "undo", rid: r3.rid }); ok(co(3).about === r3.old && raw.prepare("SELECT st FROM radar_sug WHERE cid = 3").get().st === "no" && (await A("decide", { do: "undo", rid: r3.rid }))[1] === 400, "undo, once");
   await A("decide", { do: "edit", cid: 3, about: "My own words about it" }); ok(co(3).about === "My own words about it" && co(3).moves === null, "the owner's own words; what moves it is worked out again");
-  raw.exec("UPDATE radar_co SET hold = 1 WHERE cid = 5"); const was5 = co(5).about; ok((await A("check", { cid: 5 }))[0].st === "wait" && co(5).about === was5 && (await A("count", {}))[0].wait === 1, "a company from before: the new text waits for the owner");
-  const w5 = (await A("profiles", {}))[0].revs.find(r => r.st === "wait"); await A("decide", { do: "yes", rids: [w5.rid] }); ok(co(5).about.startsWith("Rents AI") && !co(5).hold && (await A("count", {}))[0].wait === 0, "yes = in use");
+  const was5 = co(5).about; raw.prepare("INSERT INTO radar_rev (cid, at, kind, old, about, st) VALUES (5, 'x', 'first', ?, 'Rents AI computers, the waiting text.', 'wait')").run(was5);
+  await tick("2026-12-24T18:40:00Z"); ok(co(5).about === "Rents AI computers, the waiting text." && !raw.prepare("SELECT 1 FROM radar_rev WHERE st = 'wait'").get(), "a text that waited for the owner goes in use by itself");
   const n0 = raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n; let bad = 0;
   rev = p => { bad++; return msg("no idea"); }; const day = "2027-03-25T"; for (const h of ["06:00", "06:01", "06:10", "06:11", "06:20", "06:30", "06:40"]) await tick(day + h + ":00Z");
   ok(bad > 0 && bad <= 17 * 3 && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n === n0, "an unreadable answer: three tries a day at most, nothing changed");
@@ -123,11 +123,11 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter' AND st = 'same'").get().n === 17 && co(3).about === "My own words about it", "after 3 months everyone is checked once; right texts stay word for word");
   const long = "A whole sentence here. ".repeat(40); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 500 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
 }
-{ // the live database from before: two new columns, and the owner's companies wait for a yes
+{ // the live database from before: the new columns are added
   const raw2 = new DatabaseSync(":memory:"), db2 = { all: async (q, ...p) => raw2.prepare(q).all(...p), run: async q => raw2.exec(q), batch: async l => l.forEach(([q, p]) => raw2.prepare(q).run(...p)) };
   raw2.exec("CREATE TABLE radar_co (cid INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nk TEXT NOT NULL UNIQUE, place TEXT, about TEXT NOT NULL, moves TEXT, sig TEXT, ptries INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL); INSERT INTO radar_co (name, nk, about, at) VALUES ('Old', 'old', 'Makes old things', 'x')");
   radarSchemaReset(); await radarSchema(db2); radarSchemaReset(); await radarSchema(db2); raw2.exec("INSERT INTO radar_co (name, nk, about, at) VALUES ('New', 'new', 'Makes new things', 'x')");
-  ok(raw2.prepare("SELECT hold FROM radar_co ORDER BY cid").all().map(r => r.hold).join() === "1,0", "companies from before wait for the owner's yes, new ones don't");
+  ok(raw2.prepare("SELECT checked, rtry FROM radar_co").all().length === 2, "the old database gets the new columns");
 }
 const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.cid, "What if");
 await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");
