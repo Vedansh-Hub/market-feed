@@ -634,6 +634,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `pending`, the open away card's range) and keeps a story with all its copies. Trimmed IDs go in `trimmedIds` (`ingest` ignores them: no
   re-adding as "new"); the feed ends with "Older headlines are in the Archive" (`olderHtml`). Tests: check-trim.mjs (rule),
   check-trim-page.mjs (Playwright, local, made-up headlines; not in CI).
+- **Guide button = ? in a circle, LAST icon at the top, after the bell, on every device (owner, 24 Dec, picked draft A, project files help-icon/sheet.png):** same `#guideBtn`, now an `.icon` in `.tools` with its own `.upd` dot; the cloud sits next to Refresh. Older notes that say ⓘ or "right of Refresh" mean this button.
 - **"How MKT Flash works" guide + ⓘ button (18 Dec, owner; was a book icon, owner: books mean notes):** `#guide` section after the
   feed (before the footer) explains every button/label for new readers and has a **"What's new"**
   list for existing ones (owner: the button stays for good, to announce new features). The ⓘ button

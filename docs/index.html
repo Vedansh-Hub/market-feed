@@ -85,7 +85,7 @@ html{-webkit-tap-highlight-color:transparent}
 .qclose{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--grey);cursor:pointer}
 @media(hover:hover){.qclose:hover{background:var(--chip);color:var(--ink)}}
 .qclose svg{width:16px;height:16px}
-/* Sync cloud (owner, 18 Dec: sync is the login for everything, so it sits in the top bar next to ⓘ and opens the
+/* Sync cloud (owner, 18 Dec: sync is the login for everything, so it sits in the top bar next to Refresh and opens the
    sync panel in place, docs/syncpanel.js). Green check = synced; red cross = sync off with saved headlines or a chat
    membership on this device only (was on the book button until 18 Dec). */
 .cloudbtn svg{width:19px;height:19px}
@@ -149,7 +149,7 @@ html:not(.isadmin) .adminonly{display:none!important} /* also in admin.js, which
 .madeby a svg{width:11px;height:11px;margin-left:4px;flex:none}
 @media(hover:hover){.madeby a:hover{filter:brightness(1.12);cursor:pointer}}
 .madeby a:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
-/* "How MKT Flash works" guide at the end of the page (ⓘ button in the top bar) */
+/* "How MKT Flash works" guide at the end of the page (? button in the top bar) */
 .guide{margin:8px 20px 4px;padding:20px 0 8px;scroll-margin-top:calc(var(--toph,64px) + 8px);outline:none}
 .guide h2{margin:0 0 4px;font-size:20px;font-weight:800;letter-spacing:-.02em}
 .glead{margin:0 0 14px;color:var(--grey);font-size:14px}
@@ -232,6 +232,9 @@ html:not(.isadmin) .adminonly{display:none!important} /* also in admin.js, which
 @media(hover:hover){.icon:hover{background:var(--chip);color:var(--ink)}}
 .icon[aria-pressed=true]{color:var(--red)}
 .icon svg{width:21px;height:21px}
+#guideBtn{position:relative}
+#guideBtn .upd{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:light-dark(#1f6feb,#3b82f6);box-shadow:0 0 0 2px var(--panel)}
+#guideBtn .upd[hidden]{display:none}
 /* Share menu: its CSS lives in docs/share.js (one menu for every page, owner 20 Dec) */
 
 /* Filters */
@@ -435,8 +438,8 @@ html.inapp .abadge{display:none}
  #banRow:not(:has(>.bc:only-of-type))>.bc :is([data-ib=go],[data-tb=go]) svg{width:16px;height:16px}
 }
 }
-/* "How MKT Flash works" banner (owner, 19 Dec night): same card, on a reader's FIRST visit only, with the blue ⓘ;
-   while it's on the page the top ⓘ is blue too (html.tourblue), so the reader learns where the guide lives. */
+/* "How MKT Flash works" banner (owner, 19 Dec night): same card, on a reader's FIRST visit only, with the blue ?;
+   while it's on the page the top ? is blue too (html.tourblue), so the reader learns where the guide lives. */
 #tourBan>svg{width:26px;height:26px;flex:none;color:light-dark(#1f6feb,#3b82f6)}
 html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 #install{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 20px 0;padding:10px 14px;border-radius:10px;background:light-dark(#fbefee,#2a1a1b);font-size:14px}
@@ -664,6 +667,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .brand em{padding:3px 7px 3px 5px;border-radius:6px}
   .tools{margin-left:auto;gap:0}
   .tools .icon{width:36px;height:36px}
+  #guideBtn .upd{top:4px;right:4px;width:7px;height:7px}
   .switch .x{display:none}
   .lvl .lw{display:none}
   .lvl button{padding:3px 7px;font-size:12px;min-height:26px;gap:3px}
@@ -698,6 +702,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .filters .pill{gap:6px}
   .filters .pill .pl{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .tpk{flex:1 1 0}
+  .tools .tpk{flex:none} /* even gaps between Aa, light/dark, bell and ? */
   .tpk .pill{width:100%;justify-content:space-between}
   .filters .pill{min-height:34px;padding:5px 11px;font-size:14px}
   .item{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:14px 12px}
@@ -944,8 +949,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <span id="viewers" class="viewers" title="Counting people online…" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span><svg class="vwait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span></span>
       <span class="vsep" aria-hidden="true"></span>
       <button id="refreshBtn" class="refresh" type="button" title="Refresh MKT Flash" aria-label="Refresh MKT Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><i class="upd" hidden></i></button>
-      <span class="vsep guidebtn" aria-hidden="true"></span>
-      <button id="guideBtn" class="refresh guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg><i class="upd" hidden></i></button>
       <span class="vsep" aria-hidden="true"></span>
       <button id="syncBtn" class="refresh cloudbtn" type="button" data-sync-cloud data-state="off" aria-controls="syncPanel" aria-expanded="false" aria-label="Sync" title="Sync: use MKT Flash on all your devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></button>
       <span class="vsep conbtn" aria-hidden="true" hidden></span>
@@ -970,6 +973,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         </button>
         <div id="bellPanel" class="tpanel narrow" role="dialog" aria-label="Notifications" hidden></div>
       </div>
+      <button id="guideBtn" class="icon guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.2h.01"/></svg><i class="upd" hidden></i></button>
     </div>
   </header>
 
@@ -999,7 +1003,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <p id="impHint" class="imphint">Switch to <b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b> for focused feeds.<i class="hintarr up" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i></p>
   <main id="feed"><div class="skel" aria-label="Loading headlines…" role="status"><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div><div class="sk"><i class="a"></i><div class="b"><i></i><i></i></div></div></div></main>
   <p class="foot" id="speed" hidden></p>
-  <!-- "How MKT Flash works" (owner, 18 Dec): the ⓘ button in the top bar jumps here. Stays for everyone:
+  <!-- "How MKT Flash works" (owner, 18 Dec): the ? button in the top bar jumps here. Stays for everyone:
        add a line to "What's new" (and raise GUIDE_NEW in the script) whenever a feature changes, so returning readers get the dot. -->
   <section id="guide" class="guide" aria-labelledby="guideTitle" tabindex="-1">
     <h2 id="guideTitle">How MKT Flash works</h2>
@@ -1041,9 +1045,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <li>Important news is now picked by AI: <span class="gred">red for important</span>, bronze for notable. Use the switch at the top to choose what you see.</li>
       </ul>
       <ul>
-        <li><span class="gred">Your sync code is your key: save it (the cloud at the top, next to ⓘ) to bring back your Notebook, settings and chat on a new phone or browser.</span></li>
+        <li><span class="gred">Your sync code is your key: save it (the cloud at the top, next to Refresh) to bring back your Notebook, settings and chat on a new phone or browser.</span></li>
         <li>A new look for the chat: reply to a message, react with 👍 🔥 😂, delete your own message within 10 minutes, and see how many people are in. Tap $RELIANCE or #NIFTY in a message to search the headlines.</li>
-        <li>Sync now has its own cloud at the top, next to ⓘ: tap it on any page for your code, without leaving where you are.</li>
+        <li>Sync now has its own cloud at the top, next to Refresh: tap it on any page for your code, without leaving where you are.</li>
       </ul>
       <ul>
         <li>Chat is here: invite-only, anyone can read. Tap the bubble <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span> next to Notebook.</li>
@@ -1056,7 +1060,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <li>Sync your Notebook and settings across devices: tap the cloud in your Notebook. No account needed.</li>
       </ul>
       <ul>
-        <li>This guide: tap the <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg></span> at the top any time to see how everything works and what's new.</li>
+        <li>This guide: tap the <span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.2h.01"/></svg></span> at the top any time to see how everything works and what's new.</li>
         <li>The Archive now goes back a whole year: pick any month, day or your own dates.</li>
       </ul>
       <ul>
@@ -1073,7 +1077,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt><span class="gb glive">Live</span></dt><dd>Connected: new headlines appear by themselves, no need to refresh. <b>Connecting…</b> = starting up; <b>Delayed</b> = the connection dropped and the page is retrying.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span> Number</dt><dd>How many people are reading MKT Flash right now.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span> Refresh</dt><dd>Reloads the site. A <span class="gdot"></span> blue dot means a newer version is out: tap to get it.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg></span> Info</dt><dd>Brings you here. A blue dot means something new was added to the list above.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5z"/></svg></span> Sync</dt><dd>Your Notebook, settings, chat and where you left off on all your devices, with a private sync code instead of an account. Green check = synced; red cross = sync is off, so your Notebook, settings and chat are only on this device. <span class="keepnote"><b class="kh">⚠ Save your sync code</b>Keep it somewhere safe (copy it, save the file or keep the QR). It's the one key that brings back your Notebook, settings and chat membership on a new device. Nobody can recover it for you.</span></dd>
         </dl>
       </div>
@@ -1084,6 +1087,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt><span class="gb">Aa</span></dt><dd>Text size: Large, Normal, Compact or Headlines only (no summaries, the most headlines per screen).</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span> Theme</dt><dd>Switches between light and dark. The Archive, Notebook, Chat, Policy, PIB, Insights and Signals pages have their own switch and remember their own choice.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Notifications. <b>In your notification panel</b>: Important headlines, Notable headlines and replies to you in the chat, as phone notifications, even when MKT Flash is closed (pick any mix; your browser asks for permission once; on iPhone, add MKT Flash to your Home Screen first). <b>Sounds</b>: a beep for important news or a reply, while MKT Flash is open.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.2h.01"/></svg></span> Help</dt><dd>Brings you here. A blue dot means something new was added to the list above.</dd>
         </dl>
       </div>
       <div class="gcard">
@@ -1137,7 +1141,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     </div>
   </section>
   <p class="foot">Headlines and summaries from the RSS feeds of CNBC-TV18, Economic Times, ET Now, Livemint, Business Standard, Hindu BusinessLine, The Hindu, Business Today, Times of India, ThePrint, CNBC (US), Financial Times (India), NDTV Profit, ET's industry sites (EnergyWorld, BFSI, Infra, Realty, Retail, Telecom, Pharma), Mercom India, PV Magazine India, Inc42, Mining.com, Indian Express, Financial Express, MediaNama, Renewable Watch, Powerline, Defense News, ETGovernment, T&amp;D India, Indian Infrastructure, Mining Technology, India Mining Review, RBI, SEBI and PIB. Each item links to the original article. Times in IST. Topic tags and “Important” / “Notable” are picked by an AI (Claude), not editorial judgement.</p>
-  <p class="foot synckey keepnote"><b class="kh">⚠ Your sync code is your key</b>MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to ⓘ) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
+  <p class="foot synckey keepnote"><b class="kh">⚠ Your sync code is your key</b>MKT Flash has no accounts: your Notebook, settings and chat membership live on this device. Turn on sync (<a href="#syncpanel" id="syncKeyLink">the cloud</a> at the top, next to Refresh) and save the code it gives you: copy it, save the file or keep the QR. On a new phone, or after clearing this browser, that code brings everything back. Nobody else can recover it for you, so keep it safe and private.</p>
   <p class="foot"><b>Not investment advice.</b> MKT Flash is a free, independent news reader: it shows public headlines and links to the publishers’ own articles. No logins, no cookies, no tracking: your settings stay on your own device.</p>
   <p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>
 </div>
@@ -1317,16 +1321,16 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const banReturning = !!store("lastSeen");
   let banOpen = false;
   const banShow = () => !banApp && banReturning && !store("instDone") && !(+store("instBanOff") > Date.now());
-  // First visit (owner, 19 Dec night): a "How MKT Flash works" card in the same spot, ⓘ in blue here and in the top bar.
+  // First visit (owner, 19 Dec night): a "How MKT Flash works" card in the same spot, ? in blue here and in the top bar.
   // Owner, 21 Dec: guide card on a reader's first 3 visits (until ✕ or "Show me"); readers from before = never (count 99).
   const banVisit = +(store("banVisits") || (banReturning ? 99 : 0)) + 1; store("banVisits", String(Math.min(banVisit, 99)));
   const tourShow = () => banVisit <= 3 && !store("tourBanOff");
   if (tourShow()) document.documentElement.classList.add("tourblue");
-  const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 16.5v-5"/><path d="M12 7.6h.01"/></svg>';
-  const tourHtml = () => `<div id="tourBan" role="region" aria-label="How MKT Flash works">${INFO}<div class="ibt"><b>How <span class="mkb">MKT <b>FLASH</b></span> works</b><span class="ibs">New here? Every button explained. Always under the blue ⓘ at the top.</span></div><button type="button" data-tb="go">Show me</button><button type="button" data-tb="x" aria-label="Hide" title="Hide">✕</button></div>`;
+  const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.2h.01"/></svg>';
+  const tourHtml = () => `<div id="tourBan" role="region" aria-label="How MKT Flash works">${INFO}<div class="ibt"><b>How <span class="mkb">MKT <b>FLASH</b></span> works</b><span class="ibs">New here? Every button explained. Always under the blue ? at the top.</span></div><button type="button" data-tb="go">Show me</button><button type="button" data-tb="x" aria-label="Hide" title="Hide">✕</button></div>`;
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>';
   const instHtml = () => `<div id="instBan" class="bc" role="region" aria-label="Install MKT Flash">${DL}<div class="ibt"><b>Install <span class="mkb">MKT <b>FLASH</b></span></b><span class="ibs">Opens full screen like an app.<i> Free, no app store.</i></span></div><button type="button" data-ib="go"><span class="bi">${DL}</span>Install app</button><button type="button" data-ib="x" aria-label="Hide for now" title="Hide for now">✕</button><div class="ibsteps"${banOpen ? "" : " hidden"}>${banOpen ? installSteps() : ""}</div></div>`;
-  const banHtml = () => { const t = tourShow() ? tourHtml().replace('id="tourBan"', 'id="tourBan" class="bc"').replace("New here? Every button explained. Always under the blue ⓘ at the top.", "Every button explained.<i> Always under the ⓘ at the top.</i>").replace('<button type="button" data-tb="go">Show me', '<button type="button" data-tb="go"><span class="bi">' + INFO + '</span>Show me') : "", i = (!banApp && !store("instDone") && !(+store("instBanOff") > Date.now())) ? instHtml() : ""; return t || i ? `<div id="banRow">${t}${i}</div>` : ""; };
+  const banHtml = () => { const t = tourShow() ? tourHtml().replace('id="tourBan"', 'id="tourBan" class="bc"').replace("New here? Every button explained. Always under the blue ? at the top.", "Every button explained.<i> Always under the ? at the top.</i>").replace('<button type="button" data-tb="go">Show me', '<button type="button" data-tb="go"><span class="bi">' + INFO + '</span>Show me') : "", i = (!banApp && !store("instDone") && !(+store("instBanOff") > Date.now())) ? instHtml() : ""; return t || i ? `<div id="banRow">${t}${i}</div>` : ""; };
 
   // Everything shown in Indian time, whatever the viewer's computer is set to.
   const TZ = "Asia/Kolkata";
@@ -1808,7 +1812,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (i >= 0) toast("Removed from Notebook");
     else if (!syncOn()) {
       // Sync hints (owner, 18 Dec: helpful, never pushy). The first bookmark ever: the toast offers sync
-      // once. While sync is off and the Notebook has something: a small red cross on the cloud next to ⓘ
+      // once. While sync is off and the Notebook has something: a small red cross on the cloud next to Refresh
       // (syncMark, run by nbMark). With sync on: the green check. Toast links open the sync panel in place.
       if (!store("syncHinted")) { store("syncHinted", "1"); toast("Saved to Notebook", "Sync to your other devices →", "#syncpanel"); }
       else toast("Saved to Notebook");
@@ -1899,7 +1903,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     moreWatch.disconnect();
     if (mark) moreWatch.observe(mark);
   }
-  // The guide sits below the feed: opened with ⓘ, no rows are added above it (it would slide away) until you go back
+  // The guide sits below the feed: opened with ?, no rows are added above it (it would slide away) until you go back
   // up into the headlines, or up a little and down again.
   let guideAt = -1, guideY = 0;
   addEventListener("scroll", () => {
@@ -3629,7 +3633,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     paintTheme();
     window.MKTSync?.now();
   });
-  // Personal sync (docs/sync.js, 18 Dec): the cloud next to ⓘ shows a green check while sync is on and a red cross
+  // Personal sync (docs/sync.js, 18 Dec): the cloud next to Refresh shows a green check while sync is on and a red cross
   // while it's off with saved headlines (docs/syncpanel.js paints it; it was on the book button until 18 Dec evening).
   // Bookmarks and the theme changed on another device show here at once (other settings: next open).
   function syncMark() { window.MKTSyncPanel?.paint(); }
@@ -3816,9 +3820,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   setTimeout(checkForUpdate, 5000); // after the headlines have loaded
   setInterval(checkForUpdate, UPDATE_EVERY);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastUpdateCheck > UPDATE_ON_RETURN) checkForUpdate(); });
-  // ⓘ button (owner, 18 Dec; was a book): jumps to "How MKT Flash works" at the end of the page.
+  // ? button (owner, 18 Dec; was a book, then an ? beside Refresh; after the bell since 24 Dec): jumps to "How MKT Flash works" at the end of the page.
   // GUIDE_NEW = date of the newest "What's new" line; raise it with every new line and
-  // readers who haven't opened the guide since get a blue dot on the ⓘ.
+  // readers who haven't opened the guide since get a blue dot on the ?.
   const GUIDE_NEW = "2026-12-22a"; // any later string works ("c" = third update that day)
   const guideDot = () => { let s = ""; try { s = localStorage.getItem("guideSeen") || ""; } catch {} for (const d of document.querySelectorAll("#guideBtn .upd")) d.hidden = s >= GUIDE_NEW; };
   guideDot();
@@ -3859,6 +3863,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script src="fresh.js" defer></script><!-- force update orders from the Console (owner, 19 Dec); the dot itself is this page's own -->
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
 <script src="share.js" defer></script><!-- share menu + picture cards (owner, 20 Dec) -->
-<script src="syncpanel.js" defer></script><!-- the cloud next to ⓘ: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
+<script src="syncpanel.js" defer></script><!-- the cloud next to Refresh: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
 </body>
 </html>

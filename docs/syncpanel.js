@@ -1,5 +1,5 @@
 // MKT Flash sync panel (owner, 18 Dec): sync is the one "login" for everything (Notebook, settings, chat), so it
-// no longer lives inside the Notebook page. Every page has a cloud button (main page: next to ⓘ; Notebook and chat:
+// no longer lives inside the Notebook page. Every page has a cloud button (main page: next to Refresh; Notebook and chat:
 // in the header). Tapping it opens this small panel right where you are: status, your code with Copy / Save as file /
 // Share / QR, "I have a code", Turn off. Needs sync.js (window.MKTSync) loaded first.
 //

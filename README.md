@@ -113,7 +113,7 @@ across 38 sources, newest first, with exact times in IST.
 - **Chat** (mktflash.in/chat): one invite-only room; anyone can read, approved readers
   post under a private chat name (replies, reactions, @mentions, polls, search, 30 days of history) (ask to join by DM to @mktFlashfeed on X); the sync code
   is the chat's login
-- **ⓘ "How MKT Flash works"**: explains every button and label, with a What's new box
+- **? "How MKT Flash works"** (after the bell): explains every button and label, with a What's new box
 
 **Comfort**
 - Market status in IST ("Markets open", "Markets closed", "Pre-open", "Closing session"; times and holidays in the tooltip)
