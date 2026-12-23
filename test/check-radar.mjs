@@ -100,6 +100,7 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   ok(co(3).about.endsWith("; checked") && co(3).checked && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'first' AND st = 'saved'").get().n === 17, "every new company's description is written by itself, once");
   ok(sentReqs[0].params.system[0].text.includes("; checked"), "and before its first look");
   ok((await A("suggest", { cid: 3, kind: "wrong", text: "It no longer <b>sells</b> GPUs" }))[1] === 200 && (await A("suggest", { cid: 4, kind: "add", text: "It also sells scrap" }))[1] === 200 && (await A("suggest", { cid: 999, text: "hello there" }))[1] === 400 && (await A("suggest", { cid: 3, text: "x" }))[1] === 400, "suggest a mistake or an addition");
+  { const f = (await A("feed", {}))[0].cos, at = n => f.find(c => c.cid === n); ok(at(3).soon === 1 && !at(4).soon, "a reported mistake shows the next update as tonight, a missing fact doesn't"); }
   for (let i = 0; i < 5; i++) await A("suggest", { cid: 4, text: "again and again" }); ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_sug WHERE cid = 4").get().n === 5, "five waiting at most for one company");
   rev = p => { said.push(p); return msg(JSON.stringify({ about: "Rents AI computers to startups and the government.", note: "GPU part corrected", sug: [{ n: 1, r: "yes" }, { n: 2, r: "no", w: "No source says so" }] })); };
   await tick("2026-12-22T21:30:00Z"); // 3 AM on the 23rd: suggested at 2:31 AM = after this midnight

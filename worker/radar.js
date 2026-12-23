@@ -605,7 +605,9 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
 // ---- the page's questions (all under /ai/radar/, master key checked by worker.js) ------------------------------------------
 export async function radarFeed(db, env, t = new Date(), days = 30) {
   await radarSchema(db);
-  const cos = (await followed(db)).map(c => ({ cid: c.cid, checked: c.checked, name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
+  // soon = the next check of the description is tonight, not in 3 months (the same rule as reviewDue)
+  const soon = new Set((await db.all("SELECT cid FROM radar_sug WHERE st = 'wait' GROUP BY cid HAVING SUM(kind = 'wrong') > 0 OR COUNT(DISTINCT who) >= ?", SUG_PEOPLE)).map(r => r.cid));
+  const cos = (await followed(db)).map(c => ({ cid: c.cid, checked: c.checked, ...(soon.has(c.cid) ? { soon: 1 } : {}), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
   const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k
     WHERE m.mark IS NOT 0 AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
