@@ -1,0 +1,19 @@
+name: Stock list
+
+# Checks the official company lists of NSE and BSE (Radar's "Add stocks" list).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["tools/stocks/**", ".github/workflows/stock-list.yml"]
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/stocks/probe.mjs
