@@ -275,6 +275,7 @@ export async function brokenChains(db, t) {
     ["DELETE FROM radar_match WHERE mark IS NULL AND cid IN (SELECT cid FROM radar_co WHERE gone < ? AND cid NOT IN (SELECT cid FROM radar_follow)) AND k NOT IN (SELECT k FROM radar_story WHERE src = 'policy')", [new Date(t.getTime() - GONE_MS).toISOString()]]]);
 }
 // Someone adds a company nobody followed: after a real gap its history starts now, and only policies that came in meanwhile are read.
+// Policies it matched before stay, except old versions of entries that have changed or left the tracker (no body: collectPolicy; radarFeed hides them).
 const comeBack = (col, v, t) => [`UPDATE radar_co SET since = CASE WHEN gone < ?1 THEN ?2 ELSE since END, pol = CASE WHEN gone < ?1 THEN 1 ELSE pol END, gone = NULL WHERE ${col} = ?3 AND gone IS NOT NULL`, [new Date(t.getTime() - GONE_MS).toISOString(), t.toISOString(), v]];
 // The Policy page is read once for every new company (owner, 23 Dec: policies stay relevant for months), whoever adds it and only
 // the first time. Companies added together are read together. These matches never ring the bell (back = 1).
@@ -656,7 +657,7 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const cos = (await followed(db)).map(c => ({ cid: c.cid, lid: c.lid, checked: c.checked, ...(soon.has(c.cid) ? { soon: 1 } : {}), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
   const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k JOIN radar_co c ON c.cid = m.cid
-    WHERE m.mark IS NOT 0 AND (s.src = 'policy' OR c.since IS NULL OR m.at >= c.since) AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
+    WHERE m.mark IS NOT 0 AND (c.since IS NULL OR m.at >= c.since OR (s.src = 'policy' AND s.body IS NOT NULL)) AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
   const ks = JSON.stringify([...new Set(ms.map(m => m.k))]);
   const ss = await db.all("SELECT k, src, t, title, site, link, ev, same FROM radar_story WHERE k IN (SELECT value FROM json_each(?1)) OR same IN (SELECT value FROM json_each(?1))", ks);
   const evOf = new Map(ss.filter(s => s.ev).map(s => [s.k, s.ev]));
