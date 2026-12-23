@@ -1,19 +1,33 @@
 name: Stock list
 
-# Checks the official company lists of NSE and BSE (Radar's "Add stocks" list).
+# Radar's "Add stocks" list: every company on NSE and BSE, from the exchanges' own lists (tools/stocks/build.mjs → docs/stocks.json).
+# On main it starts "Publish site" afterwards, because a push made by a workflow does not start other workflows.
 on:
   workflow_dispatch:
   push:
-    branches: ["claude/**"]
-    paths: ["tools/stocks/**", ".github/workflows/stock-list.yml"]
-
+    branches: [main, "claude/**"]
+    paths: ["tools/stocks/**"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: stock-list-${{ github.ref }}
 jobs:
   list:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/stocks/probe.mjs
+      - run: node tools/stocks/build.mjs
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "stock-list-bot"; git config user.email "stock-list-bot@users.noreply.github.com"
+          git add docs/stocks.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -qm "Company list refreshed from NSE and BSE"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_NAME" = "main" ]; then gh workflow run publish-site.yml --ref main; fi
