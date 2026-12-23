@@ -109,6 +109,10 @@ export const READ_FEEDS = Object.freeze([
   // Swarajya (owner's shortlist): its RSS is empty and its pages are drawn by script, but its Google news sitemap lists
   // every story with title + time (20 Dec; replaced the once-a-day AI web search, which had not run yet).
   { site: "Swarajya", url: "https://swarajyamag.com/news_sitemap.xml", sitemap: true, sift: true },
+  // Down To Earth (owner, 23 Dec): climate, water, farming, energy and policy. Its RSS feed lists only the
+  // newest story or two and is often empty (23 Dec), so its Google news sitemap is read: every story of the last 2-3 days
+  // with its time. Plenty of daily news in it (weather, wildlife, health), so Haiku's strict title check comes first.
+  { site: "Down To Earth", url: "https://www.downtoearth.org.in/news_sitemap.xml", sitemap: true, sift: true },
   // (20 Dec: Mining.com, Moneycontrol, Financial Express, Indian Express and ETAuto were added here through Google News,
   // which then refused Cloudflare's servers (503). Mining.com, Indian Express and Financial Express went into the LIVE feed
   // instead (owner: "these belong to the live feed"); Moneycontrol and ETAuto wait for the owner's pick.)
@@ -328,7 +332,7 @@ export function readId(link) {
 
 // Clean-up (owner: "anything below is left out"; these never need the AI): letters, daily round-ups, deals and
 // shopping lists, quizzes, newsletters' housekeeping, podcasts/videos without text.
-const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quick edit|\bquiz\b|crossword|horoscope|\bdeals?\b.*\b(today|sale|off)\b|\bbest .{0,40}\b(to buy|deals|gifts?)\b|\b\d+ (things|gifts|best|products)\b|gift guide|\bsponsored\b|\bpodcast\b|\bvideo:|^watch:|\bwebinar\b|\bevent calendar\b|\bjob(s)? board\b|this week in pictures|^(bullion cues|crude check|index outlook|movers (&|and) shakers|f&o strategy|bandu|tax query|us market outlook|stock picks?|stocks to buy|big trade|mutual fund (corner|query)|investment query|technical analysis)\b|^chart of the week/i;
+const SKIP = /letters? to the editor|^letters\b|reading list|weekly tidbits|quick edit|\bquiz\b|crossword|horoscope|\bdeals?\b.*\b(today|sale|off)\b|\bbest .{0,40}\b(to buy|deals|gifts?)\b|\b\d+ (things|gifts|best|products)\b|gift guide|\bsponsored\b|\bpodcast\b|\bvideo:|^watch:|\bwebinar\b|\bevent calendar\b|\bjob(s)? board\b|this week in pictures|^(bullion cues|crude check|index outlook|movers (&|and) shakers|f&o strategy|bandu|tax query|us market outlook|stock picks?|stocks to buy|big trade|mutual fund (corner|query)|investment query|technical analysis)\b|^chart of the week|^daily weather tracker\b|^simply put:/i; // last two: Down To Earth's weather log and cartoons
 // Not in English (owner, 21 Dec: Hindi pieces from Business Today's site): a title with Indian-script words.
 const NOT_ENGLISH = /[\u0900-\u0DFF]{2,}/;
 export const skipTitle = title => SKIP.test(title) || NOT_ENGLISH.test(title);

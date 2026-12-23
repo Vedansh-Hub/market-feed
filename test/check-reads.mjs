@@ -66,7 +66,7 @@ ok(asked.join(" ") === [0, 30, 21, 25, 0, 30].map(i => READ_FEEDS[i].url).join("
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 49 && new Set(READ_FEEDS.map(f => f.site)).size === 43, "49 feeds/pages from 43 named sources (7 FT section feeds share one name)");
+ok(READ_FEEDS.length === 50 && new Set(READ_FEEDS.map(f => f.site)).size === 44, "50 feeds/pages from 44 named sources (7 FT section feeds share one name)");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -467,6 +467,9 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(sm.length === 2 && sm[0].published === "2026-12-20T11:37:44.348Z" && !sm[0].why && sm[1].why === "brief", "news sitemap: title, time; the site's 'News Brief' = plain news, left out");
   const sw = M.READ_FEEDS.find(f => f.site === "Swarajya");
   ok(sw && sw.sitemap && !M.SEARCH_SOURCES.some(x => x.site === "Swarajya"), "Swarajya read from its news sitemap");
+  const de = M.READ_FEEDS.find(f => f.site === "Down To Earth");
+  ok(de && de.sitemap && de.sift && de.url.endsWith("/news_sitemap.xml"), "Down To Earth read from its news sitemap, through the title check");
+  ok(M.skipTitle("Daily weather tracker: Fresh snowfall forecast in Himalayas") && M.skipTitle("Simply Put: Sky's the limit") && !M.skipTitle("Four in five Indian battery storage projects assessed face financial risks: IEEFA"), "Down To Earth's weather log and cartoons skipped, its analysis kept");
 
   // A Google News source: stored with Google's link, never opened, no key points; same title twice = once.
   const db = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
