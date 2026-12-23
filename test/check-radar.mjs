@@ -1,7 +1,7 @@
 // Radar (worker/radar.js) on node:sqlite with a made-up AI: what is read, once, by whom; retries; the daily limit; repeats;
 // grouping; marks and the weekly guide; the bell. No network.
 import { DatabaseSync } from "node:sqlite";
-import { radarTick, radarFeed, radarAnswer, radarSchema, radarSchemaReset, readMatches, jsonOf, policyStories, signalLine, findOne, nameKey, hlKey, spent, guideFor, RADAR_SYSTEM, REVIEW_SYSTEM, PROFILE_SYSTEM, WORDING } from "../worker/radar.js";
+import { radarTick, radarFeed, radarAnswer, radarSchema, radarSchemaReset, readMatches, jsonOf, policyStories, signalLine, nameKey, hlKey, spent, syncListed, guideFor, RADAR_SYSTEM, REVIEW_SYSTEM, PROFILE_SYSTEM, WORDING } from "../worker/radar.js";
 import { RADAR_SEED, RADAR_LONG } from "../worker/radar-seed.js";
 import { entryKey } from "../policy/highlights.mjs";
 import { SERIES } from "../worker/altdata.js";
@@ -44,7 +44,10 @@ const client = { batches: {
     if (s.startsWith("You write a short guide")) return msg("Rules\n- " + "Copper links to Sunlite are wanted. ".repeat(4));
     if (s.includes("What if") || p.messages[0].content.startsWith("What if")) return msg('{"m":[{"n":10,"w":"Its raw material","c":"costs"}]}');
     return msg("{}"); } } };
-let bell = []; const run = min => radarTick(db, {}, at(min), { client, send: async l => bell.push(l), getPolicy });
+import { readFileSync } from "node:fs";
+import { merge, readCsv, shown, issuer, refuse } from "../tools/stocks/build.mjs";
+const SL = JSON.parse(readFileSync(new URL("../docs/stocks.json", import.meta.url), "utf8")); let getStocks = async () => SL;
+let bell = []; const run = min => radarTick(db, {}, at(min), { client, send: async l => bell.push(l), getPolicy, getStocks });
 
 await run(0);
 const st = Object.fromEntries(raw.prepare("SELECT k, st FROM radar_story").all().map(r => [r.k, r.st]));
@@ -82,21 +85,21 @@ const m = cu.m.filter(x => x.k), [r, code] = await radarAnswer(db, {}, "mark", {
 ok(code === 200 && r.ok && !(await radarFeed(db, {}, at(161))).events.some(e => e.id === cu.id && e.m.some(x => m.some(y => y.k === x.k && y.cid === x.cid))), "Wrong = gone from the page at once");
 ok((await radarAnswer(db, {}, "mark", { cid: 1, v: 5 }))[1] === 400, "a bad mark is refused");
 await run(200); ok(!await guideFor(db, at(200)), "no guide before Monday 28 December");
-await radarTick(db, {}, new Date("2026-12-27T18:31:00Z"), { client, getPolicy });
+await radarTick(db, {}, new Date("2026-12-27T18:31:00Z"), { client, getPolicy, getStocks });
 const g = await guideFor(db, new Date("2026-12-27T18:31:00Z")); ok(g?.day === "2026-12-28" && g.marks === 1, "Monday 12:01 AM IST: guide written from the marks (one per card)");
 const w = direct.find(p => p.system.startsWith("You write a short guide")).messages[0].content; ok(/WRONG \(Too far\) \| Sunlite/.test(w), "with the owner's reason");
-const d0 = direct.length; await radarTick(db, {}, new Date("2026-12-28T10:00:00Z"), { client, getPolicy }); await radarTick(db, {}, new Date("2027-01-03T18:35:00Z"), { client, getPolicy });
+const d0 = direct.length; await radarTick(db, {}, new Date("2026-12-28T10:00:00Z"), { client, getPolicy, getStocks }); await radarTick(db, {}, new Date("2027-01-03T18:35:00Z"), { client, getPolicy, getStocks });
 ok(!direct.slice(d0).some(p => p.system.startsWith("You write a short guide")), "once a week, and only when there are new marks");
 // limit
 raw.prepare("INSERT INTO ai_use VALUES ('2027-01-05','Radar','claude-opus-5-5',1,1,2600000,0,0,0,0,0)").run();
 raw.prepare("INSERT INTO items VALUES ('z','2027-01-05T09:00:00Z',?,'')").run(JSON.stringify({ title: "Copper again", seen: "2027-01-05T09:00:00Z", site: "ET", link: "l" }));
-const n2 = sentReqs.length, L = t => radarTick(db, {}, new Date(t), { client, getPolicy });
+const n2 = sentReqs.length, L = t => radarTick(db, {}, new Date(t), { client, getPolicy, getStocks });
 await L("2027-01-05T10:06:00Z"); await L("2027-01-05T11:06:00Z"); const S = await spent(db, new Date("2027-01-05T11:08:00Z"));
 ok(sentReqs.length === n2 && S.today > 5 && (await radarFeed(db, {}, new Date("2027-01-05T11:08:00Z"))).money.capped, "past $5 nothing is sent");
 ok((await radarAnswer(db, {}, "whatif", { text: "x" }, { client, t: new Date("2027-01-05T11:08:00Z") }))[1] === 429, "nor asked from the page");
 await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes on, nothing lost");
 { // descriptions: written once, checked every 3 months or the night after a mistake is reported, readers only suggest
-  const co = n => raw.prepare("SELECT cid, about, moves, checked FROM radar_co WHERE cid = ?").get(n), A = (w, b, t = at(300), c = client) => radarAnswer(db, {}, w, b, { client: c, t }), tick = t => radarTick(db, {}, new Date(t), { client, getPolicy }), said = []; const plain0 = rev;
+  const co = n => raw.prepare("SELECT cid, about, moves, checked FROM radar_co WHERE cid = ?").get(n), A = (w, b, t = at(300), c = client) => radarAnswer(db, {}, w, b, { client: c, t }), tick = t => radarTick(db, {}, new Date(t), { client, getPolicy, getStocks }), said = []; const plain0 = rev;
   ok(co(3).about.endsWith("; checked") && co(3).checked && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'first' AND st = 'saved'").get().n === 17, "every new company's description is written by itself, once");
   ok(sentReqs[0].params.system[0].text.includes("; checked"), "and before its first look");
   ok((await A("suggest", { cid: 3, kind: "wrong", text: "It no longer <b>sells</b> GPUs" }))[1] === 200 && (await A("suggest", { cid: 4, kind: "add", text: "It also sells scrap" }))[1] === 200 && (await A("suggest", { cid: 999, text: "hello there" }))[1] === 400 && (await A("suggest", { cid: 3, text: "x" }))[1] === 400, "suggest a mistake or an addition");
@@ -136,14 +139,34 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
 }
 const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.cid, "What if");
 await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");
-await radarAnswer(db, {}, "add", { companies: [{ name: "Vadilal Industries Ltd.", about: "again" }, { name: "Nvidia", place: "US", about: "AI chips" }] }, { t: at(300) }); ok((await radarFeed(db, {}, at(300))).cos.length === 17, "the same company isn't added twice");
+{ // companies are picked from the list
+  const co = q => raw.prepare("SELECT * FROM radar_co WHERE " + q).get(), add = (b, m = 300) => radarAnswer(db, {}, "add", b, { t: at(m), getStocks }), count = async () => (await radarFeed(db, {}, at(300))).cos.length;
+  ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_co WHERE lid IS NOT NULL").get().n === 17, "the first 17 companies got their codes from the list");
+  ok((await add({ cid: 1 }))[1] === 200 && await count() === 17, "Undo puts a company back");
+  ok((await add({ companies: [{ name: "Typed Ltd", about: "x" }] }))[1] === 400 && (await add({ ids: ["INE999Z"] }))[1] === 400 && (await add({ ids: ["INE002A", "nope"] }))[1] === 400 && await count() === 17, "nothing typed in and no unknown code gets in");
+  await add({ ids: ["INE694D", "INE158B"] }); ok(await count() === 17, "a company that is already here isn't made twice, also under a slightly different name");
+  await add({ ids: ["INE018A"], back: true }); const lt = co("lid = 'INE018A'"); ok(lt.name === "Larsen & Toubro" && lt.about === "" && lt.place === "India · NSE, BSE", "a new company is added with its name from the list");
+  raw.exec("INSERT INTO radar_follow (who, cid, at, back) SELECT 'other', cid, 'x', 0 FROM radar_co WHERE lid = 'INE018A'"); await add({ ids: ["INE018A"] }); ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_co WHERE lid = 'INE018A'").get().n === 1, "a second reader gets the same company");
+  ok(!(await radarAnswer(db, {}, "whatif", { text: "x" }, { client: { messages: { create: async p => { ok(!JSON.stringify(p).includes("Larsen"), "a company without a description isn't sent to the matching AI yet"); return msg('{"m":[]}'); } } }, t: at(300) }))[0].error, "What if still answers");
+  await radarTick(db, {}, new Date("2027-04-01T06:04:00Z"), { client, getPolicy, getStocks }); const l2 = co("lid = 'INE018A'"); ok(l2.about.includes("none yet") && l2.checked && l2.moves, "its first description is written at once, then what moves it");
+  // a new name, a changed code, a company that left the list
+  const list = SL.list.filter(r => r[0] !== "INE694D").map(r => r[0] === "INE018A" ? [r[0], "LTX Group", ...r.slice(2)] : r[0] === "INE255X" ? ["INE9ZZZ", ...r.slice(1)] : r);
+  radarSchemaReset(); await radarSchema(db); const n = await syncListed(db, at(300), async () => ({ list }));
+  ok(n === 2 && co("lid = 'INE018A'").name === "LTX Group" && /earlier called Larsen & Toubro/.test(raw.prepare("SELECT text FROM radar_sug WHERE who = 'list'").get().text), "a new name is taken over and Opus is told the old one");
+  ok(co("lid = 'INE9ZZZ'").name === "MSTC" && co("name = 'Vadilal Industries'").lid === "INE694D", "a changed code is found by its symbol; a company that left the list stays");
+  ok(await syncListed(db, at(300), async () => ({ list })) === 0, "nothing changed = nothing written");
+}
+{ // building the list
+  const l = merge(readCsv("SYMBOL,NAME OF COMPANY, SERIES, ISIN NUMBER\nABB,ABB India Limited,EQ,INE117A01022\nABB-RE,\"ABB, rights\",EQ,INE117A20022\nGOLDETF,Gold ETF,EQ,INF117A01022"), readCsv("SYMBOL,NAME_OF_COMPANY,SERIES,ISIN_NUMBER,\nTINY,TINY FOODS LIMITED,ST,INE0AAA01010,"),
+    [{ SCRIP_CD: "500002", Scrip_Name: "ABB India Ltd", GROUP: "A", ISIN_NUMBER: "INE117A01030", scrip_id: "ABB", Issuer_Name: "ABB INDIA LIMITED", Mktcap: "5" }, { SCRIP_CD: "1", Scrip_Name: "X", GROUP: "M ", ISIN_NUMBER: "INE0BBB01010", scrip_id: "X", Issuer_Name: "X Ltd.", Mktcap: "9" }], { INE0BBB: { name: "Xeta", also: "x corp" } });
+  ok(JSON.stringify(l) === '[["INE0BBB","Xeta","","X","1","BSE SME","x corp"],["INE117A","ABB India","ABB","","500002","NSE, BSE"],["INE0AAA","Tiny Foods","TINY","","","NSE SME"]]', "one row per company, biggest first, no funds or rights, corrections win, a split changes nothing");
+  ok(shown("HINDUSTHAN INSULATORS and INDUSTRIES LIMITED") === "Hindusthan Insulators and Industries" && refuse(l, 0) && refuse(SL.list, 7000) && !refuse(SL.list, SL.list.length), "a short or shrunken list is refused");
+}
 // small pieces
 ok(hlKey(["e", "", "x"]) === entryKey(["x"], ""), "policy fingerprint = policy/highlights.mjs"); ok(nameKey("Tata Steel Ltd.") === nameKey("tata steel limited"), "name match");
 ok(jsonOf('a {"m":[1]} no wait {"m":[2]} done', "m").m[0] === 2 && jsonOf("none", "m") === null, "the last JSON counts");
 ok(readMatches('{"m":[{"s":9,"n":1,"w":"x"},{"s":1,"n":1,"w":"y","c":"odd"}]}', ["k"], [5]).length === 1, "made-up numbers are dropped");
 ok(policyStories(P)[1].title === "Copper mission: Part two" && policyStories(P).length === 2, "policy rows, without the how-to");
 ok(signalLine(SERIES.find(s => s.id === "veh_2w"), [["2025-11-01", 100], ["2026-11-01", 90], ["2026-12-01", 5]], "2026-12").title.includes("down 10.0%"), "a running month is never compared");
-let k = 0; const fc = { messages: { create: async p => { k++; return msg(p.tools ? '{"ok":1,"name":"Tiny Ltd","place":"India","about":"Makes tiny things"}' : '{"ok":0,"ask":"Which?","options":[]}'); } } };
-ok((await findOne(fc, "tiny")).ok === 1 && k === 2, "a company Haiku doesn't know is looked up on the web");
 ok(radarNote([{ name: "A", title: "T", w: "why" }]).title === "A: T" && radarNote([{ name: "A", title: "T" }, { name: "B", title: "U" }]).title === "2 new on your Radar" && !radarNote([]), "notification texts");
 console.log(fails ? `\n${fails} FAILED` : "\nAll Radar checks passed"); process.exit(fails ? 1 : 0);

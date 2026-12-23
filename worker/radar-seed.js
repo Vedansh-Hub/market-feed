@@ -41,3 +41,24 @@ export const RADAR_LONG = Object.freeze([
   ["Valiant Communications", "Designs and makes communication, transmission, teleprotection, time-synchronisation and cyber-security equipment, mainly for power utilities. Products: IP/MPLS routers, TDM-over-IP and SDH multiplexers, teleprotection (IEEE C37.94, IEC 61850) for substations, GPS/GNSS time servers including anti-jamming units for Indian armed forces, hardware network-isolation switches, encryption, firewalls and data storage. Customers include Power Grid Corporation of India, state electricity boards, Siemens, Hitachi-ABB, Airports Authority of India, railways and metros, oil and gas, defence and ISRO. Manufacturing in New Delhi; R&D centre in Bengaluru. Subsidiaries are Valiant Communications (UK), Valcomm Technologies (USA), whose customers include US government agencies and the FAA, and Valiant Infrastructure (India). Exports to over 110 countries through regional distributors. Depends on spending by grid, railway and defence buyers."],
   ["Yash Highvoltage", "Makes condenser-graded bushings for power transformers, rated for high and extra-high voltage and for high current. Products are resin impregnated paper (RIP) bushings, which make up most sales, plus RIS and oil impregnated paper (OIP) bushings. It also makes high-current bushings for generator transformers, wall bushings and IEEE-standard OIP bushings for the US market. Customers are transformer makers, utilities and power plants in India. OIP and high-current bushings are exported to more than 35 countries, including the USA, Latin America, the Middle East and Africa. Its main plant is at Khakhariya near Halol, Vadodara. A new RIP/RIS plant at Suncity Industrial Park, Savli, Vadodara started production in September 2026. Its RIP cores are imported for now; the new plant is set to make them in-house so it can export RIP bushings too. It depends on spending on India's power grid and on transformer orders."],
 ]);
+// Their issuer codes (first 7 characters of the ISIN), as in docs/stocks.json: given to them once, so a reader who picks one from
+// the list gets the company that is already here.
+export const RADAR_IDS = Object.freeze({
+  "Hindusthan Insulators & Industries": "INE799B",
+  "Vadilal Industries": "INE694D",
+  "E2E Networks": "INE255Z",
+  "MSTC": "INE255X",
+  "Cospower Engineering": "INE0CQB",
+  "Afcom Holdings": "INE0OXY",
+  "Prizor Viztech": "INE0V9N",
+  "Quality Power Electrical Equipments": "INE0SII",
+  "Yash Highvoltage": "INE00GK",
+  "Sunlite Recycling Industries": "INE0U2N",
+  "Eimco Elecon": "INE158B",
+  "Kalyani Cast-Tech": "INE0N6U",
+  "Apcotex Industries": "INE116A",
+  "Modern Insulators": "INE219W",
+  "Connplex Cinemas": "INE0EAS",
+  "Macfos": "INE0OLH",
+  "Valiant Communications": "INE760B",
+});

@@ -18,12 +18,12 @@ export function readCsv(text) { // → rows as {column: value}, column names in 
   return rows.map(l => Object.fromEntries(cells(l).map((v, i) => [k[i], v])));
 }
 const KEEP = /^(of|and|the|for|in)$/i, tidy = n => n.replace(/[A-Z][A-Z']{3,}/g, w => w[0] + w.slice(1).toLowerCase());
+const caps = n => { const w = n.match(/[A-Za-z]{4,}/g) || []; return n === n.toUpperCase() || w.length > 1 && w.every(x => x === x.toUpperCase()); }; // "HINDUSTHAN INSULATORS and INDUSTRIES" too
 export const shown = n => { // "ABB INDIA LIMITED" → "ABB India"
   let s = String(n || "").replace(/\s+/g, " ").trim().replace(/[\s,.-]*\(?\b(limited|ltd)\b\.?\)?[\s.]*$/i, "").replace(/-\$$/, "").trim();
-  if (s === s.toUpperCase()) s = tidy(s).split(" ").map((w, i) => i && KEEP.test(w) ? w.toLowerCase() : w).join(" ");
+  if (caps(s)) s = tidy(s).split(" ").map((w, i) => i && KEEP.test(w) ? w.toLowerCase() : w).join(" ");
   return s;
 };
-const caps = n => n === n.toUpperCase();
 export function merge(nse, sme, bse, fixes = {}) {
   const by = new Map(), at = id => by.get(id) || by.set(id, { id, names: [], nse: "", bse: "", no: "", on: new Set(), cap: 0 }).get(id);
   for (const [rows, on] of [[nse, "NSE"], [sme, "NSE SME"]]) for (const r of rows) {

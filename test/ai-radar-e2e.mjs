@@ -2,7 +2,7 @@
 // day and the Policy page go through worker/radar.js on node:sqlite, with real half-price batches. Report only; costs about $1.
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
-import { radarTick, radarFeed, findOne, whatIf } from "../worker/radar.js";
+import { radarTick, radarFeed, whatIf } from "../worker/radar.js";
 import { apiClient } from "../worker/rate.js";
 const raw = new DatabaseSync(":memory:");
 const db = { all: async (q, ...p) => raw.prepare(q).all(...p).map(r => ({ ...r })), run: async q => { raw.exec(q); },
@@ -17,9 +17,6 @@ const pib = await get("pib"); for (const x of pib.items || []) raw.prepare("INSE
 for (const s of (await get("alt")).series || []) for (const [p, v] of s.points) raw.prepare("INSERT OR IGNORE INTO alt VALUES (?, ?, ?, ?)").run(s.id, p, v, s.seen || new Date().toISOString());
 console.log("headlines", n, "pib", (pib.items || []).length);
 const getPolicy = async u => JSON.parse(fs.readFileSync("docs/" + u.split("/").pop()));
-const names = ["hindustan zinc", "tata", "hal", "samsung electronics", "eimco", "kfin", "patanjali", "Zorblatt Widgets", "TSMC", "bajaj", "sbi", "Mother Dairy", "Prizor", "msumi"];
-for (const r of await Promise.all(names.map(x => findOne(client, x).catch(e => ({ text: x, err: e.message }))))) console.log("FIND " + JSON.stringify(r));
-console.log("FIND2 " + JSON.stringify(await findOne(client, "tata", [{ q: "Which Tata company?", a: "the one that makes cars" }])));
 const T0 = Date.now(), bell = [];
 for (let i = 0; i < 45; i++) { // the clock runs a minute a round, starting at :01
   const l = await radarTick(db, {}, new Date(T0 + i * 60e3), { client, send: async x => bell.push(...x), getPolicy }); if (Object.keys(l).length) console.log("TICK " + i + " " + JSON.stringify(l));

@@ -1,4 +1,14 @@
 {
   "about": "Corrections to the company list (tools/stocks/build.mjs), by issuer code = the first 7 characters of the ISIN. name = shown name, also = other words people type for it, hide = leave it out.",
-  "fix": {}
+  "fix": {
+    "INE255X": {
+      "name": "MSTC"
+    },
+    "INE758T": {
+      "also": "zomato blinkit"
+    },
+    "INE417T": {
+      "also": "policybazaar paisabazaar"
+    }
+  }
 }

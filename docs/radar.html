@@ -122,7 +122,8 @@ select.pc{display:none}
 /* cards that open over the page */
 dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}dialog::backdrop{background:rgba(18,18,20,.42)}
 .dl{background:var(--card);border-radius:18px;padding:20px 22px 22px;border:1px solid var(--line)}.dl h2{font-size:19px;display:flex;align-items:center;margin-bottom:6px}.dl h2 .btn{margin-left:auto;border:0}.dl>p{margin:0 0 12px;color:var(--grey);font-size:14px}.dl .row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.dl .row .btn.main{margin-left:auto}
-.fd{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:9px;font-size:14.5px;line-height:1.42;display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px}.fd input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;accent-color:var(--ink)}.fd .q{font-weight:600}.fd .fs{margin-top:8px}.fd .fs button{white-space:normal;text-align:left;border-radius:12px}.fd form{display:flex;gap:6px;margin-top:8px}
+.pki{width:auto;height:46px;border-radius:14px}.pki input{font-size:16px;height:44px}.pks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.pks[hidden]{display:none}.pks span{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:16px;background:var(--soft);font-size:14px;font-weight:600}.pks button{all:unset;cursor:pointer;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--grey)}.pks button:hover{color:var(--ink)}.pks button:focus-visible{outline:2px solid var(--ink)}.pks .i{width:14px;height:14px}
+.pkl{margin-top:8px;max-height:min(330px,42dvh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:14px;padding:5px}.pkl button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;width:100%;align-items:center;gap:12px;padding:9px 11px;border-radius:10px}.pkl button>span{flex:1;min-width:0}.pkl b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.pkl span span,.pkl i,.pkl p{font-size:13px;font-style:normal;color:var(--grey)}.pkl p{margin:10px 11px;line-height:1.45}.pkl button:hover:not(:disabled),.pkl [aria-selected=true]:not(:disabled){background:var(--soft)}.pkl button:disabled{cursor:default}.pkl button:disabled b{color:var(--grey)}
 .tick{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:14px;line-height:1.4}.tick input{width:18px;height:18px;margin:1px 0 0;accent-color:var(--ink);flex:none}
 .op{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;gap:11px;align-items:center;padding:11px 13px;margin-top:8px;border:1px solid var(--line);border-radius:12px}.op[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.op:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.op b{display:block;font-size:14.5px}.op span span{font-size:13px;color:var(--grey)}
 .toast{position:fixed;left:50%;bottom:calc(22px + var(--mfh,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--panel);padding:10px 17px;border-radius:20px;font-size:14px;font-weight:600;width:max-content;max-width:calc(100vw - 30px)}.toast button{all:unset;cursor:pointer;margin-left:12px;text-decoration:underline;text-underline-offset:3px}
@@ -350,35 +351,53 @@ if (!window.MKTDevLocked) {
 
   // ---- cards over the page ----
   const dlg = $("#dlg"), box = (t, sub, body) => { dlg.innerHTML = `<div class="dl"><h2 id="dlgT">${t}<button type="button" class="btn ico" data-a="close" aria-label="Close">${S(X)}</button></h2>${sub ? `<p>${sub}</p>` : ""}${body}</div>`; if (!dlg.open) dlg.showModal(); };
-  let F = [];
-  function addBox() { F = []; box("Add stocks", "Any company listed anywhere in the world. One name on each line.", `<form data-f="find"><textarea class="tx" rows="4" id="names" placeholder="Tata Steel&#10;Nvidia" aria-label="Company names"></textarea><div class="row"><button class="btn main">Find them</button></div></form><div id="found"></div>`); $("#names").focus(); }
-  function paintFound() {
-    const good = F.filter(f => f.ok && !f.off).length;
-    $("#found").innerHTML = F.map((f, i) => f.wait ? `<div class="fd"><span></span><div>${esc(f.text)}<div class="src">Looking it up…</div></div></div>` : f.ok ? `<label class="fd"><input type="checkbox" data-i="${i}"${f.off ? "" : " checked"}><div><b>${esc(f.name)}</b> <span class="src">${esc(f.place)}</span><div>${esc(f.about)}</div><button type="button" class="lk src" data-a="not" data-i="${i}">Not this one</button></div></label>`
-      : `<div class="fd"><span></span><div><span class="src">${esc(f.text)}</span><div class="q">${esc(f.ask)}</div>${f.options.length ? `<div class="fs">${f.options.map(o => `<button type="button" data-a="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div>` : ""}<form data-f="talk" data-i="${i}"><input class="tx" maxlength="200" placeholder="Your answer" aria-label="Your answer"><button class="btn">Send</button></form></div></div>`).join("")
-      + (good ? `<label class="tick"><input type="checkbox" id="back"${wantBack ? " checked" : ""}><span>Also look at today's stories and the Policy page for them (costs about $1 to $2 once). Without it, Radar starts with the next new story.</span></label><div class="row"><button type="button" class="btn main" data-a="save">Add ${good} ${good === 1 ? "company" : "companies"}</button></div>` : "");
+  // ---- adding companies: picked from the list of every company on NSE and BSE (stocks.json), nothing typed in by hand (owner, 23 Dec) ----
+  let L = null, P = [], hit = [], sel = 0, wantBack = false; // the list, what is picked, what the dropdown shows
+  const flat = v => v.toLowerCase().replace(/[^a-z0-9]/g, ""), words = v => v.toLowerCase().replace(/[&'’.]/g, "").split(/[^a-z0-9]+/).filter(w => w && !/^(of|and|the|ltd|limited)$/.test(w));
+  const code = c => [c.nse ? "NSE: " + c.nse : "", c.bse || c.no ? "BSE: " + (c.bse && !c.nse ? c.bse : c.no) : ""].filter(Boolean).join(" · ") + (/SME/.test(c.on) ? " · SME" : "");
+  const state = c => D.cos.some(x => x.lid === c.id) ? "On your Radar" : P.includes(c) ? "Picked" : "";
+  async function getList() {
+    if (L) return; const r = await fetch("stocks.json"); if (!r.ok) throw new Error();
+    L = (await r.json()).list.map(([id, name, nse, bse, no, on, also]) => { const w = words(name); return { id, name, nse, bse, no, on, w: [...w, ...words(also || "")], f: flat(name), s: [nse, bse].map(flat).filter(Boolean), i: w.map(x => x[0]).join("") }; });
   }
-  let wantBack = false;
-  async function look(list) { // list = indexes in F
-    list.forEach(i => F[i].wait = 1); paintFound();
-    for (let i = 0; i < list.length; i += 6) {
-      const part = list.slice(i, i + 6);
-      try { const r = await call("find", { names: part.map(j => ({ text: F[j].text, talk: F[j].talk })) }); part.forEach((j, n) => { F[j] = { ...r.found[n], text: F[j].text, talk: F[j].talk }; }); }
-      catch (e) { part.forEach(j => { F[j] = { ...F[j], wait: 0, ok: 0, ask: e.message, options: [] }; }); }
-      if (dlg.open && $("#found")) paintFound();
-    }
+  function search(v) { // best first; equally good ones: the bigger company first (the list's own order)
+    const f = flat(v), w = words(v); if (!f) return [];
+    const rank = c => c.s.includes(f) || c.no === f ? 0 : f.length > 1 && c.i === f || c.f.startsWith(f) || c.s.some(x => x.startsWith(f)) ? 1 : w.length && w.every(q => c.w.some(x => x.startsWith(q))) ? 2 : f.length > 2 && c.f.includes(f) ? 3 : 9;
+    return L.map(c => [rank(c), c]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).slice(0, 30).map(x => x[1]);
   }
-  const talk = (i, a) => { const f = F[i]; f.talk = [...(f.talk || []), { q: f.ask, a }]; look([i]); };
+  function addBox() {
+    P = []; hit = []; box("Add stocks", "Every company on NSE and BSE, SME companies included. Pick one or more.", `<div class="pks" id="pks" hidden></div><label class="fi pki">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="pk" type="text" role="combobox" aria-expanded="false" aria-controls="pkl" aria-autocomplete="list" aria-label="Company name or stock symbol" placeholder="Company name or symbol" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="pkl" id="pkl" role="listbox" aria-label="Companies" hidden></div><div id="pke"></div>`);
+    paintPicked(); $("#pk").focus(); getList().then(paintList, () => { if ($("#pke")) $("#pke").innerHTML = `<p class="src">The company list can't be loaded right now. Close this and try again.</p>`; });
+  }
+  function paintList() {
+    const i = $("#pk"), l = $("#pkl"); if (!i || !L) return; const v = i.value.trim(); hit = search(v); sel = Math.max(0, hit.findIndex(c => !state(c)));
+    l.hidden = !flat(v); i.setAttribute("aria-expanded", String(!l.hidden)); l.scrollTop = 0;
+    l.innerHTML = hit.map((c, n) => `<button type="button" tabindex="-1" role="option" id="pk${n}" data-a="pick" data-id="${c.id}"${state(c) ? " disabled" : ""}><span><b>${esc(c.name)}</b><span>${esc(code(c))}</span></span>${state(c) ? `<i>${state(c)}</i>` : ""}</button>`).join("") || `<p>No company called “${esc(v)}” on NSE or BSE. Check the spelling, or try its stock symbol.</p>`;
+    paintSel();
+  }
+  function paintSel() { document.querySelectorAll("#pkl button").forEach((b, n) => { b.setAttribute("aria-selected", String(n === sel)); if (n === sel && sel) b.scrollIntoView({ block: "nearest" }); }); hit[sel] ? $("#pk").setAttribute("aria-activedescendant", "pk" + sel) : $("#pk").removeAttribute("aria-activedescendant"); }
+  function pick(id) { const c = L.find(x => x.id === id); if (!c || state(c) || P.length > 39) return; P.push(c); $("#pk").value = ""; paintPicked(); paintList(); $("#pk").focus(); }
+  function paintPicked() {
+    $("#pks").hidden = !P.length; $("#pks").innerHTML = P.map(c => `<span>${esc(c.name)}<button type="button" data-a="unpick" data-id="${c.id}" aria-label="Remove ${esc(c.name)}">${S(X)}</button></span>`).join("");
+    $("#pke").innerHTML = P.length ? `<label class="tick"><input type="checkbox" id="back"${wantBack ? " checked" : ""}><span>Also look at today's stories and the Policy page for them (costs about $1 to $2 once). Without it, Radar starts with the next new story.</span></label><div class="row"><button type="button" class="btn main" data-a="save">Add ${P.length} ${P.length === 1 ? "company" : "companies"}</button></div>` : "";
+  }
+  function pickKey(e) {
+    const n = hit.length, k = e.key;
+    if (k === "Enter") { e.preventDefault(); if (hit[sel]) pick(hit[sel].id); }
+    else if ((k === "ArrowDown" || k === "ArrowUp") && n) { e.preventDefault(); let i = sel; do i = (i + (k === "ArrowDown" ? 1 : n - 1)) % n; while (state(hit[i]) && i !== sel); sel = i; paintSel(); }
+    else if (k === "Backspace" && !e.target.value && P.length) { P.pop(); paintPicked(); }
+    else if (k === "Escape" && e.target.value) { e.preventDefault(); e.target.value = ""; paintList(); }
+  }
   // ---- a company's description: written and kept up to date by Opus; readers only suggest, if they like (owner, 23 Dec) ----
   const dm = t => ist(t, { day: "numeric", month: "short", year: "numeric" }), next = c => dm(Math.max(Date.now(), Date.parse(c.checked) + 90 * 864e5));
   const openD = new Set(); // companies whose description is unfolded
   function desc(c) { // three lines, the rest on a tap
     const long = c.about.length > 240, o = openD.has(c.cid);
-    return `<p class="ab${long && !o ? " cut" : ""}" id="ab${c.cid}">${esc(c.about)}</p>${long ? `<button type="button" class="lk sg rm" data-a="desc" data-id="${c.cid}" aria-expanded="${o}" aria-controls="ab${c.cid}">${o ? "Show less" : "Read more"}</button>` : ""}`;
+    return !c.about ? "" : `<p class="ab${long && !o ? " cut" : ""}" id="ab${c.cid}">${esc(c.about)}</p>${long ? `<button type="button" class="lk sg rm" data-a="desc" data-id="${c.cid}" aria-expanded="${o}" aria-controls="ab${c.cid}">${o ? "Show less" : "Read more"}</button>` : ""}`;
   }
   const PEN = S('<path d="m4 20 1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.8z"/>');
   function aboutLine(c) { // under every description: how fresh it is, and the way to correct it
-    if (!c.checked) return `<div class="src ck">Its full description is being written. It shows here by itself in a few minutes.</div>`;
+    if (!c.checked) return `<div class="src ck">AI is writing its description, which Radar needs to match news. It shows here by itself in a few minutes.</div>`;
     return `<div class="src ck ckr"><span>Last checked <b>${dm(c.checked)}</b></span><span>Next update <b>${c.soon ? "tonight, after midnight" : next(c)}</b></span><button type="button" class="sgb" data-a="sug" data-id="${c.cid}" aria-label="Suggest a change to what Radar knows about ${esc(c.name)}">${PEN}Suggest a change</button></div>`;
   }
   function sugBox(cid) {
@@ -436,28 +455,25 @@ if (!window.MKTDevLocked) {
     else if (a === "drop") { // off at once, with Undo (matches are kept on the server)
       const c = D.cos.find(x => x.cid === +id); D.cos = D.cos.filter(x => x !== c); if (co === c.cid) co = 0; render(); last = "";
       const gone = call("remove", { cid: c.cid }).then(() => 1, x => { toast(x.message); load(); });
-      toast(`${c.name} is off your Radar`, async () => { if (await gone) try { await call("add", { companies: [{ name: c.name, place: c.place, about: c.about }], back: false }); } catch (x) { toast(x.message); } last = ""; load(); });
+      toast(`${c.name} is off your Radar`, async () => { if (await gone) try { await call("add", { cid: c.cid }); } catch (x) { toast(x.message); } last = ""; load(); });
     }
     else if (a === "rm") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to take it off"; return; } const c = co; co = 0; call("remove", { cid: c }).then(() => { toast("Taken off your Radar"); last = ""; load(); }).catch(x => toast(x.message)); }
     else if (a === "close") dlg.close();
-    else if (a === "not") { e.preventDefault(); const f = F[+b.dataset.i]; F[+b.dataset.i] = { text: f.text, talk: f.talk, ok: 0, ask: `Not ${f.name}. Which company do you mean? Its business or stock symbol helps.`, options: [] }; paintFound(); }
-    else if (a === "opt") talk(+b.dataset.i, b.textContent);
+    else if (a === "pick") pick(id);
+    else if (a === "unpick") { P = P.filter(c => c.id !== id); paintPicked(); paintList(); $("#pk").focus(); }
     else if (a === "bell") setBell(+b.dataset.v);
-    else if (a === "save") { b.disabled = true; const l = F.filter(f => f.ok && !f.off).map(({ name, place, about }) => ({ name, place, about })); call("add", { companies: l, back: wantBack }).then(() => { dlg.close(); toast(l.length > 1 ? `${l.length} added` : "Added"); last = ""; load(); [70, 130].forEach(n => setTimeout(() => load(true), n * 1000)); }).catch(x => { b.disabled = false; toast(x.message); }); }
+    else if (a === "save") { b.disabled = true; const l = P.map(c => c.id); call("add", { ids: l, back: wantBack }).then(() => { dlg.close(); toast(l.length > 1 ? `${l.length} added` : "Added"); last = ""; load(); [70, 130].forEach(n => setTimeout(() => load(true), n * 1000)); }).catch(x => { b.disabled = false; toast(x.message); }); }
   });
-  document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dot")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+  document.addEventListener("keydown", e => { if (e.target.id === "pk") return pickKey(e); if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dot")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
   document.addEventListener("change", e => {
     if (e.target.name === "kind") sugWhen(D.cos.find(x => x.cid === +e.target.form.dataset.id));
     else if (e.target.id === "back") wantBack = e.target.checked;
     else if (e.target.id === "pickCo") { co = +e.target.value; store("radarCo", String(co)); render(); }
-    else if (e.target.matches(".fd input[type=checkbox]")) { F[+e.target.dataset.i].off = !e.target.checked; paintFound(); }
   });
-  document.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#rows").innerHTML = rows(); } else if (e.target.id === "sgt") { const n = e.target.value.trim().length; $("#sgn").textContent = `${e.target.value.length} / 300`; e.target.form.querySelector(".btn").disabled = n < 5; } });
+  document.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#rows").innerHTML = rows(); } else if (e.target.id === "pk") paintList(); else if (e.target.id === "sgt") { const n = e.target.value.trim().length; $("#sgn").textContent = `${e.target.value.length} / 300`; e.target.form.querySelector(".btn").disabled = n < 5; } });
   document.addEventListener("submit", async e => {
     e.preventDefault(); const f = e.target, k = f.dataset.f, v = f.querySelector(".tx").value.trim(); if (!v) return;
     if (k === "why") saveWhy(v);
-    else if (k === "find") { const l = [...new Set(v.split(/[\n,;]+/).map(x => x.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean))].slice(0, 40); F = l.map(text => ({ text, talk: [] })); look(F.map((_, i) => i)); }
-    else if (k === "talk") talk(+f.dataset.i, v);
     else if (k === "sug") sendSug(f, v);
     else if (k === "if") {
       const a = $("#ifa"), b = f.querySelector(".btn"); b.disabled = true; a.innerHTML = `<p class="src" style="margin-top:12px">Thinking it through. This takes 10 to 30 seconds.</p>`;
