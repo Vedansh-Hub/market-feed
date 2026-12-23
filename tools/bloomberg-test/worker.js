@@ -33,7 +33,8 @@ export class Counter extends DurableObject {
     super(state, env);
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS story (feed TEXT, id TEXT, pub INTEGER, seen INTEGER, title INTEGER, text INTEGER, clip INTEGER, first INTEGER, PRIMARY KEY (feed, id));
-      CREATE TABLE IF NOT EXISTS read (feed TEXT, at INTEGER, status TEXT, n INTEGER, fresh INTEGER, ms INTEGER);`);
+      CREATE TABLE IF NOT EXISTS read (feed TEXT, at INTEGER, status TEXT, n INTEGER, fresh INTEGER, ms INTEGER);
+      CREATE TABLE IF NOT EXISTS sums (feed TEXT PRIMARY KEY, n INTEGER);`); // sums = how many of the feed's current stories carry a summary
   }
   rows(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
 
@@ -52,6 +53,7 @@ export class Counter extends DurableObject {
           const items = parseFeed(await r.text(), { site: "Bloomberg", section: feed });
           const first = this.rows("SELECT 1 FROM story WHERE feed = ? LIMIT 1", feed).length ? 0 : 1;
           n = items.length;
+          this.sql.exec("INSERT OR REPLACE INTO sums VALUES (?,?)", feed, items.filter(i => i.summary).length);
           if (!n) status += " but no stories in it";
           for (const it of items) {
             const t = isIndia(it.title) ? 1 : 0, x = !t && isIndia(it.summary || "") ? 1 : 0;
@@ -72,7 +74,7 @@ export class Counter extends DurableObject {
       const reads = this.rows("SELECT * FROM read WHERE feed = ? ORDER BY at", feed), last = reads.at(-1);
       const statuses = {};
       for (const r of reads) statuses[r.status] = (statuses[r.status] || 0) + 1;
-      return { feed, statuses, lastRead: iso(last?.at), inFeedNow: last?.n,
+      return { feed, statuses, lastRead: iso(last?.at), inFeedNow: last?.n, withSummary: this.rows("SELECT n FROM sums WHERE feed = ?", feed)[0]?.n,
         spanHours: +((this.rows("SELECT (MAX(pub) - MIN(pub)) / 3600000.0 h FROM story WHERE feed = ? AND first = 1", feed)[0].h) || 0).toFixed(1),
         everythingNewRounds: reads.slice(1).filter(r => r.n && r.fresh === r.n).length, // >0 = stories may have slipped past between reads
         last24h: this.rows(`SELECT ${SUMS} FROM story WHERE feed = ? AND pub > ?`, feed, now - 864e5)[0],
