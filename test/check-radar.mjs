@@ -93,6 +93,15 @@ await L("2027-01-05T10:06:00Z"); await L("2027-01-05T11:06:00Z"); const S = awai
 ok(sentReqs.length === n2 && S.today > 5 && (await radarFeed(db, {}, new Date("2027-01-05T11:08:00Z"))).money.capped, "past $5 nothing is sent");
 ok((await radarAnswer(db, {}, "whatif", { text: "x" }, { client, t: new Date("2027-01-05T11:08:00Z") }))[1] === 429, "nor asked from the page");
 await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes on, nothing lost");
+{ // Improve: a proposal only; saved by "edit"
+  let got; const ai = o => ({ messages: { create: async p => { got = p; return msg(typeof o === "string" ? o : "Checked. " + JSON.stringify(o)); } } }), about = () => raw.prepare("SELECT about, moves FROM radar_co WHERE cid = 3").get(), was = about().about;
+  const [x, c] = await radarAnswer(db, {}, "improve", { cid: 3, text: "L&T <b>owns</b> a part" }, { client: ai({ about: "Rents GPUs to startups and the government.", left: [{ t: "makes cement", w: "not found" }, {}] }), t: at(300) });
+  ok(c === 200 && x.old === was && x.about.startsWith("Rents GPUs") && x.left.length === 1 && about().about === was, "Improve proposes a new description and saves nothing");
+  ok(got.model === "claude-opus-5-5" && got.tools[0].name === "web_search" && got.messages[0].content.includes("L&T owns a part") && got.messages[0].content.includes(was), "Opus gets the old text, the reader's words and web search");
+  const long = (await radarAnswer(db, {}, "improve", { cid: 3 }, { client: ai({ about: "A whole sentence here. ".repeat(40), left: [] }), t: at(300) }))[0]; ok(long.about.length <= 500 && long.about.endsWith("here."), "too long: cut at a sentence end");
+  ok((await radarAnswer(db, {}, "improve", { cid: 3, text: "x" }, { client: ai("no idea"), t: at(300) }))[1] === 400 && (await radarAnswer(db, {}, "improve", { cid: 999, text: "x" }, { client: ai({ about: "x" }), t: at(300) }))[1] === 400, "an unreadable answer or unknown company is refused");
+  await radarAnswer(db, {}, "edit", { cid: 3, about: "y ".repeat(200) }); ok(about().about.length === 399 && about().moves === null, "the accepted text is saved whole; what moves the company is worked out again");
+}
 const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.cid, "What if");
 await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");
 await radarAnswer(db, {}, "add", { companies: [{ name: "Vadilal Industries Ltd.", about: "again" }, { name: "Nvidia", place: "US", about: "AI chips" }] }, { t: at(300) }); ok((await radarFeed(db, {}, at(300))).cos.length === 17, "the same company isn't added twice");

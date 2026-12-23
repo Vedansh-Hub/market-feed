@@ -388,8 +388,9 @@ export async function improve(db, client, cid, text, model = OPUS) {
   const words = clean(text, 1000);
   const messages = [{ role: "user", content: `Company: ${c.name} (${c.place || "listed"})\nPresent description: ${c.about}\nThe reader's words: ${words || "(nothing)"}` }];
   const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "low" }, system: IMPROVE_SYSTEM, messages, tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }] }, { timeout: 120e3 });
-  const o = jsonOf(textOf(res), "about"), about = clean(o?.about, 2000);
-  if (about.length < 20 || about.length > ABOUT_MAX) return { error: "Opus's answer couldn't be used. Try again." };
+  const o = jsonOf(textOf(res), "about"), whole = clean(o?.about, 2000);
+  const about = whole.length <= ABOUT_MAX ? whole : whole.slice(0, ABOUT_MAX).replace(/^(.*[.;])\s.*$/, "$1"); // a little too long: ends at a whole sentence
+  if (about.length < 20) return { error: "Opus's answer couldn't be used. Try again." };
   return { cid: c.cid, old: c.about, about, left: (Array.isArray(o.left) ? o.left : []).map(x => ({ t: clean(x?.t, 160), w: clean(x?.w, 220) })).filter(x => x.t).slice(0, 8) };
 }
 export async function addCompanies(db, list, t, back = 1, who = "admin") {

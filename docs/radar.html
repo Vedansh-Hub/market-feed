@@ -29,7 +29,7 @@
   --bg:light-dark(#f4f3f0,#121212);--panel:light-dark(#fdfcfa,#181818);--card:light-dark(#ffffff,#1f1f1f);--soft:light-dark(#f1efeb,#262626);
   --ink:light-dark(#1d1d1f,#ececec);--grey:light-dark(#5f5f63,#a3a3a8);--faint:light-dark(#76767a,#8b8b90);--line:light-dark(#e6e5e1,#2e2e2e);
   --demand:light-dark(#2b6235,#8fd19c);--costs:light-dark(#8f5210,#dda55f);--supply:light-dark(#1f6b70,#7fcbd0);--rules:light-dark(#5a4a9c,#b3a5ee);--loans:light-dark(#2c5f9e,#8ab4e8);--competition:light-dark(#8c3b6b,#e09cc3);
-  --red:light-dark(#c0392f,#e8655a);--near:light-dark(#2c5f9e,#6ea3e0);--far:light-dark(#77736b,#8a9099)}
+  --mk:light-dark(#d8efdd,#24492f);--red:light-dark(#c0392f,#e8655a);--near:light-dark(#2c5f9e,#6ea3e0);--far:light-dark(#77736b,#8a9099)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -101,7 +101,7 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .pb{display:none}.pr{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 14px;margin-bottom:11px}.pr h3{margin:0;font-size:16px}.ix{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:10px -5px 9px;gap:3px}.ix button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--faint);opacity:.55;padding:7px 0;border-radius:9px;position:relative}.ix .y{color:var(--ink);background:var(--soft);opacity:1}.ix em{position:absolute;top:2px;right:5px;font:700 11px Inter;font-style:normal}.ix button:focus-visible{outline:2px solid var(--ink)}.pr p{margin:0;font-size:14px;line-height:1.45}
 /* 3 company */
 .dk{display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;align-items:start}.dk aside{position:sticky;top:calc(12px + var(--pgh,0px));max-height:calc(100vh - 24px - var(--pgh,0px));overflow-y:auto}.st{all:unset;box-sizing:border-box;cursor:pointer;width:100%;padding:9px 12px;border-radius:10px;font-size:14.5px;line-height:1.35;display:flex;align-items:center;gap:8px;font-weight:600}.st i{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--grey)}.st:hover,.st[aria-pressed=true]{background:var(--soft)}.st:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.cn{margin:0;font-size:25px;line-height:1.2;font-weight:750;letter-spacing:-.02em}.hh{color:var(--grey);font-size:14px;margin:4px 0 6px;max-width:70ch}.act{display:flex;gap:16px;margin:0 0 22px;font-size:13px;color:var(--grey)}.act button{font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.edt{display:flex;gap:8px;margin:0 0 16px;max-width:640px;align-items:flex-start}
+.cn{margin:0;font-size:25px;line-height:1.2;font-weight:750;letter-spacing:-.02em}.hh{color:var(--grey);font-size:14px;margin:4px 0 6px;max-width:70ch}.act{display:flex;gap:16px;margin:0 0 22px;font-size:13px;color:var(--grey)}.act button{font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .mv{border:1px solid var(--line);border-radius:13px;background:var(--card);overflow:hidden;margin-bottom:28px}.mv .r{display:grid;grid-template-columns:190px 92px minmax(0,1fr);gap:4px 14px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px;line-height:1.42;align-items:baseline}.mv .r:first-child{border:0}
 .nl{display:grid;gap:10px;margin-bottom:28px}.nl .mt h3{margin:0;font-size:15.5px;line-height:1.38;font-weight:650;overflow-wrap:anywhere}.nl .mt .h{align-items:flex-start}
 select.pc{display:none}
@@ -111,8 +111,11 @@ select.pc{display:none}
 /* 5 watchlist */
 .wt{display:flex;align-items:center;gap:10px;padding:22px 0 14px}.wt h2{margin:0 auto 0 0;font-size:21px;letter-spacing:-.02em}
 .fi{display:flex;align-items:center;gap:9px;width:300px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--grey)}.fi:focus-within{border-color:var(--ink)}.fi input{all:unset;flex:1;width:100%;color:var(--ink);font-size:15px}
-.rw{display:grid;grid-template-columns:270px minmax(0,1fr) auto;gap:6px 22px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.rw .nm{font-size:15.5px;line-height:1.3;font-weight:700}.rw p{margin:0;font-size:14px;line-height:1.45;color:var(--grey)}.rw .edt{margin:0;max-width:none}
-.ib{display:flex;gap:4px}.ib button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--grey)}.ib button:hover,.ib button[aria-pressed=true]{background:var(--soft);color:var(--ink)}.ib button:focus-visible{outline:2px solid var(--ink)}
+.rw{display:grid;grid-template-columns:270px minmax(0,1fr) auto;gap:6px 22px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.rw .nm{font-size:15.5px;line-height:1.3;font-weight:700}.rw p{margin:0;font-size:14px;line-height:1.45;color:var(--grey)}.rw.hd{padding:0 0 8px;border:0;font-size:12.5px;font-weight:600;color:var(--grey)}.wk{margin:-4px 0 20px;font-size:14px;line-height:1.5;color:var(--grey);max-width:80ch}.wk b{color:var(--ink)}
+.ib{display:flex;gap:4px;align-items:center}.ib button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--grey)}.ib button:hover,.ib button[aria-pressed=true]{background:var(--soft);color:var(--ink)}.ib button:focus-visible{outline:2px solid var(--ink)}.ib button.im{width:auto;height:32px;padding:0 13px;border-radius:16px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink)}.ib button.im:hover{border-color:var(--ink)}
+/* Improve */
+.now{border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.5;color:var(--grey)}.now b{display:block;font-size:12.5px;color:var(--grey);margin-bottom:3px}.now.nw{color:var(--ink);border-color:var(--ink)}.now mark{background:var(--mk);color:inherit;border-radius:3px;padding:1px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.lb{display:block;margin:16px 0 7px;font-size:14.5px;font-weight:650}.hn{margin:9px 0 0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--grey)}.er{margin:12px 0 0;font-size:14px;font-weight:600}.wait{padding:26px 0;text-align:center;color:var(--grey);font-size:15px}.dl .row .src{flex:1 1 220px}.lf{margin-top:14px;font-size:14px;line-height:1.45}.lf ul{margin:5px 0 0;padding-left:18px}.lf li{margin-top:4px}.lf span{display:block;color:var(--grey);font-size:13px}
 /* cards that open over the page */
 dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 40px)}dialog::backdrop{background:rgba(18,18,20,.42)}
 .dl{background:var(--card);border-radius:18px;padding:20px 22px 22px;border:1px solid var(--line)}.dl h2{font-size:19px;display:flex;align-items:center;margin-bottom:6px}.dl h2 .btn{margin-left:auto;border:0}.dl>p{margin:0 0 12px;color:var(--grey);font-size:14px}.dl .row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.dl .row .btn.main{margin-left:auto}
@@ -127,7 +130,7 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
 .cost{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.cost>span{padding:10px 13px}.cost>span:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.cost>span:nth-child(2){border-left:0}.cost b{font-size:16px}
 .vt{width:100%;padding:4px;gap:0}.vt button{position:relative;flex:1;flex-direction:column;gap:4px;height:58px;padding:0 2px;font-size:12px}.vt em{position:absolute;top:4px;left:calc(50% + 9px);font-size:10.5px;line-height:15px;padding:0 5px}
 .sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding-bottom:16px}.cs{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.dt>svg.i{display:none}.dt button{flex:1;height:36px;padding:0 4px}
-.wt{flex-wrap:wrap;padding-top:18px}.wt h2{font-size:18px}.fi{order:3;flex:1 0 100%}.rw{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.rw .ds{grid-column:1/-1}.rw .ib{grid-row:1;grid-column:2}
+.wt{flex-wrap:wrap;padding-top:18px}.wt h2{font-size:18px}.fi{order:3;flex:1 0 100%}.rw{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.rw .ds{grid-column:1/-1}.rw .ib{grid-row:1;grid-column:2}.rw.hd{display:none}.two{grid-template-columns:1fr}
 .ow{grid-template-columns:1fr;gap:9px}.ev{grid-template-columns:1fr;padding:16px 0}.ar{justify-self:start;margin:5px 0 5px 14px;transform:rotate(90deg)}
 .bdw{display:none}.pb{display:block}.dk{display:block}.dk aside{display:none}select.pc{display:block;width:100%;margin:0 0 16px;height:42px;border-radius:12px;font-size:16px}.mv .r{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.mv .r .tw{grid-column:1/-1}.dl{padding:16px 16px 18px}}
 @media(max-width:600px){#adm{display:none}}
@@ -277,8 +280,8 @@ if (!window.MKTDevLocked) {
       const card = e => { const x = e.cs[0]; return mt(e, x, `<p>${x.a ? "" : chTag(x.top.c) + " &nbsp;"}${esc(x.top.w)}</p>${srcLine(e)}`, `<h3>${lnk(e.s[0], e.title)}</h3>`); };
       return `<select class="per pc" id="pickCo" aria-label="Company">${list.map(x => `<option value="${x.cid}"${x === c ? " selected" : ""}>${esc(x.name)}${n[x.cid] ? ` (${n[x.cid]})` : ""}</option>`).join("")}</select>
         <div class="dk"><aside>${list.map(x => `<button type="button" class="st" data-a="co" data-id="${x.cid}" aria-pressed="${x === c}">${esc(x.name)}<i>${n[x.cid] || ""}</i></button>`).join("")}</aside><section>
-        <h2 class="cn">${esc(c.name)}</h2>${editing === co ? `<form class="edt" data-f="edit"><textarea class="tx" rows="3" maxlength="240" aria-label="What the company does">${esc(c.about)}</textarea><button class="btn main">Save</button></form>` : `<p class="hh">${esc(c.about)}${c.place ? `<br>${esc(c.place)}` : ""}</p>`}
-        <p class="act"><button type="button" class="lk" data-a="edit">${editing === co ? "Cancel" : "Correct these details"}</button><button type="button" class="lk" data-a="rm">Take off my Radar</button></p>
+        <h2 class="cn">${esc(c.name)}</h2><p class="hh">${esc(c.about)}${c.place ? `<br>${esc(c.place)}` : ""}</p>
+        <p class="act"><button type="button" class="lk" data-a="imp" data-id="${c.cid}">Improve this description</button><button type="button" class="lk" data-a="rm">Take off my Radar</button></p>
         ${own.length ? `<h2>About the company</h2><div class="nl">${cut("co1", own, 15, card)}</div>` : ""}
         ${oth.length ? `<h2>What touches its business</h2><div class="nl">${cut("co2", oth, 20, card)}</div>` : ""}
         ${!ev.length ? `<div style="margin-bottom:28px">${none("Nothing new for it in this period" + (src !== "all" ? " from this source" : "") + ".")}</div>` : ""}
@@ -298,14 +301,13 @@ if (!window.MKTDevLocked) {
     },
     watch() {
       if (!D.cos.length) return `<div style="padding-top:22px">${nothing()}</div>`;
-      return `<div class="wt"><h2>Companies you follow</h2><label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" value="${esc(q)}" placeholder="Find a company" aria-label="Find a company on your list" autocomplete="off"></label><button type="button" class="btn main" data-a="add">+ Add stocks</button></div><div id="rows">${rows()}</div>`;
+      return `<div class="wt"><h2>Companies you follow</h2><label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" value="${esc(q)}" placeholder="Find a company" aria-label="Find a company on your list" autocomplete="off"></label><button type="button" class="btn main" data-a="add">+ Add stocks</button></div><p class="wk"><b>Radar only knows what is written here.</b> It matches news to a company by reading its description, so anything missing can mean missed news. Improve it with what you know.</p><div class="rw hd"><span>Company</span><span>What Radar knows about it</span></div><div id="rows">${rows()}</div>`;
     },
   };
   const rows = () => {
     const w = q.trim().toLowerCase(); // only the companies, A to Z: news belongs in the other tabs (owner, 23 Dec)
-    return D.cos.filter(c => `${c.name} ${c.place} ${c.about}`.toLowerCase().includes(w)).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="rw"><div>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ds">${editing === c.cid ? `<form class="edt" data-f="edit" data-id="${c.cid}"><textarea class="tx" rows="3" maxlength="240" aria-label="What ${esc(c.name)} does">${esc(c.about)}</textarea><button class="btn main">Save</button></form>` : `<p>${esc(c.about)}</p>`}</div><div class="ib"><button type="button" data-a="edit" data-id="${c.cid}" aria-pressed="${editing === c.cid}" title="Correct what it does" aria-label="Correct what ${esc(c.name)} does">${S('<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z"/>')}</button><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div>`).join("") || none("No company like that on your list.");
+    return D.cos.filter(c => `${c.name} ${c.place} ${c.about}`.toLowerCase().includes(w)).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="rw"><div>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ds"><p>${esc(c.about)}</p></div><div class="ib"><button type="button" class="im" data-a="imp" data-id="${c.cid}" aria-label="Improve what Radar knows about ${esc(c.name)}">Improve</button><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div>`).join("") || none("No company like that on your list.");
   };
-  let editing = 0;
   function render() {
     if (!D) return;
     $("#view").innerHTML = V[view](); // first: the Company view settles which company is open
@@ -364,6 +366,34 @@ if (!window.MKTDevLocked) {
     }
   }
   const talk = (i, a) => { const f = F[i]; f.talk = [...(f.talk || []), { q: f.ask, a }]; look([i]); };
+  // ---- Improve: the reader's words, checked and merged by Opus; nothing is saved before "Use the new one" ----
+  let I = null;
+  function impBox(cid, fresh) { const c = D.cos.find(x => x.cid === cid); if (!c) return; I = { cid, old: c.about, words: "", fresh }; paintImp(); }
+  function paintImp(err) {
+    box(`${I.fresh ? "Added: " : ""}${esc(name(I.cid))}`, "Radar matches news to this company using only the text below. Add what it misses, in your own words.",
+      `<div class="now"><b>What Radar knows now</b>${esc(I.old)}</div><form data-f="imp"><label class="lb" for="imw">What do you know that's missing or wrong?</label><textarea class="tx" rows="4" id="imw" maxlength="1000" placeholder="Example: half its sales go to the US, milk is its biggest cost, new plant coming in Pune">${esc(I.words)}</textarea><ul class="hn"><li>What does it sell, and who buys it?</li><li>What does it depend on: raw materials, imports, one big customer?</li><li>Any subsidiaries, plants or new businesses?</li></ul>${err ? `<p class="er" role="alert">${esc(err)}</p>` : ""}<div class="row"><span class="src">Opus checks it on the web first. Leave it empty and Opus checks the text on its own. Costs 2 to 8 cents.</span><button class="btn main">Check and improve</button></div></form>`);
+    $("#imw").focus();
+  }
+  // Words of the new text that the old one didn't have, marked (longest common run of words).
+  function newWords(a, b) {
+    const A = a.split(/\s+/), B = b.split(/\s+/), k = w => w.toLowerCase().replace(/^[^\w]+|[^\w]+$/g, ""), T = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) T[i][j] = k(A[i]) === k(B[j]) ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+    const out = []; let i = 0;
+    B.forEach((w, j) => { while (i < A.length && k(A[i]) !== k(w) && T[i + 1][j] >= T[i][j + 1]) i++; const same = i < A.length && k(A[i]) === k(w); if (same) i++; const l = out.at(-1); if (l && l[0] === same) l[1] += " " + w; else out.push([same, w]); });
+    return out.map(([same, t]) => same ? esc(t) : `<mark>${esc(t)}</mark>`).join(" ");
+  }
+  async function askImp(words) {
+    const x = I; x.words = words;
+    box(esc(name(x.cid)), "", `<p class="wait" role="status">Opus is checking this on the web. It takes about 5 to 20 seconds.</p>`);
+    const here = () => dlg.open && I === x;
+    try { const r = await call("improve", { cid: x.cid, text: words }); if (!here()) return; Object.assign(x, r); paintNew(); }
+    catch (e) { if (here()) paintImp(e.message); } finally { load(true); }
+  }
+  function paintNew() {
+    const left = I.left.length ? `<div class="lf"><b>Left out</b><ul>${I.left.map(l => `<li>${esc(l.t)}<span>${esc(l.w)}</span></li>`).join("")}</ul></div>` : "", same = I.about === I.old;
+    box(esc(name(I.cid)), same ? "Opus checked it and found nothing to change." : "Opus's new version. New words are marked. Nothing is saved until you choose.",
+      `<div class="two"><div class="now"><b>Now</b>${esc(I.old)}</div>${same ? "" : `<div class="now nw"><b>New</b>${newWords(I.old, I.about)}</div>`}</div>${left}<div class="row"><button type="button" class="btn" data-a="impBack">Change my words</button>${same ? `<button type="button" class="btn main" data-a="close">Close</button>` : `<button type="button" class="btn" data-a="close">Keep the old one</button><button type="button" class="btn main" data-a="impSave">Use the new one</button>`}</div>`);
+  }
   function ifBox() { box("What if", "Describe something that could happen. The AI says which of your companies it would reach, and how.", `<form data-f="if"><input class="tx" id="ifq" maxlength="300" placeholder="Copper prices double" aria-label="What if"><div class="row"><span class="src">Each question costs 1 to 3 cents.</span><button class="btn main">Ask</button></div></form><div id="ifa"></div>`); $("#ifq").focus(); }
 
   // ---- the bell: this browser's address at its push service, kept apart from the live feed's bell ----
@@ -390,18 +420,20 @@ if (!window.MKTDevLocked) {
   // ---- taps ----
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, id = b.dataset.id;
-    if (a === "view") { view = id; q = ""; editing = 0; store("radarView", id); render(); }
+    if (a === "view") { view = id; q = ""; store("radarView", id); render(); }
     else if (a === "chip") { if (view === "table") chan = id; else src = id; showAll = {}; const x = $("#chips").scrollLeft; render(); $("#chips").scrollLeft = x; }
     else if (a === "per") { const was = per; per = b.dataset.v; store("radarPer", per); render(); if (per === "0" || was === "0") load(); }
     else if (a === "price") { showPrice = !showPrice; render(); }
     else if (a === "all") { showAll[b.dataset.k] = 1; render(); }
     else if (a === "ev") { const n = +id; openEv.has(n) ? openEv.delete(n) : openEv.add(n); render(); }
-    else if (a === "co") { co = +id; store("radarCo", id); const s = b.dataset.src; if (view !== "company") { src = s || "all"; scrollTo(0, 0); } view = "company"; store("radarView", view); editing = 0; render(); }
+    else if (a === "co") { co = +id; store("radarCo", id); const s = b.dataset.src; if (view !== "company") { src = s || "all"; scrollTo(0, 0); } view = "company"; store("radarView", view); render(); }
     else if (a === "mark") doMark(b.dataset.m, +b.dataset.v);
     else if (a === "undo") { const w = why; why = null; const x = find(w.id); x?.l.forEach(m => delete m.mark); send(w, null); render(); }
     else if (a === "why") saveWhy(b.textContent);
     else if (a === "dot") { document.querySelectorAll(".l.hit").forEach(l => l.classList.remove("hit")); let l = $("#l" + id); if (!l) { showAll.cir = 1; render(); l = $("#l" + id); } l?.classList.add("hit"); l?.scrollIntoView({ block: "center" }); }
-    else if (a === "edit") { const c = +id || co; editing = editing === c ? 0 : c; render(); $(".edt .tx")?.focus(); }
+    else if (a === "imp") impBox(+id);
+    else if (a === "impBack") paintImp();
+    else if (a === "impSave") { b.disabled = true; const x = I; call("edit", { cid: x.cid, about: x.about }).then(() => { dlg.close(); toast("Saved. Radar uses it from the next story on."); last = ""; load(); }).catch(e => { b.disabled = false; toast(e.message); }); }
     else if (a === "add") addBox();
     else if (a === "drop") { // off at once, with Undo (matches are kept on the server)
       const c = D.cos.find(x => x.cid === +id); D.cos = D.cos.filter(x => x !== c); if (co === c.cid) co = 0; render(); last = "";
@@ -413,21 +445,21 @@ if (!window.MKTDevLocked) {
     else if (a === "not") { e.preventDefault(); const f = F[+b.dataset.i]; F[+b.dataset.i] = { text: f.text, talk: f.talk, ok: 0, ask: `Not ${f.name}. Which company do you mean? Its business or stock symbol helps.`, options: [] }; paintFound(); }
     else if (a === "opt") talk(+b.dataset.i, b.textContent);
     else if (a === "bell") setBell(+b.dataset.v);
-    else if (a === "save") { b.disabled = true; const l = F.filter(f => f.ok && !f.off).map(({ name, place, about }) => ({ name, place, about })); call("add", { companies: l, back: wantBack }).then(() => { dlg.close(); toast(`${l.length} added`); last = ""; load(); }).catch(x => { b.disabled = false; toast(x.message); }); }
+    else if (a === "save") { b.disabled = true; const l = F.filter(f => f.ok && !f.off).map(({ name, place, about }) => ({ name, place, about })); call("add", { companies: l, back: wantBack }).then(async () => { const was = new Set(D.cos.map(c => c.cid)); dlg.close(); toast(l.length > 1 ? `${l.length} added. Improve what Radar knows about them in the Watchlist.` : "Added"); last = ""; await load(); const c = D.cos.filter(c => !was.has(c.cid)); if (l.length === 1 && c.length === 1) impBox(c[0].cid, true); }).catch(x => { b.disabled = false; toast(x.message); }); }
   });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".dot")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
   document.addEventListener("change", e => {
     if (e.target.id === "back") wantBack = e.target.checked;
-    else if (e.target.id === "pickCo") { co = +e.target.value; store("radarCo", String(co)); editing = 0; render(); }
+    else if (e.target.id === "pickCo") { co = +e.target.value; store("radarCo", String(co)); render(); }
     else if (e.target.matches(".fd input[type=checkbox]")) { F[+e.target.dataset.i].off = !e.target.checked; paintFound(); }
   });
   document.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#rows").innerHTML = rows(); } });
   document.addEventListener("submit", async e => {
-    e.preventDefault(); const f = e.target, k = f.dataset.f, v = f.querySelector(".tx").value.trim(); if (!v) return;
+    e.preventDefault(); const f = e.target, k = f.dataset.f, v = f.querySelector(".tx").value.trim(); if (!v && k !== "imp") return;
     if (k === "why") saveWhy(v);
     else if (k === "find") { const l = [...new Set(v.split(/[\n,;]+/).map(x => x.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean))].slice(0, 40); F = l.map(text => ({ text, talk: [] })); look(F.map((_, i) => i)); }
     else if (k === "talk") talk(+f.dataset.i, v);
-    else if (k === "edit") { try { await call("edit", { cid: +f.dataset.id || co, about: v }); editing = 0; toast("Saved. The AI uses it from the next story on."); last = ""; load(); } catch (x) { toast(x.message); } }
+    else if (k === "imp") askImp(v);
     else if (k === "if") {
       const a = $("#ifa"), b = f.querySelector(".btn"); b.disabled = true; a.innerHTML = `<p class="src" style="margin-top:12px">Thinking it through. This takes 10 to 30 seconds.</p>`;
       try { const r = await call("whatif", { text: v }); a.innerHTML = r.m.length ? r.m.map(m => `<div class="mt" style="margin-top:9px"><div class="h"><b>${esc(name(m.cid))}</b>${chTag(m.c)}</div><p>${esc(m.w)}</p></div>`).join("") : `<div style="margin-top:12px">${none("It wouldn't really reach any of your companies.")}</div>`; }
