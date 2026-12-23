@@ -1146,7 +1146,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   GitHub but answers Cloudflare 503 "Sorry", checked 20 Dec), "bing" (Bing News RSS `bingUrl`/`parseBing`, real link from url=,
   works from Cloudflare, but its terms say personal non-commercial use and results are "best match", hours old), "none" = AI
   search only (DEFAULT; owner picked it 20 Dec). Google News links (news.google.com) are never opened (`isGnews`). Swarajya's logo
-  redone (its web-app icon was a wolf; now "#S"). /reads/status?probe=1 = fixed list of news-list addresses tried FROM Cloudflare.
+  redone (its web-app icon was a wolf; now "#S"). (/reads/status?probe=1 was a temporary check, removed 23 Dec, code 180.)
   The 5 Google News sources added at code 123 were removed at 125: Mining.com, Indian Express, Financial Express went into
   the LIVE feed (below); Moneycontrol + ETAuto block Cloudflare everywhere (feeds, sitemaps): owner picked AI web search only
   (no Bing), so they are SEARCH_SOURCES (Insights only, page group "Found by AI search"). Moneycontrol REMOVED 21 Dec (owner, code 166): Claude's web search refuses moneycontrol.com too; owner declined workarounds (no bypassing blocks). Searched 3 times a day since code 163 (owner, 21 Dec): 04/08/13:07 UTC = 9:37 AM, 1:37 PM, 6:37 PM IST (`hourUtc` = list). Owner's rule: AI search never feeds the live feed.
