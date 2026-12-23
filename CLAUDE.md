@@ -1287,12 +1287,12 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|find|whatif|bell>. Page: four views (Events, Table,
   Company, Circle; owner wanted all four) + a **Watchlist** tab (find / add / correct / take off with Undo; ONLY the companies, A to Z, no news in it: owner, 23 Dec).
   **Descriptions write and update themselves (owner, 23 Dec, Worker code 183; replaces the day's "Improve" box, code 182; owner: "the less users' friction the better"):** each company has
-  ONE description (`radar_co.about`, ≤`ABOUT_MAX` 500 characters), shared by everyone who will ever follow it (one price per company), and it is all the matching AI knows. `review` (Opus +
-  web search, `REVIEW_SYSTEM`; one search, up to 3 with suggestions; an update, never a rewrite) runs from `reviewDue` in the minute timer: a new company at once, before its moves and first look
+  ONE description (`radar_co.about`, 100-120 words, ≤`ABOUT_MAX` 1,000 characters since code 185: owner read and approved the first 17, `RADAR_LONG` in radar-seed.js, loaded once; longer = more news linked, too long = weak links; page folds at 3 lines, "Read more"), shared by everyone who will ever follow it (one price per company), and it is all the matching AI knows. `review` (Opus +
+  web search, `REVIEW_SYSTEM`; one search, 2 for a first text, up to 3 with suggestions; an update, never a rewrite) runs from `reviewDue` in the minute timer: a new company at once, before its moves and first look
   (applied by itself); every 3 months (`REVIEW_DAYS` 90); just after midnight IST when a reader reported a mistake or 3 different people suggested something (`SUG_PEOPLE`). It also gets Radar's own
   headlines about the company since the last check. 3 tries a day. Page: "Last checked … · Suggest a change" (missing / wrong, 300 characters, ≤5 waiting per company; proof decides,
   not votes; the reader gets a thank-you and NO answer later: owner, 23 Dec). Tables `radar_sug`, `radar_rev` (old + new kept for good). Console → Content & AI → Radar companies: old and new side by side,
-  Undo, Edit, Check now. Nothing ever waits there (owner, 23 Dec, Worker code 184: the AI's final text IS final, users' requests correct it; never push approvals to him). ~8 cents a check, up to 20 with suggestions (workflow models = radar-review).
+  Undo, Edit, Check now. Nothing ever waits there (owner, 23 Dec, Worker code 184: the AI's final text IS final, users' requests correct it; never push approvals to him). ~8 cents a check, up to 20 with suggestions, ~16 for a first description (workflow models = radar-review).
   Copying Screener.in's About texts was asked and turned down: its terms allow personal, non-commercial viewing only.
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** red tile with the turning Red sweep logo and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), cost card (tap = details), big main tabs (`.vt`),

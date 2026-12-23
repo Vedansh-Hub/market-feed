@@ -2,7 +2,7 @@
 // grouping; marks and the weekly guide; the bell. No network.
 import { DatabaseSync } from "node:sqlite";
 import { radarTick, radarFeed, radarAnswer, radarSchema, radarSchemaReset, readMatches, jsonOf, policyStories, signalLine, findOne, nameKey, hlKey, spent, guideFor, RADAR_SYSTEM, REVIEW_SYSTEM, PROFILE_SYSTEM, WORDING } from "../worker/radar.js";
-import { RADAR_SEED } from "../worker/radar-seed.js";
+import { RADAR_SEED, RADAR_LONG } from "../worker/radar-seed.js";
 import { entryKey } from "../policy/highlights.mjs";
 import { SERIES } from "../worker/altdata.js";
 import { radarNote } from "../worker/push.js";
@@ -116,12 +116,16 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   await A("decide", { do: "edit", cid: 3, about: "My own words about it" }); ok(co(3).about === "My own words about it" && co(3).moves === null, "the owner's own words; what moves it is worked out again");
   const was5 = co(5).about; raw.prepare("INSERT INTO radar_rev (cid, at, kind, old, about, st) VALUES (5, 'x', 'first', ?, 'Rents AI computers, the waiting text.', 'wait')").run(was5);
   await tick("2026-12-24T18:40:00Z"); ok(co(5).about === "Rents AI computers, the waiting text." && !raw.prepare("SELECT 1 FROM radar_rev WHERE st = 'wait'").get(), "a text that waited for the owner goes in use by itself");
+  const mine = co(3).about; raw.exec("DELETE FROM meta WHERE k = 'radar_long_v'"); await tick("2026-12-24T18:50:00Z");
+  ok(RADAR_LONG.length === 17 && RADAR_LONG.every(([, x]) => x.length <= 1000) && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'long'").get().n === 17 && co(3).about.length > 700 && co(3).checked.startsWith("2026-12-24"), "the approved longer texts replace all 17, once");
+  await tick("2026-12-24T18:51:00Z"); ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'long'").get().n === 17, "and never again");
+  await A("decide", { do: "undo", rid: raw.prepare("SELECT MAX(rid) AS n FROM radar_rev WHERE cid = 3").get().n }); ok(co(3).about === mine, "with Undo");
   const n0 = raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n; let bad = 0;
   rev = p => { bad++; return msg("no idea"); }; const day = "2027-03-25T"; for (const h of ["06:00", "06:01", "06:10", "06:11", "06:20", "06:30", "06:40"]) await tick(day + h + ":00Z");
   ok(bad > 0 && bad <= 17 * 3 && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n === n0, "an unreadable answer: three tries a day at most, nothing changed");
   rev = p => msg(JSON.stringify({ about: p.messages[0].content.match(/^Present description: (.*)$/m)[1], sug: [] })); for (let i = 0; i < 4; i++) await tick(`2027-03-26T06:0${i}:00Z`);
   ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter' AND st = 'same'").get().n === 17 && co(3).about === "My own words about it", "after 3 months everyone is checked once; right texts stay word for word");
-  const long = "A whole sentence here. ".repeat(40); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 500 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
+  const long = "A whole sentence here. ".repeat(60); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 1000 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
 }
 { // the live database from before: the new columns are added
   const raw2 = new DatabaseSync(":memory:"), db2 = { all: async (q, ...p) => raw2.prepare(q).all(...p), run: async q => raw2.exec(q), batch: async l => l.forEach(([q, p]) => raw2.prepare(q).run(...p)) };

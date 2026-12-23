@@ -114,8 +114,8 @@ select.pc{display:none}
 .rw{display:grid;grid-template-columns:270px minmax(0,1fr) auto;gap:6px 22px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.rw .nm{font-size:15.5px;line-height:1.3;font-weight:700}.rw p{margin:0;font-size:14px;line-height:1.45;color:var(--grey)}.rw.hd{padding:0 0 8px;border:0;font-size:12.5px;font-weight:600;color:var(--grey)}.wk{margin:-4px 0 20px;font-size:14px;line-height:1.5;color:var(--grey);max-width:80ch}.wk b{color:var(--ink)}
 .ib{display:flex;gap:4px;align-items:center}.ib button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--grey)}.ib button:hover,.ib button[aria-pressed=true]{background:var(--soft);color:var(--ink)}.ib button:focus-visible{outline:2px solid var(--ink)}
 /* what Radar knows about a company, and suggesting a change */
-.ck{margin-top:5px}.ck b{font-weight:650;color:var(--ink)}.sg{font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.hh+.ck{margin:0 0 8px}
-.now{border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.5}.now b{display:block;font-size:12.5px;color:var(--grey);margin-bottom:3px}
+.ck{margin-top:5px}.ck b{font-weight:650;color:var(--ink)}.sg{font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.ab.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rm{font-size:13.5px;padding:4px 0}.hd2{margin:0 0 12px;max-width:80ch}.hd2 .ab{margin:0;font-size:14.5px;line-height:1.5;color:var(--grey)}
+.now{border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.5}.now{max-height:32vh;overflow:auto}.now b{display:block;font-size:12.5px;color:var(--grey);margin-bottom:3px}
 .kd{display:flex;gap:8px;margin:16px 0 10px}.kd label{flex:1;cursor:pointer}.kd input{position:absolute;opacity:0}.kd span{height:100%;display:grid;place-items:center;min-height:42px;padding:4px 8px;border:1px solid var(--line);border-radius:12px;font-size:14.5px;font-weight:600;color:var(--grey);text-align:center}.kd input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}.kd input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
 .er{margin:10px 0 0;font-size:14px;font-weight:600}.dl .row .src{flex:1 1 220px}
 /* cards that open over the page */
@@ -282,7 +282,7 @@ if (!window.MKTDevLocked) {
       const card = e => { const x = e.cs[0]; return mt(e, x, `<p>${x.a ? "" : chTag(x.top.c) + " &nbsp;"}${esc(x.top.w)}</p>${srcLine(e)}`, `<h3>${lnk(e.s[0], e.title)}</h3>`); };
       return `<select class="per pc" id="pickCo" aria-label="Company">${list.map(x => `<option value="${x.cid}"${x === c ? " selected" : ""}>${esc(x.name)}${n[x.cid] ? ` (${n[x.cid]})` : ""}</option>`).join("")}</select>
         <div class="dk"><aside>${list.map(x => `<button type="button" class="st" data-a="co" data-id="${x.cid}" aria-pressed="${x === c}">${esc(x.name)}<i>${n[x.cid] || ""}</i></button>`).join("")}</aside><section>
-        <h2 class="cn">${esc(c.name)}</h2><p class="hh">${esc(c.about)}${c.place ? `<br>${esc(c.place)}` : ""}</p>${aboutLine(c)}
+        <h2 class="cn">${esc(c.name)}</h2>${c.place ? `<p class="hh">${esc(c.place)}</p>` : ""}<div class="hd2">${desc(c)}${aboutLine(c)}</div>
         <p class="act"><button type="button" class="lk" data-a="rm">Take off my Radar</button></p>
         ${own.length ? `<h2>About the company</h2><div class="nl">${cut("co1", own, 15, card)}</div>` : ""}
         ${oth.length ? `<h2>What touches its business</h2><div class="nl">${cut("co2", oth, 20, card)}</div>` : ""}
@@ -308,7 +308,7 @@ if (!window.MKTDevLocked) {
   };
   const rows = () => {
     const w = q.trim().toLowerCase(); // only the companies, A to Z: news belongs in the other tabs (owner, 23 Dec)
-    return D.cos.filter(c => `${c.name} ${c.place} ${c.about}`.toLowerCase().includes(w)).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="rw"><div>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ds"><p>${esc(c.about)}</p>${aboutLine(c)}</div><div class="ib"><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div>`).join("") || none("No company like that on your list.");
+    return D.cos.filter(c => `${c.name} ${c.place} ${c.about}`.toLowerCase().includes(w)).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="rw"><div>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ds">${desc(c)}${aboutLine(c)}</div><div class="ib"><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div>`).join("") || none("No company like that on your list.");
   };
   function render() {
     if (!D) return;
@@ -370,6 +370,11 @@ if (!window.MKTDevLocked) {
   const talk = (i, a) => { const f = F[i]; f.talk = [...(f.talk || []), { q: f.ask, a }]; look([i]); };
   // ---- a company's description: written and kept up to date by Opus; readers only suggest, if they like (owner, 23 Dec) ----
   const dm = t => ist(t, { day: "numeric", month: "short" }), next = c => dm(Math.max(Date.now() + 864e5, Date.parse(c.checked) + 90 * 864e5));
+  const openD = new Set(); // companies whose description is unfolded
+  function desc(c) { // three lines, the rest on a tap
+    const long = c.about.length > 240, o = openD.has(c.cid);
+    return `<p class="ab${long && !o ? " cut" : ""}" id="ab${c.cid}">${esc(c.about)}</p>${long ? `<button type="button" class="lk sg rm" data-a="desc" data-id="${c.cid}" aria-expanded="${o}" aria-controls="ab${c.cid}">${o ? "Show less" : "Read more"}</button>` : ""}`;
+  }
   function aboutLine(c) { // under every description: how fresh it is, and the way to correct it
     if (!c.checked) return `<div class="src ck">Its full description is being written. It shows here by itself in a few minutes.</div>`;
     return `<div class="src ck">Last checked ${dm(c.checked)} · <button type="button" class="lk sg" data-a="sug" data-id="${c.cid}" aria-label="Suggest a change to what Radar knows about ${esc(c.name)}">Suggest a change</button></div>`;
@@ -422,6 +427,7 @@ if (!window.MKTDevLocked) {
     else if (a === "undo") { const w = why; why = null; const x = find(w.id); x?.l.forEach(m => delete m.mark); send(w, null); render(); }
     else if (a === "why") saveWhy(b.textContent);
     else if (a === "dot") { document.querySelectorAll(".l.hit").forEach(l => l.classList.remove("hit")); let l = $("#l" + id); if (!l) { showAll.cir = 1; render(); l = $("#l" + id); } l?.classList.add("hit"); l?.scrollIntoView({ block: "center" }); }
+    else if (a === "desc") { const n = +id, o = !openD.has(n), p = b.previousElementSibling; o ? openD.add(n) : openD.delete(n); p.classList.toggle("cut", !o); b.textContent = o ? "Show less" : "Read more"; b.setAttribute("aria-expanded", o); }
     else if (a === "sug") sugBox(+id);
     else if (a === "add") addBox();
     else if (a === "drop") { // off at once, with Undo (matches are kept on the server)
