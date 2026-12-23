@@ -17,11 +17,13 @@ const dir = await mkdtemp(join(tmpdir(), "trim-"));
 await cp("docs", dir, { recursive: true });
 const page0 = await readFile(join(dir, "index.html"), "utf8");
 await writeFile(join(dir, "index.html"), page0.replace(/const LIVE_URL = "[^"]*"/, 'const LIVE_URL = ""'));
+// One every 5 minutes: the newest 300 reach back 25 hours, so the "at least 300" part of the rule decides
+// (the "whole last 24 hours" part: section E).
 const N = 1300, now = Date.now();
 const words = ["Alpha", "Bravo", "Cobalt", "Delta", "Ember", "Falcon", "Garnet", "Harbor", "Indigo", "Jasper"];
 const items = Array.from({ length: N }, (_, k) => ({
   id: "t" + k, title: `Story ${k} ${words[k % 10]} ${words[(k * 7) % 10]} unique${k} widget${k * 3}`,
-  link: "https://example.com/" + k, summary: "", published: new Date(now - 60e3 - k * 120e3).toISOString(),
+  link: "https://example.com/" + k, summary: "", published: new Date(now - 60e3 - k * 300e3).toISOString(),
   site: "Livemint", sources: ["Markets"],
 }));
 await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"], items }));
@@ -47,7 +49,9 @@ async function open(width, storage) {
   await page.waitForSelector("#feed .item");
   return { ctx, page };
 }
-const count = page => page.locator("#feed .item").count();
+// Only the rows near the screen are drawn (24 Dec): "beforeprint" makes the page draw them all.
+const drawAll = page => page.evaluate(() => { dispatchEvent(new Event("beforeprint")); });
+const count = async page => { await drawAll(page); return page.locator("#feed .item").count(); };
 
 // A. Fresh visit
 {
@@ -88,7 +92,7 @@ async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Pr
     lastSeen: String(now - 30 * 60e3),
   });
   const trayN = async () => +(await page.locator(".justin .ji-n").textContent().catch(() => "0"));
-  const unreadIds = () => page.$$eval("#feed .item.unread", els => els.map(e => e.dataset.id));
+  const unreadIds = async () => (await drawAll(page), await page.$$eval("#feed .item.unread", els => els.map(e => e.dataset.id)));
   const before = [await trayN(), await unreadIds()];
   check(before[0] === 5, `B: Arrived late lists the 5 (${before[0]})`);
   await page.clock.runFor(61e3);
@@ -118,7 +122,7 @@ async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Pr
   const older = list.length - 300, hotAll = list.filter(it => it.ai.l !== "normal").length;
   await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"], items: list, allFrom: all[300].published }));
   for (const w of [360, 412, 1280]) {
-    const { ctx, page } = await open(w, { view: "compact", lastSeen: String(now - 20 * 3600e3), seenIds: "[]" });
+    const { ctx, page } = await open(w, { view: "compact", lastSeen: String(now - 30 * 3600e3), seenIds: "[]" });
     check(await count(page) === 300 + older, `D ${w}: 300 + ${older} older Important / Notable`);
     const line = page.locator(".older.sparse");
     check(await line.count() === 1 && await line.evaluate(e => { let n = 0; for (const x of e.parentElement.children) { if (x === e) break; if (x.matches(".item")) n++; } return n; }) === 300, `D ${w}: the line sits right under the 300th headline`);
@@ -138,10 +142,21 @@ async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Pr
   await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"], items: all }));
   const { ctx, page } = await open(1280, { view: "compact" });
   await page.clock.runFor(61e3);
+  await drawAll(page);
   const hot = await page.locator("#feed .item:is(.hot,.soft)").count(), hotFrom = (Math.floor((now + 330 * 60e3) / 864e5) - 2) * 864e5 - 330 * 60e3;
   check(hot === all.filter(it => it.ai.l !== "normal" && Date.parse(it.published) >= hotFrom).length, `D: long-open page: all ${hot} Important / Notable kept`);
-  check(await count(page) === 300 + older, "D: …the rest cut back to the newest 300");
+  check(await count(page) === 300 + all.slice(300).filter(it => it.ai.l !== "normal" && Date.parse(it.published) >= hotFrom).length, "D: …the rest cut back to the newest 300");
   check(await page.locator(".older.sparse").count() === 1, "D: …with the line where the full list ends");
+  await ctx.close();
+}
+// E. Busy days (one a minute = 1,440 a day): the whole last 24 hours stays.
+{
+  await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"],
+    items: Array.from({ length: 2000 }, (_, k) => ({ ...items[k % N], id: "b" + k, title: `Busy ${k} unique${k} widget${k * 3}`, published: new Date(now - 60e3 - k * 60e3).toISOString() })) }));
+  const { ctx, page } = await open(1280, { view: "compact" });
+  await page.clock.runFor(61e3);
+  const n = await count(page);
+  check(Math.abs(n - 1439) <= 2, `E: a busy day: all ${n} headlines of the last 24 hours kept, older ones dropped`);
   await ctx.close();
 }
 await browser.close(); server.close();

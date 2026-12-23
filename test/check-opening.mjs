@@ -1,5 +1,6 @@
 // What a page gets on opening (owner, 24 Dec): the newest 300 headlines, plus every Important and Notable
 // one of today and the 2 days before (IST) with its copies; `allFrom` says where the complete list ends.
+// Then (?rest=) the rest of the last 24 hours.
 //   node test/check-opening.mjs
 import { DatabaseSync } from "node:sqlite";
 import { Hub } from "../worker/worker.js";
@@ -34,6 +35,16 @@ check(copies.length > 5 && copies.every(it => ids.has(it.g) && !it.summary) && r
 check(a.allFrom === all[300].published, "allFrom = the newest headline left out");
 check(a.items.every((it, i) => !i || a.items[i - 1].published >= it.published), "still newest first");
 check(all[43].summary && hubWith(all).items.get("h343").summary, "the hub's own headlines keep their summary");
+// Step 2: the rest of the last 24 hours.
+const r = open("?rest=" + encodeURIComponent(a.allFrom)), got = new Set([...ids, ...r.items.map(x => x.id)]), dayAgo = now - DAY;
+check(r.rest === true && all.filter(it => Date.parse(it.published) >= dayAgo + 5e3).every(it => got.has(it.id)), `?rest: with it, every headline of the last 24 hours is there (${r.items.length} more)`);
+check(!r.items.some(it => ids.has(it.id)), "?rest: nothing is sent twice");
+check(Date.parse(r.allFrom) < dayAgo && !got.has(all.find(it => it.published === r.allFrom).id), "?rest: allFrom moves back to the newest one still left out");
+{ // a story whose first headline is just outside the newest 300 comes along
+  const l = mk(400); l[5] = { ...l[5], g: "h333", ai: undefined };
+  const o = JSON.parse(hubWith(l).answer(new URL("https://hub/")));
+  check(o.items.some(x => x.id === "h333") && o.allFrom === l[300].published, "the first headline of a story repeated in the newest 300 comes along");
+}
 const small = JSON.parse(hubWith(mk(120)).answer(new URL("https://hub/")));
 check(small.items.length === 120 && !small.allFrom, "fewer than 300: everything, no allFrom");
 const s = open("?since=" + encodeURIComponent(all[900].published));

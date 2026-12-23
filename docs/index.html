@@ -1459,7 +1459,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const distinctWords = ws => ws.filter(w => !DEAL_GENERIC.has(w) && !/^[₹$]?[\d.,%]+(cr|crore|bn|mn)?%?$/.test(w));
   function regroup() {
     const all = [...byId.values()].sort((a, b) => a.date - b.date);
-    const firsts = [];
+    const firsts = [], byWord = new Map(); // word → places in `firsts` of the stories using it, oldest first
     for (const it of all) { it.group = it; it.dups = []; }
     for (const it of all) {
       let best = null, bestScore = 0;
@@ -1467,27 +1467,33 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       // worker/group.js): join that story, whichever headline of it is shown first here.
       const linked = it.g && !it.dateOnly && byId.get(it.g);
       if (linked && linked !== it && linked.group && linked.group !== it && linked.group.date <= it.date) best = linked.group;
-      if (!best && !it.dateOnly) for (let i = firsts.length - 1; i >= 0; i--) {
-        const f = firsts[i];
-        if (it.date - f.date > SAME_WINDOW) break;
-        if (f.dateOnly || f.siteSet.has(it.site)) continue;
-        const fw = new Set(f.words);
-        const shared = it.words.filter(w => fw.has(w)).length;
-        const score = shared / (it.words.length + f.words.length - shared);
-        if (shared >= SAME_MIN_WORDS && score >= SAME_OVERLAP && score > bestScore) { best = f; bestScore = score; }
-      }
-      if (!best && !it.dateOnly && it.deal) for (let i = firsts.length - 1; i >= 0; i--) {
-        const f = firsts[i];
-        if (it.date - f.date > SAME_WINDOW) break;
-        if (f.dateOnly || !f.deal || f.siteSet.has(it.site)) continue;
-        const fw = new Set(f.words);
-        const sharedW = it.words.filter(w => fw.has(w));
-        const score = sharedW.length / (it.words.length + f.words.length - sharedW.length);
-        if (distinctWords(sharedW).length >= DEAL_MIN_WORDS && score >= DEAL_OVERLAP && score > bestScore) { best = f; bestScore = score; }
+      // Only earlier stories sharing enough words are compared, newest first (24 Dec: comparing with every story
+      // of the last 6 hours took ~0.8 s of a slower phone's time for a full day; same result).
+      if (!best && !it.dateOnly) {
+        const near = new Map(); // place in `firsts` → words shared
+        for (const w of it.words) {
+          const at = byWord.get(w);
+          if (at) for (let i = at.length - 1; i >= 0 && it.date - firsts[at[i]].date <= SAME_WINDOW; i--) near.set(at[i], (near.get(at[i]) || 0) + 1);
+        }
+        const order = [...near].filter(([i, n]) => n >= SAME_MIN_WORDS && !firsts[i].siteSet.has(it.site)).sort((a, b) => b[0] - a[0]);
+        for (const [i, shared] of order) {
+          const f = firsts[i], score = shared / (it.words.length + f.words.length - shared);
+          if (score >= SAME_OVERLAP && score > bestScore) { best = f; bestScore = score; }
+        }
+        if (!best && it.deal) for (const [i, shared] of order) {
+          const f = firsts[i], score = shared / (it.words.length + f.words.length - shared);
+          if (!f.deal || shared < DEAL_MIN_WORDS || score < DEAL_OVERLAP || score <= bestScore) continue;
+          const fw = new Set(f.words);
+          if (distinctWords(it.words.filter(w => fw.has(w))).length >= DEAL_MIN_WORDS) { best = f; bestScore = score; }
+        }
       }
       if (best && best.group !== best) best = best.group;
       if (best) { it.group = best; best.dups.push(it); best.siteSet.add(it.site); }
-      else { it.siteSet = new Set([it.site]); firsts.push(it); }
+      else {
+        it.siteSet = new Set([it.site]);
+        if (!it.dateOnly) for (const w of it.words) { const at = byWord.get(w); if (at) at.push(firsts.length); else byWord.set(w, [firsts.length]); }
+        firsts.push(it);
+      }
     }
     // A group is important if any of its headlines is, and shows all their topics.
     for (const it of all) {
@@ -1719,6 +1725,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   function goTo(id) {
     if (bundleOf.has(id)) { for (const x of bundleHead.get(bundleOf.get(id)) || []) openBundles.add(x.id); renderFeed(); } // inside a closed bundle: open it
+    drawTo(id);
+    if (bundleOf.has(id)) return goTo(id); // it turned out to sit in a bundle that wasn't drawn yet
     const el = [...document.querySelectorAll("#feed .item")].find(a => a.dataset.id === id);
     if (!el) return toast("Hidden by your filters");
     scrollToEl(el);
@@ -1859,6 +1867,50 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
     $("#nSoft").textContent = soft; $("#nHot").textContent = hot;
   }
+  // Only what's near the screen is drawn (owner, 24 Dec: a full day on the page, opening faster than before):
+  // the first DRAW_ROWS rows, then more as you come near the end of them. Search, filters, counts and the cards
+  // always work on the whole list. Jumps ("Where I left off", the lists on top, a tapped notification, coming back
+  // from another page) draw down to their headline first: drawTo().
+  const DRAW_ROWS = 60;
+  let feedRows = [], drawn = 0, rowHtml = null, feedEnd = "";
+  const rowIds = row => Array.isArray(row) ? row.map(it => it.id) : [row.id];
+  const bundleKey = row => Array.isArray(row) ? "bundle:" + row[0].id : "";
+  function takeRows(upTo) { // the HTML of the next rows, up to that many in all
+    let out = "";
+    for (const end = Math.min(upTo, feedRows.length); drawn < end; drawn++) out += rowHtml(feedRows[drawn]);
+    return out + (drawn < feedRows.length ? `<div class="feedmore" aria-hidden="true"></div>` : feedEnd);
+  }
+  function drawMore(upTo) {
+    const mark = $("#feed > .feedmore");
+    if (!mark || upTo <= drawn) return;
+    mark.insertAdjacentHTML("beforebegin", takeRows(upTo));
+    mark.remove();
+    watchUnread();
+    watchMore();
+  }
+  function drawTo(id) {
+    const i = feedRows.findIndex(row => rowIds(row).includes(id));
+    if (i >= drawn) drawMore(i + DRAW_ROWS / 2); // some rows after it too, so it can sit mid-screen
+  }
+  const moreWatch = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+    if (entries[entries.length - 1].isIntersecting && guideAt < 0) drawMore(drawn + DRAW_ROWS);
+  }, { rootMargin: "0px 0px 2000px 0px" }) : null;
+  function watchMore() {
+    const mark = $("#feed > .feedmore");
+    if (!moreWatch) { if (mark) drawMore(Infinity); return; }
+    moreWatch.disconnect();
+    if (mark) moreWatch.observe(mark);
+  }
+  // The guide sits below the feed: opened with ⓘ, no rows are added above it (it would slide away) until you go back
+  // up into the headlines, or up a little and down again.
+  let guideAt = -1, guideY = 0;
+  addEventListener("scroll", () => {
+    if (guideAt < 0) return;
+    const y = window.scrollY, up = guideAt - y;
+    if (up > innerHeight || (up > 60 && y > guideY)) { guideAt = -1; watchMore(); }
+    guideY = y;
+  }, { passive: true });
+  addEventListener("beforeprint", () => drawMore(Infinity));
   function renderFeed() {
     const wasSkel = !!$("#feed > .skel");
     paintCounts();
@@ -1884,7 +1936,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const top = all.reduce((m, it) => !m || it.date > m ? it.date : m, null);
       if (top && list.length && fDayKey.format(list[0].date) !== fDayKey.format(top)) topBar = dayHead(top, 0, true, dayC.get(fDayKey.format(top)));
     }
-    $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? bundleRuns(list).map(row => {
+    feedRows = bundleRuns(list);
+    feedEnd = olderHtml(list);
+    // How far to draw: the top of the page = the first rows; reading further down = at least what was drawn, and
+    // past the headline you're on.
+    const before = drawn, at = keep ? feedRows.findIndex(row => rowIds(row).includes(keep.id) || bundleKey(row) === keep.id) : -1;
+    const need = Math.max(DRAW_ROWS, window.scrollY >= 200 ? before : 0, at + DRAW_ROWS / 2);
+    drawn = 0;
+    rowHtml = row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
       let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) + (last === "" ? banHtml() : "") : "";
@@ -1904,7 +1963,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       }
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
-    }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL)) + olderHtml(list);
+    };
+    $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
     if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
@@ -1915,6 +1975,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
     items.forEach(it => it.fresh = false);
     watchUnread();
+    watchMore();
     if (awayMark && !$("#away").hidden) renderAway();
     if (trayScroll && $(".justin ul.all")) $(".justin ul.all").scrollTop = trayScroll;
     if (keep) { // put the headline you were reading back exactly where it was
@@ -1984,6 +2045,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   // The element showing this headline: its own row, or the closed bundle it sits in.
   function itemEl(id) {
+    drawTo(id);
     const rows = [...document.querySelectorAll("#feed .item")];
     return rows.find(e => e.dataset.id === id) || (bundleOf.has(id) ? rows.find(e => e.dataset.id === bundleOf.get(id)) : null);
   }
@@ -2331,15 +2393,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
 
   // ---------- Long-open tabs (TODO 2.9) ----------
-  // A tab left open for days would keep every headline it ever got (slower redraws, more memory). It is cut
-  // back to what a fresh opening shows (owner, 24 Dec): the newest KEEP_MAX headlines, plus every Important and
-  // Notable one of today and the 2 days before; older ones are in the Archive (links on the feed).
+  // A tab left open for days would keep every headline it ever got (slower redraws, more memory). It is cut back
+  // to what a fresh opening shows (owner, 24 Dec): everything of the last 24 hours (at least the newest KEEP_MAX),
+  // plus every Important and Notable one of today and the 2 days before; older ones are in the Archive.
   // Trimmed only at safe moments (at the top of the page), never while you read further down.
   // Never trimmed: unread headlines, the "Arrived late" list, headlines waiting behind the pill, and what the
   // away card counts. A story goes with all its copies ("+2 more"), so the groups stay as they were.
   const KEEP_MAX = 300, TRIM_STEP = 100;  // cut back only once 100 can go (not on every arrival)
-  const DEEP_MAX = 1100;                  // tab hidden while scrolled down: your place is kept, up to this many
-  const HOT_DAYS = 3;                     // same as worker.js
+  const DEEP_MAX = 2500;                  // tab hidden while scrolled down: your place is kept, up to this many
+  const HOT_DAYS = 3, FULL_DAY = 864e5;   // same as worker.js
   // Every headline NEWER than this is on the page; older than it, only Important and Notable ones
   // (0 = nothing was left out). From the hub's opening list, or moved up by a trim.
   let allFrom = 0;
@@ -2358,7 +2420,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const awayOpen = awayMark && !$("#away").hidden;
     const tray = new Set(justIn), waiting = new Set(pending);
     const IST = 5.5 * 3600e3, hotFrom = (Math.floor((Date.now() + IST) / 864e5) - (HOT_DAYS - 1)) * 864e5 - IST;
-    const protect = it => ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || tray.has(it) || waiting.has(it)
+    const dayFrom = Date.now() - FULL_DAY;
+    const protect = it => it.date.getTime() >= dayFrom || ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || tray.has(it) || waiting.has(it)
       || (awayOpen && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
     const drop = pickTrim([...byId.values()], KEEP_MAX, protect);
     if (drop.length < TRIM_STEP) return 0;
@@ -2457,7 +2520,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, Date.parse(it.published));
     // How far back this list is complete (the hub's opening list, or a saved copy of one).
     const from = Date.parse(data.allFrom || "");
-    if (from) allFrom = !byId.size ? from : trimmedIds.size || !allFrom ? allFrom : Math.min(allFrom, from);
+    if (data.rest) allFrom = from || 0; // the rest of the day arrived: complete further back
+    else if (from) allFrom = !byId.size ? from : trimmedIds.size || !allFrom ? allFrom : Math.min(allFrom, from);
     if (allFrom) floor = Math.max(floor, allFrom); // older Important / Notable ones don't count for date-only items
     if (floor === Infinity) floor = -Infinity; // nothing timed to compare with: keep them all
     for (const it of data.items || []) {
@@ -2667,7 +2731,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const params = new URLSearchParams();
       if (liveVersion) params.set("v", liveVersion);
       const newest = newestTime();
-      // Opening with nothing on screen: no "since" = the hub's opening list (newest 300 + Important and Notable of 3 days).
+      // Opening with nothing on screen: no "since" = the hub's opening list (newest 300 + Important and Notable of 3 days; restOfDay() adds the rest of 24 h).
       if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
       lastGood = Date.now();
@@ -2691,6 +2755,23 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       setLive(false);
       return false;
     }
+  }
+
+  // Step 2 of opening (owner, 24 Dec): the newest 300 + Important and Notable are on screen; now quietly add the
+  // rest of the last 24 hours. Returns the added headlines ([] = nothing left out, or it didn't work: see start()).
+  async function restOfDay() {
+    if (!LIVE_URL || !allFrom || allFrom <= Date.now() - FULL_DAY || trimmedIds.size) return [];
+    for (let i = 0; i < 3; i++) {
+      try {
+        const data = await getJSON(LIVE_URL + "?rest=" + encodeURIComponent(allFromIso()));
+        if (!data.rest) return []; // an older Worker
+        const more = ingest(data);
+        items.push(...more);
+        renderFilters(); renderFeed();
+        return more;
+      } catch { await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+    }
+    return [];
   }
 
   // Check every 10 seconds, also in a background tab. Browsers slow down
@@ -2780,7 +2861,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     items.push(...ingest({ items: c.items, allFrom: c.allFrom }));
     renderFilters(); renderFeed();
     // Back to the same headline at the same height (the browser can't: the list wasn't there yet).
-    const el = c.pos && document.querySelector(`#feed .item[data-id="${CSS.escape(c.pos.id)}"]`);
+    const el = c.pos && itemEl(c.pos.id);
     if (el) window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - c.pos.top);
     else window.scrollTo(0, c.y || 0);
   }
@@ -2803,13 +2884,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Offline copy on this device (review 2.6, owner chose to keep one): the newest headlines,
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
-  const DEVICE_KEEP = 700; // the whole opening list (newest 300 + Important and Notable of 3 days)
+  const DEVICE_KEEP = 300; // …plus the Important and Notable ones: small, as it's saved every minute
   const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "seenTime", "ai"];
   function saveDeviceCopy() {
     if (!byId.size) return;
-    const list = [...byId.values()].sort((a, b) => b.date - a.date).slice(0, DEVICE_KEEP)
+    const all = [...byId.values()].sort((a, b) => b.date - a.date), keep = (it, i) => i < DEVICE_KEEP || it.ownHot || it.ownSoft;
+    const out = all.find((it, i) => !keep(it, i));
+    const list = all.filter(keep)
       .map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]])));
-    try { localStorage.setItem("deviceFeed", JSON.stringify({ updated: new Date().toISOString(), allFrom: allFromIso(), items: list })); } catch {} // storage full: skip
+    try { localStorage.setItem("deviceFeed", JSON.stringify({ updated: new Date().toISOString(), allFrom: out ? out.date.toISOString() : allFromIso(), items: list })); } catch {} // storage full: skip
   }
   function deviceCopy() {
     try { const d = JSON.parse(localStorage.getItem("deviceFeed") || "null"); return d && Array.isArray(d.items) && d.items.length ? d : null; } catch { return null; }
@@ -2875,7 +2958,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     scheduleLive();
     connectLive();
     setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
+    let restLate = false;
+    const rest = restOfDay().then(more => { if (restLate) settleOpening(more); }); // the away card waits for it (≤4 s), so its counts are right
     await syncReadFirst(); // sync on: your other devices' reading place first (≤1.5 s; only the away card waits)
+    await Promise.race([rest, new Promise(r => setTimeout(r, 4000))]).catch(() => {});
+    restLate = true;
     const lastSeen = +store("lastSeen") || 0;
     flagLateOnOpen(lastSeen);
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
@@ -3071,8 +3158,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function openHeadline(id) {
     let tries = 0;
     const look = () => {
-      const el = [...document.querySelectorAll("#feed .item")].find(a => a.dataset.id === id);
-      if (el || ++tries > 40) goTo(id); else setTimeout(look, 400);
+      if (itemEl(id) || ++tries > 40) goTo(id); else setTimeout(look, 400);
     };
     look();
   }
@@ -3166,6 +3252,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (what === "go") { if (awayImp) { awayImp = false; renderAway(); renderFeed(); } return goTo(b.dataset.id); }
     if (what === "jump") {
       if (awayImp) { awayImp = false; renderAway(); renderFeed(); }
+      const first = [awayMark, liveMark].filter(Boolean).map(t => feedRows.find(r => (Array.isArray(r) ? r[0] : r).date.getTime() <= t)).filter(Boolean);
+      for (const r of first) drawTo(rowIds(r)[0]); // the divider sits just above it
       const m = $("#leftHere") || $("#readHere"); // the two share a spot: only one shows
       if (m) return scrollToEl(m);
       // No divider: nothing new in this filtered view since you left (owner, 20 Dec: Notable on, "0 new in your
@@ -3742,6 +3830,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     guideDot();
     const g = $("#guide");
     g.scrollIntoView({ block: "start" }); // instant: smooth scrolling past ~1,000 headlines takes too long
+    guideAt = guideY = window.scrollY;
     g.focus({ preventScroll: true });
   };
   $("#guideBtn").addEventListener("click", openGuide);

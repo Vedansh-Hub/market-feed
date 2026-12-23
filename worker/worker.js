@@ -345,6 +345,7 @@ export async function fetchFeed(f) {
 // (WebSocket). Pages that can't keep a live connection ask over HTTP as before:
 //   ?v=<code>      "I already have this version" -> {"same":true,"v":…}
 //   ?since=<time>  only headlines published after that time (+ recent date-only ones)
+//   ?rest=<time>   the rest of the last 24 hours: what the opening list left out, from that time back
 //   (nothing)      the newest FULL_LIST headlines + Important / Notable ones of HOT_DAYS days
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
@@ -352,7 +353,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, Paper, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "3 · 2026-12-23 (sync also carries the reading place in the paper)"; // shown by /reads/status
-const CODE = "2026-12-24a (opening list: newest 300 + Important and Notable of 3 days)";
+const CODE = "2026-12-24a (live feed: 1 full day + Important and Notable of 3 days, loaded in two steps)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -372,6 +373,7 @@ const ARCHIVE_PAGE = 100;      // headlines per archive page
 const CHANGES_PAGE = 250;      // headlines per /changes answer (the archive copier, TODO 1.1)
 const FULL_LIST = 300;         // headlines in an answer without ?since (800 until 24 Dec), plus…
 const HOT_DAYS = 3;            // …every Important / Notable one of today and the 2 days before (IST; owner, 24 Dec)
+const FULL_DAY = 864e5;        // …and, asked for right after (?rest=), everything of the last 24 hours
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
 const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
 // Smarter reading: a feed that hasn't changed for a while is read less often,
@@ -912,26 +914,37 @@ export class Hub {
     await this.keepAwake();
   }
 
-  // What a page gets on opening (owner, 24 Dec: "one complete day … click Notable and read all the worthy ones"):
-  // the newest FULL_LIST headlines, then only the Important / Notable ones back to midnight IST HOT_DAYS - 1 days
-  // ago, with their copies from other sites ("+N sources"; without the summary, which is never shown for a copy).
+  // What a page gets on opening (owner, 24 Dec: "1 full day + 2 more days of Important/Notable", loaded fast).
+  // Step 1, opening(): the newest FULL_LIST headlines, then only the Important / Notable ones back to midnight IST
+  // HOT_DAYS - 1 days ago, with their copies from other sites ("+N sources"; without the summary, never shown for a
+  // copy) and the first headline of any story the newest ones repeat (so nothing on screen folds away in step 2).
   // `allFrom` = time of the newest headline left out: the list is complete only after it.
+  // Step 2, restOfDay(): the page asks ?rest=<allFrom> once those are on screen and gets what was left out.
   opening() {
     const all = this.sorted(), items = all.slice(0, FULL_LIST), rest = all.slice(FULL_LIST);
     if (!rest.length) return { items };
+    const extra = this.extras(all, items);
+    const out = rest.find(it => !extra.has(it.id));
+    return { items: items.concat(rest.filter(it => extra.has(it.id)).map(it => extra.get(it.id))), allFrom: out?.published };
+  }
+  // id → what step 1 sends of it, for the older headlines that come along with the newest ones (`top`).
+  extras(all, top) {
     const IST = 5.5 * 3600e3, DAY = 864e5;
     const from = new Date((Math.floor((Date.now() + IST) / DAY) - (HOT_DAYS - 1)) * DAY - IST).toISOString();
     const hot = it => it.ai?.l === "major" || it.ai?.l === "notable";
-    const stories = new Set(all.filter(hot).map(it => it.id));
-    let allFrom;
-    for (const it of rest) {
-      if (it.published >= from && hot(it)) items.push(it);
-      else {
-        allFrom ??= it.published;
-        if (it.published >= from && stories.has(it.g)) items.push({ ...it, summary: "" });
-      }
+    const stories = new Set(all.filter(hot).map(it => it.id)), firsts = new Set(top.map(it => it.g).filter(Boolean)), out = new Map();
+    for (const it of all.slice(top.length)) {
+      if (it.published < from) break; // newest first: nothing further back qualifies
+      if (hot(it) || firsts.has(it.id)) out.set(it.id, it);
+      else if (stories.has(it.g)) out.set(it.id, { ...it, summary: "" });
     }
-    return { items, allFrom };
+    return out;
+  }
+  restOfDay(t) {
+    const all = this.sorted(), from = new Date(Date.now() - FULL_DAY).toISOString(), upTo = new Date(t).toISOString();
+    const extra = this.extras(all, all.slice(0, FULL_LIST));
+    const left = all.filter(it => it.published <= upTo && !extra.has(it.id));
+    return { items: left.filter(it => it.published >= from), allFrom: left.find(it => it.published < from)?.published };
   }
 
   since(t) {
@@ -943,6 +956,8 @@ export class Hub {
     const have = url.searchParams.get("v");
     if (have && have === this.v) return JSON.stringify({ same: true, v: this.v });
     const base = { updated: new Date().toISOString(), code: `${CODE_SEQ} · ${CODE}`, feeds: this.feeds.length, sections: SECTIONS, sites: SITES, errors: this.errors() };
+    const rest = Date.parse(url.searchParams.get("rest") || "");
+    if (!isNaN(rest)) return JSON.stringify({ ...base, rest: true, ...this.restOfDay(rest) });
     const since = Date.parse(url.searchParams.get("since") || "");
     if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, ...this.opening() }));
     return JSON.stringify({ ...base, v: this.v, since: new Date(since).toISOString(), items: this.since(since) });
@@ -1290,13 +1305,14 @@ function stamp(res, origin) {
 
 // Edge cache (works on api.mktflash.in; on workers.dev it does nothing): for
 // EDGE_CACHE seconds, Cloudflare answers identical questions itself, so a
-// flood of them costs one hub answer. Only two kinds are kept: the full list
-// (page opening) and "nothing new" answers for a given version code.
+// flood of them costs one hub answer. Only three kinds are kept: the opening list, the
+// rest of the day right after it (?rest=) and "nothing new" answers for a given version code.
 const EDGE_CACHE = 2;
 async function viaEdgeCache(request, env, ctx, url) {
-  const v = url.searchParams.get("v"), since = url.searchParams.get("since");
+  const v = url.searchParams.get("v"), since = url.searchParams.get("since"), rest = url.searchParams.get("rest");
   const key = request.method !== "GET" || url.pathname !== "/" ? null
     : v ? `https://edge-cache.mktflash.in/same?v=${encodeURIComponent(v)}`
+    : rest ? `https://edge-cache.mktflash.in/rest?t=${encodeURIComponent(rest)}`
     : !since ? "https://edge-cache.mktflash.in/full" : null;
   if (!key) return toHub(env, request);
   const cache = caches.default;

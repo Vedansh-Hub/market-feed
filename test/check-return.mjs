@@ -37,7 +37,7 @@ async function scenario(name, { bfcache, width = 360, via = "back", httpDelay = 
   if (via === "link") { await page.click(".pg-mbtn"); await page.click('.pg-mlist [data-m="home"]'); } else if (via === "reload") { await page.goBack(); } else await page.goBack({ waitUntil: "commit" });
   if (via === "reload") { await page.reload({ waitUntil: "commit" }); }
   const seq = await watch(page, Math.max(2500, httpDelay + 2000));
-  if (httpDelay) await page.waitForTimeout(3000);
+  if (httpDelay) await page.waitForTimeout(5000); // the live connection opens ~12 s after coming back
   const persisted = await page.evaluate(() => performance.getEntriesByType("navigation")[0].type).catch(() => "?");
   const restored = await page.evaluate(() => window.__kept === 1).catch(() => null);
   // Headless Chromium under Playwright never keeps pages in the back/forward cache ("masked"), so these runs test the copy path.

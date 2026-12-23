@@ -52,7 +52,7 @@ async function open(width) {
   await page.waitForSelector(".item");
   return page;
 }
-const tinted = page => page.evaluate(() => [...document.querySelectorAll("#feed .item.unread")].map(e => e.dataset.id));
+const tinted = page => page.evaluate(() => dispatchEvent(new Event("beforeprint")) && [...document.querySelectorAll("#feed .item.unread")].map(e => e.dataset.id));
 // Hide the tab, let headlines arrive, come back 3 minutes "later" (Date.now shifted).
 async function awayAndBack(page, items) {
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
