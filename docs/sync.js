@@ -1,4 +1,4 @@
-// MKT Flash personal sync (18 Dec, owner): your Notebook, settings and "where you left"
+// MKT Flash personal sync (18 Dec, owner): your Notebook, settings, "where you left" and your place in today's paper
 // on all your devices, with a private sync code instead of a login.
 //
 // Local first: everything still lives in this browser's storage (localStorage) and works
@@ -54,14 +54,47 @@
     // Chat (owner, 18 Dec): your chat code follows you to your other devices, but only once approved.
     if (ls.get("chatOk") === "1" && ls.get("chatCode")) f["set:chatCode"] = ls.get("chatCode");
     for (const it of json("notebook", [])) if (it && it.id) f["nb:" + it.id] = it;
+    const paper = json("paperState", {});
+    for (const day of Object.keys(paper).sort().slice(-PAPER_DAYS)) {
+      const v = mergePaper(null, paper[day]);
+      if (v.t || v.p || Object.keys(v.r).length) f["paper:" + day] = v; // only looked at = nothing to tell
+    }
+    const done = mergeDone(null, json("paperDone", []));
+    if (done.length) f.paperDone = done;
     const last = +ls.get("lastSeen") || 0;
     if (last) f.read = { lastSeen: last, seenFrom: +ls.get("seenFrom") || 0, ids: json("seenIds", []).map(x => x.startsWith("#") ? x : tag(x)) };
     return f;
   }
+  // Today's paper (23 Dec, owner): one field per day, { at: card you're on, p: its number, t: when you moved there,
+  // r: { story id: when it was read, negative = undone } } (times in seconds). Two devices can both go through the same
+  // paper, so nothing overwrites: every story keeps its newest mark and the place is where you moved last. Always gives
+  // the same text for the same content. The same function is in worker/sync.js: change both.
+  function mergePaper(a, b) {
+    const place = v => ({ at: String(v?.at || "").slice(0, 120), p: +(v?.p ?? v?.pos) || 0, t: +v?.t || (v?.p || v?.pos ? 1 : 0) });
+    const x = place(a), y = place(b);
+    const later = (y.t - x.t || y.p - x.p || (y.at > x.at ? 1 : -1)) > 0 ? y : x;
+    const r = new Map();
+    for (const v of [a, b]) {
+      const marks = v?.r && typeof v.r === "object" ? Object.entries(v.r) : (Array.isArray(v?.read) ? v.read : []).map(id => [id, 1]);
+      for (const [id, t] of marks) {
+        if (!Number.isFinite(t) || !t || id.length > 120) continue;
+        const old = r.get(id) || 0;
+        if (Math.abs(t) > Math.abs(old) || (Math.abs(t) === Math.abs(old) && t > old)) r.set(id, t);
+      }
+    }
+    return { ...later, r: Object.fromEntries([...r].sort((m, n) => (m[0] < n[0] ? -1 : 1)).slice(0, 600)) };
+  }
+  const mergeDone = (a, b) => [...new Set([a, b].flatMap(v => Array.isArray(v) ? v : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-90);
+  const PAPER_DAYS = 14; // the newest papers' reading places are synced
+
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
   // st = { m: server stamp seen, f: {name: {v, t}} as last agreed, p: {name: {v, t}} waiting to be sent }
-  let st = json("syncState", null) || { m: 0, f: {}, p: {} };
+  // pv = this record already knows about the paper's fields. One written by an older version of this page may have
+  // passed them by, so it asks for everything once more (anything already known is skipped).
+  const blank = () => ({ m: 0, f: {}, p: {}, pv: 1 });
+  const loadState = () => { const s = json("syncState", null); return !s ? blank() : s.pv ? s : { ...s, m: 0, pv: 1 }; };
+  let st = loadState();
   // This browser's own name for the room (so it isn't told about its own saves).
   let device = ls.get("syncDevice");
   if (!device) { device = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, "0")).join(""); ls.set("syncDevice", device); }
@@ -89,15 +122,27 @@
     }
     for (const [name, f] of Object.entries(st.f)) // bookmarks removed here
       if (name.startsWith("nb:") && f.v !== null && !(name in cur)) { st.p[name] = st.f[name] = { v: null, t: now }; found = true; }
+    for (const name of Object.keys(st.f)) if (name.startsWith("paper:") && !(name in cur)) delete st.f[name]; // an old paper, no longer kept
     if (found) save();
     return found;
   }
 
   // Take in other devices' changes (newest wins) and write them to this browser's storage.
   function apply(fields) {
-    const changed = { settings: [], notebook: false, read: false };
-    let nb = null;
+    const changed = { settings: [], notebook: false, read: false, paper: false };
+    let nb = null, paper = null;
     for (const [name, r] of Object.entries(fields || {})) {
+      if (name.startsWith("paper")) { // combined with what's here; anything only this device has is sent by the next scan
+        st.f[name] = { v: name === "paperDone" ? mergeDone(null, r.v) : mergePaper(null, r.v), t: r.t };
+        if (name === "paperDone") {
+          const old = mergeDone(null, json("paperDone", [])), all = mergeDone(old, r.v);
+          if (!same(old, all)) { ls.set("paperDone", JSON.stringify(all)); changed.paper = true; }
+        } else {
+          const all = paper || json("paperState", {}), day = name.slice(6), v = mergePaper(all[day], r.v);
+          if (!same(mergePaper(null, all[day]), v)) { all[day] = v; paper = all; changed.paper = true; }
+        }
+        continue;
+      }
       const mine = st.f[name];
       if (mine && !(r.t > mine.t)) continue;
       if (name === "read") {
@@ -122,7 +167,8 @@
       }
     }
     if (nb) { nb.sort((a, b) => String(b.savedAt || "").localeCompare(String(a.savedAt || ""))); ls.set("notebook", JSON.stringify(nb)); }
-    if (changed.settings.length || changed.notebook || changed.read) emit({ changed });
+    if (paper) { for (const d of Object.keys(paper).sort().slice(0, -20)) delete paper[d]; ls.set("paperState", JSON.stringify(paper)); }
+    if (changed.settings.length || changed.notebook || changed.read || changed.paper) emit({ changed });
   }
 
   async function talk(create) {
@@ -232,7 +278,7 @@
     // Turn on: a new code for this device's Notebook and settings.
     async turnOn() {
       code = normalize(newCode()); key = null;
-      st = { m: 0, f: {}, p: {}, create: true }; // create the record on the first successful send (even if offline now)
+      st = { ...blank(), create: true }; // create the record on the first successful send (even if offline now)
       ls.set("syncCode", code); save();
       setStatus("saving");
       busy = false; await cycle(true);
@@ -250,7 +296,7 @@
       if (!res.ok) return "error";
       const a = await res.json();
       code = c; key = k;
-      st = { m: 0, f: {}, p: {} };
+      st = blank();
       ls.set("syncCodeKept", "1"); // the code now lives on two devices: that counts as kept
       // Their settings and reading place win; bookmarks from both devices are kept.
       const local = localFields();
@@ -275,7 +321,7 @@
       // Sync is the chat's login (owner, 18 Dec): turning it off also signs this device out of the chat.
       // The membership stays on the code; "Use my sync code" on the chat page brings it back.
       if (ls.get("chatOk") === "1") { ls.set("chatCode", null); ls.set("chatOk", null); }
-      st = { m: 0, f: {}, p: {} };
+      st = blank();
       setStatus("off");
     },
     // Where are your other devices reading? (owner's idea, 18 Dec) Ask the open ones through the room; they
@@ -304,7 +350,7 @@
     const c = normalize(ls.get("syncCode"));
     if (c === code) return;
     code = c; key = null;
-    st = json("syncState", null) || { m: 0, f: {}, p: {} };
+    st = loadState();
     disconnect();
     if (code) { setStatus("saving"); started ? (cycle(), connect()) : start(0); } else setStatus("off");
   });

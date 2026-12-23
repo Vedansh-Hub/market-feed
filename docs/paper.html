@@ -347,14 +347,43 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600);
   }
 
-  // ---- reading state per day: where you are + what you've been through (device only) ----
+  // ---- reading state per day: where you are + what you've been through ----
+  // Stored as { at, p, t, r } (see mergePaper in docs/sync.js, which combines it with your other devices). Written only
+  // when you do something (never by just opening a paper), always on top of what is stored, so another device's or
+  // tab's marks are never lost. Times are seconds, and always later than what they replace.
   const ST = "paperState";
   const stAll = () => { try { return JSON.parse(store(ST)) || {}; } catch { return {}; } };
-  function stGet(day) { const s = stAll()[day] || {}; return { pos: s.pos || 0, read: new Set(s.read || []) }; }
-  function stPut(day, st) {
-    const all = stAll(); all[day] = { pos: st.pos, read: [...st.read] };
+  const later = old => Math.max(Math.floor(Date.now() / 1000), Math.abs(old || 0) + 1);
+  function stDay(day) { // before 23 Dec: { pos, read: [ids] }
+    const s = stAll()[day] || {};
+    return { at: s.at || "", p: s.p ?? s.pos ?? 0, t: s.t || (s.p || s.pos ? 1 : 0), r: s.r || Object.fromEntries((s.read || []).map(id => [id, 1])) };
+  }
+  // A card's name on every device. The last card is "after story X", so stories that came in later are still shown.
+  const keyOf = c => !c ? "" : c.kind === "story" ? c.paper + ":" + c.id : c.kind === "end" ? "after:" + keyOf(stories().at(-1)) : c.id;
+  function posOf(s) {
+    const after = s.at.startsWith("after:"), i = s.at ? deck.findIndex(c => keyOf(c) === (after ? s.at.slice(6) : s.at)) : -1;
+    return Math.max(0, Math.min(deck.length - 1, i < 0 ? s.p : after ? i + 1 : i));
+  }
+  function stGet(day) { const s = stDay(day); return { pos: posOf(s), t: s.t, read: new Set(Object.keys(s.r).filter(id => s.r[id] > 0)) }; }
+  function stPut(day, change) {
+    const all = stAll(), s = stDay(day); change(s); all[day] = s;
     for (const k of Object.keys(all).sort().slice(0, -20)) delete all[k]; // last 20 days only
     store(ST, JSON.stringify(all));
+  }
+  const mark = (id, on) => { on ? st.read.add(id) : st.read.delete(id); stPut(data.day, s => { const t = later(s.r[id]); s.r[id] = on ? t : -t; }); };
+  const keepPlace = () => stPut(data.day, s => { s.at = keyOf(cur()); s.p = st.pos; s.t = st.t = later(s.t); });
+  // Another device (or tab) went on reading this paper: take its marks, and its place too unless you're busy here.
+  let touched = 0; // last tap or key on this page; coming back to the page starts afresh
+  function catchUp() {
+    if (!data?.day || !deck.length) return;
+    const s = stGet(data.day), card = cur();
+    const inUse = busy || drag || Date.now() - touched < 60e3 || $("#noteBox") || !$("#sumBox").hidden || $("#shareMenu:not([hidden])");
+    st.read = s.read;
+    if (s.t > st.t && !inUse) {
+      st.t = s.t; st.pos = s.pos;
+      if (cur() !== card) { undo = []; draw(false); toast("Continued from your other device"); return; }
+    }
+    if (card?.kind === "end" && !inUse) draw(false); else { ring(); secs(); }
   }
   // Streak: papers finished on consecutive publication days (a day without a paper doesn't break it).
   const doneDays = () => { try { return new Set(JSON.parse(store("paperDone")) || []); } catch { return new Set(); } };
@@ -366,7 +395,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     return n;
   }
 
-  let data = null, deck = [], st = { pos: 0, read: new Set() }, undo = [], busy = false;
+  let data = null, deck = [], st = { pos: 0, t: 0, read: new Set() }, undo = [], busy = false;
   // Deck = brief card (if the AI brief exists) + stories in the paper's own order + the "finished" card.
   // Several papers: one story both carry shows once, marked "also in …".
   function build() {
@@ -506,11 +535,10 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     $("#next").innerHTML = nx.length ? `<h4>Up next</h4>` + nx.map(x => `<button type="button" data-go="${deck.indexOf(x)}"><i>${x.paper === "et" ? "ET" : "p." + x.p}</i><span>${esc(x.h)}</span>${nbGet(x) ? `<span class="sv">SAVED</span>` : ""}</button>`).join("") : "";
     ring(); secs();
     if (c.kind === "end") markDone(data.day);
-    stPut(data.day, st);
   }
 
   // ---- actions ----
-  function go(i, anim = true) { window.MKTShare?.close(); st.pos = Math.max(0, Math.min(deck.length - 1, i)); draw(anim); }
+  function go(i, anim = true) { window.MKTShare?.close(); st.pos = Math.max(0, Math.min(deck.length - 1, i)); keepPlace(); draw(anim); }
   function fly(dir, then) {
     const el = $("#deck .c1");
     if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return then();
@@ -524,7 +552,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
     if (c.kind === "end") return;
     const step = { pos: st.pos, added: null, read: c.kind === "story" && !st.read.has(c.id) ? c.id : null };
     if (c.kind === "story") {
-      st.read.add(c.id);
+      mark(c.id, true);
       if (action === "save" && !nbGet(c)) { const list = nbLoad(); list.unshift(nbItem(c)); if (nbSave(list)) { step.added = nbId(c); } }
     }
     undo.push(step); if (undo.length > 60) undo.shift();
@@ -548,7 +576,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
   function doUndo() {
     const s = undo.pop(); if (!s || busy) return;
     if (s.added) { const list = nbLoad(), i = list.findIndex(x => x.id === s.added); if (i >= 0 && !list[i].note) { list.splice(i, 1); nbSave(list); } }
-    if (s.read) st.read.delete(s.read);
+    if (s.read) mark(s.read, false);
     go(s.pos);
   }
   function toggleSave() {
@@ -693,7 +721,7 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       else if (k === "sumx") closeSum();
       return;
     }
-    if (e.target.closest("[data-open]")) { const c = cur(); if (c?.kind === "story") { st.read.add(c.id); stPut(data.day, st); setTimeout(ring, 50); } return; }
+    if (e.target.closest("[data-open]")) { const c = cur(); if (c?.kind === "story") { mark(c.id, true); setTimeout(ring, 50); } return; }
     const g = e.target.closest("[data-go]"); if (g) { undo.push({ pos: st.pos }); go(+g.dataset.go); return; }
     if (e.target.closest("#dayBtn")) { openDays(e.target.closest("#dayBtn")); return; }
     const dd = e.target.closest("#dayMenu [data-d]"); if (dd) { closeDays(); load(dd.dataset.d); return; }
@@ -728,12 +756,12 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
 
   // ---- loading (saved copy of the newest day for an instant open, like /pib and /mustread) ----
   let lastText = "";
-  function show(text, keepPlace) {
+  function show(text, stay) {
     if (text === lastText) return; lastText = text;
     const prev = data?.day; data = JSON.parse(text);
     if (!data.day) { $("#deck").innerHTML = `<div class="empty"><b>The first paper is on its way.</b>Mint and ET are read every morning from 5 AM.</div>`; $("#sub").textContent = ""; return; }
     deck = build();
-    if (!(keepPlace && prev === data.day)) { st = stGet(data.day); undo = []; }
+    if (!(stay && prev === data.day)) { st = stGet(data.day); undo = []; }
     st.pos = Math.min(st.pos, Math.max(0, deck.length - 1));
     header(); draw(false);
     $("#bs").hidden = false;
@@ -750,7 +778,13 @@ kbd{font:600 11px Inter;border:1px solid var(--chipb);border-bottom-width:2px;bo
       if (!quiet) scrollTo({ top: 0 });
     } catch { if (!data) $("#deck").innerHTML = `<div class="empty"><b>Can't reach MKT Flash right now.</b>Check your connection and try again.</div>`; }
   }
-  window.addEventListener("storage", e => { if (e.key === NB && data) draw(false); });
+  window.addEventListener("storage", e => { if (e.key === NB && data) draw(false); else if (e.key === ST || e.key === "paperDone") catchUp(); });
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { touched = Date.now(); }, true);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { touched = 0; catchUp(); } });
+  document.addEventListener("DOMContentLoaded", () => { // sync.js is loaded by now
+    window.MKTSync?.on(e => { if (e.changed?.paper) catchUp(); else if (e.changed?.notebook && data && !$("#noteBox") && !busy && !drag) draw(false); });
+    catchUp();
+  });
   window.MKTFresh = { url: () => location.pathname + (data?.day && data.day !== data.days?.[0]?.[0] ? "?d=" + data.day : "") };
   if (!window.MKTDevLocked) { // devgate.js: readers see "Under development" and nothing is fetched
     const want = new URLSearchParams(location.search).get("d");

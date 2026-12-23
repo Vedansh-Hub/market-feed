@@ -1265,7 +1265,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   "Opened in Mint" for ~1 s; card class `snap` (not `back`: header link class); buttons undo / skip / save / note / share; keys ← → ↑ N S U; "Up next" list. Saves = Notebook
   saved headlines id "paper:<paper>:<storyId>", label "Paper", site "Mint", dateOnly (Headlines tab); sticky note = the
   item's `note` (Caveat font, docs/fonts/caveat-latin.woff2, OFL). Reading place/read set: localStorage "paperState" (20
-  days), finished days "paperDone" (streak). Share: story card + "today's paper" card (brief + biggest 6). Test:
+  days), finished days "paperDone" (streak); **both synced since 23 Dec (owner; no cloud button on /paper)**: fields `paper:<day>`
+  {at: card, p, t, r: {story: ± seconds}} (newest 14 papers) + `paperDone`, COMBINED on the server and in sync.js, never newest-wins
+  (`mergePaper` is in both files, keep them the same). The page writes only on a tap/swipe (`mark`, `keepPlace`); another device's place is
+  followed only if this page wasn't touched for 60 s or was just returned to (`catchUp`); the last card is kept as "after:<story>",
+  so ET arriving later still shows. Test: test/check-paper-sync.mjs (Playwright, local). Share: story card + "today's paper" card (brief + biggest 6). Test:
   test/check-paper.mjs (made-up Mint built from tools/paper/sample-2026-12-18.json).
   **Missing summaries fixed (22 Dec, Worker code 169, SUM_V 3):** a third of stories had none: Haiku thinks first, so max_tokens 3,000 cut
   answers off and the missing ones were stored as "" (= no summary). Now 8,000; a number missing from the answer = asked again (`retrySet`),
@@ -1549,6 +1553,7 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
+node test/check-paper-sync.mjs     # Playwright: two devices reading the same paper with sync on
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
