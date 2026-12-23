@@ -305,12 +305,12 @@ if (!window.MKTDevLocked) {
     },
     watch() {
       if (!D.cos.length) return `<div style="padding-top:22px">${nothing()}</div>`;
-      return `<div class="wt"><h2>Companies you follow</h2><label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" value="${esc(q)}" placeholder="Find a company" aria-label="Find a company on your list" autocomplete="off"></label><button type="button" class="btn main" data-a="add">+ Add stocks</button></div><p class="wk"><b>Radar only knows what is written here.</b> It matches news to a company by reading its description, which AI writes and checks again every 3 months. Something wrong or missing? Suggest a change.</p><div class="rw hd"><span>Company</span><span>What Radar knows about it</span></div><div id="rows">${rows()}</div>`;
+      return `<div class="wt"><h2>Companies you follow</h2><label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" value="${esc(q)}" placeholder="Search your watchlist" aria-label="Search your watchlist" autocomplete="off"></label><button type="button" class="btn main" data-a="add">+ Add stocks</button></div><p class="wk"><b>Radar only knows what is written here.</b> It matches news to a company by reading its description, which AI writes and checks again every 3 months. Something wrong or missing? Suggest a change.</p><div class="rw hd"><span>Company</span><span>What Radar knows about it</span></div><div id="rows">${rows()}</div>`;
     },
   };
   const rows = () => {
     const w = q.trim().toLowerCase(); // only the companies, A to Z: news belongs in the other tabs (owner, 23 Dec)
-    return D.cos.filter(c => `${c.name} ${c.place} ${c.about}`.toLowerCase().includes(w)).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="rw"><div>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ds">${desc(c)}${aboutLine(c)}</div><div class="ib"><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div>`).join("") || none("No company like that on your list.");
+    return D.cos.filter(c => `${c.name} ${c.place} ${c.about}`.toLowerCase().includes(w)).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<div class="rw"><div>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ds">${desc(c)}${aboutLine(c)}</div><div class="ib"><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div>`).join("") || none("Not in your watchlist. To follow a new company, use Add stocks.");
   };
   function render() {
     if (!D) return;
