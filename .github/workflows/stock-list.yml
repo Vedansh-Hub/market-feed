@@ -2,10 +2,10 @@ name: Stock list
 
 # Radar's "Add stocks" list: every company on NSE and BSE, from the exchanges' own lists (tools/stocks/build.mjs → docs/stocks.json).
 # On main it starts "Publish site" afterwards, because a push made by a workflow does not start other workflows.
-# Every Sunday 9:00 AM IST; a failed or odd download changes nothing.
+# Every Sunday 4:00 AM IST (owner: before the morning news); a failed or odd download changes nothing.
 on:
   schedule:
-    - cron: "30 3 * * 0"
+    - cron: "30 22 * * 6"
   workflow_dispatch:
   push:
     branches: [main, "claude/**"]

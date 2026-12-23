@@ -389,7 +389,8 @@ if (!window.MKTDevLocked) {
     else if (k === "Escape" && e.target.value) { e.preventDefault(); e.target.value = ""; paintList(); }
   }
   // ---- a company's description: written and kept up to date by Opus; readers only suggest, if they like (owner, 23 Dec) ----
-  const dm = t => ist(t, { day: "numeric", month: "short", year: "numeric" }), next = c => dm(Math.max(Date.now(), Date.parse(c.checked) + 90 * 864e5));
+  const dm = t => ist(t, { day: "numeric", month: "short", year: "numeric" }), // the same dates for every company: the last day of each quarter (worker/radar.js QUARTERS)
+    next = c => { const y = new Date(c.checked).getUTCFullYear(), q = [y, y + 1].flatMap(n => ["03-31", "06-30", "09-30", "12-31"].map(d => Date.parse(`${n}-${d}T00:00:00+05:30`))).find(x => x > Date.parse(c.checked)); return dm(Math.max(Date.now(), q)); };
   const openD = new Set(); // companies whose description is unfolded
   function desc(c) { // three lines, the rest on a tap
     const long = c.about.length > 240, o = openD.has(c.cid);

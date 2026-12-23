@@ -8,7 +8,7 @@
 //   poll     every 2 min   answers → radar_match; unreadable or failed answers are asked again (3 tries)
 //   group    after answers Sonnet puts stories on the same event together (radar_event)
 //   notify   after that    the Radar page's own bell (worker/push.js /radar)
-//   review   a new company at once, then every 3 months: Opus writes / updates its description on the web (radar_rev, radar_sug)
+//   review   a new company at once, then on the last day of every quarter: Opus writes / updates its description on the web (radar_rev, radar_sug)
 //   learn    Monday 00:00 IST: Opus turns the owner's Correct / Wrong marks into a guide used for the week (radar_guide)
 // Signals need no reading: when a company is added, Opus also says which monthly figures matter to it (radar_co.sig).
 // Spending stops at RADAR_DAY_USD (default $5) a day; stories wait and are read the next day. RADAR_OFF = "1" stops it all.
@@ -22,7 +22,10 @@ export const DAY_USD = 5, PER_REQ = 10, CO_PER_REQ = 60, TRIES = 3;
 const EST_REQ = 0.015;            // dollars one unanswered request may still cost (measured: about 0.010)
 const WAIT_MAX = 30 * 60e3;       // fewer than ten stories wait this long at most
 export const ABOUT_MAX = 4000;    // only a safety stop against a broken answer; the AI chooses the length itself (owner, 23 Dec: a small company needs 30 words, a big one more)
-export const REVIEW_DAYS = 90, SUG_PEOPLE = 3; // owner, 23 Dec: descriptions are checked every 3 months, sooner (after midnight) for a reported mistake or 3 people's suggestions
+// Descriptions are checked on fixed dates, the same for every company (owner, 23 Dec): the last day of each quarter, from midnight IST.
+// A reported mistake or 3 people's suggestions = also the coming night; the fixed date stays.
+export const SUG_PEOPLE = 3, QUARTERS = Object.freeze(["03-31", "06-30", "09-30", "12-31"]);
+export function lastQuarter(t) { const d = istDay(t), y = +d.slice(0, 4), q = QUARTERS.filter(x => x <= d.slice(5)).at(-1); return q ? `${y}-${q}` : `${y - 1}-12-31`; } // IST day
 const BODY = 600, READ_DAYS = 3;  // story text sent to the AI; how long an unmatched story is kept
 export const LEARN_FROM = "2026-12-28"; // owner: once a week, starting from Monday
 const POLICY_URL = "https://mktflash.in/policy.json", POLICY_HI = "https://mktflash.in/policy-highlights.json";
@@ -156,18 +159,24 @@ export function policyStories(P, hi = {}) {
   }
   return out;
 }
-export async function collectPolicy(db, t, hasCo, get = async u => { const r = await fetch(u, { headers: { "User-Agent": "MKTFlash/1.0" } }); if (!r.ok) throw new Error("policy " + r.status); return r.json(); }) {
+export async function collectPolicy(db, t, hasCo, get = async u => { const r = await fetch(u, { headers: { "User-Agent": "MKTFlash/1.0" } }); if (!r.ok) throw new Error("policy " + r.status); return r.json(); }, tag = "") {
+  // A new monthly file is out a few minutes before its short texts are (policy/highlights.mjs): wait for them, two hours at most.
   const P = await get(POLICY_URL), hi = await get(POLICY_HI).catch(() => ({})), list = policyStories(P, hi);
   const have = new Set((await db.all("SELECT k FROM radar_story WHERE src = 'policy'")).map(r => r.k)), first = !have.size;
   const fresh = [...new Map(list.map(x => [x.k, x])).values()].filter(x => !have.has(x.k));
+  const wait = +await getMeta(db, "radar_policy_wait") || 0, bare = !first && fresh.some(x => !hi[x.k.slice(7)]?.s);
+  if (bare && (!wait || t.getTime() - wait < 2 * 3600e3)) { if (!wait) await setMeta(db, "radar_policy_wait", String(t.getTime())); return null; }
+  if (wait) await setMeta(db, "radar_policy_wait", "");
   // The very first load is the whole tracker: read once for each new company (policyLook). Later = new or changed entries.
   for (const p of chunk(fresh, 80)) await db.batch(p.map(x => add(x.k, "policy", x.day, x.day + "T12:00:00.000Z", x.title, `Policy tracker, ${P.month}`, x.link, x.body, null, first || !hasCo ? "idle" : "new")));
   // Entries that changed or left the tracker: the old wording isn't offered to new companies any more.
   const now = new Set(list.map(x => x.k)), gone = [...have].filter(k => !now.has(k));
   if (list.length > 100 && gone.length) await db.batch([["UPDATE radar_story SET body = NULL WHERE k IN (SELECT value FROM json_each(?))", [JSON.stringify(gone)]]]);
-  await setMeta(db, "radar_policy_day", istDay(t));
+  await setMeta(db, "radar_policy_day", istDay(t)); if (tag) await setMeta(db, "radar_policy_tag", tag);
   return fresh.length;
 }
+// Has the Policy page's data been published again? Asked every 10 minutes (headers only), so a new month is read the same hour.
+const policyTag = async () => { const r = await fetch(POLICY_URL, { method: "HEAD", headers: { "User-Agent": "MKTFlash/1.0" }, signal: AbortSignal.timeout(8000) }); return r.ok ? r.headers.get("ETag") || "" : ""; };
 
 // Signals: the newest month of every figure a followed company depends on, compared like the Signals page does.
 const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -435,7 +444,7 @@ export async function syncListed(db, t, get) {
 }
 // ---- a company's description: written once, kept up to date (owner, 23 Dec) ----
 // One text per company, shared by everyone who follows it; it is all the matching AI knows. Nobody has to write anything: Opus writes
-// it when the company is added and checks it every 3 months, with the readers' suggestions and Radar's own news about the company.
+// it when the company is added and checks it once a quarter, with the readers' suggestions and Radar's own news about the company.
 export const REVIEW_SYSTEM = `A news radar matches stories to a listed company using only a short description of its business. Another AI reads that description next to every story and works out who sells, buys, competes, lends or depends on what the story changes. You keep the description correct, complete and up to date.
 
 You get the company, its present description, readers' suggestions (numbered; possibly none) and headlines our radar collected about it since the last check (possibly none). Always search the web before you answer, also when there are no suggestions or headlines: first for what is new at the company since the last check (plants, products, subsidiaries bought or sold, big customers), then for what the suggestions claim. Sources: company site, annual report, exchange filings, rating reports, news.
@@ -486,7 +495,7 @@ export async function loadLong(db, t) {
 export async function reviewDue(db, client, t, max = 6) {
   // Texts that waited for the owner's yes (code 183) go in use by themselves (owner, 23 Dec: nobody has to approve anything).
   for (const r of await db.all("SELECT rid, cid, about FROM radar_rev WHERE st = 'wait' ORDER BY rid LIMIT 40")) await db.batch([["UPDATE radar_rev SET st = 'saved' WHERE rid = ?", [r.rid]], useText(r.cid, r.about)]);
-  const mid = midnight(t).toISOString(), old = new Date(t.getTime() - REVIEW_DAYS * 864e5).toISOString();
+  const mid = midnight(t).toISOString(), old = new Date(lastQuarter(t) + "T00:00:00+05:30").toISOString();
   const all = await db.all(`SELECT c.cid, c.checked, c.rtry, (SELECT COUNT(*) FROM radar_sug s WHERE s.cid = c.cid AND s.st = 'wait' AND s.kind = 'wrong' AND s.at < ?1) AS wrong,
     (SELECT COUNT(DISTINCT s.who) FROM radar_sug s WHERE s.cid = c.cid AND s.st = 'wait' AND s.at < ?1) AS people FROM radar_co c WHERE c.cid IN (SELECT cid FROM radar_follow) ORDER BY c.checked IS NOT NULL, c.checked`, mid);
   const due = all.map(c => ({ ...c, kind: !c.checked ? "first" : c.wrong ? "wrong" : c.people >= SUG_PEOPLE ? "many" : c.checked < old ? "quarter" : "" }))
@@ -509,7 +518,7 @@ export async function profiles(db) {
   const cos = await db.all("SELECT c.cid, c.name, c.place, c.about, c.checked, (SELECT COUNT(*) FROM radar_sug s WHERE s.cid = c.cid AND s.st = 'wait') AS sug, (SELECT MAX(rid) FROM radar_rev r WHERE r.cid = c.cid AND r.st = 'saved') AS last FROM radar_co c WHERE c.cid IN (SELECT cid FROM radar_follow) ORDER BY c.name");
   const revs = await db.all("SELECT r.*, c.name FROM radar_rev r JOIN radar_co c ON c.cid = r.cid WHERE r.rid IN (SELECT rid FROM radar_rev ORDER BY rid DESC LIMIT 100) ORDER BY r.rid DESC");
   const sugs = await db.all("SELECT id, cid, kind, text, at, st, why, rid FROM radar_sug ORDER BY id DESC LIMIT 400");
-  return { cos, revs, sugs, days: REVIEW_DAYS };
+  return { cos, revs, sugs };
 }
 export async function decide(db, b, t) {
   if (b.do === "edit") { // the owner's own words
@@ -607,7 +616,7 @@ export async function learn(db, client, env, t, model = OPUS) {
 }
 
 // ---- the timer -----------------------------------------------------------------------------------------------------------
-export async function radarTick(db, env, t, { client = null, send = null, getPolicy, getStocks } = {}) {
+export async function radarTick(db, env, t, { client = null, send = null, getPolicy, getStocks, getTag = getPolicy ? async () => "" : policyTag } = {}) {
   await radarSchema(db);
   const log = {}, m = t.getUTCMinutes();
   // One run at a time (an AI call can outlast its minute): a lock that frees itself after 5 minutes.
@@ -621,7 +630,9 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
     await step("chains", () => brokenChains(db, t));
     const ready = async () => (await tracked(db, t)).filter(c => c.about); // a company just added has no description yet: nothing to match with
     let cos = await ready();
-    if (await getMeta(db, "radar_policy_day") !== istDay(t) && m % 10 === 0 || !await getMeta(db, "radar_policy_day")) await step("policy", () => collectPolicy(db, t, cos.length > 0, getPolicy));
+    if (m % 10 === 0 || !await getMeta(db, "radar_policy_day")) await step("policy", async () => { // new on the page, or once a day anyway
+      const tag = await getTag().catch(() => ""), day = await getMeta(db, "radar_policy_day");
+      return day !== istDay(t) || tag && tag !== await getMeta(db, "radar_policy_tag") || await getMeta(db, "radar_policy_wait") ? collectPolicy(db, t, cos.length > 0, getPolicy, tag) : null; });
     if (m % 5 === 1 || !await getMeta(db, "radar_started")) { // (the very first round only fills the shelf)
       await step("collected", async () => collect(db, t, cos.length > 0 && !!await getMeta(db, "radar_started"))); await setMeta(db, "radar_started", "1"); }
     if (!client) return log;
@@ -652,7 +663,7 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
 // ---- the page's questions (all under /ai/radar/, master key checked by worker.js) ------------------------------------------
 export async function radarFeed(db, env, t = new Date(), days = 30) {
   await radarSchema(db);
-  // soon = the next check of the description is tonight, not in 3 months (the same rule as reviewDue)
+  // soon = the next check of the description is tonight, not at the end of the quarter (the same rule as reviewDue)
   const soon = new Set((await db.all("SELECT cid FROM radar_sug WHERE st = 'wait' GROUP BY cid HAVING SUM(kind = 'wrong') > 0 OR COUNT(DISTINCT who) >= ?", SUG_PEOPLE)).map(r => r.cid));
   const cos = (await followed(db)).map(c => ({ cid: c.cid, lid: c.lid, checked: c.checked, ...(soon.has(c.cid) ? { soon: 1 } : {}), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";

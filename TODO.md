@@ -64,6 +64,10 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
   archive's D1, which answers one request at a time); (b) its own timer, apart from the other pages' minute jobs; (c) its own AI key +
   spending limit; (d) a watchlist, marks and notifications per user (today only the owner's list, `who = 'admin'`); then load-test it.
   AI cost follows the number of DIFFERENT companies, not users (estimates: 60 ≈ $4/day, 600 ≈ $40/day; the $5/day limit is hit soon after 60)
+- **4.18** Radar's paid plan (owner's rules, 23 Dec; build together with reader accounts + payments): readers buy PLACES, priced in rupees per
+  place per month; add / delete freely, but a filled place can only be changed for 10 minutes after it was first filled (corrections don't restart
+  the 10 minutes), then it is locked until 24 h after it was filled, then the same again; the AI starts on a never-added company only after
+  those 10 minutes; a removed company (its map and history) is no longer visible to that reader; whoever adds a company sees all we have on it
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)

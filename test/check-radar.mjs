@@ -101,7 +101,7 @@ await L("2027-01-05T10:06:00Z"); await L("2027-01-05T11:06:00Z"); const S = awai
 ok(sentReqs.length === n2 && S.today > 5 && (await radarFeed(db, {}, new Date("2027-01-05T11:08:00Z"))).money.capped, "past $5 nothing is sent");
 ok((await radarAnswer(db, {}, "whatif", { text: "x" }, { client, t: new Date("2027-01-05T11:08:00Z") }))[1] === 429, "nor asked from the page");
 await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes on, nothing lost");
-{ // descriptions: written once, checked every 3 months or the night after a mistake is reported, readers only suggest
+{ // descriptions: written once, checked at the end of each quarter or the night after a mistake is reported, readers only suggest
   const co = n => raw.prepare("SELECT cid, about, moves, checked FROM radar_co WHERE cid = ?").get(n), A = (w, b, t = at(300), c = client) => radarAnswer(db, {}, w, b, { client: c, t }), tick = t => radarTick(db, {}, new Date(t), { client, getPolicy, getStocks }), said = []; const plain0 = rev;
   ok(co(3).about.endsWith("; checked") && co(3).checked && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'first' AND st = 'saved'").get().n === 17, "every new company's description is written by itself, once");
   ok(sentReqs[0].params.system[0].text.includes("; checked"), "and before it is matched");
@@ -131,7 +131,9 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   rev = p => { bad++; return msg("no idea"); }; const day = "2027-03-25T"; for (const h of ["06:00", "06:01", "06:10", "06:11", "06:20", "06:30", "06:40"]) await tick(day + h + ":00Z");
   ok(bad > 0 && bad <= 17 * 3 && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n === n0, "an unreadable answer: three tries a day at most, nothing changed");
   rev = p => msg(JSON.stringify({ about: p.messages[0].content.match(/^Present description: (.*)$/m)[1], sug: [] })); for (let i = 0; i < 4; i++) await tick(`2027-03-26T06:0${i}:00Z`);
-  ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter' AND st = 'same'").get().n === 17 && co(3).about === "My own words about it", "after 3 months everyone is checked once; right texts stay word for word");
+  ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter' AND st = 'same'").get().n === 17 && co(3).about === "My own words about it", "after the quarter's last day everyone is checked once; right texts stay word for word");
+  { const { lastQuarter } = await import("../worker/radar.js"), q = s => lastQuarter(new Date(s)); ok(q("2026-12-30T18:29:00Z") === "2026-09-30" && q("2026-12-30T18:31:00Z") === "2026-12-31" && q("2027-02-01T00:00:00Z") === "2026-12-31" && q("2027-04-01T00:00:00Z") === "2027-03-31" && q("2027-07-05T00:00:00Z") === "2027-06-30", "the fixed dates: last day of each quarter, from midnight IST");
+    const n = () => raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter'").get().n, n1 = n(); await tick("2027-03-30T18:29:00Z"); ok(n() === n1, "nothing the evening before"); for (let i = 1; i < 5; i++) await tick(`2027-03-30T18:3${i}:00Z`); ok(n() === n1 + 17, "31 March: everyone again, though checked five days before"); }
   const long = "A whole sentence here. ".repeat(250); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 4000 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
 }
 { // the live database from before: the new columns are added
@@ -187,6 +189,14 @@ await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(
   ok(shown("HINDUSTHAN INSULATORS and INDUSTRIES LIMITED") === "Hindusthan Insulators and Industries" && refuse(l, 0) && refuse(SL.list, 7000) && !refuse(SL.list, SL.list.length), "a short or shrunken list is refused");
 }
 // small pieces
+{ // a new monthly Policy file is read for the followed companies the same hour, once its short texts are there
+  const P2 = structuredClone(P); let tag = "a", hi = {}; const rows = P2.sections.flatMap(x => x.blocks || []).flatMap(b => b.rows || []), get = async u => u.includes("highlights") ? hi : P2;
+  const go = s => radarTick(db, {}, new Date(s), { getPolicy: get, getStocks, getTag: async () => tag }), N = () => raw.prepare("SELECT COUNT(*) AS n FROM radar_story WHERE src = 'policy' AND title LIKE '%Brand new scheme%'").get().n;
+  await go("2027-04-10T06:00:00Z"); rows.find(r => r.c.length === 2).c = ["Brand new scheme", "200"]; await go("2027-04-10T06:10:00Z"); ok(N() === 0, "nothing published = the page isn't read again that day");
+  tag = "b"; await go("2027-04-10T06:20:00Z"); ok(N() === 0, "a new file waits for its short texts"); hi = { [entryKey(["Brand new scheme", "200"], "")]: { s: "Short text." } };
+  await go("2027-04-10T06:30:00Z"); const x = raw.prepare("SELECT body, st FROM radar_story WHERE title LIKE '%Brand new scheme%'").get(); ok(x?.body === "Short text." && x.st === "new", "then it is waiting for the AI, for every followed company");
+  rows.find(r => r.c[0] === "Brand new scheme").c = ["Brand new scheme two", "300"]; tag = "c"; await go("2027-04-10T07:00:00Z"); await go("2027-04-10T08:50:00Z"); ok(N() === 1, "no short text yet"); await go("2027-04-10T09:10:00Z"); ok(N() === 2, "after two hours it goes out without");
+}
 ok(hlKey(["e", "", "x"]) === entryKey(["x"], ""), "policy fingerprint = policy/highlights.mjs"); ok(nameKey("Tata Steel Ltd.") === nameKey("tata steel limited"), "name match");
 ok(jsonOf('a {"m":[1]} no wait {"m":[2]} done', "m").m[0] === 2 && jsonOf("none", "m") === null, "the last JSON counts");
 ok(readMatches('{"m":[{"s":9,"n":1,"w":"x"},{"s":1,"n":1,"w":"y","c":"odd"}]}', ["k"], [5]).length === 1, "made-up numbers are dropped");
