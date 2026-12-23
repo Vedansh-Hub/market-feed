@@ -931,7 +931,7 @@ export class Hub {
     const IST = 5.5 * 3600e3, DAY = 864e5;
     const from = new Date((Math.floor((Date.now() + IST) / DAY) - (HOT_DAYS - 1)) * DAY - IST).toISOString();
     const hot = it => it.ai?.l === "major" || it.ai?.l === "notable";
-    const stories = new Set(all.filter(hot).map(it => it.id)), firsts = new Set(top.map(it => it.g).filter(Boolean)), out = new Map();
+    const stories = new Set(all.filter(it => hot(it) && it.published >= from).map(it => it.id)), firsts = new Set(top.map(it => it.g).filter(Boolean)), out = new Map();
     for (const it of all.slice(top.length)) {
       if (it.published < from) break; // newest first: nothing further back qualifies
       if (hot(it) || firsts.has(it.id)) out.set(it.id, it);

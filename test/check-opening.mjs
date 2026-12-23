@@ -14,6 +14,8 @@ const hubWith = list => {
   for (const it of list) db.prepare("INSERT INTO items VALUES (?, ?, ?)").run(it.id, it.published, JSON.stringify(it));
   return new Hub({ storage: { sql: doSql(db), getAlarm: async () => null, setAlarm: async () => {} }, blockConcurrencyWhile: f => f(), getWebSockets: () => [] }, {});
 };
+// CLOCK_MIN=<minutes>: pretend it's that much later (the 3 days start at midnight IST, so the hour matters).
+const late = (+process.env.CLOCK_MIN || 0) * 60e3, real = Date.now; Date.now = () => real() + late;
 const now = Date.now(), IST = 330 * 60e3, DAY = 864e5;
 const from = (Math.floor((now + IST) / DAY) - 2) * DAY - IST; // midnight IST two days ago
 // One headline every 90 s for just under 3 days; every 20th Notable, every 100th Important; "k+7" repeats some of them.
