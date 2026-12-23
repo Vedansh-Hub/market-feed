@@ -15,12 +15,35 @@ const SCHEMA = "CREATE TABLE IF NOT EXISTS sync (k TEXT PRIMARY KEY, doc TEXT NO
 const MAX_BODY = 300_000;          // one upload (characters)
 const MAX_DOC = 1_500_000;         // a whole synced record (~2,000 bookmarks)
 const KEEP_DELETED_DAYS = 90;      // forgotten bookmarks are remembered this long, so old copies can't bring them back
-const FIELD = /^(set:[a-zA-Z]{1,30}|nb:.{1,600}|read)$/;
+const PAPER_DAYS = 14;             // reading place kept for this many papers (the same number in docs/sync.js)
+const FIELD = /^(set:[a-zA-Z]{1,30}|nb:.{1,600}|read|paper:\d{4}-\d{2}-\d{2}|paperDone)$/;
 
 let schemaReady = false;
 async function ensure(db) {
   if (!schemaReady) { await db.batch([[SCHEMA, []]]); schemaReady = true; }
 }
+
+// Today's paper (23 Dec, owner): one field per day, { at: card you're on, p: its number, t: when you moved there,
+// r: { story id: when it was read, negative = undone } } (times in seconds). Two devices can both go through the same
+// paper, so nothing overwrites: every story keeps its newest mark and the place is where you moved last. Always gives
+// the same text for the same content. The same function is in docs/sync.js: change both.
+export function mergePaper(a, b) {
+  const place = v => ({ at: String(v?.at || "").slice(0, 120), p: +(v?.p ?? v?.pos) || 0, t: +v?.t || (v?.p || v?.pos ? 1 : 0) });
+  const x = place(a), y = place(b);
+  const later = (y.t - x.t || y.p - x.p || (y.at > x.at ? 1 : -1)) > 0 ? y : x;
+  const r = new Map();
+  for (const v of [a, b]) {
+    const marks = v?.r && typeof v.r === "object" ? Object.entries(v.r) : (Array.isArray(v?.read) ? v.read : []).map(id => [id, 1]);
+    for (const [id, t] of marks) {
+      if (!Number.isFinite(t) || !t || id.length > 120) continue;
+      const old = r.get(id) || 0;
+      if (Math.abs(t) > Math.abs(old) || (Math.abs(t) === Math.abs(old) && t > old)) r.set(id, t);
+    }
+  }
+  return { ...later, r: Object.fromEntries([...r].sort((m, n) => (m[0] < n[0] ? -1 : 1)).slice(0, 600)) };
+}
+// Finished papers (for "days in a row"): both devices' days together, newest 90.
+export const mergeDone = (a, b) => [...new Set([a, b].flatMap(v => Array.isArray(v) ? v : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(-90);
 
 // Merge a device's changes into the record. Returns true if anything changed.
 export function mergeFields(doc, patch, now) {
@@ -30,11 +53,19 @@ export function mergeFields(doc, patch, now) {
   for (const [name, p] of Object.entries(patch || {})) {
     if (!FIELD.test(name) || !p || typeof p.t !== "number" || !isFinite(p.t)) continue;
     const old = doc.f[name];
+    if (name.startsWith("paper")) { // combined, never overwritten
+      const v = name === "paperDone" ? mergeDone(old?.v, p.v) : mergePaper(old?.v, p.v);
+      if (old && JSON.stringify(old.v) === JSON.stringify(v)) continue;
+      doc.f[name] = { v, t: Math.max(old?.t || 0, p.t), s: s++ };
+      changed = true;
+      continue;
+    }
     if (old && !(p.t > old.t)) continue;                       // an older (or same) change loses
     doc.f[name] = { v: p.v === undefined ? null : p.v, t: p.t, s: s++ };
     changed = true;
   }
   if (changed) doc.m = s - 1;
+  for (const name of Object.keys(doc.f).filter(n => n.startsWith("paper:")).sort().slice(0, -PAPER_DAYS)) { delete doc.f[name]; changed = true; }
   const cut = now - KEEP_DELETED_DAYS * 864e5;
   for (const [name, f] of Object.entries(doc.f)) if (f.v === null && f.s < cut) { delete doc.f[name]; changed = true; }
   return changed;

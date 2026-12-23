@@ -1,7 +1,8 @@
 // Personal sync (worker/sync.js) on Node's built-in SQLite standing in for D1.
 //   node test/check-sync.mjs
 import { DatabaseSync } from "node:sqlite";
-import { syncAnswer, mergeFields, SyncRoom } from "../worker/sync.js";
+import { readFileSync } from "node:fs";
+import { syncAnswer, mergeFields, mergePaper, SyncRoom } from "../worker/sync.js";
 
 const sql = new DatabaseSync(":memory:");
 const db = {
@@ -73,6 +74,27 @@ ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
   ok(socks[1].closed === true, "anything else still closes the connection");
   const many = new SyncRoom({ setWebSocketAutoResponse() {}, getWebSockets: () => new Array(20).fill({}), getTags: () => [] });
   ok((await many.fetch(new Request("https://room/?d=x", { headers: { Upgrade: "websocket" } }))).status === 429, "a room takes at most 20 devices");
+}
+// Today's paper (23 Dec): two devices going through the same paper add up, nothing overwrites.
+{
+  const K = "b".repeat(64), P = "paper:2026-12-23";
+  await post({ k: K, create: true, f: { [P]: { v: { at: "mint:c", p: 3, t: 100, r: { a: 90, b: 95 } }, t: 1000 }, paperDone: { v: ["2026-12-21"], t: 1000 } } });
+  const [, r] = await post({ k: K, f: { [P]: { v: { at: "mint:b", p: 2, t: 80, r: { b: -96, x: 70 } }, t: 500 }, paperDone: { v: ["2026-12-22"], t: 400 } } });
+  const v = r.f[P].v;
+  ok(v.at === "mint:c" && v.p === 3, "the place is where you moved last, not who sent last");
+  ok(v.r.a === 90 && v.r.x === 70 && v.r.b === -96, "stories read on both devices add up; a later undo wins");
+  ok(r.f.paperDone.v.join() === "2026-12-21,2026-12-22", "finished days from both devices add up");
+  const m = r.m;
+  const [, again] = await post({ k: K, since: m, f: { [P]: { v: { r: { x: 70 }, p: 0, at: "", t: 0 }, t: 9e12 } } });
+  ok(again.m === m && !Object.keys(again.f).length, "sending what's already known writes nothing");
+  const many = {}; for (let i = 1; i <= 20; i++) many["paper:2026-11-" + String(i).padStart(2, "0")] = { v: { r: { a: 1 } }, t: 1 };
+  await post({ k: K, f: many });
+  const days = Object.keys((await get(0, K))[1].f).filter(n => n.startsWith("paper:"));
+  ok(days.length === 14 && days.includes(P), "only the newest 14 papers are kept");
+  ok(JSON.stringify(mergePaper({ r: { a: 1, b: 2 } }, { r: { c: 3 } })) === JSON.stringify(mergePaper({ r: { c: 3 } }, { r: { b: 2, a: 1 } })), "the order of merging makes no difference");
+  ok(mergePaper(null, { pos: 4, read: ["a"] }).p === 4 && mergePaper(null, { pos: 4, read: ["a"] }).r.a === 1, "places saved before 23 Dec are understood");
+  const body = f => readFileSync(new URL(f, import.meta.url), "utf8").match(/function mergePaper[\s\S]*?\n\s*return \{ \.\.\.later.*\n/)[0].replace(/^\s+/gm, "");
+  ok(body("../worker/sync.js") === body("../docs/sync.js"), "worker/sync.js and docs/sync.js combine papers the same way");
 }
 console.log(bad ? `\n${bad} check(s) failed` : "\nAll sync checks passed");
 process.exit(bad ? 1 : 0);
