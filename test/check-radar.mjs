@@ -125,7 +125,7 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   ok(bad > 0 && bad <= 17 * 3 && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n === n0, "an unreadable answer: three tries a day at most, nothing changed");
   rev = p => msg(JSON.stringify({ about: p.messages[0].content.match(/^Present description: (.*)$/m)[1], sug: [] })); for (let i = 0; i < 4; i++) await tick(`2027-03-26T06:0${i}:00Z`);
   ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter' AND st = 'same'").get().n === 17 && co(3).about === "My own words about it", "after 3 months everyone is checked once; right texts stay word for word");
-  const long = "A whole sentence here. ".repeat(60); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 1000 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
+  const long = "A whole sentence here. ".repeat(80); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 1400 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
 }
 { // the live database from before: the new columns are added
   const raw2 = new DatabaseSync(":memory:"), db2 = { all: async (q, ...p) => raw2.prepare(q).all(...p), run: async q => raw2.exec(q), batch: async l => l.forEach(([q, p]) => raw2.prepare(q).run(...p)) };

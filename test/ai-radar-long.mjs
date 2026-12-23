@@ -5,9 +5,9 @@ import { RADAR_SEED } from "../worker/radar-seed.js";
 import { apiClient } from "../worker/rate.js";
 import { costOf, useOf } from "../worker/aicost.js";
 const client = apiClient(process.env.ANTHROPIC_API_KEY), WORDS = 120, CHARS = 900;
-const LIMIT = /at most 70 words and \d+ characters/;
+const LIMIT = /^- Length: .*$/m;
 if (!LIMIT.test(REVIEW_SYSTEM)) throw new Error("the live instructions changed: look at the length rule");
-const system = REVIEW_SYSTEM.replace(LIMIT, `100 to ${WORDS} words and at most ${CHARS} characters`)
+const system = REVIEW_SYSTEM.replace(LIMIT, `- Length: 100 to ${WORDS} words and at most ${CHARS} characters`)
   + `\n\nThis time the present description is only a short first note: write it out fully. Leave out side businesses too small to matter to the company, and anything you are not sure of; shorter is better than padded. Add to the JSON "src": up to 3 names of the sources you relied on, and "unsure": what you could not confirm, at most 25 words, else empty.`;
 let total = 0; const out = [];
 const one = async c => {
