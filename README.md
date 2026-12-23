@@ -86,11 +86,9 @@ across 38 sources, newest first, with exact times in IST.
 **More pages**
 - **One menu on every page** (docs/menu.js): the icon row at the same spot on computers, always in view while you scroll, a round button in the bottom
   middle on phones; pages open in the same tab and the live feed keeps your place
-- **Radar** (mktflash.in/radar): follow companies; Claude Opus reads every story from the six sources (Headlines, Policy,
-  Insights, Paper, PIB, Signals) and says in one line why it touches them. Readers see a self-playing preview with
+- **Radar** (mktflash.in/radar): follow companies; Claude Opus reads every story from the five sources (Headlines, Policy,
+  Insights, PIB, Signals) and says in one line why it touches them. Readers see a self-playing preview with
   example companies; the working page is owner-only for now
-- **Today's paper** (mktflash.in/paper): the morning's Mint (Mumbai) and Economic Times as a swipe deck
-  (right = save, left = skip, up = open), Claude Haiku summaries, a 5-line brief, "already on MKT Flash" marks
 - **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
   filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points; Archive search over
   every day's picks; the owner's star/hide flags teach Opus through a nightly taste guide (from 28 Dec 2026)
@@ -102,13 +100,13 @@ across 38 sources, newest first, with exact times in IST.
   the owner posts now, schedules or rejects (no links, max 50 a day); PIB's daily brief joins the queue by itself each morning
 - **Console** (mktflash.in/console, owner only): dashboard, visitors, AI desk and AI costs, Insights taste guide,
   X queue and X account, chat members and reports, Force update
-- **Scraping guard**: bulk data (Archive, PIB, Insights, Paper, Signals) answers only our own pages, with a daily
+- **Scraping guard**: bulk data (Archive, PIB, Insights, Signals) answers only our own pages, with a daily
   Archive allowance per address; robots.txt blocks AI-training crawlers
 
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
   — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all;
-  tabs Headlines / Notes / Paper / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and Highlights
+  tabs Headlines / Notes / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and Highlights
 - **Sync**: one private code (no login, no email) keeps your Notebook, settings and
   reading place the same on all your devices, instantly; the cloud button on every
   page shows the state (green check = synced, red cross = not synced) and opens the sync panel
@@ -122,7 +120,7 @@ across 38 sources, newest first, with exact times in IST.
 - **Aa**: Large, Normal, Compact or Headlines only (up to ~10 headlines per
   laptop screen)
 - Light / dark mode switch (follows the device until you choose); each side page (Archive, Notebook, Chat,
-  Policy, PIB, Insights, Signals, Paper) has its own switch and remembers its own choice
+  Policy, PIB, Insights, Signals) has its own switch and remembers its own choice
 - Labelled icon row (Search, Archive, Notebook, Chat, Policy, PIB); on computers the Categories / Topics /
   Sources filters sit in the same row; each day's date bar stays pinned while you scroll
 - **Installable as an app** (no app store): an icon on the home screen, full

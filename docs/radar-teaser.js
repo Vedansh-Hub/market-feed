@@ -71,7 +71,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 
   // The pages' own icons (as in menu.js)
   const ICON = { Headlines: '<path class="rd" d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#c0392f" stroke="none"/><path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', Policy: '<path d="M3 21h18M4 10h16M12 3 4 7.5V10h16V7.5zM6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/>', Insights: '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/>',
-    Paper: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path class="rd" d="M5.4 6.4h13.2v3.8H5.4z" fill="#c0392f" stroke="none"/><path d="M6.5 13.2h5M6.5 16.4h5M14.5 13.2h3M14.5 16.4h3"/>', PIB: '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0M7.5 14.6h5"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/>', Signals: '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/>' };
+    PIB: '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0M7.5 14.6h5"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/>', Signals: '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/>' };
   const K = Object.keys(ICON); // clockwise from the top
   // Where each company sits on the screen: [angle, distance from the middle]
   const POS={'M&M':[20,.55],'Coromandel':[62,.62],'Hindustan Unilever':[337,.82],'Tata Steel':[88,.55],'L&T':[80,.86],'Maruti':[0,.26],'MRF':[128,.45],'Apollo Tyres':[103,.79],'CEAT':[143,.84],'Muthoot':[176,.61],'Manappuram':[190,.85],'Titan':[165,.82],'Waaree':[232,.52],'Tata Power':[222,.92],'Exide':[305,.55],'Bajaj Auto':[307,.86],'IndiGo':[268,.58],'Asian Paints':[25,.86],'BPCL':[284,.88],'ONGC':[262,.88],'Voltas':[242,.8],'NTPC':[122,.24],'Varun Beverages':[210,.62],'DLF':[340,.5],'Bajaj Finance':[240,.22]};
@@ -79,13 +79,12 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
   const WEB=[['Headlines','Strongest El Niño in 76 years',[['M&M','Farmers buy its tractors, and they pay from farm income.'],['Coromandel','Fewer acres sown means fewer acres to fertilise.'],['Hindustan Unilever','Villages buy a big share of its soap and tea.']]],
 ['Policy','Higher duty on imported steel',[['Tata Steel','Imported steel is what its own steel competes with.'],['Maruti','Steel is a big part of what a car costs to make.'],['L&T','It builds bridges and plants out of steel.']]],
 ['Insights','Rubber is up 44% this year',[['MRF','Rubber is the biggest raw material in a tyre.'],['Apollo Tyres','Same raw material, same bill.'],['CEAT','Same again: tyres are its whole business.']]],
-['Paper','Gold falls to a one-month low',[['Muthoot','Gold is the security behind its loans.'],['Manappuram','It lends against gold jewellery too.'],['Titan','Its shops sell gold, and buyers watch the price.']]],
+['Headlines','Gold falls to a one-month low',[['Muthoot','Gold is the security behind its loans.'],['Manappuram','It lends against gold jewellery too.'],['Titan','Its shops sell gold, and buyers watch the price.']]],
 ['PIB','Rooftop solar scheme closes',[['Waaree','It makes the panels that go on those roofs.'],['Tata Power','It fits solar systems on homes.']]],
 ['Signals','Vehicle sales for the month are out',[['Maruti','It sells more cars in India than anyone else.'],['Bajaj Auto','Two- and three-wheelers are in the count.'],['Exide','Every new vehicle leaves with a battery.'],['MRF','And with a set of tyres.']]],
 ['Headlines','Crude oil jumps',[['IndiGo','Jet fuel is its biggest cost.'],['Asian Paints','Many paint ingredients are made from crude.'],['BPCL','It buys crude and turns it into petrol.'],['ONGC','It pumps crude and sells it.']]]];
   const WAYS=[['Heatwave warning for north India','Demand','Voltas','Hot weeks sell air conditioners.'],['Crude oil jumps','Costs','Asian Paints','Many paint ingredients are made from crude oil.'],['Fire at a car parts maker','Supply','Maruti Suzuki','Without the part, the car cannot leave the line.'],['New rules for gold loans','Rules','Muthoot Finance','They cap how much it can lend on each gram.'],['Gold falls to a one-month low','Loans','Manappuram Finance','Gold jewellery is the security behind its loans.'],['Delivery apps open more grocery stores','Competition','DMart','They want the same grocery shopper.']];
   const FULL = { "M&M": "Mahindra & Mahindra" };
-  const NAME = { Paper: "Newspaper" }; // shown name (owner, 22 Dec, "for now")
   const X = "https://x.com/mktFlashfeed";
 
   const start = () => {
@@ -93,21 +92,21 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const E = s => s.replace(/&/g, "&amp;"), S = d => `<svg class="tzi" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     const R = 256, P = (a, r) => [300 + r * Math.sin(a * Math.PI / 180), 300 - r * Math.cos(a * Math.PI / 180)];
     const arrow = S('<path d="M4 12h15M13 6l6 6-6 6"/>');
-    // A page's mark on the rim: its menu icon with its name, upright (owner, 22 Dec: "logos of these 6 pages, so user can relate").
-    // Top and bottom = icon left of the name; the sides = icon above the name, just outside the circle.
+    // A page's mark on the rim: its menu icon with its name, upright (owner, 22 Dec: "logos of these pages, so user can relate").
+    // Top = icon left of the name; the others = icon above the name, just outside the circle.
     const mark = (k, i) => {
-      const side = i % 3, [x, y] = side ? P(i * 60, R) : [300, i ? 582 : 18];
-      const at = side ? `${x + (x > 300 ? 48 : -48)} ${y}` : `${x} ${y}`;
-      const icon = side ? "translate(0 -14) scale(1.25)" : `translate(${i ? -45 : -42} 0) scale(.96)`;
-      return `<g class="tz-src" data-k="${k}" transform="translate(${at})"><g class="tz-z"><g transform="${icon} translate(-12 -12)">${ICON[k]}</g><text x="${side ? 0 : 13}" y="${side ? 21 : 6}">${NAME[k] || k}</text></g></g>`;
+      const side = i > 0, [x, y] = side ? P(i * 72, R + (i === 1 || i === 4 ? 34 : 48)) : [300, 18];
+      const at = `${x} ${i === 1 || i === 4 ? y - 34 : y}`; // the upper two sit a little higher, clear of the dot on the rim
+      const icon = side ? "translate(0 -14) scale(1.25)" : "translate(-42 0) scale(.96)";
+      return `<g class="tz-src" data-k="${k}" transform="translate(${at})"><g class="tz-z"><g transform="${icon} translate(-12 -12)">${ICON[k]}</g><text x="${side ? 0 : 13}" y="${side ? 21 : 6}">${k}</text></g></g>`;
     };
     const root = document.createElement("div"); root.className = "tz";
     root.innerHTML = `<section class="tz-a" aria-label="What Radar will do">
       <div class="tz-t"><div class="tz-tag"><span class="tz-lo"><svg class="tzi" viewBox="0 0 24 24" aria-hidden="true"><path class="tz-hand" d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><b>Radar</b><span class="tz-st"><i></i>Under development<em>Premium Feature</em></span></div><h1>You pick the companies. Radar watches the news for them.</h1><p class="tz-sub">Radar will read every story and draw the line to the companies you follow.</p></div>
-      <div class="tz-r"><div class="tz-scr"><svg viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="#454247">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[30, 90, 150, 210, 270, 330].map(a => `<path d="M300 300 ${P(a, R).join(" ")}" stroke="#2f2d31"/>`).join("")}</g>${K.map(mark).join("")}<g class="tz-wire"></g></svg>${Object.entries(POS).map(([n, [a, r]]) => { const p = P(a, R * r); return `<span class="tz-co" data-n="${E(n)}" style="left:${p[0] / 6}%;top:${p[1] / 6}%"><i></i><b>${E(n)}</b></span>`; }).join("")}<div class="tz-own"><b>Your watchlist</b><span></span></div></div></div>
+      <div class="tz-r"><div class="tz-scr"><svg viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="#454247">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[36, 108, 180, 252, 324].map(a => `<path d="M300 300 ${P(a, R).join(" ")}" stroke="#2f2d31"/>`).join("")}</g>${K.map(mark).join("")}<g class="tz-wire"></g></svg>${Object.entries(POS).map(([n, [a, r]]) => { const p = P(a, R * r); return `<span class="tz-co" data-n="${E(n)}" style="left:${p[0] / 6}%;top:${p[1] / 6}%"><i></i><b>${E(n)}</b></span>`; }).join("")}<div class="tz-own"><b>Your watchlist</b><span></span></div></div></div>
       <div class="tz-bar" aria-hidden="true">${"<i></i>".repeat(WEB.length + 1)}</div><div class="tz-h"></div><div class="tz-s"></div></section>
       <section class="tz-six"><h2>Six ways a story can reach your companies</h2><div class="tz-ways">${WAYS.map((w, i) => `<div class="tz-w"><span>${w[0]}</span><span class="tz-p">${w[1]}<i style="animation-delay:${i * .35}s"></i></span><span>${w[2]}</span><p>${w[3]}</p></div>`).join("")}</div></section>
-      <section class="tz-facts"><div><h2>Follow any listed company</h2><p>In India or anywhere else. Type the name and Radar learns what its business depends on.</p></div><div><h2>Six places, read for you</h2><p>Headlines, Policy, Insights, Newspaper, PIB and Signals. Every new story is checked against your list.</p></div><div><h2>Always with the reason</h2><p>One plain sentence on how the story reaches the company. It never tells you to buy or sell.</p></div></section>
+      <section class="tz-facts"><div><h2>Follow any listed company</h2><p>In India or anywhere else. Type the name and Radar learns what its business depends on.</p></div><div><h2>Five places, read for you</h2><p>Headlines, Policy, Insights, PIB and Signals. Every new story is checked against your list.</p></div><div><h2>Always with the reason</h2><p>One plain sentence on how the story reaches the company. It never tells you to buy or sell.</p></div></section>
       <div class="tz-end"><a class="tz-cta" href="${X}" target="_blank" rel="noopener">Hear about the launch on X</a><p>The companies and stories here are examples to show how Radar will work.</p></div>`;
     main.prepend(root);
     const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
@@ -117,7 +116,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
     const LIST = 700, ADD = 150; // ms: before the first name of the watchlist, between names
     const ASK = 1400, GAP = 850, HOLD = 2700, PUSH = 2800, END = 6500; // ms: question, between lines, reading time, all lines lit before moving down, start again (slow: owner, 22 Dec)
     let i = 0, el = 0, len = 1, hit = 0, group = null, finale = false, pushed = false, hover = false, seen = true, last = 0;
-    const ang = k => K.indexOf(WEB[k][0]) * 60;
+    const ang = k => K.indexOf(WEB[k][0]) * 72;
     const clear = () => { $$(".tz-lk").forEach(l => l.classList.add("old")); $$(".tz-dt").forEach(d => d.remove()); $$(".tz-co").forEach(c => c.classList.remove("now", "may", "new")); };
     const wipe = () => { wire.innerHTML = ""; $$(".tz-co").forEach(c => c.classList.remove("met")); };
 
@@ -148,7 +147,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
       // who might it be? the right ones and a few others flicker
       const names = w[2].map(c => c[0]), others = Object.keys(node).filter(n => !names.includes(n)).sort(() => Math.random() - .5).slice(0, 7);
       [...names, ...others].forEach(n => { node[n].style.setProperty("--d", (-Math.random()).toFixed(2) + "s"); node[n].classList.add("may"); });
-      $(".tz-h").innerHTML = `<div class="tz-n">${S(ICON[w[0]])}<span>From ${NAME[w[0]] || w[0]}</span><span>Story ${k + 1} of ${WEB.length}</span></div><h3>${w[1]}</h3>`;
+      $(".tz-h").innerHTML = `<div class="tz-n">${S(ICON[w[0]])}<span>From ${w[0]}</span><span>Story ${k + 1} of ${WEB.length}</span></div><h3>${w[1]}</h3>`;
       list.style.setProperty("--n", w[2].length);
       list.innerHTML = `<p class="tz-q">Which of your companies feel this?</p>` + w[2].map((c, j) => `<div class="tz-l wait" style="--w:${[62, 48, 70, 54][j]}%"></div>`).join("");
       if (calm) { while (hit < w[2].length) connect(hit++); }

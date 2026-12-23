@@ -1226,7 +1226,13 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Blocked sources (don't retry without a reason): Grid-India, Vidyut Pravah, ewaybillgst, FOIS, shipmin, NPCI, CWC,
   EPFO, old Vahan dashboard. Test: test/check-altdata.mjs. Real-data run: tools/altdata/real-run.mjs (workflow
   "Alt-data probe", step off). Cost: ~$1-2 once (fuel history), then ~$1/month.
-- **Today's paper (20 Dec, owner; docs/paper.html at plain /paper, Worker code 103; PUBLIC since 20 Dec ~14:05 UTC, owner: "open for public"; devgate removed):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
+- **Today's paper REMOVED (24 Dec, owner: he read every story and most weren't worth the time; "keep it in code, I might use this UI
+  in future"):** page, Worker part, tests and samples are parked in `parked/paper/` (its README says what is there and how to bring it
+  back); nothing there is published or run. docs/paper.html now only forwards to the live feed; /paper on the Worker = 410. No more
+  Mint / ET print reading. The archive D1 keeps one edition (23 Dec) in paper_ed / paper_story. Saved Paper stories stay in
+  Notebooks: that tab shows only while there are some. Radar has FIVE sources now (older Paper matches stay in its lists). Notes
+  elsewhere in this file that mention a Paper tile, page or source are history; the next note describes the parked code.
+- **Today's paper (20 Dec, owner; WAS docs/paper.html at plain /paper, Worker code 103; PUBLIC since 20 Dec ~14:05 UTC, owner: "open for public"; devgate removed):** Mint's MUMBAI edition only (owner: no city toggle), shown in our own design Q "swipe deck" (owner picked
   it from 19 looks A-S in project files newspaper/) + all 10 extras. worker/paper.js: minute cron from 05:00 IST reads
   Mint's public e-paper JSON (edition page `__NEXT_DATA__` → `getingRectangleObject` boxes per page → `getstorydetail`),
   ≤50 requests a minute one at a time, browser identity (owner allowed: "once a day like a normal reader"); not out = retry
@@ -1553,7 +1559,6 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
-node test/check-paper-sync.mjs     # Playwright: two devices reading the same paper with sync on
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with

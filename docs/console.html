@@ -552,7 +552,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // Force update (owner, 19 Dec): every open copy of a page (or all pages) reloads to the newest version.
   // Main pages get it within seconds (live connection), other pages when the reader comes back to the tab or
   // within 15 minutes; each reader waits a random 0-30 s and never while typing. Two taps, like Ban.
-  const FORCE = [["all", "All pages"], ["home", "Live feed (home)"], ["pib", "PIB"], ["mustread", "Insights"], ["signals", "Signals"], ["paper", "Today's paper"], ["radar", "Radar"], ["policy", "Policy Tracker"], ["archive", "Archive"], ["notebook", "Notebook"], ["chat", "Chat"]];
+  const FORCE = [["all", "All pages"], ["home", "Live feed (home)"], ["pib", "PIB"], ["mustread", "Insights"], ["signals", "Signals"], ["radar", "Radar"], ["policy", "Policy Tracker"], ["archive", "Archive"], ["notebook", "Notebook"], ["chat", "Chat"]];
   let forceArmed = null, forceMsg = "";
   function forceHtml() {
     const f = data.force || {};
@@ -823,7 +823,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     </div>`;
   }
   // ---------- Visitors (owner, 20 Dec): who's on which page now + daily totals (worker/stats.js). Totals only. ----------
-  const PNAME = { home: "Live feed", archive: "Archive", notebook: "Notebook", chat: "Chat", policy: "Policy", pib: "PIB", mustread: "Insights", signals: "Signals", paper: "Today's paper", radar: "Radar" };
+  const PNAME = { home: "Live feed", archive: "Archive", notebook: "Notebook", chat: "Chat", policy: "Policy", pib: "PIB", mustread: "Insights", signals: "Signals", paper: "Today's paper (removed)", radar: "Radar" };
   const fHM = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
   const fDay = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
   const dayName = d => fDay.format(new Date(d + "T12:00:00+05:30"));
@@ -923,8 +923,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // so big numbers there are normal; a cloud network (Amazon, Google Cloud, DigitalOcean…) pulling hundreds is a script.
   function heavyHtml(list) {
     if (!list) return `<div class="box"><div class="vb"><span class="tx" style="color:var(--grey)">Counted from the next Worker update.</span></div></div>`;
-    const rows = list.filter(x => x.total || x.k.refused).map(x => `<tr><td><code>${esc(x.h.slice(0, 6))}</code></td><td style="text-align:left">${esc(x.net || "–")}</td><td>${esc(x.cc ? cname(x.cc) : "–")}</td>${["archive", "pib", "reads", "paper", "alt"].map(k => `<td>${num(x.k[k] || 0)}</td>`).join("")}<td>${(x.k.refused || 0) + (x.k.capped || 0) ? `<span class="bad">${num((x.k.refused || 0) + (x.k.capped || 0))}</span>` : "0"}</td><td><b>${num(x.total)}</b></td></tr>`).join("");
-    return `<div class="vscroll"><table class="vt"><tr><th>Tag</th><th style="text-align:left">Network</th><th>Country</th><th>Archive</th><th>PIB</th><th>Insights</th><th>Paper</th><th>Signals</th><th>Turned away</th><th>Total</th></tr>${rows || `<tr><td colspan="10" style="text-align:left;color:var(--grey)">Nothing counted yet today.</td></tr>`}</table></div>
+    const rows = list.filter(x => x.total || x.k.refused).map(x => `<tr><td><code>${esc(x.h.slice(0, 6))}</code></td><td style="text-align:left">${esc(x.net || "–")}</td><td>${esc(x.cc ? cname(x.cc) : "–")}</td>${["archive", "pib", "reads", "alt"].map(k => `<td>${num(x.k[k] || 0)}</td>`).join("")}<td>${(x.k.refused || 0) + (x.k.capped || 0) ? `<span class="bad">${num((x.k.refused || 0) + (x.k.capped || 0))}</span>` : "0"}</td><td><b>${num(x.total)}</b></td></tr>`).join("");
+    return `<div class="vscroll"><table class="vt"><tr><th>Tag</th><th style="text-align:left">Network</th><th>Country</th><th>Archive</th><th>PIB</th><th>Insights</th><th>Signals</th><th>Turned away</th><th>Total</th></tr>${rows || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">Nothing counted yet today.</td></tr>`}</table></div>
       <p class="vnote">Requests for the bulk data per internet address today, busiest first. Phone networks (Jio, Airtel, Vi) put many readers behind one address, so large numbers there are normal. A cloud network (Amazon, Google Cloud, Microsoft, DigitalOcean, Hetzner…) with hundreds of requests is almost certainly a script. Turned away = asked without our website's label, or over the Archive's daily allowance (1,500 per address). Only a scrambled tag is kept, never the address; kept 7 days.</p>`;
   }
   function vdaysHtml() {
@@ -938,7 +938,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // ---------- AI costs (owner, 20 Dec: "all AI costs tracked daily for each page and total") ----------
   // Worker meters every Anthropic answer's real token use (worker/aicost.js, D1 ai_use) → /ai/console `cost`:
   // rows {day, page, model, batch, n, i, o, cr, cw, ws, usd}. Dollars = list prices, batch half price, web search $10/1,000.
-  const CPAGES = ["Live feed", "Insights", "PIB", "Signals", "Paper", "X posts"];
+  const CPAGES = ["Live feed", "Insights", "PIB", "Signals", "X posts"];
   const usd = v => !v ? "$0" : v < 0.01 ? "<$0.01" : "$" + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString("en-IN"));
   const tok = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v || 0);
   const mname = m => /opus/.test(m) ? "Opus" : /sonnet/.test(m) ? "Sonnet" : /haiku/.test(m) ? "Haiku" : m;
@@ -974,7 +974,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <div><h2>By model</h2><div class="box">${models.length ? `<div class="row"><span class="tx" style="color:var(--grey)">Model</span><span class="m v" style="color:var(--grey)">today · 7 days</span></div>` + models.map(([m, a, b]) => `<div class="row"><span class="tx">${esc(m)}</span><span class="m v">${usd(a)} · ${usd(b)}</span></div>`).join("") : `<div class="row"><span class="tx" style="color:var(--grey)">Nothing counted yet.</span></div>`}</div></div></div>
       <h2>Day by day</h2><div class="vscroll"><table class="vt"><tr><th>Day</th>${pagesOf.map(p => `<th>${esc(p)}</th>`).join("")}<th>Total</th></tr>${dayRows || `<tr><td colspan="${pagesOf.length + 2}" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
       <h2>Today in detail</h2><div class="vscroll"><table class="vt"><tr><th>Page</th><th>Model</th><th>How</th><th>Answers</th><th>Tokens in</th><th>Tokens out</th><th>Web searches</th><th>Each</th><th>Cost</th></tr>${det || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">No AI answers yet today.</td></tr>`}</table></div>
-      <p class="vnote">Live feed = Important/Notable ratings, tags, repeat checks, summaries and the weekly guide. Insights = sift, scores, key points, AI search. PIB = judging, summaries, briefs. Signals = PDF and release reading, daily pulse. Paper = summaries, matching, brief.
+      <p class="vnote">Live feed = Important/Notable ratings, tags, repeat checks, summaries and the weekly guide. Insights = sift, scores, key points, AI search. PIB = judging, summaries, briefs. Signals = PDF and release reading, daily pulse.
       Prices per million tokens: Opus $4 in / $20 out, Sonnet $2 / $10, Haiku $0.10 / $0.50; cache reads 10% of input; Message Batches half price; web search $10 per 1,000. Batch work is counted on the day its answers come back.
       Counting started 20 Dec 2026 (Worker code 135); the Anthropic bill is the final word.</p></div>`;
   }
