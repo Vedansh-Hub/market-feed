@@ -1,21 +1,21 @@
-TWO WHEELER(T) [1582,1186,2745]
+TWO WHEELER(T) FAIL fetch failed
 
-TWO WHEELER(NT) [1589893,1409475,1568207]
+TWO WHEELER(NT) FAIL fetch failed
 
-TWO WHEELER (Invalid Carriage) [1652,2669,6321]
+TWO WHEELER (Invalid Carriage) FAIL fetch failed
 
-LIGHT MOTOR VEHICLE [557033,365041,417436]
+LIGHT MOTOR VEHICLE FAIL fetch failed
 
-THREE WHEELER(NT) [88,70,89]
+THREE WHEELER(NT) FAIL fetch failed
 
-THREE WHEELER(T) [109961,97260,102501]
+THREE WHEELER(T) FAIL fetch failed
 
-THREE WHEELER (Invalid Carriage) [0,0,2]
+THREE WHEELER (Invalid Carriage) FAIL fetch failed
 
-LIGHT GOODS VEHICLE [61506,49320,55120]
+LIGHT GOODS VEHICLE FAIL fetch failed
 
-MEDIUM GOODS VEHICLE [4383,3609,3944]
+MEDIUM GOODS VEHICLE FAIL fetch failed
 
-HEAVY GOODS VEHICLE [27537,24456,26791]
+HEAVY GOODS VEHICLE FAIL fetch failed
 
-POINTS {"iex_price":749,"iex_volume":749,"fii":35,"power":53,"power_peak":53,"solar":53,"vehicles":35,"veh_2w":35,"veh_car":35,"veh_3w":35,"veh_goods":35}
+POINTS {"iex_price":749,"iex_volume":749,"fii":35,"power":53,"power_peak":53,"solar":53,"vehicles":35}
