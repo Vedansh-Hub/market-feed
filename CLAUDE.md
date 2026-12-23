@@ -1432,6 +1432,8 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   offers install (beforeinstallprompt) or on iPhone (Share → Add to Home
   Screen); "Not now" hides it for good (installDismissed), the Aa panel
   still offers it.
+- **Away card wording (owner, 23 Dec):** with only the Important/Notable switch set it says "0 new headlines in Notable (2 in total)"
+  (`viewName`); other filters = "in your view". It still shows with 0 new: owner did NOT want it hidden.
 - **While you were away** (`showAway`, `renderAway`): counts only stories
   published between leaving (`awayMark`) and returning (`awayBack`). The
   "All N important" button is a *temporary* filter (`awayImp`) — never touch

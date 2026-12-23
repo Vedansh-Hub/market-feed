@@ -1634,7 +1634,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `<div class="aw-row"><b class="aw-title">While you were away</b>` +
       `<span class="aw-time">Away ${awayFor(awayBack - awayMark)} · since ${esc(whenLabel(awayMark))}</span>` +
       `<span class="aw-sum"><b>${filtered() ? `${plural(mine.length, "new headline")} ${viewName()}` : plural(fresh.length, "new headline")}</b>` +
-      `${filtered() && mine.length !== fresh.length ? ` (${fresh.length} in all)` : ""}${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
+      `${filtered() && mine.length !== fresh.length ? ` (${fresh.length} in total)` : ""}${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
       `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}` +
       `${lateMine ? ` · ${lateMine} arrived late (see below)` : ""}` +
       `${awayLate > lateMine ? ` · ${awayLate - lateMine} arrived late ${lateMine ? "outside" : "but not"} ${viewName()}` : ""}</span>` +
@@ -1733,7 +1733,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       (!s || (it.title + " " + it.summary).toLowerCase().includes(s));
   }
   const filtered = () => sel !== "All" || sites.size || topics.size || impOnly || q.trim();
-  const viewName = () => sel !== "All" && !sites.size && !topics.size && !impOnly && !q.trim() ? `in ${sel}` : "in your view";
+  // The away card names the view: "in Notable" / "in Important" when that switch is the only filter (owner, 23 Dec).
+  const viewName = () => sites.size || topics.size || q.trim() || (sel !== "All" && impOnly) ? "in your view"
+    : impOnly ? (impOnly === 2 ? "in Important" : "in Notable") : sel !== "All" ? `in ${sel}` : "in your view";
   function shown() {
     const s = q.trim().toLowerCase();
     const pass = it => inView(it) &&

@@ -153,6 +153,17 @@ for (const width of [360, 412, 1280]) {
     await page.evaluate(() => scrollTo(0, 900));
     await awayAndBack(page, now => mk("plainaway", 2, now + 90e3, 5e3)); // 2 new, none Notable
     check(await page.locator("#away").isVisible(), "Filtered away card shows");
+    // The card names the chosen level (owner, 23 Dec), not "in your view".
+    const said = () => page.evaluate(() => document.querySelector("#away .aw-sum").textContent);
+    const level = n => page.evaluate(n => document.querySelector(`#imp button[data-lv="${n}"]`).click(), n);
+    check(/^0 new headlines in Important \(2 in total\)/.test(await said()), `Card names the level (${await said()})`);
+    await level(1);
+    check(/^0 new headlines in Notable \(2 in total\)/.test(await said()), `Card names the level (${await said()})`);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/away-${width}.png` });
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "No sideways overflow");
+    await level(0);
+    check(/^2 new headlines(?! in)/.test(await said()), `All: plain count (${await said()})`);
+    await level(2);
     await page.evaluate(() => scrollTo(0, 2000));
     await page.waitForTimeout(300);
     await page.click('#away [data-away="jump"]').catch(() => page.evaluate(() => document.querySelector('#away [data-away="jump"]').click()));
