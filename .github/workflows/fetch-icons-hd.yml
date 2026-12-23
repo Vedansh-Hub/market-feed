@@ -17,12 +17,9 @@ jobs:
       - run: sudo apt-get install -y libcairo2 >/dev/null; pip install pillow cairosvg
       - run: python3 tools/fetch-icons-hd.py ${{ env.ONLY }}
         env:
-          # 20 Dec run 3: the LIVE feed's Sources panel logos (docs/logos/, 128 px). Leave these out to redo Insights' set.
-          ICON_SITES: tools/icon-sites.json
-          ICON_OUT: docs/logos
-          ICON_SIZE: "128"
-          ICON_REPORT: tools/logos-live
-          GOOGLE_FIRST: "www.thehindubusinessline.com www.thehindu.com www.rbi.org.in www.sebi.gov.in"
+          # 20 Dec run 4: Insights' new sources + Swarajya redone (its web-app icon is a wolf, not its logo).
+          ONLY: "swarajya miningcom moneycontrol fe ie etauto"
+          GOOGLE_FIRST: "swarajyamag.com"
       - run: |
           git config user.name "icon-bot"; git config user.email "icon-bot@users.noreply.github.com"
           git add docs/logos tools/logos-hd tools/logos-live && git commit -m "Insights logos (fetched by workflow)" && git push origin HEAD:${GITHUB_REF_NAME} || echo "nothing new"
