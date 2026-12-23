@@ -15,8 +15,8 @@ await Promise.all(T.map(async ([n, sug]) => {
   const c = (await db.all("SELECT cid FROM radar_co WHERE name LIKE ?", n + "%"))[0]; let log = "";
   for (const [kind, text] of sug) await db.batch([["INSERT INTO radar_sug (cid, who, kind, text, at) VALUES (?, 'x', ?, ?, '2026-12-23')", [c.cid, kind, text]]]);
   for (const round of [1, 2]) {
-    let usd = 0, stop = "";
-    const client = { messages: { create: async (...a) => { const r = await real.messages.create(...a); usd = costOf({ model: r.model || a[0].model, batch: 0, n: 1, ...useOf(r.usage) }); stop = r.stop_reason; return r; } } };
+    let usd = 0, stop = ""; if (round === 2) await db.batch([["UPDATE radar_co SET checked = ? WHERE cid = ?", [new Date(Date.now() - 90 * 864e5).toISOString(), c.cid]]]);
+    const client = { messages: { create: async (...a) => { const r = await real.messages.create(...a); usd = costOf({ model: r.model || a[0].model, batch: 0, n: 1, ...useOf(r.usage) }); stop = r.stop_reason + ` · ${r.usage?.server_tool_use?.web_search_requests || 0} searches`; return r; } } };
     const t = Date.now(); let r; try { r = await review(db, client, c.cid, new Date(), "now"); } catch (e) { r = { error: e.message }; }
     total += usd; const rev = (await db.all("SELECT * FROM radar_rev WHERE cid = ? ORDER BY rid DESC LIMIT 1", c.cid))[0];
     log += `\n== ${n} · round ${round} · ${((Date.now() - t) / 1000).toFixed(0)} s · $${usd.toFixed(3)} · ${stop} · ${r.st || r.error}\nOLD  ${r.old}\nNEW  ${r.about} [${r.about?.length}]\nNOTE ${rev?.note}`;
