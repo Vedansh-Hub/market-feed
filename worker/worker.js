@@ -18,7 +18,7 @@ import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { paperTick, paperAnswer, paperStatus } from "./paper.js";
-import { radarTick, radarAnswer, PAGE as RADAR_PAGE } from "./radar.js";
+import { radarTick, radarAnswer, radarClient, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -348,7 +348,10 @@ export async function fetchFeed(f) {
 //   (nothing)      the newest FULL_LIST headlines
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
-// Which code is answering: change this with every Worker change (the checks print it).
+// Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
+// uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
+// Everything else behind the pages (Radar, PIB, Insights, Signals, Paper, chat, Console…) runs new code at once: change only SIDE.
+const SIDE = "1 · 2026-12-23 (Radar can use its own Claude key)"; // shown by /reads/status
 const CODE = "2026-12-23m (Radar: descriptions checked on quarter-end dates, new policies read the same hour)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -357,7 +360,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 194; // raise by 1 with every Worker change: a hub on a lower number restarts
+const CODE_SEQ = 194; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1213,7 +1216,7 @@ async function aiAnswer(request, env, url) {
   if (url.pathname.startsWith("/ai/radar/")) {
     if (!env.ARCHIVE || request.method !== "POST") return out({ error: "not set up" }, 503);
     const b = await request.json().catch(() => ({})), db = d1(env.ARCHIVE);
-    const client = env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE }) : null;
+    const client = radarClient(env, key => apiClient(key, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE }));
     const bell = env.PUSH ? async x => { const r = await pusher(env).fetch("https://push/radar-sub", { method: "POST", body: JSON.stringify(x) }); return [await r.json(), r.status]; } : null;
     try { const [o, status] = await radarAnswer(db, env, url.pathname.slice(10), b, { client, bell }); return out(o, status); }
     catch (e) { console.log("radar failed:", e.message); return out({ error: "That didn't work just now: " + String(e.message || e).slice(0, 120) }, 502); }
@@ -1389,6 +1392,7 @@ export default {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams);
+          st.side = SIDE; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
           return stamp(json(JSON.stringify(st)), origin);
         }
@@ -1565,7 +1569,7 @@ export default {
     // Radar (22 Dec): reads what the six sources already published and matches it to the followed companies with Opus, in
     // half-price batches. Var RADAR_OFF = "1" stops it; RADAR_DAY_USD = the daily spending limit (default $5).
     if (env.ARCHIVE && env.RADAR_OFF !== "1")
-      ctx.waitUntil(radarTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE }) : null,
+      ctx.waitUntil(radarTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: radarClient(env, key => apiClient(key, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE })),
         send: env.PUSH ? list => pusher(env).fetch("https://push/radar", { method: "POST", body: JSON.stringify({ list }) }) : null })
         .then(l => console.log("radar:", JSON.stringify(l))).catch(e => console.log("radar failed:", e.message)));
     // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.

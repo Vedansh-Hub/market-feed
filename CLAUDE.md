@@ -89,7 +89,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   swapped for new code by itself (cron + live connections keep it alive).
   Every request carries the Worker's `CODE_SEQ`; a hub on a lower number
   restarts itself (`state.abort`). **Raise `CODE_SEQ` (and the `CODE` label)
-  with every Worker change.** `HUB_GEN` names the hub (`main-2`); bump it only
+  ONLY when the headline part changes (the Hub, feeds, reader, AI desk, grouping, tags) or every reader should get the dot
+  (owner, 23 Dec: Radar changes gave all readers a blue dot).** Any other Worker change (Radar, PIB, Insights, Signals,
+  Paper, chat, Console…) runs at once without it: change only the `SIDE` label; live check = GET /reads/status → `side`.
+  `HUB_GEN` names the hub (`main-2`); bump it only
   if a hub is stuck on code older than the self-restart (fresh empty hub,
   refills in a minute, first-seen times restart). (2) **Never `export` a
   plain string/number from worker/worker.js**: Cloudflare treats exports as
@@ -1277,7 +1280,8 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
   helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =
   radar-wording, ~$0.70). "Not investment advice" line under the title too (`.adv`; the footer note stays). **Tell the owner about ANY change to `RADAR_SYSTEM`** (he objected
-  to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. **Remembered instructions (owner, 23 Dec: "yes go ahead", Worker code 181):** instructions + guide + company list
+  to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. **Own Claude key (owner, 23 Dec):** Cloudflare secret `RADAR_ANTHROPIC_KEY` (own workspace "Radar" + monthly limit), the site's key until it exists
+  (`radarClient`; /reads/status → `radarKey` own / site). **Remembered instructions (owner, 23 Dec: "yes go ahead", Worker code 181):** instructions + guide + company list
   = ONE system block with a 1-hour prompt cache (`readParams`; it must stay identical in every request, nothing that changes per request may go in it). Test: 9 of 10
   requests reused it; ~15-30% off story reading; it only pays above ~51% reuse. Real use: workflow models = radar-cache-live. Repeats aren't read twice (`same`); Sonnet groups stories of one
   development (`group`); Opus writes each company's "what moves it" + its Signals links

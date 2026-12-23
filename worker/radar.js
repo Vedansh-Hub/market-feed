@@ -299,6 +299,14 @@ export async function policyLook(db, t) {
   for (const p of chunk(st, 80)) await db.batch(p);
   return n;
 }
+// Radar's own Claude key (owner, 23 Dec: its own workspace and spending limit), once the secret RADAR_ANTHROPIC_KEY exists; the site's key
+// until then. Batches belong to the workspace that sent them: ones still open when the key changes are read with the old key.
+export function radarClient(env, make) {
+  const own = env.RADAR_ANTHROPIC_KEY && make(env.RADAR_ANTHROPIC_KEY), site = env.ANTHROPIC_API_KEY && make(env.ANTHROPIC_API_KEY);
+  if (!own || !site) return own || site || null;
+  const either = f => async x => { try { return await own.batches[f](x); } catch (e) { if (e.status === 404 || e.status === 403) return site.batches[f](x); throw e; } };
+  return { messages: own.messages, batches: { create: own.batches.create, get: either("get"), results: either("results") } };
+}
 // Requests → one Message Batch, as many as today's money allows (oldest first).
 export async function submit(db, client, env, t) {
   const s = await spent(db, t), room = Math.floor((dayMax(env) - s.today - s.openUsd) / EST_REQ);

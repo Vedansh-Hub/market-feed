@@ -197,6 +197,13 @@ await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(
   await go("2027-04-10T06:30:00Z"); const x = raw.prepare("SELECT body, st FROM radar_story WHERE title LIKE '%Brand new scheme%'").get(); ok(x?.body === "Short text." && x.st === "new", "then it is waiting for the AI, for every followed company");
   rows.find(r => r.c[0] === "Brand new scheme").c = ["Brand new scheme two", "300"]; tag = "c"; await go("2027-04-10T07:00:00Z"); await go("2027-04-10T08:50:00Z"); ok(N() === 1, "no short text yet"); await go("2027-04-10T09:10:00Z"); ok(N() === 2, "after two hours it goes out without");
 }
+{ // Radar's own Claude key
+  const { radarClient } = await import("../worker/radar.js"), used = [], bad = s => { const e = new Error("x"); e.status = s; throw e; };
+  const make = code => key => ({ messages: { create: async () => used.push(key + " msg") }, batches: { create: async () => used.push(key + " batch"), get: async id => { used.push(key + " get"); if (key === "own" && id === "old") bad(code); return key; }, results: async () => key } });
+  ok(radarClient({}, make()) === null, "no key = no AI"); await radarClient({ ANTHROPIC_API_KEY: "site" }, make()).batches.create(); await radarClient({ ANTHROPIC_API_KEY: "site", RADAR_ANTHROPIC_KEY: "own" }, make()).batches.create(); ok(used.join() === "site batch,own batch", "the site's key until Radar has its own");
+  const both = code => radarClient({ ANTHROPIC_API_KEY: "site", RADAR_ANTHROPIC_KEY: "own" }, make(code)); ok(await both(404).batches.get("old") === "site" && await both(404).batches.get("new") === "own", "a batch sent before the change is still read with the old key");
+  ok(await both(401).batches.get("old").catch(e => e.status) === 401, "a wrong key shows as an error, it isn't hidden");
+}
 ok(hlKey(["e", "", "x"]) === entryKey(["x"], ""), "policy fingerprint = policy/highlights.mjs"); ok(nameKey("Tata Steel Ltd.") === nameKey("tata steel limited"), "name match");
 ok(jsonOf('a {"m":[1]} no wait {"m":[2]} done', "m").m[0] === 2 && jsonOf("none", "m") === null, "the last JSON counts");
 ok(readMatches('{"m":[{"s":9,"n":1,"w":"x"},{"s":1,"n":1,"w":"y","c":"odd"}]}', ["k"], [5]).length === 1, "made-up numbers are dropped");
