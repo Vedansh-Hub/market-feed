@@ -38,7 +38,7 @@ jobs:
       - name: Long-open tab trim
         run: node test/check-trim.mjs
       - name: Date-only (SEBI) headlines
-        run: node test/check-dateonly.mjs && node test/check-dateonly-hub.mjs
+        run: node test/check-dateonly.mjs && node test/check-dateonly-hub.mjs && node test/check-opening.mjs
       - name: Reader tests
         run: node test/test-parser.mjs
       - name: Policy tracker data (policy/*.md read fully, docs/policy.json rebuilt)

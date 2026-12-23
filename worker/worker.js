@@ -345,14 +345,14 @@ export async function fetchFeed(f) {
 // (WebSocket). Pages that can't keep a live connection ask over HTTP as before:
 //   ?v=<code>      "I already have this version" -> {"same":true,"v":…}
 //   ?since=<time>  only headlines published after that time (+ recent date-only ones)
-//   (nothing)      the newest FULL_LIST headlines
+//   (nothing)      the newest FULL_LIST headlines + Important / Notable ones of HOT_DAYS days
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
 
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, Paper, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "3 · 2026-12-23 (sync also carries the reading place in the paper)"; // shown by /reads/status
-const CODE = "2026-12-23m (Radar: descriptions checked on quarter-end dates, new policies read the same hour)";
+const CODE = "2026-12-24a (opening list: newest 300 + Important and Notable of 3 days)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -360,17 +360,18 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 194; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 195; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
 const HUB_GEN = 2;
 const MAX_PARSES = 100;        // feeds read per refresh (paid plan: no tight CPU limit; was 6 on the free plan)
 const KEEP_DAYS = 90;          // the archive: headlines kept in the hub's database
-const MEM_DAYS = 3, MEM_MAX = 4000; // the live list works from the last few days, kept in memory
+const MEM_DAYS = 3, MEM_MAX = 6000; // the live list works from the last few days, kept in memory
 const ARCHIVE_PAGE = 100;      // headlines per archive page
 const CHANGES_PAGE = 250;      // headlines per /changes answer (the archive copier, TODO 1.1)
-const FULL_LIST = 800;         // headlines in an answer without ?since
+const FULL_LIST = 300;         // headlines in an answer without ?since (800 until 24 Dec), plus…
+const HOT_DAYS = 3;            // …every Important / Notable one of today and the 2 days before (IST; owner, 24 Dec)
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
 const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
 // Smarter reading: a feed that hasn't changed for a while is read less often,
@@ -911,6 +912,28 @@ export class Hub {
     await this.keepAwake();
   }
 
+  // What a page gets on opening (owner, 24 Dec: "one complete day … click Notable and read all the worthy ones"):
+  // the newest FULL_LIST headlines, then only the Important / Notable ones back to midnight IST HOT_DAYS - 1 days
+  // ago, with their copies from other sites ("+N sources"; without the summary, which is never shown for a copy).
+  // `allFrom` = time of the newest headline left out: the list is complete only after it.
+  opening() {
+    const all = this.sorted(), items = all.slice(0, FULL_LIST), rest = all.slice(FULL_LIST);
+    if (!rest.length) return { items };
+    const IST = 5.5 * 3600e3, DAY = 864e5;
+    const from = new Date((Math.floor((Date.now() + IST) / DAY) - (HOT_DAYS - 1)) * DAY - IST).toISOString();
+    const hot = it => it.ai?.l === "major" || it.ai?.l === "notable";
+    const stories = new Set(all.filter(hot).map(it => it.id));
+    let allFrom;
+    for (const it of rest) {
+      if (it.published >= from && hot(it)) items.push(it);
+      else {
+        allFrom ??= it.published;
+        if (it.published >= from && stories.has(it.g)) items.push({ ...it, summary: "" });
+      }
+    }
+    return { items, allFrom };
+  }
+
   since(t) {
     const recent = Date.now() - DATE_ONLY_DAYS * 864e5;
     return this.sorted().filter(it => { const p = Date.parse(it.published); return it.dateOnly ? p > recent : p > t; });
@@ -921,7 +944,7 @@ export class Hub {
     if (have && have === this.v) return JSON.stringify({ same: true, v: this.v });
     const base = { updated: new Date().toISOString(), code: `${CODE_SEQ} · ${CODE}`, feeds: this.feeds.length, sections: SECTIONS, sites: SITES, errors: this.errors() };
     const since = Date.parse(url.searchParams.get("since") || "");
-    if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, items: this.sorted().slice(0, FULL_LIST) }));
+    if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, ...this.opening() }));
     return JSON.stringify({ ...base, v: this.v, since: new Date(since).toISOString(), items: this.since(since) });
   }
 
@@ -1007,8 +1030,8 @@ export class Hub {
     this.catchUp ??= new Map();
     let hit = this.catchUp.get(key);
     if (!hit || now - hit.at > 1000) {
-      const items = isNaN(since) ? this.sorted().slice(0, FULL_LIST) : this.since(since);
-      hit = { at: now, json: JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), items }) }; // code: pages show the refresh dot when it rises
+      const list = isNaN(since) ? this.opening() : { items: this.since(since) };
+      hit = { at: now, json: JSON.stringify({ type: "items", initial: true, v: this.v, code: CODE_SEQ, sections: SECTIONS, sites: SITES, errors: this.errors(), ...list }) }; // code: pages show the refresh dot when it rises
       if (this.catchUp.size > 50) this.catchUp.clear();
       this.catchUp.set(key, hit);
     }
@@ -1019,8 +1042,8 @@ export class Hub {
 }
 
 // ---------- Saved copy (the fallback when the hub can't answer) ----------
-// A second, tiny Durable Object that only holds one thing: the newest 800
-// headlines as the hub last gave them. Cloudflare's timer refreshes it every
+// A second, tiny Durable Object that only holds one thing: the opening
+// list as the hub last gave it. Cloudflare's timer refreshes it every
 // SAVE_EVERY minutes. The page reads it (GET /saved) only if the hub doesn't
 // answer, and labels it with its age. It never reads feeds itself, so a hub
 // that is stuck, crashing or restarting can't take it down too.

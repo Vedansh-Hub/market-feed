@@ -531,7 +531,7 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 .stale{margin:10px 20px 0;padding:8px 14px;border-radius:10px;background:light-dark(#fff6e0,#2a2312);color:light-dark(#7a5a12,#e2c27a);font-size:13px;font-weight:600;text-align:center}
 .stale[hidden]{display:none}
 @media(max-width:720px){.stale{margin:10px 12px 0}}
-.older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}
+.older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}.older.sparse{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 20px}.older.sparse b{color:var(--ink)}
 .since{display:flex;align-items:center;gap:12px;margin:0;padding:10px 20px;font-size:13px;font-weight:700;color:light-dark(#2f5d9e,#93b5e6);background:light-dark(#eef3fb,#18202b);text-align:center}
 .since::before,.since::after{content:"";flex:1;min-width:16px;height:2px;border-radius:1px;background:currentColor;opacity:.45}
 #toTop{position:fixed;right:max(20px,calc((100vw - 1240px) / 2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
@@ -1518,7 +1518,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     let oldest = Infinity;
     for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < oldest) oldest = it.date.getTime();
     store("seenIds", JSON.stringify([...byId.keys()]));
-    store("seenFrom", String(oldest));
+    store("seenFrom", String(Math.max(oldest, allFrom))); // the stretch the page held in full
   }
   let prevSeen = null, prevFrom = 0;
   // Was this headline on the feed when you last left? The list may hold full ids (this device)
@@ -1614,6 +1614,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderAway();
     renderFeed();
   }
+  // Away for longer than the complete list reaches: the plain ones before it aren't on the page, so counts get a "+".
+  const missed = () => allFrom > awayMark && !impOnly ? "+" : "";
   function renderAway() {
     const el = $("#away");
     const fresh = awayNew();
@@ -1627,14 +1629,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const it of fresh) for (const t of it.tags) counts[t] = (counts[t] || 0) + 1;
     const top = Object.entries(counts).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const mkt = marketEvents(awayMark, awayBack);
-    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const plural = (n, w, more = "") => `${n}${more} ${w}${n === 1 && !more ? "" : "s"}`;
     el.hidden = false;
     el.innerHTML =
       // One row: title · time away · counts · buttons · close. Lists below only when there is something to list.
       `<div class="aw-row"><b class="aw-title">While you were away</b>` +
       `<span class="aw-time">Away ${awayFor(awayBack - awayMark)} · since ${esc(whenLabel(awayMark))}</span>` +
-      `<span class="aw-sum"><b>${filtered() ? `${plural(mine.length, "new headline")} ${viewName()}` : plural(fresh.length, "new headline")}</b>` +
-      `${filtered() && mine.length !== fresh.length ? ` (${fresh.length} in total)` : ""}${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
+      `<span class="aw-sum"><b>${filtered() ? `${plural(mine.length, "new headline", missed())} ${viewName()}` : plural(fresh.length, "new headline", missed())}</b>` +
+      `${filtered() && mine.length !== fresh.length ? ` (${fresh.length}${allFrom > awayMark ? "+" : ""} in total)` : ""}${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
       `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}` +
       `${lateMine ? ` · ${lateMine} arrived late (see below)` : ""}` +
       `${awayLate > lateMine ? ` · ${awayLate - lateMine} arrived late ${lateMine ? "outside" : "but not"} ${viewName()}` : ""}</span>` +
@@ -1869,6 +1871,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const liveAbove = liveMark ? list.filter(it => it.date.getTime() >= liveMark).length : 0;
     const above = awayMark ? list.filter(it => it.date.getTime() > awayMark).length : 0;
     const note = awayImp ? `<p class="awayfilter">Important while you were away · ${list.length} headline${list.length === 1 ? "" : "s"} <button data-away="imp">Show all</button></p>` : "";
+    let sparse = !allFrom || awayImp || impOnly > 0; // the "Only Important and Notable below" line: once, in All only
     bundleHead.clear(); bundleOf.clear();
     const perDay = new Map(); for (const it of list) { const k = fDayKey.format(it.date); perDay.set(k, (perDay.get(k) || 0) + 1); }
     // Phones: each date bar carries the switch with the day's counts over the view WITHOUT the level filter.
@@ -1887,6 +1890,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) + (last === "" ? banHtml() : "") : "";
       last = k;
       let liveHere = false;
+      if (!sparse && it.date.getTime() <= allFrom) { sparse = true; head = sparseHtml() + head; }
       if (!liveMarked && it.date.getTime() < liveMark) {
         liveMarked = liveHere = true;
         head = `<p class="since" id="readHere">▲ ${liveAbove} new while you were reading · since ${esc(whenLabel(liveMark))}</p>` + head;
@@ -1896,11 +1900,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         // Both dividers on the same spot would count the same headlines twice:
         // show only "new while you were reading" (the latest; once it tidies itself
         // away, "you left here" comes back in its place).
-        if (!liveHere) head = `<p class="since" id="leftHere">▲ ${above} new above · you left here at ${esc(whenLabel(awayMark))}</p>` + head;
+        if (!liveHere) head = `<p class="since" id="leftHere">▲ ${above}${missed()} new above · you left here at ${esc(whenLabel(awayMark))}</p>` + head;
       }
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
-    }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL)) + olderHtml();
+    }).join("") : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL)) + olderHtml(list);
     if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
@@ -2327,13 +2331,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
 
   // ---------- Long-open tabs (TODO 2.9) ----------
-  // A tab left open for days would keep every headline it ever got (slower redraws,
-  // more memory). Keep about the newest 1,000; older ones are in the Archive (link at the
-  // end of the feed). Trimmed only at safe moments (at the top of the page, or the tab
-  // hidden), never while you read further down. Never trimmed: unread headlines, the
-  // "Arrived late" list, headlines waiting behind the pill, and what the away card counts.
-  // A story goes with all its copies ("+2 more"), so the groups stay as they were.
-  const KEEP_MAX = 1000, TRIM_AT = 1100; // trim back to 1,000 once there are 1,100 (not on every arrival)
+  // A tab left open for days would keep every headline it ever got (slower redraws, more memory). It is cut
+  // back to what a fresh opening shows (owner, 24 Dec): the newest KEEP_MAX headlines, plus every Important and
+  // Notable one of today and the 2 days before; older ones are in the Archive (links on the feed).
+  // Trimmed only at safe moments (at the top of the page), never while you read further down.
+  // Never trimmed: unread headlines, the "Arrived late" list, headlines waiting behind the pill, and what the
+  // away card counts. A story goes with all its copies ("+2 more"), so the groups stay as they were.
+  const KEEP_MAX = 300, TRIM_STEP = 100;  // cut back only once 100 can go (not on every arrival)
+  const DEEP_MAX = 1100;                  // tab hidden while scrolled down: your place is kept, up to this many
+  const HOT_DAYS = 3;                     // same as worker.js
+  // Every headline NEWER than this is on the page; older than it, only Important and Notable ones
+  // (0 = nothing was left out). From the hub's opening list, or moved up by a trim.
+  let allFrom = 0;
   let trimmedBefore = 0;                  // newest trimmed headline's time (the Archive link opens there)
   const trimmedIds = new Set();           // trimmed headlines: never re-added as "new" if a feed sends them again
   // Which headlines to drop: all but the newest `keep`, the protected ones, and whole stories of kept ones.
@@ -2344,28 +2353,35 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return all.filter(it => !kept.has(it));
   }
   function trimOld() {
-    if (byId.size <= TRIM_AT) return 0;
-    if (!document.hidden && window.scrollY >= 200) return 0; // reading down the page: not now
+    if (byId.size <= KEEP_MAX + TRIM_STEP) return 0;
+    if (window.scrollY >= 200 && !(document.hidden && byId.size > DEEP_MAX)) return 0; // reading down the page: not now
     const awayOpen = awayMark && !$("#away").hidden;
     const tray = new Set(justIn), waiting = new Set(pending);
-    const protect = it => unread.has(it.id) || tray.has(it) || waiting.has(it)
+    const IST = 5.5 * 3600e3, hotFrom = (Math.floor((Date.now() + IST) / 864e5) - (HOT_DAYS - 1)) * 864e5 - IST;
+    const protect = it => ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || tray.has(it) || waiting.has(it)
       || (awayOpen && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
     const drop = pickTrim([...byId.values()], KEEP_MAX, protect);
-    if (!drop.length) return 0;
+    if (drop.length < TRIM_STEP) return 0;
     const gone = new Set(drop);
     for (const it of drop) {
       byId.delete(it.id); trimmedIds.add(it.id); expanded.delete(it.id);
       if (!it.dateOnly) trimmedBefore = Math.max(trimmedBefore, it.date.getTime());
     }
+    allFrom = Math.max(allFrom, trimmedBefore);
     items = items.filter(it => !gone.has(it));
     regroup();
     renderFilters(); renderFeed();
     return drop.length;
   }
-  // End of the feed, once some were trimmed: where the older headlines are.
-  function olderHtml() {
-    if (!trimmedBefore || awayImp) return "";
-    return `<p class="older">Older headlines are in the <a href="archive" data-archive="${trimmedBefore}">Archive</a> · this page keeps the newest ${KEEP_MAX.toLocaleString("en-IN")}</p>`;
+  // Where the complete list ends (view "All"): from here down, only Important and Notable.
+  function sparseHtml() {
+    return `<p class="older sparse"><b>Only Important and Notable below</b> · every headline is in the <a href="archive" data-archive="${allFrom}">Archive</a></p>`;
+  }
+  // End of the feed, when older ones were left out: where they are.
+  function olderHtml(list) {
+    if (!allFrom || awayImp) return "";
+    const end = list.length ? Math.min(allFrom, list[list.length - 1].date.getTime()) : allFrom;
+    return `<p class="older">Older headlines are in the <a href="archive" data-archive="${end}">Archive</a></p>`;
   }
 
   function toast(msg, linkText, href) {
@@ -2439,6 +2455,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     let floor = Infinity, regrouped = false;
     for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < floor) floor = it.date.getTime();
     for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, Date.parse(it.published));
+    // How far back this list is complete (the hub's opening list, or a saved copy of one).
+    const from = Date.parse(data.allFrom || "");
+    if (from) allFrom = !byId.size ? from : trimmedIds.size || !allFrom ? allFrom : Math.min(allFrom, from);
+    if (allFrom) floor = Math.max(floor, allFrom); // older Important / Notable ones don't count for date-only items
     if (floor === Infinity) floor = -Infinity; // nothing timed to compare with: keep them all
     for (const it of data.items || []) {
       if (!it.published || trimmedIds.has(it.id)) continue; // trimmed from a long-open tab: it's in the Archive
@@ -2647,7 +2667,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const params = new URLSearchParams();
       if (liveVersion) params.set("v", liveVersion);
       const newest = newestTime();
-      // Opening with nothing on screen: no "since" = the hub's newest 800 headlines.
+      // Opening with nothing on screen: no "since" = the hub's opening list (newest 300 + Important and Notable of 3 days).
       if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
       lastGood = Date.now();
@@ -2735,12 +2755,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const s = ws; ws = null;
     if (s) { s.onclose = s.onmessage = null; try { s.close(1000, "page left"); } catch {} }
   }
+  const allFromIso = () => allFrom ? new Date(allFrom).toISOString() : undefined;
   function saveReturnCopy() {
     if (!byId.size) return;
     const pos = readingPos();
     const copy = {
       t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites],
-      pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY,
+      pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY, allFrom: allFromIso(),
       items: [...byId.values()].map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))),
     };
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify(copy)); } catch {} // too big / private mode: plain start
@@ -2756,7 +2777,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     sel = "All"; q = c.q || ""; $("#q").value = q; if (q) openSearch(true);
     for (const t of c.topics || []) topics.add(t);
     for (const s of c.sites || []) sites.add(s);
-    items.push(...ingest({ items: c.items }));
+    items.push(...ingest({ items: c.items, allFrom: c.allFrom }));
     renderFilters(); renderFeed();
     // Back to the same headline at the same height (the browser can't: the list wasn't there yet).
     const el = c.pos && document.querySelector(`#feed .item[data-id="${CSS.escape(c.pos.id)}"]`);
@@ -2782,13 +2803,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Offline copy on this device (review 2.6, owner chose to keep one): the newest headlines,
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
-  const DEVICE_KEEP = 400;
+  const DEVICE_KEEP = 700; // the whole opening list (newest 300 + Important and Notable of 3 days)
   const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "seenTime", "ai"];
   function saveDeviceCopy() {
     if (!byId.size) return;
     const list = [...byId.values()].sort((a, b) => b.date - a.date).slice(0, DEVICE_KEEP)
       .map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]])));
-    try { localStorage.setItem("deviceFeed", JSON.stringify({ updated: new Date().toISOString(), items: list })); } catch {} // storage full: skip
+    try { localStorage.setItem("deviceFeed", JSON.stringify({ updated: new Date().toISOString(), allFrom: allFromIso(), items: list })); } catch {} // storage full: skip
   }
   function deviceCopy() {
     try { const d = JSON.parse(localStorage.getItem("deviceFeed") || "null"); return d && Array.isArray(d.items) && d.items.length ? d : null; } catch { return null; }

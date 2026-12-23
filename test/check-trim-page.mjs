@@ -1,9 +1,10 @@
 // Real-browser check of the long-open-tab trim (TODO 2.9), on a local copy of the page
 // with 1,300 made-up headlines (no internet needed):
-//   A. fresh visit: after a minute the feed is trimmed to ~1,000, the end shows the Archive link,
+//   A. fresh visit: after a minute the feed is trimmed to the newest 300, the end shows the Archive link,
 //      and the saved copy re-sending old headlines doesn't bring them back;
 //   B. back after a break with 5 old headlines that "arrived late": they stay listed and unread;
 //   C. reading further down the page: nothing is trimmed until you're back at the top.
+//   D. the opening list (newest 300 + older Important and Notable): the line, counts, trimming.
 // Also takes screenshots of the feed end at 360/412/1280 px.
 //   node test/check-trim-page.mjs   (needs playwright + chromium)
 import { chromium } from "playwright";
@@ -54,19 +55,19 @@ const count = page => page.locator("#feed .item").count();
   check(await count(page) === N, `A: opening shows all ${N}`);
   await page.clock.runFor(61e3);
   const n = await count(page);
-  check(n === 1000, `A: after a minute, trimmed to ${n}`);
+  check(n === 300, `A: after a minute, trimmed to ${n}`);
   const link = page.locator(".older a[data-archive]");
-  check(await link.count() === 1, "A: the end of the feed has the Archive link");
+  check(await link.count() === 1, "A: the feed has the Archive links (where the full list ends + the end)");
   const until = +(await link.getAttribute("data-archive"));
-  check(until === Date.parse(items[1000].published), "A: the link opens the Archive at the newest trimmed headline");
+  check(until === Date.parse(items[300].published), "A: the link opens the Archive at the newest trimmed headline");
   check(!(await page.locator(`#feed .item[data-id="t1200"]`).count()), "A: old headline t1200 gone");
   // It opens in the same tab since 22 Dec: catch the address and stay on the feed for the next checks.
   let went = "";
   await page.route(/\/archive\?/, r => { went = r.request().url(); r.fulfill({ status: 204 }); });
   await link.click(); await expectSoon(() => went);
-  check(went && new URL(went).searchParams.get("until") === items[1000].published, "A: tapping it opens the Archive at that time");
+  check(went && new URL(went).searchParams.get("until") === items[300].published, "A: tapping it opens the Archive at that time");
   await page.clock.runFor(10 * 60e3 + 5e3); // the saved copy is read again (with the old headlines)
-  check(await count(page) === 1000, `A: re-sent old headlines don't come back (${await count(page)})`);
+  check(await count(page) === 300, `A: re-sent old headlines don't come back (${await count(page)})`);
   check(!(await page.locator("#more").isVisible()), "A: and aren't shown as new");
   for (const w of [360, 412, 1280]) {
     await page.setViewportSize({ width: w, height: 800 });
@@ -91,7 +92,7 @@ async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Pr
   const before = [await trayN(), await unreadIds()];
   check(before[0] === 5, `B: Arrived late lists the 5 (${before[0]})`);
   await page.clock.runFor(61e3);
-  check(await count(page) === 1005, `B: trimmed, keeping the 5 late ones (${await count(page)})`);
+  check(await count(page) === 305, `B: trimmed, keeping the 5 late ones (${await count(page)})`);
   check(await trayN() === 5, `B: Arrived late still lists 5 after trimming`);
   const onFeed = new Set(await page.$$eval("#feed .item", els => els.map(e => e.dataset.id)));
   check(before[1].length >= 5 && before[1].every(id => onFeed.has(id)), `B: none of the ${before[1].length} unread headlines was trimmed`);
@@ -106,7 +107,41 @@ async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Pr
   check(await count(page) === N, "C: scrolled down, nothing trimmed");
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.clock.runFor(61e3);
-  check(await count(page) === 1000, "C: back at the top, trimmed within a minute");
+  check(await count(page) === 300, "C: back at the top, trimmed within a minute");
+  await ctx.close();
+}
+// D. The opening list (owner, 24 Dec): newest 300 + older Important / Notable only, `allFrom` = where the full list ends.
+{
+  const lv = k => k % 100 === 50 ? "major" : k % 20 === 10 ? "notable" : "normal";
+  const all = items.map((it, k) => ({ ...it, seen: it.published, ai: { l: lv(k), w: "" } }));
+  const list = [...all.slice(0, 300), ...all.slice(300).filter(it => it.ai.l !== "normal")];
+  const older = list.length - 300, hotAll = list.filter(it => it.ai.l !== "normal").length;
+  await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"], items: list, allFrom: all[300].published }));
+  for (const w of [360, 412, 1280]) {
+    const { ctx, page } = await open(w, { view: "compact", lastSeen: String(now - 20 * 3600e3), seenIds: "[]" });
+    check(await count(page) === 300 + older, `D ${w}: 300 + ${older} older Important / Notable`);
+    const line = page.locator(".older.sparse");
+    check(await line.count() === 1 && await line.evaluate(e => { let n = 0; for (const x of e.parentElement.children) { if (x === e) break; if (x.matches(".item")) n++; } return n; }) === 300, `D ${w}: the line sits right under the 300th headline`);
+    check((await page.locator("#away").innerText()).includes("+ new headlines"), `D ${w}: away longer than the full list: the count has a "+"`);
+    await line.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(tmpdir(), `sparse-${w}.png`) });
+    check(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `D ${w}: no sideways overflow`);
+    await page.evaluate(() => { scrollTo(0, 0); document.querySelector('#imp [data-lv="1"]').click(); });
+    check(await count(page) === hotAll && !(await line.count()), `D ${w}: Notable shows all ${hotAll}, without the line`);
+    check(!(await page.locator("#away").innerText()).includes("+ new"), `D ${w}: …and an exact away count`);
+    await page.evaluate(() => { document.querySelector('#imp [data-lv="0"]').click(); });
+    await page.clock.runFor(61e3);
+    check(await count(page) === 300 + older, `D ${w}: a minute later nothing was dropped`);
+    await ctx.close();
+  }
+  // The page left open while headlines keep coming: cut back to 300, every Important / Notable stays.
+  await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"], items: all }));
+  const { ctx, page } = await open(1280, { view: "compact" });
+  await page.clock.runFor(61e3);
+  const hot = await page.locator("#feed .item:is(.hot,.soft)").count(), hotFrom = (Math.floor((now + 330 * 60e3) / 864e5) - 2) * 864e5 - 330 * 60e3;
+  check(hot === all.filter(it => it.ai.l !== "normal" && Date.parse(it.published) >= hotFrom).length, `D: long-open page: all ${hot} Important / Notable kept`);
+  check(await count(page) === 300 + older, "D: …the rest cut back to the newest 300");
+  check(await page.locator(".older.sparse").count() === 1, "D: …with the line where the full list ends");
   await ctx.close();
 }
 await browser.close(); server.close();
