@@ -1286,6 +1286,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Matches kept forever. Own bell (push.js subs column `x`: 1 everything, 2 only the company itself; localStorage "radarBell"; shares the browser's one push
   address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|whatif|bell>. Page: four views (Events, Table,
   Company, Circle; owner wanted all four) + a **Watchlist** tab (find / add / correct / take off with Undo; ONLY the companies, A to Z, no news in it: owner, 23 Dec).
+  **No text on the page about how Radar works inside (owner, 23 Dec: "we don't have to explain user how things work in background").**
   **Companies are PICKED, never typed in (owner, 23 Dec, Worker code 189):** docs/stocks.json = every company on NSE + BSE incl. SME (~5,600, ~127 KB zipped, biggest first; rows [issuer
   code, name, NSE symbol, BSE symbol if different, BSE number, where, other words]), made by tools/stocks/build.mjs in the "Stock list" workflow, Sundays 9 AM IST; a missing or shrunken
   exchange list changes nothing. ID = first 7 characters of the ISIN (stays the same through a new name, split or new face value) = `radar_co.lid`, unique, so two readers can never
