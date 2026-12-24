@@ -650,7 +650,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   fresh opening shows: the last 24 h (at least `KEEP_MAX` 300) + Important/Notable of 3 days, once ≥`TRIM_STEP` 100 can go, only at the
   top (scrollY < 200; hidden while scrolled down = only past `DEEP_MAX`). `pickTrim()` never drops protected ones (unread, `justIn`,
   `pending`, the open away card's range) and keeps a story with all its copies. Trimmed IDs go in `trimmedIds` (`ingest` ignores them: no
-  re-adding as "new"); the feed ends with "Older headlines are in the Archive" (`olderHtml`). Tests: check-trim.mjs (rule),
+  re-adding as "new"); the feed ends with what the page holds (24 h of everything + 3 days of Important / Notable) and the Archive link (`olderHtml`; owner, 24 Dec). Tests: check-trim.mjs (rule),
   check-trim-page.mjs (Playwright, local, made-up headlines; not in CI).
 - **Guide button = ? in a circle, LAST icon at the top, after the bell, on every device (owner, 24 Dec, picked draft A, project files help-icon/sheet.png):** same `#guideBtn`, now an `.icon` in `.tools` with its own `.upd` dot; the cloud sits next to Refresh. Older notes that say ⓘ or "right of Refresh" mean this button.
 - **"How MKT Flash works" guide + ⓘ button (18 Dec, owner; was a book icon, owner: books mean notes):** `#guide` section after the
