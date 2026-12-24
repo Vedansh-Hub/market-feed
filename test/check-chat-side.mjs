@@ -53,7 +53,7 @@ const wide = page => page.evaluate(() => document.documentElement.scrollWidth - 
 
 
 
-const PAGES = ["archive", "notebook", "policy", "pib", "mustread", "signals", "radar"];
+const PAGES = ["archive", "notebook", "policy", "pib", "mustread", "signals"]; // Radar has no chat beside it (last check)
 const state = page => page.evaluate(() => { const R = s => document.querySelector(s)?.getBoundingClientRect(), h = R("header"), w = R(".wrap");
   return { icons: [...document.querySelectorAll(".pg-mrow a")].map(a => Math.round(a.getBoundingClientRect().left)).join(), head: Math.round(h.width), left: Math.round(w.left), wrap: Math.round(w.width), over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     media: [...document.querySelectorAll("style")].flatMap(s => [...s.sheet.cssRules].filter(r => r.media).map(r => r.media.mediaText)).join("|") }; });
@@ -94,6 +94,13 @@ for (const [w, pw] of [[1001, 300], [1100, 340], [1250, 370], [1428, 371], [1428
   const t = await f.locator(".hero").evaluate(h => { const T = h.getBoundingClientRect(), k = [...h.querySelectorAll("h1,.when,#findBtn,#rules summary,.szb button,#adminBtn,.pbtns button")].map(e => { const g = document.createRange(); g.selectNodeContents(e); const r = e.matches("h1,.when") ? g.getBoundingClientRect() : e.getBoundingClientRect(); return { n: e.id || e.className || e.tagName, l: r.left, r: r.right, t: r.top }; }).filter(x => x.t < T.bottom - 15);
     return { w: Math.round(T.width), n: k.length, when: k.some(x => x.n === "when"), bad: k.filter((x, i) => x.l < T.left || x.r > T.right + 1 || (i && x.l < k[i - 1].r - 1)).map(x => x.n), cut: h.querySelector(".htext").getBoundingClientRect().right < k[0].r }; });
   check(t.n >= 8 && (t.when || t.w < 330) && !t.bad.length && !t.cut, `${w}: chat title row, admin, ${t.w} px wide: ${t.n} things in a row, "N online" ${t.when ? "shown" : "left out"} ${t.bad} ${t.cut}`); await shot(page, `title-${w}-${pw}`); await ctx.close();
+}
+{ // Radar: the whole page, for readers (preview) and the admin, even with the chat open on the page before
+  for (const ls of [{ chatPane: "1" }, { chatPane: "1", adminKey: "k" }]) { const { page, ctx } = await open(1428, { ls }), who = ls.adminKey ? "admin" : "reader";
+    await page.go("policy"); await page.locator(".pg-chat").waitFor(); await page.click('.pg-mrow [data-m="radar"]'); await page.waitForURL(/radar$/); await page.waitForTimeout(900); await shot(page, "radar-" + who);
+    check(!await page.locator(".pg-chat,html.pgchat").count() && await page.locator('.pg-mrow [data-m="chat"]').isVisible(), `Radar (${who}): no chat, whole page, Chat icon there`);
+    await page.click('.pg-mrow [data-m="signals"]'); await page.waitForURL(/signals$/); await page.locator(".pg-chat").waitFor(); check(true, `Radar (${who}): the chat is back on the next page`);
+    await page.go("radar"); await page.click('.pg-mrow [data-m="chat"]'); await page.waitForURL(/chat$/); check(true, `Radar (${who}): Chat icon opens the Chat page`); await ctx.close(); }
 }
 { // little room: Chat is its own page, as before; phones untouched
   const { page, ctx } = await open(900); await page.go("pib"); await page.click('.pg-mrow [data-m="chat"]'); await page.waitForURL(/chat$/); check(true, "900: opens the full chat page"); await ctx.close();
