@@ -75,7 +75,13 @@ for (const w of only.length ? only : [360, 412, 1280]) {
     check(n1 <= 180, `A: …also after the rest of the day came in (${n1})`);
     await page.evaluate(() => { document.querySelector('#imp [data-lv="1"]').click(); dispatchEvent(new Event("beforeprint")); });
     check((await ids(page)).length === hot.length, `A: Notable shows all ${hot.length} of 3 days`);
+    const nums = () => page.evaluate(() => { const s = document.querySelector("#feed .dlvl")?.offsetParent ? "#feed .dlvl [data-dlv" : "#imp [data-lv"; return [2, 1].map(l => +document.querySelector(`${s}="${l}"] .lvn`).textContent); });
+    const red = hot.filter(it => it.ai.l === "major").length, wantN = [red, hot.length - red].join();
+    check((await nums()).join() === wantN, `A: the switch counts all 3 days (Important, Notable = ${wantN})`);
+    await page.evaluate(() => { document.querySelector('#imp [data-lv="2"]').click(); dispatchEvent(new Event("beforeprint")); });
+    check((await ids(page)).length === red && (await nums()).join() === wantN, `A: Important shows exactly its ${red}; the counts stay the same`);
     await page.evaluate(() => { document.querySelector('#imp [data-lv="0"]').click(); });
+    check((await nums()).join() === wantN, "A: same counts back on All");
     let last = 0, same = 0;
     for (let i = 0; i < 400 && same < 4; i++) { const n = await page.evaluate(() => { scrollTo(0, document.querySelector("#feed").getBoundingClientRect().bottom + scrollY - innerHeight); return document.querySelectorAll("#feed .item").length; }); same = n === last ? same + 1 : 0; last = n; await page.waitForTimeout(40); }
     const got = await ids(page), want = new Set([...all.slice(0, dayN()), ...hot].map(it => it.id));

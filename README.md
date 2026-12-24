@@ -37,7 +37,7 @@ across 38 sources, newest first, with exact times in IST.
 
 **Finding what matters**
 - **Important** news in red and **Notable** news in bronze, judged by Claude Opus (the old keyword rules are gone),
-  with an **All · Important · Notable** switch showing today's counts. The owner can teach it from their own
+  with an **All · Important · Notable** switch counting every one on the feed (3 days). The owner can teach it from their own
   devices (two flags per headline, admin only); their marks win and become examples for Opus, and Opus rewrites
   its own "importance guide" once a week from what it learned, so a future model inherits the knowledge.
 - **Shown once final:** a new headline is held for a moment while its AI work runs (repeat check, rating, tags,

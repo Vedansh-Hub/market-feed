@@ -410,7 +410,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ("Markets closed · 00:37"); renderMarket writes only `.mlab`. At 320 px the hint arrow is clipped (top row wraps there anyway).
 - **Phones: switch in the date bar (owner, 19 Dec night):** at ≤600 px the top-bar All/Important/Notable switch, its arrow
   and the "Try Important/Notable" hint are hidden; ONLY the first date bar carries the switch centred (hidden once scrolled 60 px past the first date bar's own place, html.dscroll, `dScroll`; owner: "only 1 toggle"; 20 Dec: not 60 px from the page top, the away card + Arrived late pushed it below that) (`dayLvl`, `.dlvl`, buttons
-  `data-dlv` click the hidden `#imp` ones) with that day's Important/Notable counts (level filter off), date chip = "Today"/
+  `data-dlv` click the hidden `#imp` ones) with the whole feed's Important/Notable counts (level filter off; the day's own until 24 Dec), date chip = "Today"/
   "Yesterday" alone, "N headlines" right (stacked number over a small word ≤420 px). Computers unchanged.
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
   while All is chosen (`paintLevel` hides it when impOnly ≠ 0, back on All).
@@ -503,7 +503,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   restarts). Secret: Cloudflare ANTHROPIC_API_KEY (+ GitHub secret for the test workflow "Important AI check":
   inputs models / compare=N / "live-only"). Readers: level "major" is shown as **Important** (red; owner dislikes
   the word "major"), "notable" = **Notable** (BRONZE since 18 Dec 21:25 (owner picked from a palette; yellow bland, orange disliked, not blue = unread tints); `--amber`/`--amberText`/`--soft`), top switch `#imp` **All · Important N · Notable N** (buttons in that
-  order; N = today's count, `#nHot`/`#nSoft`; the selected button looks like selected All, only dot + count coloured; Notable
+  order; N = all of them on the feed = 3 days (owner, 24 Dec; was today's), `#nHot`/`#nSoft`; the selected button looks like selected All, only dot + count coloured; Notable
   shows bronze + red, Important red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
   title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
   (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per

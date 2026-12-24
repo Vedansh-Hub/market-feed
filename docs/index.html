@@ -939,8 +939,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <div class="tools">
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
         <i class="hintarr right" id="impArrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i><button type="button" role="radio" data-lv="0" title="All headlines">All</button>
-        <button type="button" role="radio" data-lv="2" title="Important headlines only (red) · number = important ones today"><i class="dot r"></i><span class="lw">Important</span><span class="lvn" id="nHot"></span></button>
-        <button type="button" role="radio" data-lv="1" title="Notable (bronze) and important (red) headlines · number = notable ones today"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
+        <button type="button" role="radio" data-lv="2" title="Important headlines only (red) · number = important ones on this page (3 days)"><i class="dot r"></i><span class="lw">Important</span><span class="lvn" id="nHot"></span></button>
+        <button type="button" role="radio" data-lv="1" title="Notable (bronze) and important (red) headlines · number = notable ones on this page (3 days)"><i class="dot y"></i><span class="lw">Notable</span><span class="lvn" id="nSoft"></span></button>
       </div>
       <div class="tpk">
         <button class="icon" id="viewBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="viewPanel" title="Text size and density" aria-label="Text size and density"><span class="aa">Aa<span class="abadge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/></svg></span></span></button>
@@ -1063,7 +1063,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       <div class="gcard">
         <h3>Your buttons</h3>
         <dl>
-          <dt><span class="gb">All · Important · Notable</span></dt><dd>An AI (Claude) reads every new headline and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones bronze. The switch at the top shows all headlines, important ones only, or notable and important ones. The number next to Important and Notable is how many there were today.</dd>
+          <dt><span class="gb">All · Important · Notable</span></dt><dd>An AI (Claude) reads every new headline and marks news big enough to make a difference: an opportunity, or a heads-up about a coming risk, in India or the world (policy and rate decisions, geopolitics, big company events and frauds, commodity shocks, disasters, big market crashes). <span class="gred">Important</span> headlines are red, notable ones bronze. The switch at the top shows all headlines, important ones only, or notable and important ones. The number next to Important and Notable is how many are on the page (the last 3 days).</dd>
           <dt><span class="gb">Aa</span></dt><dd>Text size: Large, Normal, Compact or Headlines only (no summaries, the most headlines per screen).</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span> Theme</dt><dd>Switches between light and dark. The Archive, Notebook, Chat, Policy, PIB, Insights and Signals pages have their own switch and remember their own choice.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> Bell</dt><dd>Notifications. <b>In your notification panel</b>: Important headlines, Notable headlines and replies to you in the chat, as phone notifications, even when MKT Flash is closed (pick any mix; your browser asks for permission once; on iPhone, add MKT Flash to your Home Screen first). <b>Sounds</b>: a beep for important news or a reply, while MKT Flash is open.</dd>
@@ -1329,7 +1329,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
   const ARR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg>';
   // Phones (≤600 px, owner, 19 Dec): the All · Important · Notable switch lives in every date bar (the top-bar dots
-  // are hidden there), with that day's counts: All = headlines shown for the day, Important = red, Notable = bronze.
+  // are hidden there), with the counts of the whole feed: Important = red, Notable = bronze.
   const phoneDay = matchMedia("(max-width: 600px)");
   const dayLvl = c => `<span class="dlvl" role="radiogroup" aria-label="Which headlines to show">${[[0, "All", "", ""], [2, "Important", c.h, "r"], [1, "Notable", c.s, "y"]].map(([lv, w, n, dot]) => `<button type="button" role="radio" data-dlv="${lv}" aria-checked="${lv === impOnly}">${dot ? `<i class="dot ${dot}"></i>` : ""}<span class="lw">${w}</span><span class="lvn">${n}</span></button>`).join("")}</span>`;
   const dayHead = (d, n, hint, c) => {
@@ -1826,14 +1826,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const openBundles = new Set();      // ids of headlines in bundles the reader opened
   const bundleHead = new Map();       // closed bundle's row id → its headlines (rebuilt each redraw)
   const bundleOf = new Map();         // headline id → its closed bundle's row id
-  // Counts on the switch (owner chose design B, 18 Dec): today's (IST) notable (bronze) and important (red)
-  // stories on the feed, one per story.
+  // Counts on the switch (owner chose design B, 18 Dec): every notable (bronze) and important (red) story on
+  // the feed, all 3 days of them (owner, 24 Dec; was today's only), one per story.
   function paintCounts() {
-    const today = fDayKey.format(new Date()), on = new Set(items);
+    const on = new Set(items);
     let soft = 0, hot = 0;
     for (const it of items) {
       if (it.group !== it && on.has(it.group)) continue;
-      if (fDayKey.format(it.date) !== today) continue;
       if (it.hot) hot++; else if (it.soft) soft++;
     }
     $("#nSoft").textContent = soft; $("#nHot").textContent = hot;
@@ -1896,15 +1895,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     let sparse = !allFrom || awayImp || impOnly > 0; // the "Only Important and Notable below" line: once, in All only
     bundleHead.clear(); bundleOf.clear();
     const perDay = new Map(); for (const it of list) { const k = fDayKey.format(it.date); perDay.set(k, (perDay.get(k) || 0) + 1); }
-    // Phones: each date bar carries the switch with the day's counts over the view WITHOUT the level filter.
+    // Phones: the first date bar carries the switch, counting the whole feed WITHOUT the level filter (owner, 24 Dec).
     let dayC = null, topBar = "";
     if (phoneDay.matches) {
-      const lv = impOnly; impOnly = 0; const all = shown(); impOnly = lv; dayC = new Map();
-      for (const it of all) { const k = fDayKey.format(it.date), c = dayC.get(k) || { a: 0, h: 0, s: 0 }; c.a++; if (it.hot) c.h++; else if (it.soft) c.s++; dayC.set(k, c); }
-      // The switch always counts the NEWEST day (owner, 19 Dec: with Important on, today had none, so the
-      // switch jumped to yesterday's counts). If the filter empties that day, its bar still shows, with 0.
+      const lv = impOnly; impOnly = 0; const all = shown(); impOnly = lv; dayC = { h: 0, s: 0 };
+      for (const it of all) if (it.hot) dayC.h++; else if (it.soft) dayC.s++;
+      // The switch stays in the NEWEST day's bar (owner, 19 Dec: with Important on, today had none, so it
+      // jumped to yesterday). If the filter empties that day, its bar still shows, with 0.
       const top = all.reduce((m, it) => !m || it.date > m ? it.date : m, null);
-      if (top && list.length && fDayKey.format(list[0].date) !== fDayKey.format(top)) topBar = dayHead(top, 0, true, dayC.get(fDayKey.format(top)));
+      if (top && list.length && fDayKey.format(list[0].date) !== fDayKey.format(top)) topBar = dayHead(top, 0, true, dayC);
     }
     feedRows = bundleRuns(list);
     feedEnd = olderHtml(list);
@@ -1916,7 +1915,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     rowHtml = row => {
       const it = Array.isArray(row) ? row[0] : row;
       const k = fDayKey.format(it.date);
-      let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC && (dayC.get(k) || { a: 0, h: 0, s: 0 })) + (last === "" ? banHtml() : "") : "";
+      let head = k !== last ? (last === "" ? topBar : "") + dayHead(it.date, perDay.get(k), last === "" && !topBar, last === "" && !topBar && dayC) + (last === "" ? banHtml() : "") : "";
       last = k;
       let liveHere = false;
       if (!sparse && it.date.getTime() <= allFrom) { sparse = true; head = sparseHtml() + head; }
@@ -1934,7 +1933,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
     };
-    $("#feed").innerHTML = note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
+    $("#feed").innerHTML = note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
     if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
@@ -2967,7 +2966,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (!r.width) return;
     const tip = document.createElement("div");
     tip.className = "imptip"; tip.setAttribute("role", "note");
-    tip.innerHTML = `<b class="r">Red</b> = important, <b class="y">bronze</b> = notable. Tap to show only those. Numbers = how many today.<button type="button" aria-label="Close tip">✕</button>`;
+    tip.innerHTML = `<b class="r">Red</b> = important, <b class="y">bronze</b> = notable. Tap to show only those. Numbers = how many on this page (3 days).<button type="button" aria-label="Close tip">✕</button>`;
     document.body.append(tip);
     const w = tip.offsetWidth, left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
     tip.style.left = left + "px"; tip.style.top = r.bottom + 10 + "px";
