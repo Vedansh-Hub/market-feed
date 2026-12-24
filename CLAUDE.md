@@ -981,7 +981,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   differently (`SIZE_OK`). Chat default 26% of the page (360-480), drag up to 640 on big screens. Test: test/check-size.mjs.
 - **Top row on computers = ONE line (owner, 24 Dec: the switch + icons had "drifted lower"):** the 3-day counts (Notable 208) made it too wide for 1,240 px.
   No date in the header clock any more (it is in the date bar below); layouts ≤1,210 / 1,155 / 1,100 px (html.top1-3, set by `MKTSize`) also drop IST + seconds,
-  the clock, the words Important / Notable. Anything added to that row: check-size.mjs tests it with the widest texts.
+  the clock, the words Important / Notable. Owner: "this should never happen on any device": a safety net (ResizeObserver near `tick`) shortens it further if it ever
+  wraps, and check-size.mjs tests every width 320-2600 with the widest texts.
 - **Tapping a headline on phones (owner, 24 Dec: "doesn't feel like clicking a link"; picked "Press + arrow" from a try-it page,
   project files headline-tap/; page-only, touch screens only):** the row presses in under the finger (`.tap.press`), ↗ after the source
   (`ICON_EXT`), opened headlines faded (`.opened`; localStorage "openedIds", newest 500, device only). The link is never delayed.

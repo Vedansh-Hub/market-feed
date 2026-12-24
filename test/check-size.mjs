@@ -76,6 +76,29 @@ await Promise.all([[1428, 100], [1428, 130], [1280, 100], [1240, 100], [1211, 10
   await ctx.close();
 }));
 
+// ... and at every width from the smallest phone to a big monitor
+await Promise.all([[320, 600, 4], [601, 1000, 9], [1001, 1300, 6], [1340, 2600, 90]].map(async ([from, to, step]) => {
+  const { page, ctx } = await open(from, { ls: { adminKey: "x" } }), bad = [];
+  for (let w = from; w <= to; w += step) {
+    await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(60);
+    const what = await page.evaluate(() => {
+      const $ = s => document.querySelector(s), rect = e => e.getBoundingClientRect(), out = new Set();
+      $("#live").hidden = false; $("#viewers").lastChild.textContent = "999"; $("#nHot").textContent = "188"; $("#nSoft").textContent = "888";
+      for (const label of ["Closing session", "Markets closed"]) for (const live of ["Live", "Connecting…"]) {
+        $("#mkt .mlab").textContent = label; $("#live").textContent = live; $("#viewers").hidden = live !== "Live";
+        const kids = [...$(".status").children].filter(e => e.offsetWidth).map(rect);
+        if (rect($(".tools")).top >= rect($(".brand")).bottom) out.add("icons under the logo");
+        if (Math.max(...kids.map(k => k.top)) >= Math.min(...kids.map(k => k.bottom))) out.add("status on two lines");
+        if (Math.max(...kids.map(k => k.right)) > innerWidth || document.documentElement.scrollWidth > innerWidth) out.add("cut off");
+      }
+      return [...out].join(", ");
+    });
+    if (what) bad.push(`${w}: ${what}`);
+  }
+  check(!bad.length, `top row in order at every width ${from}-${to} ${bad.slice(0, 5).join(" | ")}`);
+  await ctx.close();
+}));
+
 await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 1000, 1, "light"], [2560, 1300, 1, "dark"]].map(async ([w, height, scale, theme]) => {
   const { page, ctx } = await open(w, { theme, height, scale }), n = `${w}: `;
   const top = await box(page, ".top"), acts = await page.locator(".item .acts").first().evaluate(e => getComputedStyle(e).flexDirection);

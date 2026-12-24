@@ -46,7 +46,9 @@ window.MKTSize = () => {
   const max = Math.round(1240 / Math.min(1, z)); // smaller text: the page keeps its width on the screen, bigger: it grows
   d.setProperty("--wz", z); d.setProperty("--wmax", max + "px"); d.setProperty("--iz", wide ? 1 : v / 100);
   document.documentElement.classList.toggle("laymid", wide && innerWidth / z <= 1150); // little room, counted in the page's own px
-  for (const [c, w] of [["top1", 1210], ["top2", 1155], ["top3", 1100]]) document.documentElement.classList.toggle(c, wide && innerWidth / z <= w); // top row stays ONE line
+  const room = innerWidth / z; // the top row stays ONE line: less room = shorter (only when the room changed: the safety net below may have added more)
+  if (room !== MKTSize.room) for (const [c, w] of [["top1", 1210], ["top2", 1155], ["top3", 1100], ["top4", 0]]) document.documentElement.classList.toggle(c, wide && room <= w);
+  MKTSize.room = room;
   return { v, z };
 };
 MKTSize();
@@ -959,6 +961,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
    clock, then the words beside the two dots. Checked with the widest texts in test/check-size.mjs. */
 .cdate{display:none}
 html.top1:not(.chatopen) #clock :is(.cist,.csec),html.top2:not(.chatopen) #mkt :is(.msep,#clock),html.top3:not(.chatopen) .lvl .lw{display:none}
+html.top4:not(.chatopen) .status{order:3;width:100%} /* last resort: the status under the logo, as on tablets */
 @media(min-width:721px) and (max-width:1000px){
   /* Tablets / small laptops: the status line gets its own row under the logo */
   .status{order:3;width:100%}
@@ -3827,6 +3830,15 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     el.className = "mkt " + kind;
     el.querySelector(".mlab").textContent = label;
     el.title = `${detail} (NSE and BSE equity market hours, in Indian time). Clock: Indian Standard Time (IST)`;
+  }
+
+  // Safety net for the one-line top row (owner, 24 Dec: "this should never happen on any device"): if the switch and the icons ever drop
+  // under the logo (another font, bigger browser text, longer numbers), leave out more, step by step. MKTSize starts afresh on a resize.
+  if (window.ResizeObserver) {
+    const html = document.documentElement, brand = $(".top .brand"), tools = $(".top .tools");
+    const fits = () => tools.getBoundingClientRect().top < brand.getBoundingClientRect().bottom;
+    const ro = new ResizeObserver(() => { for (const c of ["top1", "top2", "top3", "top4"]) { if (fits()) break; html.classList.add(c); } });
+    [$(".top .status"), tools, $(".top")].forEach(e => ro.observe(e));
   }
 
   const tick = () => { const d = new Date(); const hms = fTime.format(d); $("#clock").innerHTML = `<span class="cdate">${fClock.format(d)} · </span>${hms.slice(0, 5)}<span class="csec">${hms.slice(5)}</span><span class="cist"> IST</span>`; renderMarket(d); };
