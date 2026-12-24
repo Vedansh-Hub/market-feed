@@ -19,6 +19,7 @@ import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer } from "./mu
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { radarTick, radarAnswer, radarClient, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
+import { LISTS, sectionOf, storyKey } from "./lists.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
 export { Stats } from "./stats.js"; // site analytics for the Console (20 Dec), a class, so exporting it is fine
@@ -127,13 +128,18 @@ export const FEEDS = [
   // PIB (owner, 19 Dec: step 5): today's releases the AI marked Important (worker/pib.js). The hub builds this
   // feed straight from the archive's D1 (no web request); the address also answers from outside (/pib/rss).
   { site: "PIB",  section: "Economy", url: "https://api.mktflash.in/pib/rss", pib: true },
+
+  // Every business story of the sites whose feeds carry only part of them (24 Dec, owner): worker/lists.js.
+  ...LISTS,
 ];
 
 const FRESH_FOR = 2 * 1000;    // reuse the whole answer for 2 seconds
 const FAST_EVERY = 5 * 1000;   // read "fast" feeds every 5 seconds
 const SLOW_EVERY = 20 * 1000;  // read the other feeds every 20 seconds
-const PER_FEED = 60;
-const FEED_TIMEOUT = 8000;     // ms: a feed slower than this is skipped for the round (review 2.1)           // the Worker reads only the newest items of each feed
+const PER_FEED = 60;             // the Worker reads only the newest items of each feed (a whole-site list: all of today's)
+const LIST_OLD = 24 * 3600e3;  // a whole-site list may bring back an older story its editors touched: never taken as new
+const BACK_CHUNK = 20, BACK_MAX = 120e3; // a newly added list's stories of today: rated 20 at a time, at most 2 min each round
+const FEED_TIMEOUT = 8000;     // ms: a feed slower than this is skipped for the round (review 2.1)
 const ALLOW_ORIGIN = "*";      // (the entry below replaces this with the asking site, if it's ours)
 
 // ---------- Security limits (16 Dec) ----------
@@ -271,7 +277,7 @@ export function arrivedAt(it) { return it.seen && it.seen > it.published ? it.se
 
 // Reads one RSS feed. `feed` is an entry of FEEDS (site and section).
 export function parseFeed(xml, feed, limit = Infinity) {
-  if (feed.sitemap) return parseSitemapFeed(xml, feed, limit);
+  if (feed.sitemap || feed.pick) return parseSitemapFeed(xml, feed, limit);
   const items = [];
   for (let r, pos = 0; items.length < limit && (r = find(xml, "item", pos)); pos = r[2]) {
     const it = xml.slice(r[0], r[1]);
@@ -302,10 +308,11 @@ function parseSitemapFeed(xml, feed, limit = Infinity) {
   const items = [];
   for (let r, pos = 0; items.length < limit && (r = find(xml, "url", pos)); pos = r[2]) {
     const it = xml.slice(r[0], r[1]);
-    const link = plain(tag(it, "loc")), title = plain(tag(it, "news:title"));
-    if (!title || !link || !(feed.sitemap instanceof RegExp ? feed.sitemap.test(link) : true)) continue;
-    const { date } = parseDate(tag(it, "news:publication_date"));
-    const item = { id: link, title, link, summary: "", published: date ? date.toISOString() : null, site: feed.site, sources: [feed.section] };
+    const link = plain(tag(it, "loc")), title = plain(tag(it, "news:title") || tag(it, "n:title"));
+    const section = feed.pick ? sectionOf(feed, link) : feed.section; // whole-site lists: the section comes from the address
+    if (!title || !link || !section || !(feed.sitemap instanceof RegExp ? feed.sitemap.test(link) : true)) continue;
+    const { date } = parseDate(tag(it, "news:publication_date") || tag(it, "n:publication_date"));
+    const item = { id: link, title, link, summary: "", published: date ? date.toISOString() : null, site: feed.site, sources: [section] };
     if (feed.fast) item.fast = true;
     items.push(item);
   }
@@ -357,7 +364,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "8 · 2026-12-24 (chat: N online = different browsers)"; // shown by /reads/status
-const CODE = "2026-12-24c (sports, entertainment and party politics kept off the feed)";
+const CODE = "2026-12-24d (every business section of the big sites: whole-site lists)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -365,7 +372,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 197; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 198; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -425,6 +432,7 @@ export class Hub {
     this.feeds = feedsFor(env);
     this.feedState = new Map(); // url -> { etag, modified, hash, next, quietSince, failed, known }
     this.items = new Map();     // id -> headline (with `seen`)
+    this.stories = new Map();   // story key -> id: one story in a site's feed and in its whole-site list (worker/lists.js)
     this.held = new Map();      // id -> new headline waiting for its AI work (shown once final; owner, 18 Dec)
     this.v = "";                // version code of the list
     this.full = null;           // cached full answer (text)
@@ -438,6 +446,9 @@ export class Hub {
   load() {
     this.sql.exec("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, published TEXT, json TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS feeds (url TEXT PRIMARY KEY, etag TEXT, modified TEXT, hash TEXT)");
+    // When a whole-site list was first read: its stories from before that moment are filled in quietly, not "new".
+    this.sql.exec("CREATE TABLE IF NOT EXISTS lists (url TEXT PRIMARY KEY, at INTEGER)");
+    this.listFrom = new Map(this.sql.exec("SELECT url, at FROM lists").toArray().map(r => [r.url, r.at]));
     this.sql.exec("CREATE INDEX IF NOT EXISTS items_published ON items (published, id)");
     // The archive database (D1, TODO 1.1) copies headlines from here: every write gets a rising
     // change number (`rev`), so the copier can ask "what changed after X?" (/changes). Rows stored
@@ -451,6 +462,7 @@ export class Hub {
     // Also ones published earlier that only reached us these days (`rev` = when a row was last written).
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? OR rev >= ? ORDER BY published DESC LIMIT ?", from, Date.parse(from), MEM_MAX)) {
       const it = JSON.parse(r.json);
+      this.noteStory(it); // hidden ones too: they must not come back through the other feed
       if (arrivedAt(it) < from || it.ai?.off) continue; // off = archive only (sport, entertainment, party politics)
       delete it.image; // pictures are no longer sent (review 2.5); older stored headlines still had one
       // A story can't be published after we first saw it: undo re-stamps stored before 17 Dec.
@@ -479,6 +491,14 @@ export class Hub {
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
     this.bump();
+  }
+
+  // Which headline a story of a whole-site list's site is, whatever feed brings it.
+  noteStory(it) {
+    const k = storyKey(it);
+    if (!k || this.stories.has(k)) return;
+    this.stories.set(k, it.id);
+    if (this.stories.size > 20000) for (const old of [...this.stories.keys()].slice(0, 5000)) this.stories.delete(old);
   }
 
   // The live list keeps the last MEM_DAYS (at most MEM_MAX) in memory.
@@ -577,7 +597,7 @@ export class Hub {
       const handle = (f, d) => {
         const prev = this.feedState.get(f.url) || { quietSince: now };
         const firstRead = !prev.known; // a feed read for the first time: its old headlines aren't "new"
-        const base = f.fast ? FAST_EVERY : SLOW_EVERY;
+        const base = f.fast ? FAST_EVERY : f.every || SLOW_EVERY;
         if (d.notModified || prev.hash === d.hash) {
           const isQuiet = now - (prev.quietSince || now) > QUIET_AFTER;
           this.feedState.set(f.url, { ...prev, failed: false, failedSince: 0, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
@@ -586,16 +606,26 @@ export class Hub {
         this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
         this.sql.exec("INSERT OR REPLACE INTO feeds (url, etag, modified, hash) VALUES (?, ?, ?, ?)", f.url, d.etag || "", d.modified || "", d.hash);
         const seenAt = new Date(Date.now()).toISOString(); // when THIS feed's news arrived
-        for (const it of parseFeed(new TextDecoder().decode(d.bytes), f, PER_FEED)) {
+        if (f.pick && !this.listFrom.has(f.url)) {
+          this.listFrom.set(f.url, now);
+          this.sql.exec("INSERT OR REPLACE INTO lists (url, at) VALUES (?, ?)", f.url, now);
+        }
+        const listFrom = f.pick ? this.listFrom.get(f.url) : 0, listDay = Math.floor((listFrom + IST * 60e3) / 864e5) * 864e5 - IST * 60e3;
+        for (const it of parseFeed(new TextDecoder().decode(d.bytes), f, f.pick ? Infinity : PER_FEED)) {
           if (!it.published) continue; // undated: skipped, never stamped "now"
-          if (this.held.has(it.id)) continue; // waiting for its AI work: not new again
+          const same = this.stories.get(storyKey(it)); // this site's other feed had it, perhaps under another id
+          if (same) it.id = same;
+          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (!h.summary && it.summary) h.summary = it.summary; continue; } // waiting for its AI work: not new again
           const had = this.items.get(it.id);
           // Older than the live list but already in the archive: not new (don't stamp it "seen now").
           if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
           // Older than the archive keeps (pruned, but still in a slow feed): it would come back as "new" again and again.
           if (!had && !firstRead && Date.parse(it.published) < now - KEEP_DAYS * 864e5) continue;
+          // A list's older stories: from before the day it was added (owner: "from today"), or touched again by the site.
+          if (!had && f.pick && Date.parse(it.published) < Math.max(listDay, now - LIST_OLD)) continue;
           if (had) {
             let touched = false;
+            if (!had.summary && it.summary) { had.summary = it.summary; touched = true; } // lists have no description, feeds do
             for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
             // Keep the EARLIEST time seen. Sites (e.g. CNBC) re-stamp a story with a later time when they
             // update it; following that would push old stories back to the top (owner's rule: strict
@@ -608,13 +638,17 @@ export class Hub {
           // A time in the FUTURE is the site's mistake (owner, 20 Dec: NDTV Profit once stamped one ~3 h ahead, which
           // would pin it on top): use the moment we read it instead (1 min allowed for clock differences).
           if (Date.parse(it.published) > Date.parse(seenAt) + 60000) { it.published = seenAt; it.futureFixed = true; }
-          it.seen = firstRead || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
+          const fillIn = f.pick && Date.parse(it.published) < listFrom; // out before we started reading this list
+          this.noteStory(it);
+          it.seen = fillIn || (firstRead && !f.pick) || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
           timeFromSeen(it); // SEBI (date only): its time = when we first saw it
           delete it.fast;
+          if (fillIn && this.env.RATER) { this.held.set(it.id, it); (this.back ??= []).push(it); continue; } // rated like any other, then added in its place
           if (it.seen && this.env.RATER) this.held.set(it.id, it); // shown once final (holdUntilFinal)
           else this.items.set(it.id, it);
           if (it.seen) { fresh.push(it); outFresh.push(it); } else { quiet.push(it); outQuiet.push(it); } // new feed's old headlines: "seen": null, added quietly
         }
+        this.fillBack();
         if (outFresh.length || outChanged.length || outQuiet.length) flushTimer ??= setTimeout(flush, 50);
       };
       await Promise.all(due.map(async (f, idx) => {
@@ -625,7 +659,7 @@ export class Hub {
       this.noteTiming(due, took, results);
       for (const f of due) { // failed or timed-out downloads: try again at the normal pace
         const r = results[due.indexOf(f)];
-        if (r.status !== "fulfilled") { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, next: now + (f.fast ? FAST_EVERY : SLOW_EVERY) }); }
+        if (r.status !== "fulfilled") { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, next: now + (f.fast ? FAST_EVERY : f.every || SLOW_EVERY) }); }
       }
       return fresh;
     })().finally(() => { this.running = null; });
@@ -643,7 +677,7 @@ export class Hub {
       slowest: due[all.indexOf(round)].site + " " + due[all.indexOf(round)].section });
     if (st.rounds.length > 2000) st.rounds.splice(0, st.rounds.length - 2000);
     due.forEach((f, i) => {
-      const k = `${f.site} ${f.section}${f.fast ? " (fast)" : ""}`, ms = all[i], failed = results[i].status === "rejected";
+      const k = `${f.site} ${f.pick ? "whole site" : f.section}${f.fast ? " (fast)" : ""}`, ms = all[i], failed = results[i].status === "rejected";
       const e = st.feeds.get(k) || { reads: 0, failed: 0, totalMs: 0, maxMs: 0, over3s: 0 };
       e.reads++; e.totalMs += ms; e.maxMs = Math.max(e.maxMs, ms); if (ms > 3000) e.over3s++; if (failed) e.failed++;
       st.feeds.set(k, e);
@@ -663,7 +697,7 @@ export class Hub {
     const failingNow = [], failingLong = [];
     for (const f of this.feeds) { const st = this.feedState.get(f.url); if (!st?.failed) continue;
       const mins = st.failedSince ? Math.round((now - st.failedSince) / 60000) : 0;
-      const name = `${f.site} ${f.section} (${mins} min)`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
+      const name = `${f.site} ${f.pick ? "whole site" : f.section} (${mins} min)`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
     const stale = ageMin !== null && ageMin > limitMin;
     const problems = [...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];
     return new Response(JSON.stringify({ ok: !problems.length, problems, newestHeadlineSeenMinAgo: ageMin, limitMin, failingNow, feeds: this.feeds.length, code: `${CODE_SEQ} · ${CODE}`, checkedAt: new Date(now).toISOString() }, null, 1),
@@ -710,15 +744,15 @@ export class Hub {
   // the article summary (Sonnet / Haiku). Released with `seen` = release time (⚡ stays honest). Safety limit
   // HOLD_MAX (30 s): whatever isn't finished goes out as it is and later answers update it live (applyAi/applySummary).
   // A hub restart loses held ones; they aren't stored yet, so the next feed read finds them again as new.
-  holdUntilFinal(list) {
+  holdUntilFinal(list, max = +this.env.HOLD_MAX_MS || HOLD_MAX) {
     for (const it of list) this.held.set(it.id, it);
-    const limit = setTimeout(() => this.release(list), +this.env.HOLD_MAX_MS || HOLD_MAX);
+    const limit = setTimeout(() => this.release(list), max);
     const isHeld = it => this.held.get(it.id) === it;
     const since = Date.now() - 26 * 3600e3;
     const idx = groupIndex([...this.items.values(), ...this.held.values()].filter(o => Date.parse(o.published) > since));
     const direct = [], jobs = [];
     for (const it of list) {
-      const cands = !it.dateOnly && !it.g ? groupCandidates(it, idx) : [];
+      const cands = !it.dateOnly && !it.g ? groupCandidates(it, idx, it.seen ? null : o => this.items.has(o.id)) : [];
       if (cands.length) jobs.push({ it, job: { id: it.id, title: it.title, site: it.site, cands: cands.map(o => ({ id: o.id, title: o.title, site: o.site })) } });
       else direct.push(it);
     }
@@ -740,7 +774,20 @@ export class Hub {
           return this.rateHeld(part.map(j => j.it).filter(it => isHeld(it) && !it.g));
         }));
     }
-    Promise.all(work).catch(() => {}).finally(() => { clearTimeout(limit); this.release(list); });
+    return Promise.all(work).catch(() => {}).finally(() => { clearTimeout(limit); this.release(list); });
+  }
+  // A newly added whole-site list: what it published earlier today goes through the same AI work (rating, repeats, the
+  // sport / politics filter, summaries), a few at a time so today's real news never waits behind it. `seen` stays null:
+  // the page adds them quietly at their own time, with no sound and no phone notification.
+  async fillBack() {
+    if (this.filling || !this.back?.length) return;
+    this.filling = true;
+    try {
+      while (this.back.length) {
+        this.back.sort((a, b) => a.published < b.published ? -1 : 1); // oldest first: a story's first report leads
+        await this.holdUntilFinal(this.back.splice(0, BACK_CHUNK), BACK_MAX);
+      }
+    } finally { this.filling = false; }
   }
   // Rating (+ tags) for held headlines; red/bronze ones then wait for their summary. Answers for a headline already
   // released (safety limit) update it live instead.

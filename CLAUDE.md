@@ -30,7 +30,7 @@ strike through done tasks, and start a new session by reading it.
 ## How it fits together
 
 ```
-61 feeds ─────▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
+76 feeds ─────▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
                    alarm: fast feeds 5 s / others 20 s while anyone is connected,
                    Cloudflare cron every minute otherwise
@@ -457,6 +457,17 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   this honest one); FE has feeds "disabled", so its Google news sitemap is read (`sitemap` = section pattern, `parseSitemapFeed`,
   no summary). Groups: FE + IE in "Indian business news", Mining.com in "Commodities & mining"; logos miningcom/fe/ie.
   og-image.png redone 19 Dec ("49 feeds · 27 sources"): source test/og-image.html, render it 1200×630 with Playwright.
+- **Whole-site lists (24 Dec, owner: "from today and forward it includes all sources"; Worker code 198):** he found Mint Budget stories
+  missing: section RSS feeds carry only part of a site (ET ~10%, Business Today ~11%, Mint ~half). `worker/lists.js` (`LISTS`, part of
+  FEEDS) reads the lists the same sites publish for search engines (sitemaps: every story, exact time, no description): ET, Mint, BS, BL,
+  Business Today, TOI business, Mining.com and the 8 ET sector sites. `pick` = [address pattern, our section]; no match = left out. The RSS
+  feeds stay (faster for markets, bring the description: added to the stored headline when it comes). `storyKey` (story number in the
+  address) = one headline per story whichever feed brings it. Unknown stories older than 24 h in a list are never "new" (editors touch old
+  ones). First read of a list (hub table `lists`): that IST day's earlier stories go through the same AI work 20 at a time (`fillBack`), `seen`
+  null = in their own place, no sound, no notification; for these a LATER copy from another site may be the story they fold under.
+  Checked from Cloudflare first (small test Worker, deleted): all open; Business Today refuses some reads. Sources panel: the sections
+  read stand under these names (`SITE_SECTIONS`, keep in step). Not added, owner told: The Hindu national, ThePrint / TOI India news,
+  personal finance, city news. Estimates given: ~325 more visible headlines a weekday, $25-45/month more AI. Test: check-lists.mjs.
 - **New feeds** (31 since 16 Dec: + ET Forex, ET Industry from PR #2's list; 32 with **FT India**, 16 Dec evening: India section, Global source group, paywalled articles, ~1-2/day):
   the hub stores a newly read feed's existing headlines with `seen: null`
   and still pushes them; the page adds `seen: null` headlines quietly (not
@@ -1606,6 +1617,7 @@ node test/check-tray.mjs      # Playwright, 360/412/1280: late headlines on top 
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
+node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)
 node test/check-chat.mjs      # chat join requests + admin rules (node:sqlite)

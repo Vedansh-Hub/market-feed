@@ -173,7 +173,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <!-- ============ 1 ============ -->
 <h1><span class="num">1</span>What Market Flash does</h1>
 <p class="lead">Market Flash is a website (and an app you can install on your phone) that shows Indian market news headlines from 38 sources, newest first, usually within seconds of the news site publishing them, with Claude AI marking what matters.</p>
-<p>It reads <b>61 news feeds</b> from these sources (the Sources picker groups them the same way):</p>
+<p>It reads <b>76 news feeds</b> from these sources (the Sources picker groups them the same way):</p>
 <table>
 <tr><th>Group</th><th>Sources</th></tr>
 <tr><td>Indian business news</td><td>CNBC-TV18, Economic Times, ET Now, Livemint, Business Standard, Hindu BusinessLine, NDTV Profit, Business Today, Financial Express, Indian Express</td></tr>
@@ -282,7 +282,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <!-- news sites -->
   <rect x="10" y="30" width="150" height="200" rx="10" fill="#f6f7f9" stroke="#cfd4da"/>
   <text x="85" y="55" text-anchor="middle" font-weight="700" font-size="13">News sites</text>
-  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">38 sources · 61 feeds</text>
+  <text x="85" y="75" text-anchor="middle" font-size="10.5" fill="#5b6470">38 sources · 76 feeds</text>
   <g font-size="10.5"><text x="28" y="102">CNBC-TV18</text><text x="28" y="120">Economic Times</text><text x="28" y="138">Livemint</text><text x="28" y="156">Business Standard</text><text x="28" y="174">NDTV Profit …</text><text x="28" y="196" fill="#c0392f" font-weight="700">RBI · SEBI</text></g>
   <!-- worker -->
   <rect x="245" y="50" width="175" height="160" rx="10" fill="#fff4ec" stroke="#f0a868" stroke-width="1.5"/>
@@ -384,11 +384,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <p><b>19 December: 15 more sources.</b> You picked from probe lists of candidate feeds: ET Now (fast), ET's industry sites (EnergyWorld, BFSI, Infra, Realty, Retail, Telecom, Pharma), Mercom India and PV Magazine India (solar), Inc42 (startups), MediaNama, ThePrint Economy, Mining Technology, more BusinessLine and Business Standard feeds, and PIB. That makes <b>50 feeds from 28 sources</b>. A lesson from that day: a feed can pass the GitHub probe and still refuse Cloudflare, so after adding one, check <code>/stats</code> for failed reads. Each source now shows its own small logo in the Sources picker (fetched once by a workflow, kept in <code>docs/logos/</code>; initials when there is none); the feed itself stays without logos, to keep it calm.</p>
 
 <p><b>20 December: 10 more sources (61 feeds, 38 sources).</b> Industry trade sites: Renewable Watch, Powerline, T&amp;D India, Indian Infrastructure, India Mining Review, ETGovernment and Defense News. Then Mining.com, Indian Express (business) and Financial Express, after checking from Cloudflare itself (not just from GitHub). Two tricks made them work: a feed may carry its own honest reader name (<code>ua</code>), because Mining.com refused the old one but accepts "MKTFlashCheck"; and Financial Express has switched its RSS feeds off, so the Worker reads its <b>Google news sitemap</b> instead (a list of its newest articles made for Google News, with exact times, but no summaries). Moneycontrol and ETAuto block Cloudflare everywhere, so they only appear on Insights, found by AI web search (section 7.13). Your rule: AI web search never feeds the live feed.</p>
+<p><b>24 December: every business section (76 feeds, still 38 sources).</b> You noticed that two Budget stories from Mint never reached MKT Flash. The reason: a site's RSS feeds carry only part of its stories. Economic Times puts about one in ten there. But the same sites also publish a <b>complete list of their stories</b> for search engines, called a <b>sitemap</b>, with the exact time of each. The Worker now reads those lists for Economic Times, Mint, Business Standard, BusinessLine, Business Today, Times of India (business), Mining.com and the eight ET industry sites. The file <code>worker/lists.js</code> says which sections we take; sport, films, horoscopes and personal finance are left out. A story that comes through both the feed and the list is recognised by its story number, so you see it once.</p>
 <!-- ============ 7 ============ -->
 <h1><span class="num">7</span>The backend: the Cloudflare Worker</h1>
 <p class="lead">The Worker is one JavaScript file, <code>worker/worker.js</code> (about 350 lines). Cloudflare runs it on its servers. Each time your page sends a request, Cloudflare runs the Worker's <code>fetch</code> function, which must produce an answer.</p>
 <h2>7.1 The feed list: the single source of truth</h2>
-<p>At the top of the file is <code>FEEDS</code>, the list of all 61 feeds (60 news feeds plus PIB, which is built from MKT Flash's own PIB database, section 7.11). Each entry looks like:</p>
+<p>At the top of the file is <code>FEEDS</code>, the list of all 76 feeds (75 news feeds plus PIB, which is built from MKT Flash's own PIB database, section 7.11). Each entry looks like:</p>
 <pre>{ site: <span class="s">"Livemint"</span>, section: <span class="s">"Markets"</span>, url: <span class="s">"https://www.livemint.com/rss/markets"</span>, fast: <span class="k">true</span> },</pre>
 <p><code>fast: true</code> marks the 11 feeds where breaking stories appear first (each site's "latest" or "markets" feed). They're read every <b>5 seconds</b>; the rest every <b>20 seconds</b>. The history script reads this same list, so adding a source means editing one place.</p>
 <h2>7.2 What happens on every request</h2>
@@ -819,7 +820,7 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <table>
 <tr><th style="width:38%">Thing</th><th>Number</th><th>Why it matters</th></tr>
 <tr><td>Cloudflare Workers Paid plan requests</td><td>10 million / month</td><td>One open device asking every 3 s uses ~28,800/day (~870,000/month), so 100+ devices open all day fit.</td></tr>
-<tr><td>Cloudflare Workers Paid plan computing</td><td>up to 30 s per request</td><td>Why a waking Worker can read all 61 feeds in its first answer (the free plan allowed ~10 ms, i.e. 6 feeds).</td></tr>
+<tr><td>Cloudflare Workers Paid plan computing</td><td>up to 30 s per request</td><td>Why a waking Worker can read all 76 feeds in its first answer (the free plan allowed ~10 ms, i.e. 6 feeds).</td></tr>
 <tr><td>Page asks the Worker</td><td>every 3 s</td><td>Fast, and cheap when nothing changed (32 bytes).</td></tr>
 <tr><td>Fast / other feeds read</td><td>every 5 s / 20 s</td><td>11 fast feeds, 18 others.</td></tr>
 <tr><td>Worker waits for slow sites</td><td>max 0.7 s</td><td>Slow sites never delay everyone's answer.</td></tr>

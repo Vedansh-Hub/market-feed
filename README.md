@@ -1,6 +1,6 @@
 # MKT Flash (Market Flash)
 
-A live, flash-style news feed for Indian markets. Headlines from 61 feeds
+A live, flash-style news feed for Indian markets. Headlines from 76 feeds
 across 38 sources, newest first, with exact times in IST.
 
 **New to the project?** Read the beginner's guide:
@@ -18,7 +18,7 @@ across 38 sources, newest first, with exact times in IST.
   Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy), Mining Technology, ET Now, PV Magazine India and MediaNama, industry trade sites (Renewable Watch, Powerline,
   T&D India, Indian Infrastructure, India Mining Review, ETGovernment, Defense News), Mining.com,
   Indian Express and Financial Express (its news sitemap), plus the government's important PIB press
-  releases (61 feeds, 38 sources; each source's logo in the Sources picker)
+  releases (76 feeds, 38 sources; each source's logo in the Sources picker)
 - Each site's breaking feed is read every 5 seconds and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
@@ -131,7 +131,7 @@ across 38 sources, newest first, with exact times in IST.
 ## How it works
 
 ```
-  61 feeds ──────▶  Cloudflare Worker + "hub" (worker/worker.js)
+  76 feeds ──────▶  Cloudflare Worker + "hub" (worker/worker.js)
                     keeps 90 days of headlines in its own database,
                     reads fast feeds every 5 s (others 20 s), records when
                     each headline was first seen
@@ -206,7 +206,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v18 | Chat like WhatsApp: any-emoji reactions floating on the bubble, emoji picker, typing indicator, edit own message, star, share, swipe to reply, @mentions, pin, admin daily poll, chat search, slow mode, welcome card, 30 days of history; one Share menu on headlines (Copy / Share in chat / WhatsApp / X); **Notifications** menu on the bell (Important headlines, replies and mentions in chat; MKT Flash's own sound only, no pop-ups); tidier admin page (one-line rows, ⋯ menu, search); **Notebook notes**: notes on saved headlines, your own notes as coloured Keep-style cards (pin, colours), labels, search, Saved headlines / Notes tabs, edits sync |
 | v19 | **The AI desk**: Important (red) and Notable (bronze) judged by Claude Opus against the owner's definition (keyword rules deleted), switch All · Important N · Notable N; **AI summaries** under red (Sonnet, 3-5 sentences) and bronze (Haiku, 2-3) headlines; **tags by Haiku** (the 70 kept + 38 specific ones, most specific first); **same story shown once**: Haiku folds repeats from other sites under the first headline ("+N sources"), repeats never rated; **shown once final**: a new headline is held (max 30 s) until all AI work is done; owner's teach flags on admin devices + an importance guide Opus rewrites weekly; ~$60-80/month estimated |
 | v20 | **Phone notifications** (Web Push: Important / Notable / chat replies in the notification panel, AI summary attached); **Govt. Policy Tracker** page (/policy, monthly); **PIB** press releases page (/pib: by ministry, AI-marked important ones, summaries, daily brief, search over every day; important ones into the live feed); **15 more sources, 18 more feeds** (ET Now, 7 ET industry sites, Mercom, PV Magazine, Inc42, MediaNama, ThePrint, Mining Technology, PIB; more BusinessLine and BS feeds: 50 feeds, 28 sources) with source logos; new top: labelled icon row, filters beside the icons on computers, pinned date bars, focus hint; light/dark per side page |
-| v21 | **Today's paper** (Mint + ET swipe deck with AI summaries); **Insights** (best analysis of the day: Haiku filter, Opus stars in half-price batches, Sonnet key points); **Signals** (economy pulse from government data, behind the under-development gate); **Share as picture** everywhere; AI cost cuts (Haiku screen before Opus, 60 web searches/day); 10 more sources (61 feeds, 38 sources); Console: new layout, Visitors, AI costs; update dot + Force update on every page; two icon groups, Categories pill; Worker code 136 |
+| v21 | **Today's paper** (Mint + ET swipe deck with AI summaries); **Insights** (best analysis of the day: Haiku filter, Opus stars in half-price batches, Sonnet key points); **Signals** (economy pulse from government data, behind the under-development gate); **Share as picture** everywhere; AI cost cuts (Haiku screen before Opus, 60 web searches/day); 10 more sources (76 feeds, 38 sources); Console: new layout, Visitors, AI costs; update dot + Force update on every page; two icon groups, Categories pill; Worker code 136 |
 | v22 | **Signals public** with a new top: monthly AI edition (headline + why), six key numbers Good / Bad, release calendar (Just out / Coming up), guessed rows removed; **people count = everyone on the whole site**, each browser once, counted by Stats (not the headline hub); Insights centred cover "The daily edit"; test copy on Cloudflare Pages (mktflash.pages.dev, nothing switched); Worker code 146 |
 | v23 | **Posting to X** from the Console (X queue: Opus writes the post, owner posts / schedules / rejects; Connect X with OAuth 2.0); **Insights**: owner's one-click star/hide flags, nightly taste guide the AI learns from (from 23 Dec), Archive search over every day, Moneycontrol removed; **scraping guard** (bulk data only for our pages, Archive daily allowance, heavy users in the Console, robots.txt); Signals vehicle rows from Vahan's month counts; icons move when new Insights / Signals land; Notebook Paper tab + Important marks on saved headlines; Console floating-card look with folding groups and light/dark; What's new box repaired; Worker code 166 |
 | v24 | **One menu on every page** (icon row in the same place on computers and fixed while scrolling, round button in the bottom middle on phones, same tab, Chat last); a red piece in every page icon, open page marked by a short red line; **Radar**: owner-only working page (Opus matches six sources to the followed companies, marks, own bell, watchlist, $5/day limit) + a public self-playing preview; "AI summary" renamed **Highlights** everywhere; **Policy** share on every card with plain-word Highlights; **PIB** brief at 6 AM the next morning after a last look, new month picker, days with 100+ releases fixed, brief joins the X queue; **Paper** missing summaries fixed, sharing owner-only; Notebook opens on Notes, bookmark removes saved policies; guide + install cards side by side for new readers; X posts written as hooks, in the share menu again; Insights learning starts 28 Dec; Worker code 178 |

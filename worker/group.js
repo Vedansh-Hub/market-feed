@@ -33,7 +33,9 @@ export function groupIndex(recent) {
 }
 
 // Candidates for `it`: earlier headlines (last 24 h, other sites) sharing >= 2 uncommon words, best first.
-export function groupCandidates(it, idx) {
+// `later(o)`: may a headline published AFTER this one be a candidate too? (Filling in a story from earlier today: another
+// site's copy is already on the feed.)
+export function groupCandidates(it, idx, later = null) {
   if (!it || ROUNDUP.test(it.title)) return [];
   const t = Date.parse(it.published);
   const move = MOVE.test(it.title);
@@ -42,7 +44,7 @@ export function groupCandidates(it, idx) {
   for (const o of idx.pool) {
     if (o === it || o.id === it.id || o.site === it.site || MOVE.test(o.title) !== move) continue;
     const ot = Date.parse(o.published);
-    if (!(ot <= t) || t - ot > GROUP_WINDOW) continue;
+    if (!(ot <= t || later?.(o)) || Math.abs(t - ot) > GROUP_WINDOW) continue;
     const shared = wordsFor(o).filter(w => mine.has(w));
     if (shared.length >= 2) out.push({ o, score: shared.reduce((s, w) => s + 1 / Math.log(2 + (idx.df.get(w) || 0)), 0) });
   }

@@ -41,7 +41,7 @@ async function probe(f) {
       return `${d}  |  ${t}`; });
     if (detail) r.raw = (/<item\b[\s\S]*?<\/item>/i.exec(xml)?.[0] || "").replace(/\s+/g, " ").slice(0, 500);
   } catch (e) { r.error = e.message; }
-  r.ok = r.status === 200 && r.items > 0 && !r.future && r.newestMin !== null; // no readable dates counts as a failure
+  r.ok = r.status === 200 && ((r.items > 0 && !r.future && r.newestMin !== null) || (!!f.pick && r.items === 0 && /<urlset/.test(r.head || ""))); // a whole-site list can be empty just after midnight; // no readable dates counts as a failure
   return r;
 }
 const rows = await Promise.all(feeds.map(probe));
