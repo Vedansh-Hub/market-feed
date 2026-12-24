@@ -3,6 +3,8 @@ name: Temp index widget test
 on:
   push:
     branches: ["claude/project-thread-gnuukj"]
+permissions:
+  contents: write
 jobs:
   t:
     runs-on: ubuntu-latest
