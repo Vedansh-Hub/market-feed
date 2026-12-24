@@ -150,11 +150,9 @@ button:disabled{opacity:.55;cursor:default}
 .synchint button{border:0;background:none;color:var(--grey);font-size:16px;width:32px;height:32px;cursor:pointer}
 .bar button{min-height:36px;padding:4px 14px;font-size:13.5px}
 .bar a{color:var(--grey);font-weight:600;text-decoration:none}
-.tools{display:flex;align-items:flex-start;flex-wrap:wrap;gap:4px 10px;margin:0;padding:10px 20px 6px;border-bottom:1px solid var(--line)}
 /* "Chat · N online" and the tools row stay on screen under the top bar (owner, 19 Dec: a long chat scrolled them away).
    Tops come from setHh(): --t1 = top bar's height, --t2 = top bar + "Chat" title. */
 .hero{position:sticky;top:var(--t1,0px);z-index:5;background:var(--panel)}
-.tools{position:sticky;top:var(--t3,var(--t2,0px));z-index:5;background:var(--panel)}
 /* The "Read-only · Request to join" line stays on screen too (owner, 20 Dec: new readers land at the newest
    messages, the bottom, and never saw it at the top). Frozen under the "Chat" title; --t3 = title + this line. */
 .barwrap{position:sticky;top:var(--t2,0px);z-index:5;background:var(--panel)}
@@ -163,16 +161,34 @@ button:disabled{opacity:.55;cursor:default}
 /* Phones: one slim line (text left, button right) so the frozen line doesn't eat the room. */
 @media(max-width:600px){.barwrap:has(> .bar:not([hidden])){padding:6px 0}.barwrap .bar{flex-wrap:nowrap;padding:6px 6px 6px 12px;font-size:13.5px}.barwrap .bar>span{flex:1 1 auto;min-width:0}.barwrap .bar button{flex:none}}
 @media(max-width:460px){.bar .bx{display:none}}
-.rules{flex:1 1 auto;font-size:13px;color:var(--grey)}
-.tright{display:flex;align-items:center;min-height:32px;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
-.tright:empty{display:none}
-.tright button{min-height:32px;height:32px;padding:3px 12px;font-size:13px;white-space:nowrap;gap:4px}
-.rules summary{cursor:pointer;font-weight:600;color:var(--ink);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+/* One row (owner, 24 Dec: "free up more space for chat"): search, rules, − / +, and on the admin's devices one menu for the rest
+   (Post as MKT Flash, slow mode, poll). Rules and menu open as a card under the title. */
+.hbtns{display:flex;align-items:center;flex:none;gap:2px;margin-left:auto}
+.hb,.rules summary{position:relative;display:inline-flex;align-items:center;justify-content:center;width:32px;height:34px;min-height:34px;padding:0;border:0;border-radius:9px;background:none;color:var(--grey);font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;list-style:none}
 .rules summary::-webkit-details-marker{display:none}
-.rules summary::before{content:"▸";color:var(--grey);font-size:11px}
-.rules[open] summary::before{content:"▾"}
-.rules ul{margin:4px 0 6px;padding-left:18px}
-.rules li{margin:2px 0}
+.hb:hover,.rules summary:hover,.hb[aria-expanded=true],.rules[open] summary{background:var(--chip);color:var(--ink)}
+.hb svg,.rules summary svg{width:18px;height:18px}
+.hbtns .szb{margin:0 6px}
+.pop{position:absolute;right:8px;top:calc(100% + 4px);z-index:8;width:min(330px,calc(100% - 16px));max-height:calc(100dvh - 130px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:13.5px;line-height:1.45;color:var(--ink);white-space:normal;text-align:left;cursor:default;user-select:text;-webkit-user-select:text}
+.pop[hidden]{display:none}
+.pop h2{margin:0 0 6px;font-size:14px}
+.pop ul{margin:0;padding-left:18px;color:var(--grey)}
+.pop li{margin:4px 0}
+.amenu{padding:6px}
+.amenu h2{display:flex;align-items:center;gap:8px;margin:0;padding:6px 8px 8px;font-size:12px;font-weight:700;color:var(--grey)}
+.arow{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left;justify-content:flex-start;white-space:normal}
+button.arow{cursor:pointer}button.arow:hover{background:var(--chip)}
+.arow>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--chip);color:var(--ink);font-style:normal}
+.arow>i svg{width:17px;height:17px}
+.arow>i.red{background:#c0392f}.arow>i.red svg{width:10px;height:17px}
+.arow>span{flex:1;min-width:0}.arow small{display:block;color:var(--grey);font-size:12px;font-weight:500}
+.arow .sw{flex:none;position:relative;width:38px;height:22px;border-radius:11px;background:light-dark(#c9cdd2,#4a5058);transition:background .15s}
+.arow .sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.arow[aria-checked=true] .sw{background:#c0392f}.arow[aria-checked=true] .sw::after{transform:translateX(16px)}
+.aslow{display:flex;margin:0 8px 8px 46px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.aslow button{flex:1;min-height:34px;height:34px;padding:0;justify-content:center;border:0;border-radius:0;background:none;color:var(--grey);font-size:12.5px;font-weight:600}
+.aslow button+button{border-left:1px solid var(--line)}
+.aslow button.on{background:var(--ink);color:var(--panel)}
 .pin{display:flex;align-items:center;gap:6px;margin:10px 20px 0;padding:4px 4px 4px 0;border-left:3px solid var(--ink);border-radius:0 10px 10px 0;background:var(--chip)}
 .pin[hidden],.poll[hidden]{display:none}
 .pin .pgo{flex:1;min-width:0;min-height:0;display:block;padding:5px 12px;border:0;background:none;color:var(--ink);text-align:left;font-size:14px;font-weight:400;line-height:1.4;cursor:pointer}
@@ -355,11 +371,6 @@ button:disabled{opacity:.55;cursor:default}
 .find input:focus{outline:none;border-color:var(--ink)}
 .find input{width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 14px;border:1.5px solid var(--line);border-radius:21px;background:var(--chip);color:var(--ink)}
 .find mark{background:light-dark(#fff1a8,#5a4d12);color:inherit;border-radius:3px;padding:0 1px}
-.slowsel{display:inline-flex;align-items:center;gap:4px;margin:0;font-size:13px;color:var(--ink);white-space:nowrap}
-.slowsel select{font:inherit;font-size:13px;min-height:32px;padding:0 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
-.slowchip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:14px;background:var(--chip);color:var(--grey);font-size:12.5px;font-weight:600;white-space:nowrap}
-#findBtn{width:34px;padding:0;justify-content:center}
-#findBtn svg{width:17px;height:17px}
 .welcome{margin:10px 20px 0;padding:12px 14px;border:1.5px solid light-dark(#9fd0ad,#2f6a42);border-radius:16px;background:light-dark(#f1faf3,#15241a);font-size:14px}
 .welcome[hidden]{display:none}
 .welcome ul{margin:6px 0 10px;padding-left:18px;color:var(--ink)}
@@ -367,12 +378,7 @@ button:disabled{opacity:.55;cursor:default}
 .welcome button{min-height:34px;padding:0 16px}
 .compose .send{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
 .compose .send svg{width:20px;height:20px;margin-left:2px}
-.asmf{margin:0;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--ink);cursor:pointer;min-height:32px;font-size:13px;white-space:nowrap}
 .compose.offmode textarea{border-color:#c0392f}
-.asmf input{width:16px;height:16px}
-.asmf .mfb{display:none;width:22px;height:22px;border-radius:6px;background:#c0392f;align-items:center;justify-content:center}
-.asmf .mfb svg{width:9px;height:16px}
-.asmf input{margin:0;accent-color:#c0392f}
 .cinfo{display:flex;gap:8px;margin-top:4px;font-size:12px;color:var(--grey)}
 .cinfo .why{flex:1;color:var(--red);font-weight:600}
 .cinfo .n.over{color:var(--red);font-weight:700}
@@ -388,20 +394,6 @@ button:disabled{opacity:.55;cursor:default}
   .hero{padding:12px 12px 2px;gap:10px}
   .hicon{width:38px;height:38px}
   .bar,.pin,.poll,.conn,.welcome{margin-left:12px;margin-right:12px}
-  .tools{padding-left:12px;padding-right:12px}
-  /* Phones: the right-hand tools stay on ONE line (owner, 19 Dec: they split over two). Short labels. */
-  /* Phones: Chat rules and the tools share ONE row (owner, 19 Dec): icons only, post-as = tick + red bolt tile. */
-  .tools{flex-wrap:nowrap;align-items:center}
-  .tools:has(.rules[open]){flex-wrap:wrap}
-  .rules{flex:0 1 auto;white-space:nowrap}
-  .rules[open]{flex-basis:100%;white-space:normal}
-  .tright{flex-wrap:nowrap;gap:5px}
-  .tright button{padding:3px 9px}
-  .tright .tw{display:none}
-  .slowsel{gap:2px}
-  .slowsel select{padding:0 2px}
-  .asmf{gap:4px}
-  .asmf .mfb{display:inline-flex}
   .m{padding:5px 8px 0 12px;gap:6px}
   .m.cont{padding-top:2px}
   .bub{max-width:80%}
@@ -410,28 +402,21 @@ button:disabled{opacity:.55;cursor:default}
   .m.mine .menu{right:12px}
   .compose .in{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
 }
-/* PC (owner, 19 Dec: "the more space unnecessary stuff takes, the less for the chat"): Chat rules + tools move INTO the
-   "Chat" title row (`placeTools`), so the frozen top is the top bar + ONE slim row. Rules open as a small card. */
 @media(min-width:601px){
-  .hero{padding:8px 20px}
+  .hero{padding:8px 20px;border-bottom:1px solid var(--line)}
   .hicon{width:36px;height:36px}
   .hicon svg{width:20px;height:20px}
-  .hero .tools{position:static;flex:1;flex-wrap:nowrap;align-items:center;padding:0;border:0;background:none}
-  .hero .rules{position:relative;flex:0 1 auto;margin-left:10px}
-  .hero .rules ul{position:absolute;left:0;top:100%;z-index:8;width:min(340px,60vw);margin:4px 0 0;padding:10px 14px 10px 30px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.16)}
-  .hero.withtools{border-bottom:1px solid var(--line)}
 }
 /* In the panel beside the live feed (owner, 24 Dec): the live feed's own top bar is above it */
 .pbtns{display:none}
 /* − / + in the title (owner, 24 Dec: 3-4 messages filled the chat): size of the messages alone, text and spacing together. --cz
    = the step (chatSize below); smaller steps also use more of the width. The menu, the box and the title keep their size. */
-.szb{display:flex;flex:none;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.szb{display:flex;flex:none;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .szb button{width:34px;height:28px;min-height:28px;padding:0;justify-content:center;border:0;border-radius:0;background:none;color:var(--ink);font-size:18px;font-weight:600;line-height:1}
 .szb button+button{border-left:1px solid var(--line)}
 .szb button:hover{background:var(--chip)}
 .szb button:disabled{opacity:.35;cursor:default}
-@media(min-width:601px){.szb{order:5;margin-left:0}}
-@media(max-width:600px){html:not(.inpanel) .szb button,.sheet .szb button{width:40px;height:36px;min-height:36px}}
+@media(max-width:600px){html:not(.inpanel) .szb button,.sheet .szb button{width:34px;height:36px;min-height:36px}html:not(.inpanel) .hero .hb,.sheet .hero .hb,.rules summary{width:36px;height:40px;min-height:40px}}
 .sized .bub,.sized .av{zoom:var(--cz)}
 .sized .bub{max-width:var(--cw)}
 .sized .m{gap:calc(8px*var(--cz));padding-top:calc(6px*var(--cz))}
@@ -439,7 +424,7 @@ button:disabled{opacity:.55;cursor:default}
 .inpanel header{display:none}
 .inpanel .wrap{max-width:none;border-top:0}
 .inpanel .hicon{display:none}
-.inpanel .hero{padding:7px 6px 7px 16px;min-height:47px}
+.inpanel .hero{padding:7px 6px 7px 14px;min-height:47px;gap:6px;border-bottom:1px solid var(--line)}
 .inpanel .htext{display:flex;align-items:baseline;gap:10px;flex:1;white-space:nowrap;overflow:hidden}
 .inpanel .hero h1{font-size:16px}
 .inpanel .hero .when{overflow:hidden;text-overflow:ellipsis}
@@ -447,7 +432,6 @@ button:disabled{opacity:.55;cursor:default}
 .pbtns button{width:34px;height:34px;min-height:34px;padding:0;justify-content:center;border:0;background:none;color:var(--grey)}
 .pbtns button:hover{background:var(--chip);color:var(--ink)}
 .pbtns svg{width:18px;height:18px}
-.inpanel .tools{padding-top:4px;padding-bottom:4px}
 html.inpanel{overscroll-behavior:contain}
 .inpanel #room{padding-bottom:calc(max(76px,var(--cbh,76px)) + 20px)}
 /* Phones: the panel is a sheet over the live feed (owner, 24 Dec). The title is its handle; full screen has the newest headline under it. */
@@ -457,7 +441,6 @@ html.inpanel{overscroll-behavior:contain}
 .inpanel.sheet .hero h1{font-size:17px}
 .inpanel.sheet .pbtns button{width:42px;height:40px;min-height:40px}
 .inpanel.sheet .pbtns svg{width:20px;height:20px}
-.inpanel.half .tools{display:none}
 .newsline{display:none}
 .inpanel.full .newsline:not([hidden]){display:flex;order:9;flex:0 0 calc(100% + 20px);align-items:center;gap:9px;min-height:50px;margin:0 -4px 0 -16px;padding:6px 12px;border:0;border-top:1px solid var(--line);border-radius:0;background:light-dark(#faf4f2,#231a1b);color:var(--ink);font:inherit;text-align:left;white-space:normal;cursor:pointer}
 .newsline s{flex:none;display:flex;align-items:center;gap:5px;color:light-dark(#b3261e,#ff8f86);font-size:12px;font-weight:700;text-decoration:none}
@@ -469,7 +452,7 @@ html.inpanel{overscroll-behavior:contain}
 @keyframes newsIn{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.newsline.new b{animation:none}}
 .lc em{display:block;margin-top:2px;font-style:normal;font-size:12px;font-weight:600;color:light-dark(#1f5fbf,#7fb0ff)}
-@media(max-width:380px){.rules summary{gap:4px}.tright{gap:4px}.tright button{padding:3px 8px}}
+@media(max-width:350px){.hbtns .szb{margin:0 2px}.hbtns .hb,.rules summary,.inpanel.sheet .pbtns button{width:32px!important}}
 </style>
 </head>
 <body>
@@ -486,18 +469,17 @@ html.inpanel{overscroll-behavior:contain}
     <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span>
     <div class="htext"><h1>Chat</h1>
     <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span></p></div>
-    <span class="szb" role="group" aria-label="Size of the messages"><button type="button" id="szLess" title="Smaller messages: more of them fit" aria-label="Smaller messages">−</button><button type="button" id="szMore" title="Bigger messages" aria-label="Bigger messages">+</button></span>
+    <div class="hbtns"><span id="tright"></span><details class="rules" id="rules"><summary title="Chat rules" aria-label="Chat rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 6 1.5 1.5L8 4.5M3.5 12.5 5 14l3-3M3.5 19l1.5 1.5 3-3M12 6h8.5M12 12.5h8.5M12 19h8.5"/></svg></summary><div class="pop"><h2>Chat rules</h2><ul>
+    <li>Market talk only. Be civil.</li>
+    <li>No buy, sell or target calls. Nothing here is investment advice.</li>
+    <li>Links: only articles from the MKT Flash feed.</li>
+    <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
+    <li id="hiddenNote" hidden></li></ul></div></details><span class="szb" role="group" aria-label="Size of the messages"><button type="button" id="szLess" title="Smaller messages: more of them fit" aria-label="Smaller messages">−</button><button type="button" id="szMore" title="Bigger messages" aria-label="Bigger messages">+</button></span><span id="aright"></span></div>
     <span class="pbtns"><button type="button" id="paneFull" title="Open the full chat page" aria-label="Open the full chat page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button type="button" id="paneClose" title="Close the chat" aria-label="Close the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
     <button type="button" class="newsline" id="newsline" hidden></button>
   </section>
   <div class="barwrap" id="barwrap"><div class="bar" id="bar" hidden></div></div>
     <div id="card" aria-live="polite"></div>
-  <div class="tools"><details class="rules" id="rules"><summary>Chat rules</summary><ul>
-    <li>Market talk only. Be civil.</li>
-    <li>No buy, sell or target calls. Nothing here is investment advice.</li>
-    <li>Links: only articles from the MKT Flash feed.</li>
-    <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
-    <li id="hiddenNote" hidden></li></ul></details><div class="tright" id="tright"></div></div>
   <div class="welcome" id="welcome" hidden></div>
   <div class="pin" id="pin" hidden></div>
   <div class="poll" id="poll" hidden></div>
@@ -758,23 +740,14 @@ html.inpanel{overscroll-behavior:contain}
     };
   }
   // Day labels stick just under the pinned top bar.
-  // PC: the tools row sits inside the "Chat" title row; phones: its own row under it (back in its place before #welcome).
-  const wideTools = matchMedia("(min-width:601px)");
-  function placeTools() {
-    const t = $(".tools"), h = $(".hero");
-    if (wideTools.matches) { if (t.parentNode !== h) h.append(t); }
-    else if (t.parentNode === h) $("#welcome").before(t);
-    h.classList.toggle("withtools", wideTools.matches);
-  }
-  placeTools(); wideTools.addEventListener?.("change", () => { placeTools(); setHh(); });
   // Day labels stick just under the pinned block: top bar + "Chat" title + tools row (all three stay on screen).
   const setHh = () => {
     const st = document.documentElement.style, h1 = $("header").offsetHeight, h2 = h1 + $(".hero").offsetHeight, h3 = h2 + $("#barwrap").offsetHeight;
     st.setProperty("--t1", h1 + "px"); st.setProperty("--t2", h2 + "px"); st.setProperty("--t3", h3 + "px");
-    st.setProperty("--hh", h3 + ($(".tools").parentNode === $(".hero") ? 0 : $(".tools").offsetHeight) + "px");
+    st.setProperty("--hh", h3 + "px");
   };
   setHh(); addEventListener("resize", setHh);
-  if (window.ResizeObserver) { const ro = new ResizeObserver(setHh); ["header", ".hero", "#barwrap", ".tools"].forEach(q => ro.observe($(q))); }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(setHh); ["header", ".hero", "#barwrap"].forEach(q => ro.observe($(q))); }
   function liveState(on) { $("#ldot").classList.toggle("on", on); if (!on) here = 0; renderHere(); }
   // "N here": open chat pages right now (one person with two tabs counts twice, like the live page).
   // "Ravi is typing…" (like WhatsApp) takes the place of "N here" for a few seconds.
@@ -1136,7 +1109,7 @@ html.inpanel{overscroll-behavior:contain}
     $("#newsline").addEventListener("click", () => MKTPane.toNews());
     { // the title is the handle: screenY, because this page itself moves with the finger
       const h = $(".hero"); let on = false;
-      h.addEventListener("pointerdown", e => { if (!MKTPane.mode || e.button || e.target.closest("button,a,summary,select,label")) return; on = true; h.setPointerCapture(e.pointerId); MKTPane.drag("start", e.screenY); });
+      h.addEventListener("pointerdown", e => { if (!MKTPane.mode || e.button || e.target.closest("button,a,summary,select,label,.pop")) return; on = true; h.setPointerCapture(e.pointerId); MKTPane.drag("start", e.screenY); });
       h.addEventListener("pointermove", e => { if (on) MKTPane.drag("move", e.screenY); });
       for (const t of ["pointerup", "pointercancel"]) h.addEventListener(t, e => { if (on) { on = false; MKTPane.drag("end", e.screenY); } });
     }
@@ -1220,16 +1193,38 @@ html.inpanel{overscroll-behavior:contain}
   function offMode() {
     const c = $("#compose"), t = $("#msgIn"), on = official();
     c.classList.toggle("offmode", on);
-    if (t) t.placeholder = on ? "Message as MKT Flash" : share ? "Say something about it (optional)" : "Message";
+    const slow = room.slow && !adminKey() ? ` (slow mode: one every ${room.slow === 60 ? "minute" : room.slow + " s"})` : "";
+    if (t) t.placeholder = on ? "Message as MKT Flash" : share ? "Say something about it (optional)" : "Message" + slow;
   }
+  // The title row: search (and ★ starred) for everyone; the admin's devices get one menu for the rest (owner, 24 Dec).
+  const SLOW = [[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]];
+  const GRID = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" fill="#c0392f" stroke="#c0392f"/></svg>`;
+  let adminOpen = false;
   function renderTools() {
-    const el = $("#tright");
-    const boss = !!adminKey(), pb = boss && !view && !pollForm && (!poll || pollClosed(poll)) ? `<button type="button" id="pollNew" title="Start a poll (admin)" aria-label="Start a poll">📊<span class="tw"> Poll</span></button>` : "";
-    const slow = room.slow || 0;
-    const slowUi = view ? "" : boss ? `<label class="slowsel" title="Slow mode (admin): seconds between one member's messages">🐢<span class="tw"> Slow</span> <select id="slowSel" aria-label="Slow mode">${[[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]].map(([v, t]) => `<option value="${v}"${v === slow ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
-      : slow ? `<span class="slowchip" title="Slow mode: one message per person every ${slow === 60 ? "minute" : slow + " seconds"}">🐢 Slow mode · ${slow === 60 ? "1 min" : slow + " s"}</span>` : "";
-    el.innerHTML = (view ? "" : `<button type="button" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>`) + slowUi + (stars.length && !view ? `<button type="button" id="starsBtn" title="Starred messages">★ ${stars.length}</button>` : "") + pb + (member() && !view ? `${adminKey() ? `<label class="asmf" title="Post as MKT Flash (admin)"><input type="checkbox" id="asMf"${asOff ? " checked" : ""}><span class="tw"> Post as</span> <b class="tw">MKT Flash</b><span class="mfb" aria-hidden="true">${BOLT}</span></label>` : ""}` : "");
+    const boss = !!adminKey(), slow = room.slow || 0, star = stars.length;
+    $("#tright").innerHTML = view ? "" : `<button type="button" class="hb" id="findBtn" title="Search the chat" aria-label="Search the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>${star && !boss ? `<button type="button" class="hb" id="starsBtn" title="Starred messages">★ ${star}</button>` : ""}`;
+    if (!boss || view) adminOpen = false;
+    const running = poll && !pollClosed(poll);
+    $("#aright").innerHTML = !boss || view ? "" : `<button type="button" class="hb" id="adminBtn" title="Admin tools" aria-label="Admin tools" aria-haspopup="true" aria-expanded="${adminOpen}">${GRID}</button>
+      <div class="pop amenu" id="adminMenu"${adminOpen ? "" : " hidden"}><h2>Admin tools</h2>
+      ${member() ? `<button type="button" class="arow" id="asMf" role="switch" aria-checked="${asOff}"><i class="red">${BOLT}</i><span>Post as MKT Flash</span><b class="sw"></b></button>` : ""}
+      <div class="arow"><i>🐢</i><span>Slow mode<small>Wait between one member's messages</small></span></div>
+      <div class="aslow" role="group" aria-label="Slow mode">${SLOW.map(([v, t]) => `<button type="button" data-slow="${v}" class="${v === slow ? "on" : ""}" aria-pressed="${v === slow}">${t}</button>`).join("")}</div>
+      <button type="button" class="arow" id="pollNew"${running || pollForm ? " disabled" : ""}><i>📊</i><span>Start a poll${running ? "<small>One is running now</small>" : ""}</span></button>
+      ${star ? `<button type="button" class="arow" id="starsBtn"><i>★</i><span>Starred messages</span><small>${star}</small></button>` : ""}</div>`;
+    offMode();
   }
+  // A tap outside, Esc or a choice closes the rules / admin card.
+  function closePops() { $("#rules").open = false; if (adminOpen) { adminOpen = false; renderTools(); } }
+  document.addEventListener("click", e => {
+    const t = e.target;
+    if (!t.closest("#rules")) $("#rules").open = false; else if (adminOpen) { adminOpen = false; renderTools(); }
+    if (t.closest("#adminBtn")) { adminOpen = !adminOpen; renderTools(); return; }
+    if (t.closest("#asMf")) { asOff = !asOff; renderTools(); return; }
+    const sl = t.closest("[data-slow]"); if (sl) { const v = +sl.dataset.slow; adminPost({ action: "slow", secs: v }, v ? `Slow mode on: one message every ${v === 60 ? "minute" : v + " seconds"}` : "Slow mode off"); return; }
+    if (adminOpen && (!t.closest("#adminMenu") || t.closest("#pollNew,#starsBtn"))) setTimeout(closePops);
+  }, true);
+  addEventListener("keydown", e => { if (e.key === "Escape" && ($("#rules").open || adminOpen)) { e.stopPropagation(); closePops(); } }, true);
   function renderCompose() {
     const c = $("#compose"), inEl = $("#composeIn"), boss = !!adminKey();
     c.hidden = !(member() || boss) || !!view;
@@ -1338,7 +1333,6 @@ html.inpanel{overscroll-behavior:contain}
     ws.send(JSON.stringify({ t: "say", text, cid, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }));
     setTimeout(() => sending(false), 4000);
   }
-  document.addEventListener("change", e => { if (e.target.id === "asMf") { asOff = e.target.checked; offMode(); } });
   // "… is typing" for the others: at most every 2.5 s while you type (not as MKT Flash, not when editing).
   let typedAt = 0;
   function typingSignal() {
@@ -1346,7 +1340,6 @@ html.inpanel{overscroll-behavior:contain}
     if (Date.now() - typedAt < 2600) return; typedAt = Date.now();
     try { ws.send('{"t":"typing"}'); } catch {}
   }
-  document.addEventListener("change", e => { if (e.target.id === "slowSel") { const v = +e.target.value; adminPost({ action: "slow", secs: v }, v ? `Slow mode on: one message every ${v === 60 ? "minute" : v + " seconds"}` : "Slow mode off"); } });
   document.addEventListener("input", e => {
     if (e.target.id === "findQ") { findQ = e.target.value.trim(); clearTimeout(findT); if (findQ.split(/\s+/).some(w => w.length >= 2) && ws?.readyState === 1) findT = setTimeout(() => ws.send(JSON.stringify({ t: "search", q: findQ })), 250); else { found = []; renderFind(); } return; }
     if (e.target.id === "emoQ") return emoFill(e.target.value); if (e.target.id === "msgIn") { grow(e.target); count(); setWhy(""); atList(); typingSignal(); } });
