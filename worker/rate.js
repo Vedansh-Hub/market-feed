@@ -61,11 +61,16 @@ export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S
 // whether the headline COULD be Important/Notable. Only those go on to the Opus rating; "routine" ones are
 // stored as normal without Opus. Leaning: missing an important headline is much worse than an extra Opus call.
 export const SCREEN_MODEL = "claude-haiku-5-5";
-// Sports and entertainment without a business angle (owner, 24 Dec): "off" = not rated by Opus and kept off the live feed.
+// Kept off the live feed, never rated by Opus (owner, 24 Dec): "off" = sport / entertainment without a business
+// angle, "politics" = party politics that can't move a market. They stay in the Archive.
 export const OFF_RULES = `
 "off" is ONLY for headlines that are plainly about sport or entertainment and give an investor nothing: match results, scores, players, squads, records and sports rows; film, series and music reviews, trailers, casting, release dates and what to watch; how much one film earned at the box office; actors, singers, influencers, reality shows, celebrity homes, weddings, feuds and gossip.
 It is NOT "off" when there is a business angle: a company, brand, broadcaster, studio, streaming service, cinema chain or team as a business (results, shares, deals, stakes, funding, layoffs, ad spending), media or sponsorship rights, a league's or an industry's money, tax, regulation, a ban, a court or fraud case involving a company or investors, a celebrity's stake, IPO or start-up, tourism or consumer demand from an event.
-Everything that is not sport or entertainment is never "off", however light it is: politics, crime, weather, accidents, science, technology, health, travel, shopping, jobs, exams, festivals, market holidays, "Santa rally". A businessperson, politician or official in the news is not a celebrity story. In doubt whether it is "off": answer "routine" (or "unsure" if it could matter).
+
+"politics" is ONLY for party politics that cannot move a market: politicians' remarks, insults, apologies and rows; party workers clashing or vandalising; who joins, quits or leads which party; seat-sharing talk, ticket hopes and rallies; allegations between parties; politicians' personal lives; tributes and symbolic visits; the same kind of story from other countries.
+It is NOT "politics" when it could matter to investors: elections being called, voting, exit polls and results; a government falling, a coalition splitting, a Prime Minister, Chief Minister, President or minister taking office, resigning or being arrested; Parliament sessions and bills; any policy, scheme, tax, spending, subsidy, permission, court ruling or regulation; strikes, bandhs, riots, curfews or unrest that shut business; anything about a company, an industry, a project or officials who run the economy; relations between countries, war, borders, terror, sanctions, trade, visas.
+
+Everything else is never "off" or "politics", however light it is: crime, weather, accidents, science, technology, health, travel, shopping, jobs, exams, festivals, market holidays, "Santa rally". A businessperson in the news is not a celebrity story. In doubt: answer "routine" (or "unsure" if it could matter).
 `;
 export const SCREEN_SYSTEM = `You do the first pass on new headlines for MKT FLASH, a live news feed read by Indian stock market investors. A stronger AI later judges which headlines are important; your job is only to decide which headlines it must look at, and to pick topic tags. Judge only the headline.
 
@@ -78,17 +83,18 @@ Your screen answer, one of:
 - "unsure": probably not, but it could be important (a policy, a large company, a commodity, a shock, a big number, a deal, a ban, a fraud, a disaster, a record, a stock market listing, a health scare, a worrying trend in data)
 - "routine": clearly ordinary: daily market reports and small moves, ordinary results and appointments, broker tips and target prices, opinion, explainers, live blogs, previews, small local news, sport, lifestyle
 - "off": a sports or entertainment story with no business angle (see below)
+- "politics": party politics that cannot move a market (see below)
 Missing an important headline is much worse than sending one too many: when in doubt, answer "unsure", never "routine".
 ` + OFF_RULES + TAG_RULES + `
 
-Answer with only JSON: {"screen":"major|notable|unsure|routine|off","tags":["0 to 4 names from the tag list"]}`;
+Answer with only JSON: {"screen":"major|notable|unsure|routine|off|politics","tags":["0 to 4 names from the tag list"]}`;
 // Haiku sometimes answers, then corrects itself ("Wait, … Correcting: {…}"): the LAST complete answer counts.
 export function readScreen(text, site = "") {
   const found = String(text).match(/\{[^{}]*\}/g) || [];
   for (let i = found.length - 1; i >= 0; i--) {
     try {
       const o = JSON.parse(found[i]);
-      if (!["major", "notable", "unsure", "routine", "off"].includes(o.screen)) continue;
+      if (!["major", "notable", "unsure", "routine", "off", "politics"].includes(o.screen)) continue;
       return { screen: o.screen, t: Array.isArray(o.tags) ? cleanTags(o.tags, site) : cleanTags([], site) };
     } catch {}
   }

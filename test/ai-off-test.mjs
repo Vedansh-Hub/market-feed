@@ -1,4 +1,4 @@
-// Sports / entertainment without a business angle (owner, 24 Dec). Report only: nothing on the site changes.
+// Sports / entertainment without a business angle, and party politics (owner, 24 Dec). Report only: nothing on the site changes.
 // Runs the Haiku screen (worker/rate.js, SCREEN_SYSTEM) over past archive headlines and lists every one it calls "off",
 // the near misses (sport / entertainment words, but kept), and checks the new wording drops no more Important / Notable
 // headlines than the old wording did. Workflow "Important AI check", models = "off-test", compare = days back (0 = 6).
@@ -20,7 +20,7 @@ for (let p = 0; p < 200; p++) {
 }
 const marks = set.filter(x => x.by === "owner").map(x => ({ title: x.title, level: x.l }));
 const NEW = screenWithMarks(marks);
-const OLD = NEW.replace(OFF_RULES, "").replace(/- "off":[^\n]*\n/, "").replace("|routine|off", "|routine");
+const OLD = NEW.replace(OFF_RULES, "").replace(/- "(off|politics)":[^\n]*\n/g, "").replace("|routine|off|politics", "|routine");
 const client = apiClient(process.env.ANTHROPIC_API_KEY);
 let fails = 0; const tok = { i: 0, w: 0, r: 0, o: 0 };
 async function screen(list, key, sys) {
@@ -40,23 +40,22 @@ async function screen(list, key, sys) {
 await screen(set, "s", NEW);
 const hot = set.filter(x => x.l === "major" || x.l === "notable");
 await screen(hot, "s0", OLD);
-const off = set.filter(x => x.s === "off");
+const off = set.filter(x => x.s === "off" || x.s === "politics");
 await screen(off, "s2", NEW); // asked a second time: how steady is the answer?
-const WORDS = /cricket|\bipl\b|bcci|\bicc\b|football|fifa|tennis|olympic|chess|world cup|match|\bfilm|movie|box office|\bott\b|netflix|bollywood|hollywood|actor|actress|singer|trailer|celebrit|bigg boss|concert|\bkhan\b|kohli|dhoni|messi|ronaldo|pvr|hotstar|spotify|gaming/i;
-const near = set.filter(x => x.s && x.s !== "off" && WORDS.test(x.title));
+const WORDS = /cricket|\bipl\b|bcci|\bicc\b|football|fifa|tennis|olympic|chess|world cup|match|\bfilm|movie|box office|\bott\b|netflix|bollywood|hollywood|actor|actress|singer|trailer|celebrit|bigg boss|concert|\bkhan\b|kohli|dhoni|messi|ronaldo|pvr|hotstar|spotify|gaming|\bbjp\b|congress|\baap\b|\btmc\b|\bdmk\b|shiv sena|\bncp\b|\bmns\b|\bmla\b|\bmp\b|minister|election|poll|gandhi|modi|thackeray|parliament|bandh|protest|democrat|republican/i;
+const near = set.filter(x => x.s && x.s !== "off" && x.s !== "politics" && WORDS.test(x.title));
 const line = x => `- [${x.pub.slice(0, 10)} · ${x.site}${x.l === "major" || x.l === "notable" ? " · **" + x.l + "**" : ""}] ${x.title}`;
-const pass = s => s && s !== "routine" && s !== "off";
+const pass = s => s && ["major", "notable", "unsure"].includes(s);
 const by = {}; for (const x of off) by[x.site] = (by[x.site] || 0) + 1;
 const cost = ((tok.i + tok.w * 2 + tok.r * 0.1) * 0.10 + tok.o * 0.50) / 1e6;
 console.log(`=====REPORT=====
 ${set.length} headlines, ${set.at(-1)?.pub} to ${set[0]?.pub}; ${fails} without an answer; about $${cost.toFixed(2)}
-off: ${off.length} (${(100 * off.length / set.length).toFixed(1)}%); said again when asked twice: ${off.filter(x => x.s2 === "off").length}
+off: ${off.length} (${(100 * off.length / set.length).toFixed(1)}%); said again when asked twice: ${off.filter(x => x.s2 === x.s).length}
 by site: ${JSON.stringify(by)}
-Important/Notable: ${hot.length}; passed to Opus old wording ${hot.filter(x => pass(x.s0)).length}, new wording ${hot.filter(x => pass(x.s)).length}; called off: ${hot.filter(x => x.s === "off").length}
+Important/Notable: ${hot.length}; passed to Opus old wording ${hot.filter(x => pass(x.s0)).length}, new wording ${hot.filter(x => pass(x.s)).length}; called off: ${hot.filter(x => x.s === "off" || x.s === "politics").length}
 all answers: ${JSON.stringify(set.reduce((a, x) => (a[x.s] = (a[x.s] || 0) + 1, a), {}))}
 
-## OFF
-${off.map(x => line(x) + (x.s2 !== "off" ? ` {second time: ${x.s2}}` : "")).join("\n")}
+${["off", "politics"].map(k => `## ${k.toUpperCase()} (${off.filter(x => x.s === k).length})\n` + off.filter(x => x.s === k).map(x => line(x) + (x.s2 !== x.s ? ` {second time: ${x.s2}}` : "")).join("\n")).join("\n\n")}
 
 ## KEPT (sport / entertainment words)
 ${near.map(x => line(x) + ` → ${x.s}`).join("\n")}
