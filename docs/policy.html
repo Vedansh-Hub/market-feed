@@ -36,6 +36,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+@media(max-width:600px){.wrap{border-top-color:transparent}} /* no red line on phones (owner, 24 Dec); its 4 px stay, so nothing moves */
 @media(min-width:1100px){.wrap.wide{max-width:1240px}}
 header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
 /* The logo: exactly the live page's (index.html .brand). Change all pages together. */
