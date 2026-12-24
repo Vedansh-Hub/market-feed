@@ -1,7 +1,7 @@
 // Radar (worker/radar.js) on node:sqlite with a made-up AI: what is read, once, by whom; retries; the daily limit; repeats;
 // grouping; marks and the weekly guide; the bell. No network.
 import { DatabaseSync } from "node:sqlite";
-import { radarTick, radarFeed, radarAnswer, radarSchema, radarSchemaReset, readMatches, jsonOf, policyStories, signalLine, nameKey, hlKey, spent, syncListed, guideFor, RADAR_SYSTEM, REVIEW_SYSTEM, PROFILE_SYSTEM, WORDING } from "../worker/radar.js";
+import { radarTick, radarFeed, radarAnswer, radarSchema, radarSchemaReset, readMatches, jsonOf, policyStories, signalLine, nameKey, hlKey, spent, syncListed, guideFor, RADAR_SYSTEM, REVIEW_SYSTEM, PROFILE_SYSTEM, WORDING, LINKS } from "../worker/radar.js";
 import { RADAR_SEED, RADAR_LONG } from "../worker/radar-seed.js";
 import { entryKey } from "../policy/highlights.mjs";
 import { SERIES } from "../worker/altdata.js";
@@ -30,7 +30,7 @@ let rev = p => msg(JSON.stringify({ about: p.messages[0].content.match(/^Present
 let batches = {}, bn = 0, sentReqs = [], broken = 0, direct = [];
 const answer = p => {
   const user = p.messages[0].content, list = [...p.system[0].text.matchAll(/^(\d+)\. (.+?) \(/gm)].map(m => m[2]), n = x => list.findIndex(y => y.startsWith(x)) + 1, m = [];
-  user.split(/^Story \d+$/m).slice(1).forEach((s, i) => { if (/copper/i.test(s) && n("Sunlite")) m.push({ s: i + 1, n: n("Sunlite"), w: "Copper is its raw material", c: "costs", r: 1 }); if (/wagon/i.test(s) && n("Kalyani")) m.push({ s: i + 1, n: n("Kalyani"), w: "It casts wagon parts", c: "demand", r: 1 }); if (/afcom/i.test(s) && n("Afcom")) m.push({ s: i + 1, n: n("Afcom"), w: "Its own order", c: "self" }); });
+  user.split(/^Story \d+$/m).slice(1).forEach((s, i) => { if (/copper/i.test(s) && n("Sunlite")) m.push({ s: i + 1, n: n("Sunlite"), w: "Copper is its raw material", c: "costs", t: "Raw material", r: 1 }); if (/wagon/i.test(s) && n("Kalyani")) m.push({ s: i + 1, n: n("Kalyani"), w: "It casts wagon parts", c: "demand", r: 1 }); if (/afcom/i.test(s) && n("Afcom")) m.push({ s: i + 1, n: n("Afcom"), w: "Its own order", c: "self" }); });
   return "Sure: " + JSON.stringify({ m });
 };
 const msg = t => ({ content: [{ type: "text", text: t }] });
@@ -68,6 +68,9 @@ ok([RADAR_SYSTEM, PROFILE_SYSTEM].every(x => x.includes(WORDING)) && /buy, sell 
 let F = await radarFeed(db, {}, at(8));
 const cu = F.events.find(e => e.title === "Copper jumps to a record");
 ok(cu && cu.s.length >= 3 && cu.s.some(s => s.k === "h:b" && s.same) && cu.s.some(s => s.k === "paper:mint:9"), "one card for the copper story, with its repeats and the paper");
+ok(cu.m.every(m => m.c === "costs" && m.t === "Raw material") && LINKS.every(x => RADAR_SYSTEM.includes(`"${x}"`)), "the finer word for the link is asked for, kept and shown");
+{ const r = readMatches('{"m":[{"s":1,"n":1,"w":"x","c":"rules","t":"Magic"},{"s":1,"n":2,"w":"x","c":"self","t":"Orders"}]}', ["h:1"], [1, 2]); ok(r[0].t === null && r[0].c === "rules" && r[1].t === null, "a word not on the list is dropped, the link stays"); }
+{ const page = readFileSync(new URL("../docs/radar.html", import.meta.url), "utf8").match(/const LINKS = (\[.*?\]);/)[1]; ok(JSON.stringify(JSON.parse(page)) === JSON.stringify([...LINKS, "About it"]), "the page has the same list of words"); }
 ok(F.events.some(e => e.s[0].src === "policy" && e.title === "Copper mission") && F.events.filter(e => e.s[0].src === "policy").length === 2, "each policy is its own card");
 ok(F.events.some(e => e.s[0].k === "signals:coal:2026-11" && /up 10\.0%/.test(e.title) && e.m.length === 1), "Signals: linked without reading (coal → Eimco)");
 ok(F.cos.length === 17 && F.cos[0].moves.length === 1, "what moves each company");

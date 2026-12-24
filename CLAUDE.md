@@ -1411,7 +1411,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   for 6 hours (`GONE_MS`; owner, 23 Dec, Worker code 192, was 10 min; during them stories are still read for it (`tracked`), so nothing is missing if it comes back, but no bell) = its matches are deleted (`brokenChains`, every minute) and the next reader starts fresh (`radar_co.since`; `comeBack` reads only policies that came in meanwhile; old versions of changed/dropped policies are hidden then, code 193). Kept: description,
   Policy matches, the owner's marks. Decided for the paid version, NOT built (with accounts + payments): places per month in rupees; a filled place can be corrected for 10 min from its first fill, then locks until 24 h after it;
   the AI starts on a never-added company only after those 10 min. Own bell (push.js subs column `x`: 1 everything, 2 only the company itself; localStorage "radarBell"; shares the browser's one push
-  address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|whatif|bell>. Page: two views (What's new,
+  address with the live feed's bell). Page questions = POST /ai/radar/<feed|mark|remove|add|edit|whatif|bell>. Page: three views (Live, What's new,
   Company; Events, Circle and Table went on 24 Dec, owner: don't bring a grid of sources back; under the sources both have a row by effect, `#eff`, About it / Demand / Costs…, and Company can put the busiest first, `radarSort`) + a **Watchlist** tab (find / add / correct / take off with Undo; ONLY the companies, A to Z, no news in it: owner, 23 Dec; one plain full-width card per company, one under another, numbered, laid out like the old list; not three side by side: owner, 24 Dec, he turned down icons, colours and small radars on them).
   **No text on the page about how Radar works inside (owner, 23 Dec: "we don't have to explain user how things work in background").**
   **Companies are PICKED, never typed in (owner, 23 Dec, Worker code 189):** docs/stocks.json = every company on NSE + BSE incl. SME (~5,600, ~127 KB zipped, biggest first; rows [issuer
@@ -1431,6 +1431,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   radar/events-circle/):** the public preview's radar with his own companies: ONE story at a time, lines to its companies, reasons under it, Back / Play / Next (keys, swipe), all of them in a list below.
   Holds only what this device hasn't had (`radarSeen` in localStorage, not synced; first time = last 24 h); another site's copy of a story isn't new again, a company it hadn't reached before is.
   Order (`pool`): about a company itself, then what reaches the most companies. A tap on a dot opens the Company tab (the full history). Page only, no AI. Test: test/check-radar-new.mjs (Playwright, local).
+  **Live tab (owner, 24 Dec; his own spec + his pick "Switchboard" after many drafts, project files radar/three-columns/; between Watchlist and What's new, the page still opens on What's new):** made to be
+  left open on a screen, needs no taps. Left: newest 24 matched stories by time; middle: ALL 18 words a story can touch; right: ONLY the lit story's companies with the reason, level with their word. A new story
+  lights up when it arrives (the page asks every 2 min), else it steps down every 7 s; a tap on a story / word / company stays 20 s. "Full screen" uses the whole screen and keeps it from dimming. Phones: words
+  and companies open under the lit story. Code: `Live` in radar.html (rests between steps). The words = `LINKS` (worker/radar.js + radar.html, keep in step): field `t` of a match, asked in one line of `RADAR_SYSTEM`
+  beside `c`, which still drives colours and the effect filter; matches from before 24 Dec show the word of their channel. Test: test/check-radar-live.mjs (Playwright, local).
   Copying Screener.in's About texts was asked and turned down: its terms allow personal, non-commercial viewing only.
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** the Red sweep logo itself, no red tile (owner, 23 Dec: ink ring, turning red wedge, as in the menu) and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), big main tabs (`.vt`),
@@ -1651,6 +1656,7 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-radar-new.mjs      # Playwright: Radar's What's new tab: order, stepping, seen once = not new, 5 screen sizes
+node test/check-radar-live.mjs     # Playwright: Radar's Live tab, 9 screen sizes, 70 companies, made-up matches
 node test/check-radar-waves.mjs    # Playwright: Radar's Company tab (waves), 5 screen sizes, made-up matches
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it

@@ -31,6 +31,9 @@ export const LEARN_FROM = "2026-12-28"; // owner: once a week, starting from Mon
 const POLICY_URL = "https://mktflash.in/policy.json", POLICY_HI = "https://mktflash.in/policy-highlights.json";
 export const SRC = Object.freeze({ h: "Headlines", policy: "Policy", reads: "Insights", paper: "Paper", pib: "PIB", signals: "Signals" });
 export const CHANNELS = Object.freeze(["demand", "costs", "supply", "rules", "loans", "competition"]);
+// The finer word for the same link, shown by the Live tab (owner, 24 Dec: "demand, cost, rival, about it, competition and many more"). Kept beside the channel, in column t; the
+// page has the same list (LINKS in docs/radar.html). Matches from before have none: there the channel is shown.
+export const LINKS = Object.freeze(["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals"]);
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS radar_co (cid INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nk TEXT NOT NULL UNIQUE, place TEXT, about TEXT NOT NULL, moves TEXT, sig TEXT, ptries INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)",
@@ -67,6 +70,8 @@ export async function radarSchema(db) {
     try { await db.all(`SELECT ${c} FROM radar_co LIMIT 1`); }
     catch { try { await db.run(`ALTER TABLE radar_co ADD COLUMN ${c} ${type}`); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } }
   }
+  try { await db.all("SELECT t FROM radar_match LIMIT 1"); } // t = the finer word (LINKS)
+  catch { try { await db.run("ALTER TABLE radar_match ADD COLUMN t TEXT"); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; } }
   await db.run("CREATE UNIQUE INDEX IF NOT EXISTS radar_co_lid ON radar_co (lid)");
   schemaDone = true;
 }
@@ -225,10 +230,11 @@ For each match:
 "s" the story's number, "n" the company's number.
 "w" why it matters to this company, at most 22 words with the story's own fact and the steps in between; never that a share, profit or sales will rise or fall.
 "c" what it touches: "self" when the story is about the company itself, else "demand", "costs", "supply", "rules", "loans" or "competition".
+"t" when not "self", the one word that names this link best: ${LINKS.map(x => `"${x}"`).join(", ")}.
 "r" how close it is when not "self": 1 its own industry, 2 the wider economy or another industry.
 "p" 1 only when the story is just share-price talk or a broker's call; leave it out otherwise.
 ${WORDING}
-Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","r":1}]}`;
+Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","t":"Orders","r":1}]}`;
 export function readParams(stories, cos, guide = "", model = OPUS) {
   const list = "The radar list:\n" + cos.map((c, i) => `${i + 1}. ${c.name}${c.place ? ` (${c.place})` : ""}: ${c.about}`).join("\n");
   return { model, max_tokens: 12000, output_config: { effort: "medium" },
@@ -236,13 +242,13 @@ export function readParams(stories, cos, guide = "", model = OPUS) {
     system: [{ type: "text", cache_control: { type: "ephemeral", ttl: "1h" }, text: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it):\n" + guide, list].filter(Boolean).join("\n\n") }],
     messages: [{ role: "user", content: stories.map((s, i) => `Story ${i + 1}\nSource: ${SRC[s.src]}${s.site ? ", " + s.site : ""}\nTitle: ${s.title}${s.body ? "\n" + s.body : ""}`).join("\n\n") }] };
 }
-export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r}] | null = unreadable
+export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r, t}] | null = unreadable
   const o = jsonOf(text, "m"); if (!o || !Array.isArray(o.m)) return null;
   const out = new Map();
   for (const m of o.m) {
     const k = ks[m?.s - 1], cid = cids[m?.n - 1], w = clean(m?.w, 260); if (!k || !cid || !w) continue;
     const self = m.c === "self", c = self ? "self" : CHANNELS.includes(m.c) ? m.c : "demand";
-    out.set(k + "|" + cid, { k, cid, w, a: self ? 1 : 0, c, p: m.p ? 1 : 0, r: self ? 0 : m.r === 2 ? 2 : 1 });
+    out.set(k + "|" + cid, { k, cid, w, a: self ? 1 : 0, c, p: m.p ? 1 : 0, r: self ? 0 : m.r === 2 ? 2 : 1, t: !self && LINKS.includes(m.t) ? m.t : null });
   }
   return [...out.values()];
 }
@@ -349,7 +355,7 @@ export async function poll(db, client, t) {
         continue;
       }
       done++; found += ms.length; parse(r.ks, []).forEach(k => readKs.add(k)); st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]);
-      for (const m of ms) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [m.k, m.cid, m.w, m.a, m.c, m.p, m.r, t.toISOString(), r.back]]);
+      for (const m of ms) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [m.k, m.cid, m.w, m.a, m.c, m.p, m.r, t.toISOString(), r.back, m.t]]);
     }
     for (const p of chunk(st, 80)) await db.batch(p);
     if (done) await setMeta(db, "radar_read_at", t.toISOString());
@@ -677,7 +683,7 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const soon = new Set((await db.all("SELECT cid FROM radar_sug WHERE st = 'wait' GROUP BY cid HAVING SUM(kind = 'wrong') > 0 OR COUNT(DISTINCT who) >= ?", SUG_PEOPLE)).map(r => r.cid));
   const cos = (await followed(db)).map(c => ({ cid: c.cid, lid: c.lid, checked: c.checked, ...(soon.has(c.cid) ? { soon: 1 } : {}), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
-  const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k JOIN radar_co c ON c.cid = m.cid
+  const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.t, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k JOIN radar_co c ON c.cid = m.cid
     WHERE m.mark IS NOT 0 AND (c.since IS NULL OR m.at >= c.since OR (s.src = 'policy' AND s.body IS NOT NULL)) AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL
     AND NOT (s.src = 'policy' AND s.body IS NULL AND EXISTS (SELECT 1 FROM radar_match m2 JOIN radar_story s2 ON s2.k = m2.k WHERE m2.cid = m.cid AND m2.mark IS NOT 0 AND s2.src = 'policy' AND s2.body IS NOT NULL AND s2.link = s.link))
     ORDER BY s.t DESC LIMIT 3000`, from); // a changed policy shows once, in its new version
@@ -687,7 +693,7 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const evOf = new Map(ss.filter(s => s.ev).map(s => [s.k, s.ev]));
   const evs = new Map((await db.all("SELECT ev, title FROM radar_event WHERE ev IN (SELECT value FROM json_each(?))", JSON.stringify([...new Set(evOf.values())]))).map(e => [e.ev, { id: e.ev, title: e.title, s: [], m: [] }]));
   for (const s of ss) { const e = evs.get(s.ev || evOf.get(s.same)); if (e) e.s.push({ k: s.k, src: s.src, t: s.t, title: s.title, site: s.site, link: s.link, ...(s.same ? { same: 1 } : {}), ...(s.src === "policy" && s.t === base ? { base: 1 } : {}) }); }
-  for (const m of ms) evs.get(evOf.get(m.k))?.m.push({ k: m.k, cid: m.cid, w: m.w, a: m.a, c: m.c, p: m.p, r: m.r, ...(m.mark ? { mark: 1, why: m.why || "" } : {}), at: m.at });
+  for (const m of ms) evs.get(evOf.get(m.k))?.m.push({ k: m.k, cid: m.cid, w: m.w, a: m.a, c: m.c, ...(m.t ? { t: m.t } : {}), p: m.p, r: m.r, ...(m.mark ? { mark: 1, why: m.why || "" } : {}), at: m.at });
   const events = [...evs.values()].filter(e => e.m.length && e.s.length);
   for (const e of events) { e.s.sort((a, b) => a.t < b.t ? 1 : -1); e.t = e.s[0].t; }
   events.sort((a, b) => a.t < b.t ? 1 : -1);

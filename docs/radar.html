@@ -17,11 +17,14 @@
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
+/* Newsreader (SIL Open Font License): only the Live tab uses it, so it is only loaded there */
+@font-face{font-family:Newsreader;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/newsreader-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Newsreader;font-style:italic;font-weight:400;font-display:swap;src:url(fonts/newsreader-italic-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
 </style>
 <script src="radar-teaser.js"></script><!-- the real page is admin only for now; readers get the moving teaser (owner, 22 Dec) -->
 <style>
 /* Radar (owner, 22 Dec): the companies you follow and everything new in the five sources that touches their business.
-   Tabs: the Watchlist itself, What's new (the page opens on it), Table, Company (waves).
+   Tabs: the Watchlist itself, Live (three columns, made to be left open), What's new (the page opens on it), Table, Company (waves).
    The top = owner's pick "B, big title" (22 Dec, drafts in project files radar/redesign/). Data: POST /ai/radar/feed (worker/radar.js). */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -129,6 +132,15 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .wno{position:relative;padding:56px 24px 60px 260px;min-height:680px;display:grid;align-content:center;color:var(--grey)}.v .wno{min-height:0;padding:200px 10px 30px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.puls{animation:pu 6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pu{from{transform:scale(.2);opacity:.75}to{transform:scale(1);opacity:0}}}
 @media(prefers-reduced-motion:reduce){.puls{display:none}}
+/* live (owner, 24 Dec, draft "Switchboard", project files radar/three-columns/): stories by time | what they touch | only the companies of the lit one */
+.lv{position:relative;margin:0 -20px;padding:0 20px;background:var(--panel);border-top:1px solid var(--line);overflow:hidden}.lv:fullscreen{margin:0;padding:0 2.4vw;border:0}
+.lvb{display:flex;align-items:center;gap:12px;height:52px}.lvw{display:flex;gap:12px;margin-right:auto;font-size:15px;font-weight:600;color:var(--grey);white-space:nowrap}.lvw span{overflow:hidden;text-overflow:ellipsis}.lvw button{flex:none;color:var(--red)}.lv.sm .btn{display:none}.lvc{font-size:24px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}.lv .btn{min-height:34px;padding:0 13px;font-size:13.5px}
+.lvs{position:relative;overflow:hidden}.lvs>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lvs>:not(canvas){position:absolute;top:0;left:0;transform-origin:0 0}
+.ls{width:var(--w1)}.ls .t{display:flex;gap:9px;font-size:var(--ts);line-height:1.4;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}.ls .t a{display:none;color:inherit;text-underline-offset:2px}.ls.on .t{color:var(--red)}.ls.on .t a{display:inline}
+.ls .h{all:unset;cursor:pointer;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;font:500 var(--hs)/1.2 Newsreader,Inter,Georgia,serif;letter-spacing:-.012em;padding-bottom:.1em}.ls .h:focus-visible,.lk2:focus-visible,.lo2 button:focus-visible,.ls .in button:focus-visible{outline:2px solid var(--red);outline-offset:1px}.ls .in{display:none}
+.lk2{all:unset;cursor:pointer;font:italic 400 20px/1 Newsreader,Georgia,serif;letter-spacing:-.02em;white-space:nowrap;padding:2px 0;transition:color .4s}.lk2.none{color:var(--faint);cursor:default}.lk2.on{color:var(--red)}
+.lo2{width:var(--w3)}.lo2 button{all:unset;cursor:pointer;display:block;font-size:var(--ns);font-weight:700;letter-spacing:-.022em;line-height:1.18;overflow-wrap:anywhere}.lo2 span{display:block;font-size:var(--ds);color:var(--grey);line-height:1.36;margin-top:2px}
+.lv.sm .ls.on .in{display:grid;gap:14px;margin:12px 0 6px;border-left:2px solid var(--red);padding-left:14px}.ls .in em{display:block;font:italic 400 24px/1.1 Newsreader,Georgia,serif;color:var(--red);letter-spacing:-.02em}.ls .in button{all:unset;cursor:pointer;display:block;font-weight:700;font-size:16.5px;line-height:1.25;margin-top:7px;letter-spacing:-.02em}.ls .in span{display:block;font-size:14.5px;color:var(--grey);line-height:1.4}
 /* 4 watchlist */
 .wt{display:flex;align-items:center;gap:10px;padding:22px 0 14px}.wt h2{margin:0 auto 0 0;font-size:21px;letter-spacing:-.02em}
 .fi{display:flex;align-items:center;gap:9px;width:300px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--grey)}.fi:focus-within{border-color:var(--ink)}.fi input{all:unset;flex:1;width:100%;color:var(--ink);font-size:15px}
@@ -157,7 +169,7 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
 .sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding-bottom:16px}.cs{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.ef{order:3;flex:none;margin-top:-6px}.dt>svg.i{display:none}.dt button{flex:1;height:36px;padding:0 4px}
 .wt{flex-wrap:wrap;padding-top:18px}.wt h2{font-size:18px}.fi{order:3;flex:1 0 100%}#rows{gap:10px}.rw{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px}.rw .ib{grid-column:2}.rw .ds{grid-column:1/-1;grid-row:2}
 .nw{--sz:min(100vw - 66px,clamp(230px,100svh - 400px,520px));margin:0 -14px;padding:10px 14px 20px}.nws h3{font-size:19px}.nwm{gap:8px}.nwm .mt{flex:1 1 100%}.nwc{gap:6px}.nl{grid-template-columns:10px minmax(0,1fr);gap:2px 10px;padding:12px 4px}.nl em{grid-column:2}
-.cob{margin:0 -14px 12px;padding:0 10px}.cob .btn{display:none}.cn{font-size:25px}.abt .hd2{padding-top:8px}.cot{position:relative}.cot .srt{position:absolute;right:0;top:calc(100% + 2px);z-index:1}.srt button{height:30px;padding:0 10px}.dts,.wbd{margin:0 -14px}.dts{padding:7px 10px}.dts .btn{display:none}#days button{min-width:54px;padding:5px 7px 6px}.mv .r{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.mv .r .tw{grid-column:1/-1}.dl{padding:16px 16px 18px}}
+.lv{margin:0 -14px;padding:0 14px}.lvb{height:48px;gap:8px}.lvc{font-size:20px}.cob{margin:0 -14px 12px;padding:0 10px}.cob .btn{display:none}.cn{font-size:25px}.abt .hd2{padding-top:8px}.cot{position:relative}.cot .srt{position:absolute;right:0;top:calc(100% + 2px);z-index:1}.srt button{height:30px;padding:0 10px}.dts,.wbd{margin:0 -14px}.dts{padding:7px 10px}.dts .btn{display:none}#days button{min-width:54px;padding:5px 7px 6px}.mv .r{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.mv .r .tw{grid-column:1/-1}.dl{padding:16px 16px 18px}}
 @media(max-width:600px){#adm{display:none}}
 @media(max-width:340px){.vt em{display:none}.dt button{font-size:12.5px}}
 @media(pointer:coarse){.fi input{font-size:16px}}
@@ -204,7 +216,7 @@ if (!window.MKTDevLocked) {
   const ICON = { h: '<path class="rd" d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#c0392f" stroke="none"/><path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', policy: '<path d="M3 21h18M4 10h16M12 3 4 7.5V10h16V7.5zM6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/>', reads: '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/>',
     paper: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path class="rd" d="M5.4 6.4h13.2v3.8H5.4z" fill="#c0392f" stroke="none"/><path d="M6.5 13.2h5M6.5 16.4h5M14.5 13.2h3M14.5 16.4h3"/>', pib: '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0M7.5 14.6h5"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/>', signals: '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/>' };
   const CH = { self: "About it", demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans", competition: "Competition" };
-  const VIEWS = [["watch", "Watchlist", '<path d="m12 3 2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z"/>'], ["new", "What's new", '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'], ["company", "Company", '<path d="M4 21V5l8-2v18M12 9h8v12M2.5 21h19M8 8v.1M8 12v.1M8 16v.1M16 13v.1M16 17v.1"/>']];
+  const VIEWS = [["watch", "Watchlist", '<path d="m12 3 2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z"/>'], ["live", "Live", '<path d="M3 5.5h7M3 12h7M3 18.5h7M14.5 12H21"/><path d="M10 5.5c3 0 1.5 6.5 4.5 6.5"/>'], ["new", "What's new", '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'], ["company", "Company", '<path d="M4 21V5l8-2v18M12 9h8v12M2.5 21h19M8 8v.1M8 12v.1M8 16v.1M16 13v.1M16 17v.1"/>']];
   const PER = [["1", "Today"], ["7", "7 days"], ["30", "30 days"], ["0", "All"]], CAL = '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8V7M16 2.8V7"/>';
   const X = '<path d="M6 6l12 12M18 6 6 18"/>', OK = '<path d="m4.5 12.5 5 5 10-11"/>';
   const WHY = { 0: ["Doesn't affect it", "Too far-fetched", "True for every company", "Nothing new here", "Wrong company"], 1: ["Good catch", "Important for it", "More like this"] };
@@ -289,6 +301,7 @@ if (!window.MKTDevLocked) {
       const g = go ? " go" : ""; go = false;
       return `<div class="nw${g}" id="nw">${radar}${ctl}<div class="nws">${story}</div></div>${n ? `<div class="nlh"><h2>${n === 1 ? "1 story" : `All ${n} stories`}</h2>${l.some(x => fresh(x, seen)) ? btn("allseen", "Mark all as seen") : ""}</div><div>${cut("new", l, 40, x => `<button type="button" class="nl${fresh(x, seen) ? " un" : ""}${x === e ? " on" : ""}" data-a="goto" data-id="${x.id}"><span><b>${esc(x.title)}</b><span class="src">${esc([x.s[0].src === "h" ? "" : SRC[x.s[0].src], x.s[0].src === "policy" ? "" : x.s[0].site, when(x.s[0])].filter((y, i, a) => y && y !== a[i - 1]).join(" · "))}</span></span><em>${esc(x.cs.map(c => short(name(c.cid))).join(", "))}</em></button>`)}</div>` : ""}`;
     },
+    live: () => nothing(), // only without companies: the rest is Live, below
     company() {
       if (!D.cos.length) return nothing();
       const n = {}; for (const e of events({ src: "all" })) for (const c of e.cs) n[c.cid] = (n[c.cid] || 0) + 1;
@@ -309,6 +322,125 @@ if (!window.MKTDevLocked) {
       return `<div class="wt"><h2>Companies you follow</h2><label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" value="${esc(q)}" placeholder="Search your watchlist" aria-label="Search your watchlist" autocomplete="off"></label><button type="button" class="btn main" data-a="add">+ Add stocks</button></div><div id="rows">${rows()}</div>`;
     },
   };
+  // ---- Live: made to be left open on a screen. Stories run down by time, the middle holds everything a story can touch, the right only the companies of
+  // the story that is lit. A new story lights up when it comes in; between news it steps down the list by itself. Tap a story, a word or a company to stay on it.
+  const Live = (() => {
+    const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar.js + About it
+    const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
+    const KEEP = 24, STEP = 7e3, HOLD = 20e3, UP = 1.24, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    let box = null, st, g, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0;
+    const eye = new ResizeObserver(() => box && st.clientWidth !== W && size());
+    function stories() { // the newest ones: each with the story that brought the match (not another site's later copy), one word per company
+      const l = []; for (const e of D.events) { const m = e.m.filter(x => !x.p), ks = new Set(m.map(x => x.k)), s = e.s.find(x => ks.has(x.k) && !x.base); if (!s) continue;
+        const by = new Map(); for (const x of m) if (D.cos.some(c => c.cid === x.cid) && (!by.has(x.cid) || x.a)) by.set(x.cid, x); if (!by.size) continue;
+        const at = ["policy", "signals"].includes(s.src) ? m.reduce((a, x) => x.at > a ? x.at : a, "") : s.t; // those two carry their own old dates
+        l.push({ id: e.id, at, s, m: [...by.values()].map(x => ({ cid: x.cid, k: x.a ? "About it" : LINKS.includes(x.t) ? x.t : OF[x.c] || "Demand", w: x.w })).sort((a, b) => LINKS.indexOf(a.k) - LINKS.indexOf(b.k)) }); }
+      return l.sort((a, b) => a.at < b.at ? 1 : -1).slice(0, KEEP);
+    }
+    const time = e => { const d = dayOf(e.at), tm = ist(e.at, { hour: "numeric", minute: "2-digit" }).toUpperCase(); return d === dayOf(Date.now()) ? tm : `${ist(e.at, { day: "numeric", month: "short" })}, ${tm}`; };
+    function fill(b, e) { // a story's own piece of the page
+      const u = safe(e.s.link), hit = [...new Set(e.m.map(m => m.k))]; Object.assign(b, { e, hit, key: JSON.stringify(e) + dayOf(Date.now()) });
+      b.el.innerHTML = `<div class="t"><span>${time(e)} · ${esc(["policy", "signals"].includes(e.s.src) ? SRC[e.s.src] : e.s.site || SRC[e.s.src])}</span>${u ? `<a href="${u}" target="_blank" rel="noopener">Read</a>` : ""}</div><button type="button" class="h" data-lv="s" data-id="${e.id}">${esc(e.s.title)}</button><div class="in">${hit.map(k => `<div><em>${k}</em>${e.m.filter(m => m.k === k).map(m => `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`).join("")}</div>`).join("")}</div>`;
+    }
+    function sync() { // the page's own refresh brought something: what is new slides in on top of its place and lights up
+      const l = stories(), had = new Map(B.map(b => [b.e.id, b])), first = !B.length, fresh = [];
+      B = l.map(e => { let b = had.get(e.id); had.delete(e.id); if (!b) { b = { el: document.createElement("article"), y: 0, s: 1, o: 0, fresh: !first }; b.el.className = "ls"; st.append(b.el); fresh.push(b); } if (b.key !== JSON.stringify(e) + dayOf(Date.now())) fill(b, e); return b; });
+      for (const b of had.values()) { b.el.remove(); trail = trail.filter(t => t !== b); if (act === b) act = null; }
+      let none = $(".lvs .empty"); if (!B.length !== !!none) none ? none.remove() : st.insertAdjacentHTML("beforeend", `<div class="empty" style="position:static;margin-top:20px">Nothing for your companies in the last 30 days yet.${waitLine()}</div>`);
+      if (only && !list().length) only = null;
+      for (const c of LINKS) N[c].el.hidden = !B.length || sm; if (!B.length) { O.forEach(o => o.el.remove()); O = []; act = null; return; }
+      if (!first && fresh.length && !(only && due > performance.now())) { only = null; go(fresh[0]); due = performance.now() + STEP + 5e3; } else { const same = !!act; go(act || list()[0], first || same); if (same) P = 9; }
+    }
+    const list = () => only ? B.filter(b => only.k ? b.hit.includes(only.k) : b.e.m.some(m => m.cid === only.c)) : B;
+    function size() {
+      const full = document.fullscreenElement === box, fresh = W === undefined || !st.clientWidth; W = st.clientWidth; if (!W) return; sm = W <= 760; box.classList.toggle("sm", sm);
+      const top = box.getBoundingClientRect().top + scrollY;
+      R = full ? innerHeight - 64 : Math.max(sm ? 420 : 430, innerHeight - top - 52 - (sm ? 10 : 14)); st.style.height = R + "px";
+      const d = Math.min(2, devicePixelRatio || 1), cv = g.canvas; cv.width = W * d; cv.height = R * d; g.setTransform(d, 0, 0, d, 0, 0);
+      w1 = sm ? W : W * .395; x2 = W * .475; x3 = W * .715; ks = Math.max(16, Math.min(40, R / LINKS.length * .6)); const c = (a, v, b) => Math.max(a, Math.min(b, v)) + "px", S = box.style;
+      S.setProperty("--w1", (sm ? W : w1 / UP) + "px"); S.setProperty("--w3", W - x3 + "px"); S.setProperty("--hs", sm ? "18px" : c(17, R * .029, 34)); S.setProperty("--ns", c(17, R * .028, 32)); S.setProperty("--ds", c(14, R * .0185, 22)); S.setProperty("--ts", c(13, R * .0165, 20));
+      colours(); if (act) { const p = P; go(act, true); P = fresh ? 0 : p; } wake();
+    }
+    function colours() { const p = document.createElement("i"); box.append(p); for (const k of ["grey", "red"]) { p.style.color = `var(--${k})`; K[k] = getComputedStyle(p).color; } p.remove(); }
+    new MutationObserver(() => { if (box) { colours(); draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    function go(b, snap) { // light up one story: its words first, then its companies
+      if (act && act !== b) trail = [act, ...trail.filter(t => t !== act && t !== b)].slice(0, 3); act = b; P = 0; for (const o of O) o.to = 0;
+      if (snap) { O.forEach(o => o.el.remove()); O = []; }
+      if (!sm) { const l = b.e.m.filter(m => !only || (only.c ? m.cid === only.c : m.k === only.k)), max = Math.max(1, Math.floor((R - 34) / 34)); // more names than the screen holds: the rest is counted
+        l.slice(0, l.length > max ? max - 1 : max).forEach((m, i) => { const el = document.createElement("div"); el.className = "lo2"; el.innerHTML = `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`; st.append(el); O.push({ el, k: m.k, y: 0, o: 0, to: 1, i }); });
+        if (l.length > max) { const el = document.createElement("div"); el.className = "lo2"; el.innerHTML = `<span>and ${l.length - max + 1} more</span>`; st.append(el); O.push({ el, k: l.at(-1).k, y: 0, o: 0, to: 1, i: max, more: 1 }); } }
+      $(".lvw").innerHTML = only ? `<span>${esc(only.k || short(name(only.c)))}, ${list().length} ${list().length === 1 ? "story" : "stories"}</span><button type="button" class="lk" data-lv="all">Show all</button>` : "";
+      place(snap); wake();
+    }
+    function place(snap) {
+      const L = list(), gap = sm ? 18 : Math.max(13, R * .024), ai = L.indexOf(act), hit = act.hit.filter(c => !only?.k || c === only.k);
+      for (const b of B) { b.el.classList.toggle("on", b === act); b.h = b.el.offsetHeight; b.ts = b === act && !sm ? UP : 1; b.show = false; }
+      let y = 2, off = 0, tot = 0; for (let i = 0; i <= ai; i++) tot += L[i].h * L[i].ts + gap; while (tot - gap > R && off < ai) tot -= L[off++].h + gap; // the lit one is always whole on the screen
+      const H = sm ? Math.max(R, L.slice(off, ai + 4).reduce((s, b) => s + b.h + gap, 0)) : R; if (sm) st.style.height = H + "px"; // phones: the lit one opens in place, with the next ones always under it
+      L.forEach((b, i) => { if (i < off) { b.ty = -b.h - 4; return; } b.ty = y; y += b.h * b.ts + gap; b.show = b === act || y - gap <= H + 1; });
+      const cnt = {}; for (const b of B) for (const m of b.e.m) cnt[m.k] = (cnt[m.k] || 0) + 1;
+      LINKS.forEach((c, i) => { const q = N[c]; q.ty = R / LINKS.length * (i + .5); q.ts = hit.includes(c) ? 1.34 : 1; q.el.hidden = sm; q.el.style.fontSize = ks + "px"; q.on = hit.includes(c); q.el.classList.toggle("none", !cnt[c]); q.el.disabled = !cnt[c]; q.w = q.el.offsetWidth; q.hh = q.el.offsetHeight; if (snap || !q.y) { q.y = q.ty; q.s = q.ts; } });
+      // companies stand level with their word, never on top of each other; if they don't fit, reasons go first (the last ones first)
+      const cur = O.filter(o => o.to); cur.forEach(o => o.h = o.el.offsetHeight); let sum = cur.reduce((s, o) => s + o.h + 7, 0);
+      for (let i = cur.length - 1; i >= 0 && sum > R - 8; i--) { if (cur[i].more) continue; cur[i].el.querySelector("span").remove(); const h = cur[i].el.offsetHeight; sum += h - cur[i].h; cur[i].h = h; }
+      if (cur.length) {
+        const cg = Math.min(20, Math.max(4, (R - cur.reduce((s, o) => s + o.h, 0)) / (cur.length + 1))), by = new Map(); for (const o of cur) (by.get(o.k) || by.set(o.k, []).get(o.k)).push(o);
+        const bl = [...by].map(([k, a]) => ({ a, h: a.reduce((s, o) => s + o.h + cg, -cg), c: N[k].ty })); let p = -1e9; for (const b of bl) { b.y = Math.max(p, b.c - b.h / 2); p = b.y + b.h + cg; }
+        const er = bl.reduce((s, b) => s + b.c - (b.y + b.h / 2), 0) / bl.length; for (const b of bl) b.y += er;
+        for (let i = bl.length - 1, z = R - 2; i >= 0; i--) { bl[i].y = Math.min(bl[i].y, z - bl[i].h); z = bl[i].y - cg; } for (let i = 0, z = 0; i < bl.length; i++) { bl[i].y = Math.max(bl[i].y, z); z = bl[i].y + bl[i].h + cg; }
+        for (const b of bl) { let z = b.y; for (const o of b.a) { o.ty = z; o.y = snap ? z : z + 10; z += o.h + cg; } }
+      }
+      for (const b of B) { if (snap) { b.y = b.ty; b.s = b.ts; } else if (b.fresh) b.y = (b.ty ?? 0) - 70; b.fresh = false; }
+    }
+    function line(a, b, to = 1) { // a soft curve between two points, drawn up to "to"
+      if (to <= 0) return; const d = (b[0] - a[0]) * .52; g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * Math.min(1, to), u = 1 - t, f = (p, q, r, s) => u * u * u * p + 3 * u * u * t * q + 3 * u * t * t * r + t * t * t * s, x = f(a[0], a[0] + d, b[0] - d, b[0]), y = f(a[1], a[1], b[1], b[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    }
+    function draw() {
+      g.clearRect(0, 0, W, R + 400); if (sm || !act) return;
+      const mid = c => N[c].y, from = b => [w1 + 10, b.y + (b.h / 2 + 3) * b.s]; g.lineCap = "round";
+      g.strokeStyle = K.grey; g.lineWidth = 1; trail.forEach((b, i) => { if (!b.show) return; g.globalAlpha = [.55, .32, .16][i] * b.o; for (const c of b.hit) line(from(b), [x2 - 12, mid(c)]); });
+      g.strokeStyle = K.red; g.lineWidth = 1.8; g.globalAlpha = 1; for (const c of LINKS) if (N[c].on) line(from(act), [x2 - 12, mid(c)], ease(P / .55));
+      for (const o of O) if (o.to) { const q = N[o.k]; line([x2 + q.w * q.s + 12, mid(o.k)], [x3 - 12, o.y + Math.min(14, o.h / 2)], ease((P - .5 - o.i * .07) / .6)); }
+    }
+    function frame(now) {
+      raf = 0; if (!box || !act) return; const dt = Math.min(.05, (now - last) / 1000 || 0), still = calm(), k = still ? 1 : 1 - Math.exp(-dt * 5.5); last = now; P = still ? 99 : P + dt; let move = P < 2 + O.length * .07;
+      if (now >= due && !dlg.open) { if (only) { only = null; go(list()[0]); } else { const L = B.filter(b => b.show || b === act); go(L[(L.indexOf(act) + 1) % L.length]); } due = now + STEP; move = true; }
+      const to = (o, a, v, eps) => { o[a] += (v - o[a]) * k; if (Math.abs(v - o[a]) > eps) move = true; else o[a] = v; };
+      B.forEach((b, i) => { to(b, "y", b.ty, .2); to(b, "s", b.ts, .001); to(b, "o", !b.show ? 0 : b === act ? 1 : Math.max(.5, .88 - i * .04), .01); b.el.style.transform = `translate(0,${b.y.toFixed(2)}px) scale(${b.s.toFixed(4)})`; b.el.style.opacity = b.o.toFixed(3); b.el.style.visibility = b.o < .02 ? "hidden" : ""; });
+      if (!sm) {
+        for (const c of LINKS) { const q = N[c]; to(q, "y", q.ty, .2); to(q, "s", q.ts, .001); q.el.classList.toggle("on", q.on && P > .42); q.el.style.transform = `translate(${x2}px,${(q.y - q.hh * q.s / 2).toFixed(2)}px) scale(${q.s.toFixed(4)})`; }
+        for (const o of O) { if (o.to) { to(o, "y", o.ty, .2); o.o = ease((P - .95 - o.i * .07) / .5); } else { o.o -= still ? 1 : dt * 3.5; move = true; } o.el.style.transform = `translate(${x3}px,${o.y.toFixed(2)}px)`; o.el.style.opacity = Math.max(0, o.o).toFixed(3); o.el.style.pointerEvents = o.to ? "" : "none"; }
+        O = O.filter(o => o.to || o.o > 0 || (o.el.remove(), false));
+      }
+      draw(); if (move) wake(); else { clearTimeout(tm); tm = setTimeout(wake, Math.max(50, due - performance.now())); } // nothing moves: the screen rests until the next step
+    }
+    function wake() { if (box && !raf) { clearTimeout(tm); raf = requestAnimationFrame(frame); } }
+    const tick2 = () => { const c = $(".lvc"); if (c) c.textContent = ist(Date.now(), { hour: "numeric", minute: "2-digit" }).toUpperCase(); };
+    async function awake() { const on = document.fullscreenElement === box && box; try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } else if (!on && lock) await lock.release(); } catch {} } // full screen: the computer doesn't dim
+    function show() {
+      if (!box || !box.isConnected) {
+        stop(); $("#view").innerHTML = `<div class="lv"><div class="lvb"><span class="lvw" role="status"></span><span class="lvc"></span>${document.fullscreenEnabled ? '<button type="button" class="btn" data-lv="full">Full screen</button>' : ""}</div><div class="lvs"><canvas aria-hidden="true"></canvas></div></div>`;
+        box = $(".lv"); st = $(".lvs"); g = $(".lvs canvas").getContext("2d"); W = undefined;
+        for (const c of LINKS) { const el = document.createElement("button"); el.type = "button"; el.className = "lk2"; el.dataset.lv = "k"; el.dataset.id = c; el.textContent = c; st.append(el); N[c] = { el, y: 0, s: 1 }; }
+        size(); eye.observe(st); tick2(); clock = setInterval(tick2, 5e3); due = performance.now() + STEP + 2e3;
+        document.fonts?.load("500 20px Newsreader").then(() => document.fonts.load("italic 400 20px Newsreader")).then(() => box && size()).catch(() => {});
+      }
+      sync();
+    }
+    function stop() { if (!box) return; eye.disconnect(); clearInterval(clock); clearTimeout(tm); cancelAnimationFrame(raf); raf = 0; box = null; B = []; O = []; N = {}; act = only = null; trail = []; }
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-lv]"); if (!b || !box) return; const a = b.dataset.lv, id = b.dataset.id, hold = () => due = performance.now() + HOLD;
+      if (a === "full") return void (document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen().catch(() => {}));
+      if (a === "all") { only = null; go(B[0]); due = performance.now() + STEP; }
+      else if (a === "s") { go(B.find(x => x.e.id === +id)); hold(); }
+      else { only = a === "k" ? { k: id } : { c: +id }; trail = []; go(list()[0]); hold(); }
+    });
+    document.addEventListener("fullscreenchange", () => { if (!box) return; const b = $('[data-lv="full"]'); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; size(); awake(); });
+    document.addEventListener("visibilitychange", () => { if (box && !document.hidden) { awake(); wake(); } });
+    addEventListener("resize", () => box && !(sm && st.clientWidth === W) && size()); // a phone's address bar sliding away is not a new size
+    return { show, stop };
+  })();
+
   // ---- What's new: which stories, in which order, which one is on the radar ----
   let nper = "new", Q = [], at = 0, done = false, go = false, playing = 0, seenT = 0;
   // seen: {from, ids: {event: [companies it was shown with]}}. A story comes back as new only when it reaches a company it hadn't reached before,
@@ -410,11 +542,11 @@ if (!window.MKTDevLocked) {
   function render() {
     if (!D) return;
     const key = [co, src, chan, per].join(), at = key === wavesOf ? $("#pan")?.scrollLeft : 0, cl = $("#cos")?.scrollLeft; if (key !== wavesOf) wday = "";
-    $(".hero").classList.toggle("slim", view === "company" || view === "new"); $(".hero").classList.toggle("one", view === "new");
-    $("#view").innerHTML = V[view](); // first: the Company view settles which company is open
+    $(".hero").classList.toggle("slim", ["company", "new", "live"].includes(view)); $(".hero").classList.toggle("one", view === "new" || view === "live");
+    if (view === "live" && D.cos.length) Live.show(); else { Live.stop(); $("#view").innerHTML = V[view](); } // first: the Company view settles which company is open
     if ($(".wv")) { layWaves(at); if (cl !== undefined) $("#cos").scrollLeft = cl; if (cl === undefined || co !== +wavesOf.split(",")[0]) middle($("#cos"), $("#cos [aria-pressed=true]")); wavesOf = [co, src, chan, per].join(); paintDay(); }
     paintTop(); paintViews(); if (view === "new") afterNew();
-    $("#sub").hidden = view === "watch";
+    $("#sub").hidden = view === "watch" || view === "live"; if (view === "live") return;
     const np = priceCount(), of = o => (view === "new" ? pool(o) : events({ ...o, ...(view === "company" ? { cid: co } : {}) })).length || "";
     $("#chips").innerHTML = ["all", ...LIVE].map(k => `<button type="button" data-a="chip" data-id="${k}" aria-pressed="${src === k}">${ICON[k] ? S(ICON[k]) : ""}${k === "all" ? "All" : SRC[k]}<em>${of({ src: k })}</em></button>`).join("") + (np ? `<button type="button" data-a="price" aria-pressed="${showPrice}" title="Broker calls and share-price talk are hidden unless you want them">Share-price talk<em>${np}</em></button>` : "");
     $("#eff").innerHTML = ["all", ...Object.keys(CH)].map(k => [k, of({ chan: k })]).filter(([k, n]) => n || k === "all" || k === chan).map(([k, n]) => `<button type="button" data-a="eff" data-id="${k}" aria-pressed="${chan === k}">${k === "all" ? "Any effect" : `<i style="background:var(--${k === "self" ? "red" : k})"></i>${CH[k]}<em>${n}</em>`}</button>`).join("");
