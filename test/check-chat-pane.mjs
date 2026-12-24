@@ -193,5 +193,21 @@ if (only !== "wide") for (const [w, height, lying] of [[320, 560], [360, 740], [
   await away(); await page.waitForTimeout(200); check(!await menu.count(), `${name}: a tap elsewhere closes it`);
   await ctx.close();
 }
+// Messages posted as MKT Flash: Edit on the owner's device only (24 Dec).
+for (const [w, admin] of only === "wide" ? [[1280, true], [1280, false]] : only === "phone" ? [[360, true]] : [[1280, true], [1280, false], [360, true]]) {
+  hello.msgs.push(said(30, "MKT Flash", "", "Welcome to the chat", 600, { official: 1 }));
+  const { page, ctx } = await open(w, admin ? { ls: { adminKey: "test" } } : {}), posts = [];
+  await ctx.route("https://api.mktflash.in/chat/admin/room", r => { if (r.request().method() === "POST") posts.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true }, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+  await page.evaluate(() => document.querySelector("#chatBtn").click());
+  const f = page.frameLocator("#chatFrame"), m = f.locator('.m[data-id="30"]'); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(700);
+  if (w <= 600) await m.locator(".bub").tap(); else { await m.hover(); await m.locator(".more").click(); }
+  const ed = m.locator("[data-act=edit]");
+  if (!admin) check(!await ed.count(), `${w}: readers get no Edit on MKT Flash's messages`);
+  else {
+    const go = w <= 600 ? "tap" : "click"; await ed[go](); await f.locator("#msgIn").fill("Welcome, everyone"); await f.locator("#sendMsg")[go](); await page.waitForTimeout(300);
+    check(posts.length === 1 && posts[0].action === "edit" && posts[0].id === 30 && posts[0].text === "Welcome, everyone" && await f.locator("#msgIn").inputValue() === "" && !await f.locator("#noEdit").count(), `${w}: the owner edits MKT Flash's message ${JSON.stringify(posts)}`);
+  }
+  hello.msgs.pop(); await ctx.close();
+}
 check(!errors.length, "no script errors " + errors.join(" | "));
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

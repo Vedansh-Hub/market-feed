@@ -120,6 +120,10 @@ await adminPost({ action: "on", on: true });
 const pin = await adminPost({ action: "post", text: "Welcome! Market talk only. Not investment advice.", pin: true });
 ok(pin.ok && visitor.got.some(m => m.type === "msg" && m.m.official === 1) && visitor.got.some(m => m.type === "pin" && m.pinned?.id === pin.id), "the owner posts and pins as MKT Flash");
 ok((await join(null)).got[0].pinned?.id === pin.id, "newcomers see the pinned message");
+const fix = await adminPost({ action: "edit", id: pin.id, text: "Welcome! Market talk only." }), fixed = (await join(null)).got[0];
+ok(fix.ok && visitor.got.some(m => m.type === "edit" && m.m.id === pin.id && m.m.official === 1 && m.m.edited === 1) && fixed.msgs.find(m => m.id === pin.id).text === "Welcome! Market talk only." && fixed.pinned.text === "Welcome! Market talk only.", "MKT Flash's own message can be edited; the pinned copy follows");
+const theirs = fixed.msgs.find(m => !m.official);
+ok((await adminPost({ action: "edit", id: theirs.id, text: "changed" })).error && (await join(null)).got[0].msgs.find(m => m.id === theirs.id).text === theirs.text, "a member's message can't be edited by the owner");
 await room.webSocketMessage(ravi, JSON.stringify({ t: "report", id: pin.id }));
 ok(!(await adminGet()).reported.length, "MKT Flash's own messages can't be reported");
 

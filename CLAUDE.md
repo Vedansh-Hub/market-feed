@@ -935,6 +935,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Message menu under a finger (24 Dec, owner couldn't edit/delete on his phone):** the menu is a card fixed at the bottom of the chat, never beside
   the bubble (its top half was hidden behind the title in half height); tap OR hold a message opens it, the message lifts above it (`liftMsg`) and
   goes back after. Finger or mouse is read from the tap (html.touch), not from the phone's own claim. Time limits unchanged: Edit 15 min, Delete 10 min.
+  **MKT Flash's own messages can be edited (24 Dec, owner):** on devices with adminKey, any time (admin/room {action:"edit", id, text}; official
+  messages only, never a member's); shows "edited"; a pinned copy follows every edit (`edited()`).
 - **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →

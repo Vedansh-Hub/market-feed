@@ -935,7 +935,7 @@ html.inpanel{overscroll-behavior:contain}
         ${!member() && !adminKey() ? `<p class="mjoin">Join the chat to react and reply.</p>` : ""}
         ${member() ? `<div class="rrow">${REACTIONS.map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}" aria-label="React ${e}">${e}</button>`).join("")}<button type="button" class="more2" data-act="reactMore" aria-label="More reactions" title="More reactions">＋</button></div>` : ""}
         ${canPost ? `<button type="button" data-act="reply">Reply</button>` : ""}
-        ${me && m.text && Date.now() - m.at < EDIT_OWN_MS && room.on ? `<button type="button" data-act="edit">Edit</button>` : ""}
+        ${(me && m.text && Date.now() - m.at < EDIT_OWN_MS && room.on) || (m.official && m.text && adminKey()) ? `<button type="button" data-act="edit">Edit</button>` : ""}
         <button type="button" data-act="star">${star ? "Unstar" : "Star"}</button>
         <button type="button" data-act="share">Share</button>
         <button type="button" data-act="copy">Copy text</button>
@@ -1028,7 +1028,7 @@ html.inpanel{overscroll-behavior:contain}
     let bar = $("#rbar");
     if (!(replyTo || editOf) || !$("#msgIn")) { bar?.remove(); return; }
     if (!bar) { bar = document.createElement("div"); bar.id = "rbar"; bar.className = "rbar"; inEl.prepend(bar); }
-    if (editOf) { bar.style.borderLeftColor = "#2f9e57"; bar.innerHTML = `<div><b>Editing your message</b><span>${esc(editOf.text)}</span></div><button type="button" id="noEdit" aria-label="Cancel editing">✕</button>`; return; }
+    if (editOf) { bar.style.borderLeftColor = "#2f9e57"; bar.innerHTML = `<div><b>${editOf.official ? "Editing MKT Flash's message" : "Editing your message"}</b><span>${esc(editOf.text)}</span></div><button type="button" id="noEdit" aria-label="Cancel editing">✕</button>`; return; }
     bar.style.borderLeftColor = replyTo.official ? "#c0392f" : `hsl(${hueOf(replyTo.u)} 45% 50%)`;
     bar.innerHTML = `<div><b>Replying to ${esc(replyTo.official ? "MKT Flash" : replyTo.name)}</b><span>${esc(replyTo.text || replyTo.link?.title || "")}</span></div><button type="button" id="noReply" aria-label="Cancel reply">✕</button>`;
   }
@@ -1254,13 +1254,13 @@ html.inpanel{overscroll-behavior:contain}
     const text = share ? (t.value.trim() + " " + share.url).trim() : t.value.trim();
     if (!text) return;
     const at = atsIn(text); atHits = []; atList();
-    if (official()) { // official post (owner's device)
+    if (editOf ? editOf.official : official()) { // official post (owner's device)
       sending(true); setWhy("");
       try {
-        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ action: "post", text, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }) });
+        const res = await fetch(API + "admin/room", { method: "POST", headers: { Authorization: "Bearer " + adminKey(), "Content-Type": "application/json" }, body: JSON.stringify({ ...(editOf ? { action: "edit", id: editOf.id } : { action: "post" }), text, ...(replyTo ? { re: replyTo.id } : {}), ...(at.length ? { at } : {}) }) });
         if (res.status === 401) setWhy("The admin key on this device no longer works: unlock the Console again.");
-        else if (!res.ok) setWhy("Couldn't post. Try again.");
-        else { t.value = ""; grow(t); count(); replyTo = null; renderReply(); share = null; renderShare(); }
+        else if (!res.ok) setWhy(editOf ? "Couldn't save the change. Try again." : "Couldn't post. Try again.");
+        else { t.value = ""; grow(t); count(); replyTo = editOf = null; renderReply(); share = null; renderShare(); }
       } catch { setWhy("Couldn't post. Check your connection."); }
       sending(false); return;
     }

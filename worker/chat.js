@@ -428,6 +428,11 @@ export class ChatRoom {
   }
 
   // Delete a message for everyone (the owner, or its writer within 10 minutes). Replies to it say "deleted".
+  edited(row) { // tell everyone; a pinned copy follows
+    const m = this.pub(row);
+    this.all({ type: "edit", m });
+    if (this.meta("pinned")?.id === m.id) { this.meta("pinned", m); this.all({ type: "pin", pinned: m }); }
+  }
   remove(id) {
     if (!this.q("UPDATE msgs SET deleted = 1 WHERE id = ? AND deleted = 0 RETURNING id", id).length) return false;
     this.q("DELETE FROM reports WHERE id = ?", id);
@@ -553,7 +558,7 @@ export class ChatRoom {
         else {
           const ats = this.mentions(c.text, b.at).filter(x => x.u !== this.uid(a.hlc));
           const u = this.q("UPDATE msgs SET text = ?, link = ?, ats = ?, edited = 1 WHERE id = ? RETURNING *", c.text, c.link ? JSON.stringify(c.link) : null, ats.length ? JSON.stringify(ats) : null, id)[0];
-          this.all({ type: "edit", m: this.pub(u) });
+          this.edited(u);
           this.send(ws, { type: "ok", cid, id });
         }
       }
@@ -643,6 +648,14 @@ export class ChatRoom {
         const m = this.add({ name: "MKT Flash", text: c, official: 1, reply: to ? this.quote(to) : null, ats: this.mentions(c, b.at) });
         if (b.pin) { this.meta("pinned", m); this.all({ type: "pin", pinned: m }); }
         return json({ ok: true, id: m.id });
+      }
+      case "edit": { // MKT Flash's own messages, any time (owner's device); members' words are never changed
+        const c = cleanText(b.text), r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND official = 1", id)[0];
+        if (!r) return json({ error: "no such message" }, 404);
+        if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
+        const ats = this.mentions(c, b.at);
+        this.edited(this.q("UPDATE msgs SET text = ?, ats = ?, edited = 1 WHERE id = ? RETURNING *", c, ats.length ? JSON.stringify(ats) : null, id)[0]);
+        return json({ ok: true });
       }
       case "pin": { // pin a message from the chat (owner's device)
         const r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
