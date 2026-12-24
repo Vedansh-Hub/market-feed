@@ -3398,7 +3398,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // The page starts with a 4 px red line that scrolls away: the panel starts under it, then at the very top.
   const paneTop = () => { if (paneOn()) document.documentElement.style.setProperty("--cpt", Math.max(0, 4 - scrollY) + "px"); };
   addEventListener("scroll", paneTop, { passive: true });
-  const paneApi = window.MKTChatPane = {
+  const paneApi = window.MKTChatPane = { feed: true, /* beside the live feed: the site's own count stands right there */
     draft: "", auto: false, mode: "", // mode: "" beside the feed, "half" / "full" = the sheet on phones
     toggle: () => sheetSet(sheetMode === "half" ? "full" : "half"),
     typing: () => { if (sheetMode === "half") { sheetSet("full"); sheetAuto = true; } }, // the keyboard needs the room

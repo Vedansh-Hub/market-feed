@@ -103,6 +103,8 @@ await Promise.all([[1366, 480], [1366, 420], [1280, 300], [1100, 360], [1001, 48
   await page.mouse.move(400, 500); await page.mouse.wheel(0, 1200); await page.waitForTimeout(400);
   const at = () => page.evaluate(() => { const l = document.querySelector(".top").getBoundingClientRect().bottom, e = [...document.querySelectorAll(".item")].find(e => e.getBoundingClientRect().bottom > l); return e.dataset.id + "|" + Math.round(e.getBoundingClientRect().top); });
   const a = await at(); await page.click("#chatBtn"); const b = await at(); await f.locator("#msgIn").waitFor();
+  await page.waitForTimeout(400);
+  { const t = await f.locator(".hero .when").innerText(); check(!/online|Live|Connecting/.test(t) && !(await f.locator("#ldot").isVisible()), `beside the live feed: no "N online" (${JSON.stringify(t)})`); }
   check(a === b, `opening: the headline being read stays put ${a === b ? "" : a + " → " + b}`);
   await f.locator("#msgIn").fill("half a thought"); await f.locator("#paneClose").click(); await page.waitForTimeout(200);
   const c = await at();

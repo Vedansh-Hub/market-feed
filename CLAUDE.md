@@ -978,7 +978,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Highlights of Important/Notable, no site summaries) | Headlines only ("headlines"). Large + old Normal are gone: saved ones count as Normal. Stored names differ from
   shown ones so readers keep their choice. Highlights are never cut in any step. Notebook uses the same setting. Test: test/check-size.mjs.
 - **"N online" in the chat = different browsers (owner, 24 Dec: 2 beside Live, 4 in the chat):** the page sends its device id (`?d=`), the room keeps a short
-  fingerprint; tabs of one browser count once, connections silent >2.5 min don't count (`here()` in worker/chat.js), like the site's own number.
+  fingerprint; tabs of one browser count once, connections silent >2.5 min don't count (`here()` in worker/chat.js), like the site's own number. Beside the LIVE FEED the chat shows no count at all (owner,
+  same day: the feed's own number is right there); on other pages and on its own page it does.
 - **Top row on computers = ONE line (owner, 24 Dec: the switch + icons had "drifted lower"):** the 3-day counts (Notable 208) made it too wide for 1,240 px.
   No date in the header clock any more (it is in the date bar below); layouts ≤1,210 / 1,155 / 1,100 px (html.top1-3, set by `MKTFit`) also drop IST + seconds,
   the clock, the words Important / Notable. Owner: "this should never happen on any device": a safety net (ResizeObserver near `tick`) shortens it further if it ever

@@ -139,7 +139,7 @@ button:disabled{opacity:.55;cursor:default}
 .hicon{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
 .hicon svg{width:24px;height:24px}
 .ldot{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:var(--grey);vertical-align:1px}
-.ldot.on{background:var(--green)}
+.ldot.on{background:var(--green)}.ldot[hidden]{display:none}
 .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:10px 20px 0;padding:10px 12px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);font-size:14px}
 .bar span{flex:1 1 200px;color:var(--grey)}
 .bar span b{color:var(--ink)}
@@ -785,7 +785,10 @@ html.inpanel{overscroll-behavior:contain}
     typRow(on ? [...typers.entries()] : []);
     // Owner (18 Dec): the line just says how many are here ("● 2 online"); typing takes its place for a moment.
     $("#lstate").textContent = !on ? "Connecting…" : "";
-    el.textContent = !on ? "" : names.length ? who : here > 0 ? `${here} online` : "Live";
+    // Beside the live feed: no count, the feed's top bar has the site's own (owner, 24 Dec: two numbers were confusing).
+    const quiet = on && !names.length && !!window.MKTPane?.feed;
+    $("#ldot").hidden = quiet;
+    el.textContent = !on || quiet ? "" : names.length ? who : here > 0 ? `${here} online` : "Live";
   }
   // Re-render without moving what's on screen (reactions can change a bubble's height).
   function keepPlace(fn) {
