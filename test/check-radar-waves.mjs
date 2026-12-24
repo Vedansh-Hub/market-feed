@@ -55,7 +55,7 @@ await Promise.all([[1280, 900, "light"], [900, 800, "dark"], [1920, 1000, "light
   await p.click('#chips [data-id="policy"]'); await sound("Policy only"); ok(await p.$$eval("#days button", l => l.map(x => x.querySelectorAll("i").length).join()) === "1,6", tag + "Policy filter: yesterday's change on its day, the rest in the last wave"); await p.click('#chips [data-id="reads"]'); ok(await p.locator(".wno").isVisible(), tag + "empty filter says so"); await sound("empty"); await pic("empty"); await p.click('#chips [data-id="all"]');
   for (let i = 1; i <= names.length; i++) { await p.click(`#cos [data-id="${i}"]`); ok(await p.textContent(".cn") === names[i - 1], tag + "company " + i); await sound(names[i - 1]); if (i === 1) { await p.waitForTimeout(300); await pic("few"); } }
   await p.click(".abt summary"); ok(await p.locator(".abt .mv").isVisible(), tag + "About opens"); await sound("about"); await p.click('#cos [data-id="3"]'); ok(await p.locator(".abt .mv").isVisible(), tag + "About stays open"); await pic("about");
-  for (const v of ["events", "table", "circle", "watch", "company"]) { await p.click(`#views [data-id="${v}"]`); ok((await p.$eval("#view", e => e.textContent.length)) > 200, tag + v); }
+  for (const v of ["new", "table", "watch", "company"]) { await p.click(`#views [data-id="${v}"]`); ok((await p.$eval("#view", e => e.textContent.length)) > 200, tag + v); }
   await c.close();
 }));
 await b.close(); srv.close(); console.log(bad ? bad + " problems" : "Radar waves OK"); process.exit(bad ? 1 : 0);
