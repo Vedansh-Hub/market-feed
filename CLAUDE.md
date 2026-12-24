@@ -973,10 +973,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   where we had space on both sides"):** chat closed = every page 1,240 px in the middle (Chat's own page 900, Console two cards), as since 19 Dec.
   Chat open (computers ≥1001 px) = the page fills the screen beside it: text lines ≤1,100 px, share/flags/save in one line on the feed,
   All/Important/Notable in the exact middle of its row (html.chatmid = less room: middle of the free space).
-- **Chat beside EVERY page (same ask: "this goes for all pages"):** on side pages the Chat icon opens `.pg-chat` (docs/menu.js, html.pgchat): under the
-  header, which keeps its place so the icons never move; ✕ or the icon closes it. It stays open from page to page and on the feed (same
-  "chatPane"/"chatPaneW"). The pages' own @media width rules of 721-1,300 px are moved by the chat's width while it's open (`rules()`), scripts ask
-  `MKTRoom()`. Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
+- **Chat beside EVERY page (same ask: "this goes for all pages"):** on side pages the Chat icon opens `.pg-chat` (docs/menu.js, html.pgchat). Up to the very top
+  like beside the live feed (owner, same day; before, it stood under the header): the header shares the page's narrower width and is centred in it, so the icons do
+  move when the chat opens/closes, but stand in the same place on every page while it's open. All 8 other icons stay in the row (no "More" needed; html.pgtight = little
+  room), Chat's own is hidden (✕ closes). It stays open from page to page and on the feed (same "chatPane"/"chatPaneW"). The pages' own @media width rules of
+  721-1,300 px are moved by the chat's width while it's open (`rules()`), scripts ask `MKTRoom()`. In the chat's title "N online" is shown whole or not at all (needs
+  ~340 px with the admin menu). Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
 - **− / + in the chat's title (owner, 24 Dec: "3-4 messages is taking full chat"):** six steps for the messages ALONE, text + spacing together
   (`SIZES`, `--cz` = CSS zoom on `.bub`/`.av`; localStorage "chatSize", device only); everywhere the chat shows. Title, box and menus keep their size.
 - **Chat doesn't look reloaded when you switch pages (owner, same day):** every page is its own page, so the chat opens again; its last 100 messages,

@@ -425,7 +425,8 @@ button.arow{cursor:pointer}button.arow:hover{background:var(--chip)}
 .inpanel .wrap{max-width:none;border-top:0}
 .inpanel .hicon{display:none}
 .inpanel .hero{padding:7px 6px 7px 14px;min-height:47px;gap:6px;border-bottom:1px solid var(--line)}
-.inpanel .htext{display:flex;align-items:baseline;gap:10px;flex:1;white-space:nowrap;overflow:hidden}
+.inpanel .htext{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;flex:1;height:24px;line-height:24px;white-space:nowrap;overflow:hidden} /* no room for "N online" = it wraps out of sight, whole or not at all */
+.inpanel .htext>*{line-height:24px;margin:0}
 .inpanel .hero h1{font-size:16px}
 .inpanel .hero .when{overflow:hidden;text-overflow:ellipsis}
 .inpanel .pbtns{display:flex;flex:none}
@@ -437,7 +438,7 @@ html.inpanel{overscroll-behavior:contain}
 /* Phones: the panel is a sheet over the live feed (owner, 24 Dec). The title is its handle; full screen has the newest headline under it. */
 .inpanel.sheet .hero{flex-wrap:wrap;padding:11px 4px 0 16px;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom:1px solid var(--line)}
 .inpanel.sheet .hero::before{content:"";position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--grey);opacity:.45}
-.inpanel.sheet .htext{padding-top:4px}
+.inpanel.sheet .htext{margin-top:4px}
 .inpanel.sheet .hero h1{font-size:17px}
 .inpanel.sheet .pbtns button{width:42px;height:40px;min-height:40px}
 .inpanel.sheet .pbtns svg{width:20px;height:20px}
@@ -452,7 +453,8 @@ html.inpanel{overscroll-behavior:contain}
 @keyframes newsIn{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.newsline.new b{animation:none}}
 .lc em{display:block;margin-top:2px;font-style:normal;font-size:12px;font-weight:600;color:light-dark(#1f5fbf,#7fb0ff)}
-@media(max-width:350px){.hbtns .szb{margin:0 2px}.hbtns .hb,.rules summary,.inpanel.sheet .pbtns button{width:32px!important}}
+@media(max-width:410px){.inpanel:not(.sheet) .hbtns{gap:0}.inpanel:not(.sheet) .szb{margin:0 2px}.inpanel:not(.sheet) :is(.hb,.rules summary,.szb button,.pbtns button){width:28px!important}.inpanel:not(.sheet) .hero{padding-left:12px;gap:4px}}
+@media(max-width:350px){.hbtns{gap:0}.hbtns .szb{margin:0 2px}.hbtns .hb,.rules summary,.inpanel.sheet .pbtns button{width:32px!important}}
 </style>
 </head>
 <body>

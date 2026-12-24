@@ -86,13 +86,16 @@ html.mmenu{--pgh:63px}html.mmenu:not(.mchat){scroll-padding-top:var(--pgh)}
 html.mmenu header{position:sticky;top:0;z-index:12;background:var(--pgbar,var(--panel));box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{top:-4px;height:67px;padding-top:16px}
 html.mmenu header>.brand{margin-right:auto}
 html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
-/* Chat beside a side page (owner, 24 Dec: "when chat is on on any page, we go to full screen"): full width only while it's open. The
-   header keeps its place across the whole screen (the icons never move), the chat stands under it, the page gets the rest. */
-html.pgchat body .wrap{max-width:none;padding-right:var(--cpw)}html.pgchat body header{margin:0 calc(var(--pgo) - var(--cpw)) 0 var(--pgo)}
+/* Chat beside a side page (owner, 24 Dec: "when chat is on on any page, we go to full screen"): full width only while it's open. The chat
+   stands up to the very top, as beside the live feed (owner, same day); the header shares the page's narrower width, and every page icon
+   stays in it, only Chat's own is away (it has its ✕). */
+html.pgchat body .wrap{max-width:none;padding-right:var(--cpw)}html.pgchat body header{margin:0}
+html.pgchat .pg-mrow{left:max(170px,50% - 313px);width:min(626px,100% - 292px)}html.pgchat .pg-mrow [data-m="chat"]{display:none}
+html.pgtight .pg-mrow{gap:0}html.pgtight .pg-mrow .pg-mi{padding-left:0;padding-right:0}
 html.pgchat :is(.item h3,.item p,.item .aisum,.kv .v){max-width:1100px}
 html.pgchat body :is(#toast,.toast,.devpill){left:calc(50% - var(--cpw)/2)}
 html.pgchat body #toTop{right:calc(var(--cpw) + 20px)}html.pgchat body .fab{right:calc(var(--cpw) + 18px)}
-.pg-chat{position:fixed;z-index:11;top:var(--cpt,67px);right:0;bottom:0;width:var(--cpw);background:var(--panel);border-left:1px solid var(--line);color:var(--grey);font-size:13.5px}
+.pg-chat{position:fixed;z-index:11;top:var(--cpt,4px);right:0;bottom:0;width:var(--cpw);background:var(--panel);border-left:1px solid var(--line);color:var(--grey);font-size:13.5px}
 .pg-chat>span{position:absolute;inset:0;display:grid;place-items:center;animation:pgwait .2s .6s both}@keyframes pgwait{from{opacity:0}}.pg-chat iframe{position:relative;display:block;width:100%;height:100%;border:0}.pg-chat.drag iframe{pointer-events:none}
 .pg-chat>i{position:absolute;z-index:1;left:-6px;top:0;bottom:0;width:11px;cursor:col-resize;touch-action:none}
 .pg-chat>i::after{content:"";position:absolute;left:4px;top:calc(50% - 20px);width:3px;height:40px;border-radius:2px;background:var(--grey);opacity:.4}.pg-chat>i:is(:hover,:focus-visible)::after{opacity:1}
@@ -158,8 +161,8 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
       })(st.sheet?.cssRules || []);
       for (const o of own) { const t = o[1].replace(/(width:\s*)([\d.]+)px/g, (m, a, n) => n > 720 && n < 1300 ? a + (+n + by) + "px" : m); if (t !== (o[2] || o[1])) o[0].mediaText = o[2] = t; }
     }
-    const lay = () => { const w = side ? width() : 0; if (side) { html.style.setProperty("--cpw", w + "px"); html.style.setProperty("--pgo", Math.min(0, (html.offsetWidth - Math.min(1240, innerWidth)) / 2) + "px"); } rules(w); };
-    const top = () => side && html.style.setProperty("--cpt", 67 - Math.min(4, Math.max(0, scrollY)) + "px"); // the 4 px line on top scrolls away
+    const lay = () => { const w = side ? width() : 0; html.classList.toggle("pgtight", w > 0 && html.clientWidth - w < 860); if (side) html.style.setProperty("--cpw", w + "px"); rules(w); };
+    const top = () => side && html.style.setProperty("--cpt", (html.classList.contains("mflat") ? 0 : Math.max(0, 4 - scrollY)) + "px"); // under the thin red line on top, which scrolls away
     const still = change => {                   // what you're reading stays where it is
       const stuck = e => { for (; e && e !== html; e = e.parentElement) if (/sticky|fixed/.test(getComputedStyle(e).position)) return true; }; // pinned headings don't scroll
       let el = null;
