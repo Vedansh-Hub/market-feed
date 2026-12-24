@@ -299,7 +299,8 @@ if (!window.MKTDevLocked) {
   // Scrolling the stories (30 days, the day pinned on top) = reading: nothing steps or moves, the story at the top is the lit one, news waits behind "Back to newest";
   // back at the top, a tap on that button or 60 s without a touch = live again (owner, 24 Dec). Phones: the page itself scrolls; there a tap opens a story, not the scrolling.
   // It also remembers where you were (owner, 24 Dec: What's new did only that, so that tab is gone): a line "You left here", and on the tab the number of
-  // stories above it that haven't been on the screen yet. Leaving = 10 minutes away; kept on this device ("radarLeft").
+  // stories above it that haven't been on the screen yet. Leaving = 10 minutes away; on this device "radarLeft"; how far you are ("radarAt", the newest
+  // match you were shown) goes to your other devices through sync, so what you had on one is not new on the next.
   const Live = (() => {
     const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar.js + About it
     const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
@@ -307,14 +308,19 @@ if (!window.MKTDevLocked) {
     let box = null, st, sl, li, g, days = [], HD = 36, LN = 38, reading = false, held = 0, auto = 0, picked = 0, pt = 0, lastTop = 0, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0, ln, after = null, since = 0;
     const AWAY = 6e5, LOOK = 1e4, shown = new Set(); // at = the newest match you were shown, from = where the line stands, t = when you last looked
     const been = (() => { try { const x = JSON.parse(store("radarLeft")); if (x?.at) return x; } catch {} try { const x = JSON.parse(store("radarSeen")); if (x?.from) return { at: x.from, from: x.from, t: 0 }; } catch {} return { at: "", from: "", t: 0 }; })();
-    const place0 = () => { const now = Date.now(); if (now - been.t > AWAY) { been.from = been.at; been.t = now; } return been.from; };
+    const later = (a, b) => (b || "") > (a || "") ? b : a; let other = ""; // other = how far another device is
+    function synced() { // sync brought a place from another device. The line follows it unless you are in the middle of looking here; the number always does
+      const v = store("radarAt") || ""; been.at = later(been.at, v); other = later(other, v); if (!box || performance.now() - since < 15e3) been.from = later(been.from, v);
+      if (box && B.length && W) { place(); wake(); } paintViews();
+    }
+    const place0 = () => { const now = Date.now(); been.at = later(been.at, store("radarAt")); if (now - been.t > AWAY) { been.from = been.at; been.t = now; } return been.from; };
     const isNew = e => !!been.from && e.got > been.from;
-    const unseen = () => { place0(); return stories().filter(e => isNew(e) && !shown.has(e.id)).length; };
+    const unseen = () => { place0(); return stories().filter(e => isNew(e) && e.got > other && !shown.has(e.id)).length; };
     function look() { // once a second while the page is in view: what has been on the screen, and how far you are
       if (!box || document.hidden || !B.length) return; const y = li.getBoundingClientRect().top, a = (sm ? pin() : sl.getBoundingClientRect().top) + HD, z = sm ? innerHeight : Math.min(innerHeight, sl.getBoundingClientRect().bottom); let more = false;
       for (const b of B) { const m = y + b.y + b.h * b.s / 2; if (!b.show || m < a || m > z) b.n = 0; else if ((b.n = (b.n || 0) + 1) > 1 && !shown.has(b.e.id)) { shown.add(b.e.id); more ||= isNew(b.e); } }
       if (more) { const n = $("#views .nn"), v = unseen(); if (n) { n.textContent = v; n.hidden = !v; } }
-      if (performance.now() - since > LOOK) { been.at = B.reduce((m, b) => b.e.got > m ? b.e.got : m, been.at); been.t = Date.now(); store("radarLeft", JSON.stringify(been)); }
+      if (performance.now() - since > LOOK) { been.at = B.reduce((m, b) => b.e.got > m ? b.e.got : m, been.at); been.t = Date.now(); store("radarLeft", JSON.stringify(been)); if (been.at > (store("radarAt") || "")) store("radarAt", been.at); }
     }
     const eye = new ResizeObserver(() => box && st.clientWidth !== W && size());
     function stories() { // newest first: each with the story that brought the match (not another site's later copy), one word per company
@@ -462,7 +468,7 @@ if (!window.MKTDevLocked) {
     addEventListener("scroll", () => box && sm && scrolled(), { passive: true });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && box) menu(); });
     addEventListener("resize", () => box && !(sm && st.clientWidth === W) && size()); // a phone's address bar sliding away is not a new size
-    return { show, stop, unseen };
+    return { show, stop, unseen, synced };
   })();
 
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -709,12 +715,14 @@ if (!window.MKTDevLocked) {
   addEventListener("DOMContentLoaded", () => { // admin.js is deferred
     $("#adm").innerHTML = MKTAdmin.tag(); paintBell();
     try { const c = store("radarCopy"); if (c) { D = JSON.parse(c); last = c; render(); } } catch { D = null; last = ""; }
+    window.MKTSync?.on(e => { const c = e.changed?.settings || []; if (!c.some(k => /^radar/.test(k))) return; per = store("radarPer") || "7"; busiest = store("radarSort") === "busy"; if (!D) return; if (c.includes("radarAt")) Live.synced(); if (view === "company" && (c.includes("radarPer") || c.includes("radarSort")) && !typing() && !why) { render(); load(); } });
     load(); if (bellNow() && Date.now() - +(store("radarBellAt") || 0) > 864e5) setTimeout(async () => { try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await call("bell", { sub: s.toJSON(), x: bellNow() }); store("radarBellAt", String(Date.now())); } } catch {} }, 5000); // keeps the sign-up fresh, once a day
   });
 }
 </script>
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>
+<script src="sync.js" defer></script>
 <script src="admin.js" defer></script>
 <script src="fresh.js" defer></script>
 <script src="sitefoot.js" data-note="<b>Not investment advice.</b> Radar's links and reasons are written by AI and can be wrong. They say what a story touches, never where a share will go."></script>
