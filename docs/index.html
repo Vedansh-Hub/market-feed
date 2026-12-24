@@ -2356,6 +2356,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const slim = on && room < 780, box = $(".search .tmore"), sw = $("#imp"), html = document.documentElement;
     html.classList.toggle("chatslim", slim); html.classList.toggle("chatmid", on && room < 940); html.classList.toggle("chattight", on && room < 665);
     const home = on && !slim ? $(".search") : $(".tools");
+    if (sw.parentNode !== home) document.querySelector(".imptip")?.remove(); // its arrow would point at the switch's old place (shown again next time)
     if (sw.parentNode !== home) on && !slim ? $(".search > .filters").after(sw) : home.prepend(sw);
     if (on === !!moreTile?.isConnected) return;
     openPicker(null, false);

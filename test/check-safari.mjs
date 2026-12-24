@@ -90,10 +90,10 @@ for (const [name, opts] of [
     await mp.click("#chatBtn");
     const pane = await mp.frameLocator("#chatFrame").locator("#room > *").first().waitFor({ timeout: 15000 }).then(() => true, () => false);
     await mp.waitForTimeout(1500);
-    const g = await mp.evaluate(() => ({ url: location.pathname, right: Math.round(document.querySelector("#chatPane").getBoundingClientRect().right), top: Math.round(document.querySelector(".top").getBoundingClientRect().right), wide: document.documentElement.scrollWidth > innerWidth }));
-    ok(pane && g.url === "/" && !g.wide && g.right <= g.top + 1, `Chat opens beside the feed (its edge ${g.right}, page edge ${g.top})`);
+    const g = await mp.evaluate(() => ({ url: location.pathname, right: Math.round(document.querySelector("#chatPane").getBoundingClientRect().right), left: Math.round(document.querySelector("#chatPane").getBoundingClientRect().left), page: document.documentElement.clientWidth, top: Math.round(document.querySelector(".top").getBoundingClientRect().right), wide: document.documentElement.scrollWidth > innerWidth }));
+    ok(pane && g.url === "/" && !g.wide && Math.abs(g.right - g.page) <= 1 && Math.abs(g.left - g.top) <= 1, `Chat opens beside the feed, full screen (feed 0-${g.top}, chat ${g.left}-${g.right})`);
     await mp.screenshot({ path: "safari-shots/Desktop-Safari-chat-beside.png" });
-    await mp.click("#chatBtn"); await mp.waitForTimeout(500);
+    await mp.frameLocator("#chatFrame").locator("#paneClose").click(); await mp.waitForTimeout(500);
     ok(await mp.evaluate(() => !document.querySelector("#chatFrame")?.getClientRects().length), "Chat closes again");
   } else { // phones: a sheet over the lower half; full screen has the newest headline on top
     await mp.click(".pg-mbtn"); await mp.click('.pg-mlist [data-m="chat"]');
