@@ -427,6 +427,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `SOURCE_GROUPS` — add new sources there too. All ticked = no filter.
   "Find a source" box (`siteSearch`) + Select all / Deselect all (`NO_SITES` = none ticked; the first tick then = only
   that source); Insights' Sources panel has the same pair + `#spFind` (owner, 20 Dec).
+  **Big sources opened into their sections (24 Dec, owner; readers: more headlines is good but sometimes annoying; look "list" picked over
+  chips, NO arrows, one "Sections" switch opens / closes them all):** `BIG_SITES` (9) are listed first, each a box with its sections, own ticks and counts.
+  One section per headline (`partOf`, `it.part`: from the story's address, `PART_RULES`, else the feed's section). Unticked ones = `offParts`
+  ("site|section"), beside `sites`; a source with some off shows a dash (tap = all back). Switch = localStorage "srcParts" (default open). The choice of
+  sources / sections itself is NOT remembered on a fresh opening, as before. Page only, no AI, $0. Test: check-source-sections.mjs.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
   (128×128 since 20 Dec, owner: "sharper"; refetched by the "Fetch Insights logos" workflow with ICON_SITES=tools/icon-sites.json, report in tools/logos-live/; TOI = old icon enlarged; white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
   workflow (tools/fetch-icons.py + tools/icon-sites.json; runs on claude/* branches when those change, set env ONLY to refetch
@@ -1653,6 +1658,7 @@ node test/check-size.mjs           # Playwright: Aa menu's four steps, top row o
 node test/check-chat-side.mjs      # Playwright: chat beside the side pages: open, close, next page, place kept
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
+node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```

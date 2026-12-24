@@ -321,9 +321,22 @@ html.inapp .abadge{display:none}
 .srow span em{display:block;font-style:normal;font-weight:400;font-size:11.5px;line-height:1.35;color:var(--grey);white-space:normal}
 .srow small{color:var(--grey);font-variant-numeric:tabular-nums}
 .srow b{width:18px;height:18px;border-radius:5px;border:2px solid var(--grey)}
-.srow[aria-pressed=true]{background:var(--chip);border-color:var(--line)}
+.srow[aria-pressed=true],.srow[aria-pressed=mixed]{background:var(--chip);border-color:var(--line)}
 .srow[aria-pressed=true] b{background:var(--on);border-color:var(--on);position:relative}
 .srow[aria-pressed=true] b::after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* Big sources with their sections under them (owner, 24 Dec: list look, no arrows, one switch opens / closes them all) */
+.srcbox{border:1px solid var(--line);border-radius:12px;padding:3px 3px 6px}
+.srcbox .srow{width:100%}.srcbox .srow[aria-pressed]{background:none;border-color:transparent}
+@media(hover:hover){.srcbox .srow[aria-pressed]:hover{background:var(--chip)}}
+.srow.spart{grid-template-columns:minmax(0,1fr) auto 20px;min-height:36px;padding:3px 10px 3px 48px}.spart span{font-weight:400}
+.srow[aria-pressed=mixed] b{background:var(--on);border-color:var(--on);position:relative}
+.srow[aria-pressed=mixed] b::after{content:"";position:absolute;left:3px;right:3px;top:6px;height:2px;background:#fff}
+@media(pointer:coarse){.srow.spart{min-height:42px}}
+#sitePanel .sectog{display:inline-flex;align-items:center;gap:8px;flex:none;background:none;padding:4px 2px 4px 6px;font-weight:600}
+.sectog .sw{position:relative;width:40px;height:24px;border-radius:12px;background:light-dark(#c9ccd1,#3a3f47);transition:background .2s}
+.sectog .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+.sectog[aria-checked=true] .sw{background:light-dark(#2f8f4e,#3f9d5e)}.sectog[aria-checked=true] .sw::after{transform:translateX(16px)}
+@media(prefers-reduced-motion:reduce){.sectog .sw,.sectog .sw::after{transition:none}}
 #sitePanel .tp-group h4{margin:14px 0 6px}
 #sitePanel .tp-head:not(.tp-find){border-bottom:0;padding-bottom:0}
 #sitePanel .tp-btns{display:flex;gap:8px}
@@ -1180,7 +1193,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
           <dt>Signals</dt><dd>India's economy in real numbers from free government data (power demand, vehicle sales, GST and e-way bills, bank credit, inflation, factory output and more), each against a year ago. A monthly AI headline sums it up; six key numbers are marked good (blue) or bad (orange) for the economy, and a calendar shows what's just out and what's coming. Tap a row for a 12-month chart.</dd>
           <dt>Radar</dt><dd>Coming later, as a premium feature: you pick the companies you follow, and Radar shows the news, policies and data that touch them, each with a one-line reason. The page is a preview with example companies.</dd>
           <dt><span class="gb">Categories</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
-          <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want, each with its logo. All ticked = everything.</dd>
+          <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want, each with its logo. The big ones open into their sections (Markets, Economy, Tech…), so you can switch off only the parts you don't read. All ticked = everything.</dd>
         </dl>
       </div>
       <div class="gcard">
@@ -1441,7 +1454,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // NO_SITES in `sites` = "Deselect all" (owner, 20 Dec): every source unticked, the feed shows nothing until one is ticked.
   const NO_SITES = "\u0001none";
   let sheetMode = "", sheetAuto = false, sheetTall = 0, sheetWide = 0, sheetKb = false, dragFrom = null, newsNow = null, newsHot = false; // chat on phones, see sheetSet()
-  let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
+  let items = [], pending = [], byId = new Map(), sites = new Set(), offParts = new Set(), siteCounts = {}, partCounts = {}, knownSites = new Set();
   let sel = "All", topics = new Set(), topicSearch = "", siteSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
   let audio = null;
 
@@ -1461,6 +1474,29 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!it.isCommodity) return own;
     return ["Commodities", ...own.filter(s => s !== "Markets" && s !== "Economy")];
   }
+
+  // Sources panel (owner, 24 Dec: readers found the volume too much and wanted to pick parts of a big site): the ONE
+  // section a headline of a big site belongs to, read from the story's web address, else from the feed it came in.
+  // Unticked ones are in `offParts` as "site|section"; a site without open sections has none.
+  const PARTS = ["Markets", "Economy", "Companies", "Tech", "India", "World", "Personal finance", "Life & sport", "Other news"];
+  const BIG_SITES = ["CNBC-TV18", "Economic Times", "NDTV Profit", "Hindu BusinessLine", "Livemint", "Business Standard", "Business Today", "ET Now", "Financial Express"];
+  const PART_RULES = [
+    [/^(entertainment|sports?|lifestyle|trending|travel|education|science|brand|et-now-luxe|hospitality|bizz-impact)/, "Life & sport"],
+    [/^(personal-finance|mutual-funds|money\/)/, "Personal finance"],
+    [/^(world|news\/(world|international|us-news|newsblogs))/, "World"],
+    [/^(technology|tech|ai|info-tech)\//, "Tech"],
+    [/^(economy|policy|budget|union-budget|politics|money-and-banking|news\/economy|latest\/economy)/, "Economy"],
+    [/^market/, "Markets"],
+    [/^(companies|industry|business|auto|infrastructure|real-estate|finance|small-biz|news\/company|news\/real-estate)/, "Companies"],
+    [/^(india|news\/(india|defence)|external)/, "India"],
+  ];
+  const PART_OF_SECTION = { Markets: "Markets", Forex: "Markets", Commodities: "Markets", Economy: "Economy", Business: "Companies", Tech: "Tech", India: "India" };
+  function partOf(it) {
+    if (!BIG_SITES.includes(it.site)) return "";
+    const path = String(it.link || "").replace(/^https?:\/\/[^/]+\//, "").toLowerCase();
+    return PART_RULES.find(([re]) => re.test(path))?.[1] || it.sources.map(s => PART_OF_SECTION[s]).find(Boolean) || "Other news";
+  }
+  const partKey = (site, part) => site + "|" + part;
 
   // Wire summaries (mostly Livemint) that only repeat the headline behind an agency code, e.g.
   // "GLOBAL-FOREX:Dollar scales…" or "USA-STOCKS/ (UPDATE 5, GRAPHIC):US STOCKS-…": hidden (17 Dec review).
@@ -1485,6 +1521,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     it.site ||= "CNBC-TV18";
     if (repeatsHeadline(it.title, it.summary)) it.summary = "";
     it.sources = (it.sources || []).map(s => s === "Market" ? "Markets" : s);
+    it.part = partOf(it);
     // Tags come from the headline only: summaries mention many things in
     // passing (a "Sky Gold" stock, "earnings growth"), which gave wrong tags.
     const text = it.title;
@@ -1820,14 +1857,14 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   function inView(it) {
     const ws = wordsOf(q);
     return (sel === "All" || sectionsOf(it).includes(sel)) &&
-      (!sites.size || sites.has(it.site)) &&
+      (!sites.size || sites.has(it.site)) && !(it.part && offParts.has(partKey(it.site, it.part))) &&
       (!topics.size || it.tags.some(t => topics.has(t))) &&
       (!impOnly || (impOnly === 2 ? it.hot : it.imp)) &&
       (!ws.length || hasWords(searchIn(it), ws));
   }
-  const filtered = () => sel !== "All" || sites.size || topics.size || impOnly || q.trim();
+  const filtered = () => sel !== "All" || sites.size || offParts.size || topics.size || impOnly || q.trim();
   // The away card names the view: "in Notable" / "in Important" when that switch is the only filter (owner, 23 Dec).
-  const viewName = () => sites.size || topics.size || q.trim() || (sel !== "All" && impOnly) ? "in your view"
+  const viewName = () => sites.size || offParts.size || topics.size || q.trim() || (sel !== "All" && impOnly) ? "in your view"
     : impOnly ? (impOnly === 2 ? "in Important" : "in Notable") : sel !== "All" ? `in ${sel}` : "in your view";
   function shown() {
     const ws = wordsOf(q);
@@ -2209,23 +2246,55 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   const badge = n => SITE_LOGOS[n]
     ? `<i class="slogo" data-ini="${esc(initials(n))}" data-bg="${badgeColour(n)}"><img src="logos/${SITE_LOGOS[n]}.png" alt="" width="28" height="28"></i>`
     : `<i style="background:${badgeColour(n)}">${esc(initials(n))}</i>`;
+  // A big site's sections with headlines on the page (or unticked by the reader), and what is ticked.
+  const partsOf = n => BIG_SITES.includes(n) ? PARTS.filter(p => partCounts[partKey(n, p)]) : [];
+  const siteOn = n => !sites.size || sites.has(n);
+  const partOn = (n, p) => siteOn(n) && !offParts.has(partKey(n, p));
+  const siteState = n => !siteOn(n) ? "false" : partsOf(n).some(p => offParts.has(partKey(n, p))) ? "mixed" : "true";
+  const allParts = (n, on) => PARTS.forEach(p => on ? offParts.delete(partKey(n, p)) : offParts.add(partKey(n, p)));
+  function tickSite(x, on) {
+    const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
+    allParts(x, true);
+    if (on === siteOn(x)) return;
+    if (sites.has(NO_SITES)) sites.clear(), sites.add(x); // after "Deselect all": the first tick = only that source
+    else if (!sites.size) all.forEach(n => n !== x && sites.add(n)); // untick one of "all"
+    else if (on) sites.add(x);
+    else sites.delete(x);
+    if (!sites.size) sites.add(NO_SITES); // last one unticked = none (was: back to all)
+    else if (all.every(n => sites.has(n))) sites.clear(); // everything ticked = no filter
+  }
+  function tickPart(key) {
+    const [n, p] = key.split("|");
+    if (!siteOn(n)) { tickSite(n, true); allParts(n, false); offParts.delete(key); } // only this section of it
+    else if (offParts.has(key)) offParts.delete(key);
+    else offParts.add(key);
+    const parts = partsOf(n);
+    if (parts.every(x => offParts.has(partKey(n, x)))) tickSite(n, false); // its last section = the whole source off
+    else if (!parts.some(x => offParts.has(partKey(n, x)))) allParts(n, true);
+  }
   function renderSitePanel() {
     const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
     const grouped = SOURCE_GROUPS.map(([g, names]) => [g, names.filter(n => all.includes(n))]);
     const listed = grouped.flatMap(([, n]) => n);
     const other = all.filter(n => !listed.includes(n));
     if (other.length) grouped[0][1].push(...other);
-    const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${!sites.size || sites.has(n)}">
-        ${badge(n)}<span>${esc(n)}${SITE_SECTIONS[n] ? `<em>${esc(SITE_SECTIONS[n])}</em>` : ""}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
+    const open = store("srcParts") !== "0"; // the Sections switch: open unless closed on this device
+    if (open) grouped.unshift(["Big sources, with their sections", BIG_SITES.filter(n => all.includes(n))]);
+    if (open) for (const g of grouped.slice(1)) g[0] = g[0].replace(/^Indian/, "Other Indian"), g[1] = g[1].filter(n => !BIG_SITES.includes(n));
+    const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${siteState(n)}">
+        ${badge(n)}<span>${esc(n)}${SITE_SECTIONS[n] && !(open && BIG_SITES.includes(n)) ? `<em>${esc(SITE_SECTIONS[n])}</em>` : ""}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
+    const box = n => `<div class="srcbox">${row(n)}${partsOf(n).map(p => `<button class="srow spart" data-part="${esc(partKey(n, p))}" aria-label="${esc(n + ": " + p)}" aria-pressed="${partOn(n, p)}">
+        <span>${esc(p)}</span><small>${partCounts[partKey(n, p)] || 0}</small><b></b></button>`).join("")}</div>`;
     // Search inside the panel (owner, 20 Dec): the box is built once and kept, so typing never loses focus.
     const panel = $("#sitePanel");
     if (!panel.querySelector("#siteFind")) panel.innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Sources</span><span class="tp-btns"></span></div>` +
-      `<div class="tp-head tp-find"><input id="siteFind" type="search" placeholder="Find a source" aria-label="Find a source" autocomplete="off"></div><div class="tp-body"></div>`;
-    panel.querySelector(".tp-btns").innerHTML = (sites.size ? `<button data-tp="all">Select all</button>` : "") +
+      `<div class="tp-head tp-find"><input id="siteFind" type="search" placeholder="Find a source" aria-label="Find a source" autocomplete="off"><button class="sectog" data-tp="parts" role="switch">Sections <span class="sw"></span></button></div><div class="tp-body"></div>`;
+    panel.querySelector(".tp-btns").innerHTML = (sites.size || offParts.size ? `<button data-tp="all">Select all</button>` : "") +
       (sites.has(NO_SITES) ? "" : `<button data-tp="none">Deselect all</button>`) + `<button data-tp="done">Done</button>`;
+    panel.querySelector(".sectog").setAttribute("aria-checked", open);
     const f = wordsOf(siteSearch);
-    const body = grouped.map(([g, names]) => [g, names.filter(n => hasWords(n + " " + (SITE_SECTIONS[n] || ""), f))]).filter(([, n]) => n.length)
-      .map(([g, names]) => `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("");
+    const body = grouped.map(([g, names]) => [g, names.filter(n => hasWords([n, SITE_SECTIONS[n] || "", ...partsOf(n)].join(" "), f))]).filter(([, n]) => n.length)
+      .map(([g, names]) => `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(n => open && partsOf(n).length ? box(n) : row(n)).join("")}</div></div>`).join("");
     panel.querySelector(".tp-body").innerHTML = body || `<p class="tp-none">No sources match “${esc(siteSearch)}”.</p>`;
     for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before
       const i = img.parentNode; i.className = ""; i.style.background = i.dataset.bg; i.textContent = i.dataset.ini; }, { once: true });
@@ -2305,10 +2374,13 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       : topics.size === 1 ? `<span class="pl">${esc([...topics][0])}</span>`
       : `<span class="pl">Categories</span> <span class="n">${topics.size}</span>`;
     if (!$("#topicPanel").hidden) renderTopicPanel();
-    siteCounts = {};
-    for (const it of items) siteCounts[it.site] = (siteCounts[it.site] || 0) + 1;
+    siteCounts = {}; partCounts = {};
+    for (const it of items) {
+      siteCounts[it.site] = (siteCounts[it.site] || 0) + 1;
+      if (it.part) partCounts[partKey(it.site, it.part)] = (partCounts[partKey(it.site, it.part)] || 0) + 1;
+    }
     const sbtn = $("#siteBtn");
-    sbtn.classList.toggle("on", sites.size > 0);
+    sbtn.classList.toggle("on", sites.size + offParts.size > 0);
     sbtn.innerHTML = sites.size === 0 ? `<span class="pl">Sources</span>`
       : sites.has(NO_SITES) ? `<span class="pl">No sources</span>`
       : sites.size === 1 ? `<span class="pl">${esc([...sites][0])}</span>`
@@ -2954,7 +3026,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!byId.size) return;
     const pos = readingPos();
     const copy = {
-      t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites],
+      t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites], offParts: [...offParts],
       pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY, allFrom: allFromIso(), inTouch,
       items: [...byId.values()].map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))),
     };
@@ -2971,6 +3043,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     sel = "All"; q = c.q || ""; $("#q").value = q; if (q) openSearch(true);
     for (const t of c.topics || []) topics.add(t);
     for (const s of c.sites || []) sites.add(s);
+    for (const s of c.offParts || []) offParts.add(s);
     items.push(...ingest({ items: c.items, allFrom: c.allFrom }));
     inTouch = c.inTouch || 0;
     renderFilters(); renderFeed();
@@ -3112,22 +3185,16 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   $("#siteBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("site", $("#sitePanel").hidden); });
   $("#sitePanel").addEventListener("click", e => {
     e.stopPropagation();
-    const chip = e.target.closest("[data-site]");
+    const chip = e.target.closest("[data-site],[data-part]");
     if (chip) {
-      const x = chip.dataset.site;
-      const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
-      if (sites.has(NO_SITES)) sites.clear(), sites.add(x); // after "Deselect all": the first tick = only that source
-      else if (!sites.size) all.forEach(n => n !== x && sites.add(n)); // untick one of "all"
-      else if (sites.has(x)) sites.delete(x);
-      else sites.add(x);
-      if (!sites.size) sites.add(NO_SITES); // last one unticked = none (was: back to all)
-      else if (all.every(n => sites.has(n))) sites.clear(); // everything ticked = no filter
+      if (chip.dataset.part) tickPart(chip.dataset.part);
+      else tickSite(chip.dataset.site, siteState(chip.dataset.site) !== "true"); // some sections off: a tap brings them all back
       renderFilters(); renderFeed(); return;
     }
     const b = e.target.closest("[data-tp]");
-    if (b?.dataset.tp === "clear") { sites.clear(); renderFilters(); renderFeed(); }
-    if (b?.dataset.tp === "all") { sites.clear(); renderFilters(); renderFeed(); } // all sources = no source filter
-    if (b?.dataset.tp === "none") { sites.clear(); sites.add(NO_SITES); renderFilters(); renderFeed(); }
+    if (b?.dataset.tp === "parts") { store("srcParts", store("srcParts") === "0" ? "1" : "0"); renderSitePanel(); $("#sitePanel .tp-body").scrollTop = 0; }
+    if (b?.dataset.tp === "all") { sites.clear(); offParts.clear(); renderFilters(); renderFeed(); } // all sources = no source filter
+    if (b?.dataset.tp === "none") { sites.clear(); offParts.clear(); sites.add(NO_SITES); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "done") openPicker("site", false);
   });
   $("#sitePanel").addEventListener("input", e => { if (e.target.id === "siteFind") { siteSearch = e.target.value; renderSitePanel(); } });

@@ -1,0 +1,75 @@
+// Sources panel: big sites opened into their sections, one switch that opens / closes them all (owner, 24 Dec).
+//   node test/check-source-sections.mjs [folder for screenshots]   (Playwright, local; made-up headlines)
+import { createRequire } from "module";
+import fs from "fs";
+import path from "path";
+import http from "http";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const docs = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../docs"), shots = process.argv[2];
+const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml" };
+const server = http.createServer((q, r) => {
+  let u = decodeURIComponent(q.url.split("?")[0]); if (u === "/") u = "/index.html";
+  const f = path.join(docs, u);
+  if (u === "/sw.js" || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(fs.readFileSync(f));
+}).listen(0);
+const HOSTS = { "NDTV Profit": "www.ndtvprofit.com", "Business Standard": "www.business-standard.com", "Economic Times": "economictimes.indiatimes.com", "Livemint": "www.livemint.com", "CNBC-TV18": "www.cnbctv18.com", "The Hindu": "www.thehindu.com" };
+// [site, address, feed's section, expected section in the panel]
+const MADE = [
+  ["NDTV Profit", "markets/a", "Latest", "Markets"], ["NDTV Profit", "business/b", "Latest", "Companies"], ["NDTV Profit", "entertainment/c", "Latest", "Life & sport"],
+  ["NDTV Profit", "trending/d", "Latest", "Life & sport"], ["NDTV Profit", "world/e", "Latest", "World"], ["NDTV Profit", "odd-page", "Latest", "Other news"],
+  ["Business Standard", "markets/news/f", "Markets", "Markets"], ["Business Standard", "economy/news/g", "Economy", "Economy"], ["Business Standard", "world-news/h", "Economy", "World"],
+  ["Economic Times", "news/economy/policy/i", "Economy", "Economy"], ["Economic Times", "news/international/j", "Economy", "World"], ["Economic Times", "tech/k", "Tech", "Tech"],
+  ["Livemint", "companies/l", "Business", "Companies"], ["CNBC-TV18", "photos/m", "Business", "Companies"], ["The Hindu", "business/n", "Business", ""],
+];
+const words = "alpha bravo copper delta ember falcon granite harbor indigo jasmine kettle lantern marble nectar orchid".split(" ");
+const items = MADE.map(([site, p, sec], i) => ({ id: "x" + i, title: `Plain ${words[i]} headline`, link: `https://${HOSTS[site]}/${p}`, summary: "", site, sources: [sec], published: new Date(Date.now() - (i + 5) * 60e3).toISOString(), seen: null }));
+let failed = 0; const check = (ok, what) => { console.log(`${ok ? "OK  " : "FAIL"} ${what}`); if (!ok) failed++; };
+const errors = [], browser = await chromium.launch(), url = `http://localhost:${server.address().port}/`;
+await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [1280, "light"], [1280, "dark"]].map(async ([width, theme]) => {
+  const ctx = await browser.newContext({ viewport: { width, height: 800 }, ...(width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+  await ctx.addInitScript(t => Object.assign(localStorage, { theme: t, tourBanOff: "1", instBanOff: String(Date.now()), lastSeen: String(Date.now()) }), theme);
+  await ctx.route("https://api.mktflash.in/**", r => new URL(r.request().url()).pathname === "/"
+    ? r.fulfill({ json: { updated: new Date().toISOString(), code: 1, feeds: 5, sections: [], sites: Object.keys(HOSTS), errors: [], v: "a", items }, headers: { "access-control-allow-origin": "*" } })
+    : r.fulfill({ status: 503, body: "" }));
+  const p = await ctx.newPage(), w = `${width} ${theme}: `;
+  p.on("pageerror", e => errors.push(w + e.message));
+  await p.goto(url); await p.waitForSelector("#feed .item");
+  const shown = () => p.$$eval("#feed .item[data-id]", l => l.map(x => x.dataset.id));
+  const idsOf = (site, part) => MADE.flatMap((m, i) => m[0] === site && (!part || m[3] === part) ? ["x" + i] : []);
+  const tap = sel => p.locator("#sitePanel " + sel).click();
+  const part = (s, x) => `[data-part="${s}|${x}"]`, state = sel => p.getAttribute("#sitePanel " + sel, "aria-pressed");
+  const n0 = (await shown()).length;
+  await p.click("#siteBtn");
+  check(n0 === MADE.length, w + "all headlines shown at first");
+  const listed = await p.$$eval("#sitePanel [data-part]", l => l.map(x => x.dataset.part + "=" + x.querySelector("small").textContent));
+  const want = {}; for (const [s, , , x] of MADE) if (x) want[s + "|" + x] = (want[s + "|" + x] || 0) + 1;
+  check(listed.slice().sort().join() === Object.entries(want).map(([k, n]) => k + "=" + n).sort().join(), w + "each headline counted in the right section, once");
+  if (shots) await p.screenshot({ path: `${shots}/open-${width}-${theme}.png` });
+  await tap(part("NDTV Profit", "Life & sport"));
+  let now = await shown();
+  check(now.length === n0 - 2 && !idsOf("NDTV Profit", "Life & sport").some(i => now.includes(i)), w + "one section off: only its headlines go");
+  check(await state('[data-site="NDTV Profit"]') === "mixed" && await p.$eval("#siteBtn", b => b.classList.contains("on")), w + "its source shows a dash, the Sources button is lit");
+  await tap('[data-site="NDTV Profit"]'); check((await shown()).length === n0 && !await p.$eval("#siteBtn", b => b.classList.contains("on")), w + "tap on the source brings them back");
+  await tap('[data-tp="none"]'); check((await shown()).length === 0, w + "Deselect all");
+  await tap(part("Business Standard", "Markets")); now = await shown();
+  check(now.join() === idsOf("Business Standard", "Markets").join(), w + "then one section: only that");
+  await tap(part("Business Standard", "Economy")); await tap(part("Business Standard", "World"));
+  check(await state('[data-site="Business Standard"]') === "true" && (await shown()).length === 3, w + "all its sections ticked = whole source");
+  for (const x of ["Markets", "Economy", "World"]) await tap(part("Business Standard", x));
+  check((await shown()).length === 0 && await state('[data-site="Business Standard"]') === "false", w + "last section off = source off, feed empty");
+  await tap('[data-tp="all"]'); check((await shown()).length === n0, w + "Select all");
+  await tap(part("Livemint", "Companies")); check(await state('[data-site="Livemint"]') === "false" && (await shown()).length === n0 - 1, w + "only section off = source off, others stay");
+  await tap(part("Livemint", "Companies")); check((await shown()).length === n0, w + "and on again = no filter");
+  await tap(part("Economic Times", "World"));
+  await tap(".sectog"); check(await p.locator("#sitePanel [data-part]").count() === 0 && await state('[data-site="Economic Times"]') === "mixed" && (await shown()).length === n0 - 1, w + "switch closes every section, the choice stays");
+  if (shots) await p.screenshot({ path: `${shots}/closed-${width}-${theme}.png` });
+  check(await p.evaluate(() => { const o = document.querySelector("#sitePanel"); return document.documentElement.scrollWidth <= innerWidth && [...o.querySelectorAll("*")].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= -1 && r.right <= innerWidth + 1); }) && o.querySelector(".tp-find").scrollWidth <= o.querySelector(".tp-find").clientWidth; }), w + "nothing runs off the side");
+  await p.reload(); await p.waitForSelector("#feed .item"); await p.click("#siteBtn");
+  check(await p.locator("#sitePanel [data-part]").count() === 0, w + "closed stays closed after a reload");
+  await tap(".sectog"); check(await p.locator("#sitePanel [data-part]").count() === listed.length, w + "switch opens them again");
+  await ctx.close();
+}));
+check(!errors.length, "no page errors " + errors.join(" | "));
+await browser.close(); server.close();
+console.log(failed ? `${failed} failed` : "All passed"); process.exit(failed ? 1 : 0);
