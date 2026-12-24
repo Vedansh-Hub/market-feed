@@ -1426,6 +1426,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   "What if" = a wide question bar under the title. "Share-price talk" hidden until tapped. Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
   Tests: test/check-radar.mjs (deploy-worker.yml); real-AI rehearsal = workflow "Important AI check", models = radar-e2e (~$1.20).
   Later, after this works: YouTube business channels, exchange filings (owner, 22 Dec).
+  **Company tab = Waves (owner, 24 Dec: companies stay the same, stories are hundreds a day, so look company first; picked from 8 clickable drafts, project files
+  radar/company-board/):** `V.company` + `layWaves` in radar.html: the company is the red source, every day with news one wave round it, newest closest, cards hang from
+  their wave by a chain (cards are measured, then placed: nothing may cover anything). ≥821 px sideways (drag, arrows, ← →), phones downwards; the row of days sticks under
+  the menu. Policy (no day of its own) = last wave. Companies A to Z in a row, quiet ones after the others, each a small radar with today's stories as dots. Description, what
+  moves it and "Take off" are under "About the company". Only on this tab the page's top is slim (no logo, What if, costs). Test: test/check-radar-waves.mjs (Playwright, local).
 - **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
   pick of 8). On /radar readers get this moving teaser, devices with the Console key the real page: the script takes devgate.js's place in radar.html's <head>
   (sets MKTDevLocked, html.tzlock). It plays by itself (owner: a visitor "is not going to toggle them all", must want to wait). It opens by filling an example watchlist of 25, name by name with its dot on the radar (`intro`; owner, 22 Dec: must not look like a generic analysis of all stocks), and the radar's corner keeps saying "Your watchlist · 25 companies". The full list stays 2 s (6.5 s in all). Then 7 stories, ~5-6.6 s each (owner, 22 Dec: 2 s shorter) =
@@ -1631,6 +1636,7 @@ node test/check-chat-room.mjs # chat room: posting rules, reports, owner control
 node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule, AI answers (node:sqlite)
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
+node test/check-radar-waves.mjs    # Playwright: Radar's Company tab (waves), 5 screen sizes, made-up matches
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
 node test/check-chat-switch.mjs    # Playwright: chat stays on screen from page to page
