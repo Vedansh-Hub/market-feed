@@ -52,14 +52,14 @@ const wide = page => page.evaluate(() => document.documentElement.scrollWidth - 
 
 const only = process.argv[3]; // "wide" or "phone": just that half
 if (only !== "phone") {
-for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [1001, "light"]]) {
+await Promise.all([[1920, "light"], [1366, "dark"], [1280, "light"], [1001, "light"]].map(async ([w, theme]) => {
   const { page, ctx, seen } = await open(w, { theme });
   const h0 = await box(page, ".item h3"), top0 = await box(page, ".top"), icon0 = await box(page, "#chatBtn");
   check(seen.chat === 0 && !await page.locator("#chatFrame").count(), `${w}: chat isn't loaded until opened`);
   await page.click("#chatBtn");
   const f = page.frameLocator("#chatFrame"); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(400);
   const pane = await box(page, "#chatPane"), top = await box(page, ".top"), it = await box(page, ".item"), h1 = await box(page, ".item h3");
-  check(Math.abs(pane.x + pane.width - top0.x - top0.width) < 1.5 && pane.y <= 4.5 && Math.abs(top.x + top.width - pane.x) < 1.5, `${w}: panel up to the top, its right edge in line with the page, top bar ends at it`);
+  check(Math.abs(pane.x + pane.width - w) < 1.5 && top.x === 0 && pane.y <= 4.5 && Math.abs(top.x + top.width - pane.x) < 1.5, `${w}: panel up to the top, page full screen beside it`);
   const fits = () => page.evaluate(() => {
     const t = document.querySelector(".top").getBoundingClientRect(), all = [...document.querySelectorAll(".top :is(button,a,.mkt,.livetag,.viewers,.brand)")].filter(e => e.getClientRects().length && !e.closest(".tpanel")).map(e => [e, e.getBoundingClientRect()]);
     for (const [e, r] of all) if (r.left < t.left || r.right > t.right + .5) return "outside: " + (e.id || e.className || e.textContent);
@@ -74,7 +74,7 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   await page.click("#searchBtn"); bad = await fits(); check(!bad && (await box(page, "#q")).width > 90, `${w}: search opens beside the filters (${Math.round((await box(page, "#q")).width)} px) ${bad}`); await page.click("#qClose");
   await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(150);
   check((await box(page, "#chatPane")).y === 0, `${w}: scrolled: the panel touches the top edge`); await page.evaluate(() => scrollTo(0, 0));
-  check(Math.abs(h1.x - h0.x) < 1 && Math.abs(it.x + it.width - pane.x) < 1.5, `${w}: headlines start where they did and end at the panel (${Math.round(it.width)} px)`);
+  check(Math.abs(h1.x - (h0.x - top0.x)) < 1 && Math.abs(it.x + it.width - pane.x) < 1.5, `${w}: headlines start at the left and end at the panel (${Math.round(it.width)} px)`);
   check(await wide(page) <= 0 && await f.locator("html").evaluate(e => e.scrollWidth <= e.clientWidth), `${w}: no sideways scroll`);
   check(await f.locator("header").isHidden() && await f.locator("html").evaluate(e => getComputedStyle(e).colorScheme) === theme, `${w}: no second top bar, same ${theme} look`);
   check(await page.evaluate(() => { const a = document.querySelector('.day .dchip'), b = document.querySelector('.day .dhint'); return !b?.getClientRects().length || b.firstElementChild.getBoundingClientRect().left > a.getBoundingClientRect().right; }), `${w}: date bar doesn't overlap`);
@@ -84,7 +84,7 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   const t2 = await box(page, ".top"), i2 = await box(page, "#chatBtn");
   check(t2.width === top0.width && Math.abs(t2.height - top0.height) < 1 && Math.abs(i2.x - icon0.x) < 2 && await page.locator("#moreBtn").count() === 0 && await page.locator(".tools > #imp").count() === 1, `${w}: closing brings the normal top bar back ${[t2.width, top0.width, t2.height, top0.height, i2.x, icon0.x].map(Math.round)}`);
   await ctx.close();
-}
+}));
 // A small window or a chat dragged wide: the top bar keeps its parts on two or three lines, nothing cut off
 await Promise.all([[1366, 480], [1366, 420], [1280, 300], [1100, 360], [1001, 480]].map(async ([w, cw]) => {
   const { page, ctx } = await open(w, { ls: { chatPane: "1", chatPaneW: String(cw), adminKey: "x" } });
