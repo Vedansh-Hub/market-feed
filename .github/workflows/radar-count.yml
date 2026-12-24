@@ -29,3 +29,5 @@ jobs:
           q "waiting now, any day" "SELECT (SELECT COUNT(*) FROM radar_story WHERE st = 'new') AS stories, (SELECT COUNT(*) FROM radar_req) AS requests"
           q "notes" "SELECT k, substr(v, 1, 200) AS v FROM meta WHERE k IN ('radar_read_n', 'radar_capped', 'radar_read_at', 'radar_started')"
           q "AI use" "SELECT day, model, batch, SUM(n) AS n FROM ai_use WHERE page = 'Radar' AND day >= date('$DAY', '-1 day') GROUP BY day, model, batch"
+          q "AI use in tokens" "SELECT day, model, batch, n, i, o, cr, cw5, cw1 FROM ai_use WHERE page = 'Radar' AND day >= date('$DAY', '-1 day') ORDER BY day, model, batch"
+          q "companies' description lengths" "SELECT COUNT(*) AS n, SUM(LENGTH(about)) AS chars FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow)"
