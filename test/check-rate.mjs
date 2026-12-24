@@ -55,12 +55,13 @@ check((await (await nokey.fetch(new Request("https://rater/rate", { method: "POS
     if (!/first pass/.test(system[0].text)) { tagOnly++; return { stop_reason: "end_turn", content: [{ type: "text", text: '{"tags":["RBI"]}' }] }; }
     haiku++;
     if (/garbled/i.test(t)) return { stop_reason: "end_turn", content: [{ type: "text", text: "no idea" }] };
-    return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ screen: /war/i.test(t) ? "major" : /maybe/i.test(t) ? "unsure" : "routine", tags: /war/i.test(t) ? ["GEOPOLITICS"] : [] }) }] };
+    return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ screen: /war/i.test(t) ? "major" : /cricket/i.test(t) ? "off" : /party row/i.test(t) ? "politics" : /maybe/i.test(t) ? "unsure" : "routine", tags: /war/i.test(t) ? ["GEOPOLITICS"] : [] }) }] };
   } } };
-  const o2 = await r2.fetch(new Request("https://rater/rate", { method: "POST", body: JSON.stringify([{ id: "w", title: "War breaks out", site: "X" }, { id: "m", title: "Maybe a policy", site: "X" }, { id: "s", title: "Stocks to watch", site: "X" }, { id: "g", title: "Garbled RBI", site: "X" }]) })).then(r => r.json());
+  const o2 = await r2.fetch(new Request("https://rater/rate", { method: "POST", body: JSON.stringify([{ id: "w", title: "War breaks out", site: "X" }, { id: "m", title: "Maybe a policy", site: "X" }, { id: "s", title: "Stocks to watch", site: "X" }, { id: "g", title: "Garbled RBI", site: "X" }, { id: "c", title: "Cricket score", site: "X" }, { id: "p", title: "Party row", site: "X" }]) })).then(r => r.json());
   const by = id => o2.find(x => x.id === id)?.ai;
-  check(haiku === 4 && opus === 3, `screen: every headline screened once, only non-routine ones sent to Opus (screen ${haiku}, Opus ${opus})`);
+  check(haiku === 6 && opus === 3, `screen: every headline screened once, only non-routine ones sent to Opus (screen ${haiku}, Opus ${opus})`);
   check(by("s")?.l === "normal" && by("s")?.sc === 1 && JSON.stringify(by("s")?.t) === "[]", "screen: a routine headline is stored as normal (sc: 1), never rated by Opus");
+  check(by("c")?.off === "off" && by("p")?.off === "politics" && by("s")?.off === undefined && by("w")?.off === undefined, "screen: sport, entertainment and party politics are marked off, never rated by Opus");
   check(by("w")?.l === "major" && JSON.stringify(by("w")?.t) === '["GEOPOLITICS"]' && by("m")?.l === "normal" && by("m")?.sc === undefined, "screen: unsure/major ones get Opus's level + the screen's tags");
   check(by("g")?.l === "normal" && tagOnly === 1 && JSON.stringify(by("g")?.t) === '["RBI"]', "screen: an unreadable screen answer falls back to Opus + the separate tag call");
 }

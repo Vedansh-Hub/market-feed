@@ -324,6 +324,7 @@ export class Rater {
         if (sep && this.env.AI_SCREEN !== "0") {
           const s = await this.run({ ...job, kind: "screen" });
           if (s && s.screen === "routine") return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1 } };
+          if (s && (s.screen === "off" || s.screen === "politics")) return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1, off: s.screen } }; // kept off the live feed
           if (s) {
             const ai = await this.run(job);
             if (ai) ai.t = s.t;

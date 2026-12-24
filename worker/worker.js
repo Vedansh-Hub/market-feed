@@ -451,7 +451,7 @@ export class Hub {
     // Also ones published earlier that only reached us these days (`rev` = when a row was last written).
     for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? OR rev >= ? ORDER BY published DESC LIMIT ?", from, Date.parse(from), MEM_MAX)) {
       const it = JSON.parse(r.json);
-      if (arrivedAt(it) < from) continue;
+      if (arrivedAt(it) < from || it.ai?.off) continue; // off = archive only (sport, entertainment, party politics)
       delete it.image; // pictures are no longer sent (review 2.5); older stored headlines still had one
       // A story can't be published after we first saw it: undo re-stamps stored before 17 Dec.
       if (it.seen && it.published > it.seen) it.published = it.seen;
@@ -755,6 +755,7 @@ export class Hub {
       if (!it) { late.push(r); continue; }
       it.ai = { l: r.ai.l, w: r.ai.w || "" };
       if (Array.isArray(r.ai.t)) it.ai.t = r.ai.t.slice(0, 4).map(String);
+      if (r.ai.off) it.ai.off = String(r.ai.off);
     }
     if (late.length) this.applyAi(late, false);
     for (const it of list) {
@@ -792,18 +793,23 @@ export class Hub {
     }, waits[step]);
   }
   // Held headlines that are final (or out of time) join the list: stored, version bumped, pushed together.
+  // Ones with `ai.off` (sport, entertainment, party politics; owner, 24 Dec) are only stored: they go to the Archive,
+  // never into the live list, so no page, count, notification or story ever sees them. (An "off" answer that comes after
+  // the 30 s limit is ignored in applyAi: a headline readers already have is never taken away.)
   release(list) {
-    const now = new Date().toISOString(), out = [];
+    const now = new Date().toISOString(), out = [], off = [];
     for (const it of list) {
       if (this.held.get(it.id) !== it) continue; // already out
       this.held.delete(it.id);
       if (it.seen) { it.hw = Math.max(0, Date.parse(now) - Date.parse(it.seen)); it.seen = now; } // hw = ms held; seen = when readers got it (⚡ honest)
+      if (it.ai?.off) { off.push(it); continue; }
       this.items.set(it.id, it);
       out.push(it);
     }
-    if (!out.length) return 0;
+    if (!out.length && !off.length) return 0;
     const rev = this.rev = Math.max(Date.now(), this.rev + 1);
-    for (const it of out) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    for (const it of [...out, ...off]) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    if (!out.length) return 0;
     this.trimMemory();
     this.bump();
     this.push(out);
@@ -1146,6 +1152,13 @@ async function forceState(db) {
   try { return JSON.parse(row?.v || "{}"); } catch { return {}; }
 }
 
+// Headlines kept off the live feed in the last 3 days (sport, entertainment, party politics; owner, 24 Dec), for the
+// Console: how many, and the newest 200 so mistakes can be spotted.
+export async function offList(db, now = Date.now()) {
+  const rows = await db.all("SELECT json FROM items WHERE published >= ? AND json_extract(json, '$.ai.off') IS NOT NULL ORDER BY published DESC", new Date(now - 3 * 864e5).toISOString());
+  return { n: rows.length, list: rows.slice(0, 200).map(r => { const it = JSON.parse(r.json); return { t: it.title, u: it.link, s: it.site, at: it.published, k: it.ai.off }; }) };
+}
+
 // The owner teaches Important (18 Dec): POST /ai/teach {id, title, site, level, ai} with the master key.
 // Saved in D1 (ai_teach, examples for Opus), applied to the headline at once (wins over Opus).
 // GET /ai/status: the Rater's day count, cap and last error (master key too).
@@ -1159,7 +1172,7 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/console") {
     const part = async f => { try { return await f(); } catch (e) { return { error: e.message }; } };
     const db = env.ARCHIVE ? d1(env.ARCHIVE) : null;
-    const [feed, ai, push, pib, reads, teach, visitors, cost] = await Promise.all([
+    const [feed, ai, push, pib, reads, teach, visitors, cost, off] = await Promise.all([
       part(async () => (await hub(env).fetch("https://hub/console", { headers: { "X-Hub-Seq": String(CODE_SEQ) } })).json()),
       part(async () => env.RATER ? (await rater(env).fetch("https://rater/status")).json() : null),
       part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
@@ -1171,10 +1184,11 @@ async function aiAnswer(request, env, url) {
         return { marks: m?.n || 0, lastMark: m?.last || null, major: m?.major || 0, notable: m?.notable || 0, guideV: g?.v || 0, guideAt: g?.at || null }; }),
       part(async () => env.STATS ? (await statsDO(env).fetch("https://stats/report")).json() : null),
       part(async () => env.ARCHIVE ? costReport(env.ARCHIVE, 35) : null),
+      part(async () => db ? offList(db) : null),
     ]);
     // Live feed readers come from the hub (it holds their connections); the other pages from Stats.
     // (code 142: visitors.live.home now comes from Stats itself: the live feed keeps a counter connection too)
-    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost });
+    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost, off });
   }
   // Insights marks (21 Dec, owner: hide / 1-3 stars / back to the AI on any pick; the newest marks teach Opus).
   // POST /ai/reads/mark {id, own, r}.

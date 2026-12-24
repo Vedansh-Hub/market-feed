@@ -119,6 +119,27 @@ check(n === 2 && pushed.length === 2, "changed headlines are pushed again");
   late(); await new Promise(r => setTimeout(r, 20));
   check(hub2.pushed.length === 2 && hub2.pushed[1].l === "normal", "the late rating then updates it live");
 
+  // Sport, entertainment, party politics (owner, 24 Dec): stored for the Archive, never on the live list
+  {
+    const hub4 = mk(), saved = [], told = [];
+    hub4.sql = { exec: (q, ...a) => { if (/^INSERT/.test(q)) saved.push(a[0]); return { toArray: () => [] }; } };
+    hub4.notifySoon = l => told.push(...l.map(x => x.id));
+    let bumps = 0; hub4.bump = () => bumps++;
+    const film = nh({ id: "f1x", title: "Film review: a dull thriller", site: "NDTV Profit" }), ok = nh({ id: "k1x", title: "Quarterly tyre exports climb", site: "Mint" });
+    const answer = l => ({ HOLD_MAX_MS: "500", RATER: { idFromName: () => "id", get: () => ({ fetch: async (u, init) => new Response(JSON.stringify(JSON.parse(init.body).map(x => ({ id: x.id, ai: { l: "normal", w: "", t: [], ...(x.id === "f1x" ? { off: "off" } : {}) } })))) }) } });
+    hub4.env = answer();
+    hub4.holdUntilFinal([film, ok]);
+    await new Promise(r => setTimeout(r, 30));
+    check(saved.includes("f1x") && !hub4.items.has("f1x") && !hub4.pushed.some(x => x.id === "f1x") && !told.includes("f1x") && !hub4.held.has("f1x"), "off the feed: stored for the Archive, not listed, not pushed, no notification");
+    check(hub4.items.has("k1x") && hub4.pushed.length === 1 && bumps === 1, "…and the headline next to it goes out as usual");
+    hub4.holdUntilFinal([{ ...film }]);
+    await new Promise(r => setTimeout(r, 30));
+    check(bumps === 1 && hub4.pushed.length === 1, "only off headlines: nothing is sent to readers");
+    hub4.items.set("f1x", { ...film, ai: undefined });
+    hub4.applyAi([{ id: "f1x", ai: { l: "normal", w: "", off: "off" } }], false);
+    check(hub4.items.has("f1x") && !hub4.items.get("f1x").ai.off, "an answer after the 30 s limit never takes away a headline readers already have");
+  }
+
   // AI down: released (plain) as soon as the calls fail
   const hub3 = mk(); hub3.items.set("h", head);
   const down = nh({ id: "d1", title: "Another headline", site: "Mint" });
