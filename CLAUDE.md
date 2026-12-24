@@ -943,7 +943,6 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   there; Search open (html.sopen) shows the box in the frozen top bar. `bnavScroll`: down >12 px = bar slides away, up = back,
   always shown above 120 px. --bnh = visible bar height: #toTop, #toast, #trayBack sit above it. Wider screens: tiles go back
   in their old order with their `.ssep` lines. Pill chevrons hidden ≤380 px.
-- **Red 4 px line on top of the pages (`.wrap` border-top): computers only (owner, 24 Dec: not on phones, ≤600 px).** Transparent there, not removed: menu.js reads its width.
 - **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
   PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
 - **Install icon (19 Dec, owner: first-time readers never saw the install banner):** `#installBtn` (download arrow) right of
