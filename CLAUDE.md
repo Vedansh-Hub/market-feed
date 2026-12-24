@@ -1442,11 +1442,15 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   The "What if" question bar went on 24 Dec (owner: "useless"; its Worker part is unused, don't bring it back). "Share-price talk" hidden until tapped. No cost card on the page since 24 Dec (owner: Radar has its own key; `#note` still says when the day's limit is used up or the AI fails). Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
   Tests: test/check-radar.mjs (deploy-worker.yml); real-AI rehearsal = workflow "Important AI check", models = radar-e2e (~$1.20).
   Later, after this works: YouTube business channels, exchange filings (owner, 22 Dec).
-  **Company tab = Waves (owner, 24 Dec: companies stay the same, stories are hundreds a day, so look company first; picked from 8 clickable drafts, project files
-  radar/company-board/):** `V.company` + `layWaves` in radar.html: the company is the red source, every day with news one wave round it, newest closest, cards hang from
-  their wave by a chain (cards are measured, then placed: nothing may cover anything). ≥821 px sideways (drag, arrows, ← →), phones downwards; the row of days sticks under
-  the menu. Policy = last wave; policies new or changed AFTER 24 Dec stand on the day the Policy page was updated (owner, 24 Dec; `base` = the first load), move to the last wave once older than the chosen period, and a changed one shows only in its new version. Companies A to Z in a row, quiet ones after the others, each a small radar with today's stories as dots. Description, what
-  moves it and "Take off" are under "About the company". Only on this tab the page's top is slim (no logo). Test: test/check-radar-waves.mjs (Playwright, local).
+  **Company tab = one red thread (owner, 24 Dec evening; after radar boards and waves ("fine but not great"); drafts in project files radar/company-ideas/ + company-thread/):**
+  `V.company` + `thread` / `layThread` / `pull` in radar.html. Top: one big name (tap = all companies with search, A to Z / busiest), previous / next company with news either side, one line
+  "4 new today, 49 in 7 days · About it" (the period is a menu; About it = description, what moves it, Take off), a coloured bar of topics = the filter. Under it sources + days, which stay on top.
+  Stories hang left and right of the thread (≤820 px: thread at the left edge), newest day first; it turns red as you scroll. **Earlier headlines** stand under a story ("Earlier in this story") and under
+  a topic's last story on the newest day; a topic with nothing new still shows its last two ("Before that"). Tried and turned down: a "What it does" box, meanings beside topics, coloured thread,
+  sides with a meaning, short past. Counts leave out the tracker's policies and official figures older than the period (`kept`). Policies new or changed after 24 Dec stand on the day the Policy page was
+  updated, the rest come last ("Tracker"). A repaint keeps the story being read in place. Test: test/check-radar-thread.mjs (Playwright, local).
+  **Watchlist lines (owner, same evening):** switch "Lines" on top (localStorage "radarLines", synced, on by default) = one line per topic in each card with a dot for every story of the last 15 days,
+  no headlines (`lineBox`); a tap opens the company. This is the one kind of news allowed in the Watchlist.
 - **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
   pick of 8). On /radar readers get this moving teaser, devices with the Console key the real page: the script takes devgate.js's place in radar.html's <head>
   (sets MKTDevLocked, html.tzlock). It plays by itself (owner: a visitor "is not going to toggle them all", must want to wait). It opens by filling an example watchlist of 25, name by name with its dot on the radar (`intro`; owner, 22 Dec: must not look like a generic analysis of all stocks), and the radar's corner keeps saying "Your watchlist · 25 companies". The full list stays 2 s (6.5 s in all). Then 7 stories, ~5-6.6 s each (owner, 22 Dec: 2 s shorter) =
@@ -1655,7 +1659,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-radar-live.mjs     # Playwright: Radar's News tab, 9 screen sizes, the place you left, 70 companies, made-up matches
 node test/check-radar-place.mjs    # Playwright: Radar's "You left here" on two synced devices
-node test/check-radar-waves.mjs    # Playwright: Radar's Company tab (waves), 5 screen sizes, made-up matches
+node test/check-radar-thread.mjs   # Playwright: Radar's Company tab (thread) + Watchlist lines, 5 screen sizes, made-up matches
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
 node test/check-chat-switch.mjs    # Playwright: chat stays on screen from page to page
