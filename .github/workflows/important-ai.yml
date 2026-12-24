@@ -39,6 +39,7 @@ jobs:
           if [ "${{ inputs.models }}" = "group-test" ]; then node test/ai-group-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "batch-usage" ]; then node test/ai-batch-usage.mjs 24; exit 0; fi
           if [ "${{ inputs.models }}" = "sift-feeds-test" ]; then node test/ai-sift-feeds-test.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "missed-test" ]; then node test/ai-missed.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "off-test" ]; then node test/ai-off-test.mjs ${{ inputs.compare }}; exit 0; fi
           if [ "${{ inputs.models }}" = "screen-test" ]; then node test/ai-screen-test.mjs 4000; exit 0; fi
           if [ "${{ inputs.models }}" = "red-summaries" ]; then node test/ai-notable-summaries.mjs major; exit 0; fi
