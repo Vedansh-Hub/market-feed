@@ -55,6 +55,27 @@ const h3 = page => page.evaluate(() => document.querySelector(".item h3 a").getC
 const at = page => page.evaluate(() => { const l = document.querySelector(".top").getBoundingClientRect().bottom, e = [...document.querySelectorAll(".item")].find(e => e.getBoundingClientRect().bottom > l); return [e.dataset.id, e.getBoundingClientRect().top]; });
 const topOf = (page, id) => page.evaluate(id => [...document.querySelectorAll(".item")].find(e => e.dataset.id === id).getBoundingClientRect().top, id);
 
+// The top row stays one line with the widest texts it can have (owner, 24 Dec: "drifted lower"), chat closed and open
+await Promise.all([[1428, 100], [1428, 130], [1280, 100], [1240, 100], [1211, 100], [1156, 100], [1101, 100], [1001, 100]].map(async ([w, size]) => {
+  const { page, ctx } = await open(w, { ls: { adminKey: "x", fontSize: String(size) } });
+  for (const chat of [false, true]) {
+    if (chat) { await page.click("#chatBtn"); await page.frameLocator("#chatFrame").locator("#msgIn").waitFor(); await page.waitForTimeout(400); }
+    const bad = await page.evaluate(() => {
+      const $ = s => document.querySelector(s), bad = [];
+      $("#live").hidden = false; $("#viewers").lastChild.textContent = "999"; $("#nHot").textContent = "188"; $("#nSoft").textContent = "888";
+      for (const label of ["Closing session", "Markets closed", "Markets open"]) for (const live of ["Live", "Connecting…"]) { // the people count shows only while Live
+        $("#mkt .mlab").textContent = label; $("#live").textContent = live; $("#viewers").hidden = live !== "Live";
+        const b = $(".brand").getBoundingClientRect(), t = $(".tools").getBoundingClientRect(), s = $(".status").getBoundingClientRect(), slim = document.documentElement.classList.contains("chatslim");
+        if (t.top > b.bottom || (!slim && s.top > b.bottom) || s.height > 45) bad.push(`${label} + ${live}: ${Math.round([...document.querySelectorAll('.brand,.status,.tools')].reduce((n, e) => n + e.offsetWidth, 32) - $('.top').clientWidth + 40)} px too wide`);
+      }
+      return bad;
+    });
+    check(!bad.length, `${w} at ${size}%: top row on one line, chat ${chat ? "open" : "closed"} ${bad}`);
+    if (!chat) await shot(page, `top-${w}-${size}`);
+  }
+  await ctx.close();
+}));
+
 await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 1000, 1, "light"], [2560, 1300, 1, "dark"]].map(async ([w, height, scale, theme]) => {
   const { page, ctx } = await open(w, { theme, height, scale }), n = `${w}: `;
   const top = await box(page, ".top"), acts = await page.locator(".item .acts").first().evaluate(e => getComputedStyle(e).flexDirection);

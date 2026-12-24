@@ -46,6 +46,7 @@ window.MKTSize = () => {
   const max = Math.round(1240 / Math.min(1, z)); // smaller text: the page keeps its width on the screen, bigger: it grows
   d.setProperty("--wz", z); d.setProperty("--wmax", max + "px"); d.setProperty("--iz", wide ? 1 : v / 100);
   document.documentElement.classList.toggle("laymid", wide && innerWidth / z <= 1150); // little room, counted in the page's own px
+  for (const [c, w] of [["top1", 1210], ["top2", 1155], ["top3", 1100]]) document.documentElement.classList.toggle(c, wide && innerWidth / z <= w); // top row stays ONE line
   return { v, z };
 };
 MKTSize();
@@ -953,8 +954,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .search{padding:10px 0 4px}
   .search > .filters{padding:0;border:0;flex:none}
 }
-html.laymid .cdate{display:none} /* Medium screens: the header clock shows the time only (the date is above the headlines) */
-@media(min-width:721px) and (max-width:1000px){.cdate{display:none}}
+/* The top row must stay ONE line (owner, 24 Dec: three-digit counts pushed the switch and the icons under the logo). The header
+   clock shows the time only (the date is right below, above the headlines); narrower windows also drop IST + seconds, then the
+   clock, then the words beside the two dots. Checked with the widest texts in test/check-size.mjs. */
+.cdate{display:none}
+html.top1:not(.chatopen) #clock :is(.cist,.csec),html.top2:not(.chatopen) #mkt :is(.msep,#clock),html.top3:not(.chatopen) .lvl .lw{display:none}
 @media(min-width:721px) and (max-width:1000px){
   /* Tablets / small laptops: the status line gets its own row under the logo */
   .status{order:3;width:100%}
