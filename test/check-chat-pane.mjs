@@ -176,7 +176,7 @@ for (const [w, theme] of [[360, "light"], [412, "dark"]]) {
   let p = await box(page, "#chatPane"); const top = await box(page, ".top");
   check(await mode() === "half" && Math.abs(p.y + p.height - 740) < 2 && p.width === w && p.y > top.y + top.height + 100, T + `opens over the lower half (from ${Math.round(p.y)} px)`);
   check(await y() === y0, T + "the feed above didn't move");
-  check(await f.locator("#newsline").isHidden() && await f.locator(".tools").isHidden(), T + "half: no headline line, no tools row");
+  check(await f.locator("#newsline").isHidden() && await f.locator("#findBtn").isVisible() && await f.locator("#rules summary").isVisible() && await f.locator("#adminBtn").count() === 0, T + "half: no headline line; search and rules in the title row, no admin menu for readers");
   check(await page.locator(".pg-mbtn").isHidden() && await page.locator("#toTop").isHidden(), T + "round buttons out of the way");
   const last = () => f.locator("#room .m").last().evaluate(e => { const c = document.querySelector("#compose .in").getBoundingClientRect().top, b = e.getBoundingClientRect().bottom; return b <= c + 1 && b > c - 80; });
   check(await last(), T + "newest message above the box"); await shot(page, `phone-half-${w}`);

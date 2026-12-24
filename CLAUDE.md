@@ -948,6 +948,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   goes back after. Finger or mouse is read from the tap (html.touch), not from the phone's own claim. Time limits unchanged: Edit 15 min, Delete 10 min.
   **MKT Flash's own messages can be edited (24 Dec, owner):** on devices with adminKey, any time (admin/room {action:"edit", id, text}; official
   messages only, never a member's); shows "edited"; a pinned copy follows every edit (`edited()`).
+  **One row at the top of the chat (owner, 24 Dec; picked menu A "list" + rule book icon, project files chat/one-row/sheet.png):** the tools row is GONE everywhere
+  (older notes about `.tools` / `#tright` rows on /chat are history). Title row = search · rules (book, `#rules`, opens a `.pop` card) · − / + · on devices with
+  adminKey a four-squares menu (`#adminBtn` → `#adminMenu`: Post as MKT Flash switch, Slow mode Off/10 s/30 s/1 min, Start a poll, Starred). A new admin tool = one more
+  `.arow` there. Members' "★ n" sits after search; slow mode shows to members as the message box's hint. Phones: search + rules also in half height.
 - **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
