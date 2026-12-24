@@ -924,8 +924,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   into the empty screen edge is not consistent); `.wrap` gets padding-right `--cpw` (300-480, drag the edge, "chatPaneW"), the top bar never moves, the
   headline being read stays put. Loaded only when opened, after the headlines; closing removes the frame (= left the chat; a half-written
   message is kept). "chatPane" = 1 → open next time (device only). Share → Chat lands in the open panel (`MKTShareIn`); a headline in the chat that is
-  on the feed says "Show in the feed" and jumps there. "↗" in its title = the full page. Phones, narrower windows and the other
+  on the feed says "Show in the feed" and jumps there. "↗" in its title = the full page. Windows of 601-1000 px and the other
   pages still open /chat. Test: test/check-chat-pane.mjs (Playwright, local).
+  **Phones ≤600 px (owner, 24 Dec; picked "slides up from below" from 4 drafts, project files chat/phone/, + "headline on top" ONLY in full
+  screen):** the same panel as a sheet (html.chatsheet; `sheetSet("half"|"full"|"")`, `sheetFit`, `sheetDrag`): half = lower 55%, feed runs
+  above it; full (html.chatfull) = dragged up by the Chat title, the ⌃ button, or while typing (back to half when the keyboard goes) and shows
+  the newest headline of the current view (`paneNews` → chat.html `#newsline`, tap = half + that headline). Half hides the tools row (rules,
+  search). Drag down / ✕ / the phone's Back close it (one history step, state {chat:1}). Headlines behind it don't count as seen (`sheetCovers`).
+  Never opens by itself on a phone. The menu button and ↑ hide while it's open.
 - **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
@@ -1552,7 +1558,7 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
-node test/check-chat-pane.mjs      # Playwright: chat beside the feed on computers, phones unchanged
+node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```

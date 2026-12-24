@@ -88,6 +88,19 @@ for (const [name, opts] of [
     await mp.screenshot({ path: "safari-shots/Desktop-Safari-chat-beside.png" });
     await mp.click("#chatBtn"); await mp.waitForTimeout(500);
     ok(await mp.evaluate(() => !document.querySelector("#chatFrame")?.getClientRects().length), "Chat closes again");
+  } else { // phones: a sheet over the lower half; full screen has the newest headline on top
+    await mp.click(".pg-mbtn"); await mp.click('.pg-mlist [data-m="chat"]');
+    const fr = mp.frameLocator("#chatFrame"), room = await fr.locator("#room > *").first().waitFor({ timeout: 15000 }).then(() => true, () => false);
+    await mp.waitForTimeout(1200);
+    const b = await mp.locator("#chatPane").boundingBox(), vh = await mp.evaluate(() => document.documentElement.clientHeight);
+    ok(room && b.y > vh * .3 && Math.abs(b.y + b.height - vh) < 3, `Chat slides up over the lower half (from ${Math.round(b.y)} of ${vh} px)`);
+    await mp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-chat-half.png` });
+    await fr.locator("#paneFull").click(); await mp.waitForTimeout(500);
+    ok(await fr.locator("#newsline").isVisible() && (await mp.locator("#chatPane").boundingBox()).y < 2, `Full screen, newest headline on top: ${(await fr.locator("#newsline b").textContent()).slice(0, 50)}`);
+    await mp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-chat-full.png` });
+    await fr.locator("#paneClose").click(); await mp.waitForTimeout(500);
+    ok(await mp.evaluate(() => !document.querySelector("#chatFrame")) && new URL(mp.url()).pathname === "/", "Chat closes again, still on the live feed");
+    await mp.evaluate(() => scrollTo(0, 0)); await mp.waitForTimeout(400);
   }
   // Phones reach it through the round Pages button (docs/menu.js), computers through the icon row.
   const openPib = async () => {

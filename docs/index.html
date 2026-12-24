@@ -538,6 +538,18 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
   #chatBtn[aria-expanded=true]::after{content:"";position:absolute;left:50%;bottom:-4px;width:26px;height:3px;margin-left:-13px;border-radius:3px;background:#c0392f}
 }
 @media(min-width:1001px) and (max-width:1200px){html.chatopen .dhint{display:none}} /* no room beside the date chip */
+/* Phones (owner, 24 Dec, "slides up from below"): the same panel as a sheet over the lower half, headlines running above it;
+   full screen (dragged up, or while typing) covers the page, and the chat then shows the newest headline on top. Heights: sheetFit(). */
+html.chatsheet #chatPane{z-index:16;top:auto;left:0;right:0;bottom:0;width:auto;height:55%;border:0;border-radius:18px 18px 0 0;overflow:hidden;box-shadow:0 -8px 34px rgba(0,0,0,.24);transition:height .2s ease;animation:sheetIn .22s ease-out}
+html.chatsheet.chatfull #chatPane{z-index:40;border-radius:0}
+html.chatsheet #chatPane.drag{transition:none}
+html.chatsheet #chatPane .cgrip{display:none}
+html.chatsheet body{padding-bottom:60vh}
+html.chatsheet :is(#toTop,.pg-mbtn){display:none}
+html.chatsheet #toast{z-index:45;bottom:calc(55% + 14px)}html.chatsheet.chatfull #toast{bottom:90px}
+#chatPane .cx{display:none}html.chatsheet #chatPane .cx{all:unset;position:absolute;top:8px;right:8px;width:40px;height:40px;display:grid;place-items:center;color:var(--grey);cursor:pointer}
+@keyframes sheetIn{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){html.chatsheet #chatPane{transition:none;animation:none}}
 @media print{#chatPane{display:none}html.chatopen .wrap{padding-right:0}html.chatopen .wrap>.top{margin-right:0}}
 #toTop .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--panel)}
 #toTop .dot[hidden]{display:none}
@@ -1097,7 +1109,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, then Policy, PIB, Insights, Signals, Radar, Chat) takes you everywhere, and every other page carries the same menu at its top. On a phone, the round button at the bottom, in the middle, opens the list of pages (on Chat it sits at the top). Tap the magnifier: a box opens and filters the headlines on the page as you type (headline and summary). ✕ closes it and shows everything again.</dd>
           <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. Ctrl + click opens it in a new tab, so your live page keeps running.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path class="rd" d="M10.4 3.9h5v8.3l-2.5-2-2.5 2z" fill="#c0392f" stroke="none"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark (with their Important/Notable mark and highlights), your own notes, and what you saved from PIB, Policy and Insights, each in its own tab. Kept on this device; turn on sync (the cloud at the top) to have it on all your devices.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. On a computer it opens beside the feed, so headlines keep coming while you talk; click Chat again to close it. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked. Tap a message (or its ⋯ on a laptop) to reply, react or copy it.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. It opens beside the feed (on a phone, over its lower half), so headlines keep coming while you talk. On a phone, drag its top up for full screen or down to close. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked. Tap a message (or its ⋯ on a laptop) to reply, react or copy it.</dd>
           <dt>Policy</dt><dd>The Govt. Policy Tracker: Indian government schemes, rules, missions and tax and trade policy, each with the listed companies it touches. “What's new” shows what changed this month, “Upcoming” what's coming. Any entry can be shared as a picture. Updated every month. Exposure maps, not recommendations.</dd>
           <dt>PIB</dt><dd>The government's press releases (Press Information Bureau), day by day and grouped by ministry, going back months. AI marks the ones that matter for markets in <span class="gred">red</span>, adds short summaries and tags, and writes a brief of each day, ready at 6 AM the next morning. One search box searches every day. The important ones also appear in the live feed as source “PIB”.</dd>
           <dt>Insights</dt><dd>Analysis worth your time, not news: an AI reads 70+ sources (analysis sections and whole news sites) through the day, scores every piece and stars the best (★ good, ★★ very good, ★★★ outstanding). Starred pieces show a few key points; for paywalled ones, only from the free preview. Each piece sits on the day we found it, with its own date if it came out earlier. Tap Sources to pick which sites you see; Archive search looks through every day's picks.</dd>
@@ -1149,8 +1161,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <div id="toast" role="status"></div>
 <div class="shmenu" id="shareMenu" role="menu" hidden></div>
 
-<!-- Chat beside the feed on computers (owner, 24 Dec); filled by paneSet() -->
-<aside id="chatPane" aria-label="Chat" hidden><span class="cwait">Opening the chat…</span><div class="cgrip" role="separator" aria-orientation="vertical" aria-label="Chat width" tabindex="0" title="Drag to make the chat wider or narrower"></div></aside>
+<!-- Chat beside the feed on computers, over its lower half on phones (owner, 24 Dec); filled by paneSet() -->
+<aside id="chatPane" aria-label="Chat" hidden><span class="cwait">Opening the chat…</span><button type="button" class="cx" aria-label="Close the chat">✕</button><div class="cgrip" role="separator" aria-orientation="vertical" aria-label="Chat width" tabindex="0" title="Drag to make the chat wider or narrower"></div></aside>
 <script>
 {
   // ---------- Settings you can edit ----------
@@ -1364,6 +1376,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let searchCounted = false; // Console analytics: one count per search typed (fresh.js MKTStat)
   // NO_SITES in `sites` = "Deselect all" (owner, 20 Dec): every source unticked, the feed shows nothing until one is ticked.
   const NO_SITES = "\u0001none";
+  let sheetMode = "", sheetAuto = false, sheetTall = 0, sheetWide = 0, sheetKb = false, dragFrom = null, newsNow = null, newsHot = false; // chat on phones, see sheetSet()
   let items = [], pending = [], byId = new Map(), sites = new Set(), siteCounts = {}, knownSites = new Set();
   let sel = "All", topics = new Set(), topicSearch = "", siteSearch = "", q = "", impOnly = +store("impOnly") || 0, alerts = store("alerts") === "1";
   let audio = null;
@@ -1695,13 +1708,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     for (const e of entries) {
       const el = e.target;
       if (e.isIntersecting) {
-        if (!seenTimers.has(el)) seenTimers.set(el, setTimeout(() => {
+        const seen = () => {
+          if (sheetCovers(el)) { seenTimers.set(el, setTimeout(seen, 1200)); return; } // behind the chat on a phone: not seen yet
           seenTimers.delete(el); el.classList.remove("unread"); seenWatch.unobserve(el);
           el.querySelector(".bnew")?.remove();
           // A closed bundle on screen counts all its appeals as seen.
           for (const id of (el.classList.contains("bundle") ? bundleHead.get(el.dataset.id) || [] : [{ id: el.dataset.id }]).map(x => x.id)) unread.delete(id);
           liveTidy(); awayTidy();
-        }, 1200));
+        };
+        if (!seenTimers.has(el)) seenTimers.set(el, setTimeout(seen, 1200));
       } else if (seenTimers.has(el)) { clearTimeout(seenTimers.get(el)); seenTimers.delete(el); }
     }
   }, { threshold: 0.6 }) : null;
@@ -1714,6 +1729,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   // Smooth for short distances; a long jump (e.g. 60 screens) goes there at once.
   function scrollToEl(el) {
+    if (sheetOn()) { // phones, chat open: into the part above it
+      if (sheetMode === "full") sheetSet("half");
+      return scrollBy(0, el.getBoundingClientRect().top - $(".top").getBoundingClientRect().bottom - ($("#feed .day")?.offsetHeight || 0));
+    }
     const far = Math.abs(el.getBoundingClientRect().top) > 3 * innerHeight;
     el.scrollIntoView({ block: "center", behavior: far || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
@@ -1974,6 +1993,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       const d = el ? el.getBoundingClientRect().top - keep.top : 0;
       if (Math.abs(d) >= 1) window.scrollBy(0, d);
     }
+    paneNews(); // phones, chat in full screen: the newest headline above it
   }
   const aiSumOf = it => it.aiSum !== undefined ? it.aiSum : it.ai?.s && it.ai.sv >= 2 ? it.ai : null;
   function itemHtml(it, inB) {
@@ -2211,7 +2231,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const n = pending.filter(it => it.group === it).length || pending.length;
     // Back on the tab, the held headlines are sorted into the away card in a moment: no pill meanwhile.
     $("#more").hidden = !pending.length || awaySorting;
-    renderToTop();
+    renderToTop(); paneNews();
     const hot = pending.filter(it => it.group === it && it.hot).length;
     $("#more").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>` +
       `<span>${n} new headline${n === 1 ? "" : "s"}</span>${hot ? `<span class="imp">${hot} important</span>` : ""}`;
@@ -3263,12 +3283,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const consoleMark = () => { let k = false; try { k = !!localStorage.getItem("adminKey"); } catch {} document.querySelectorAll(".conbtn").forEach(el => el.hidden = !k); };
   consoleMark(); addEventListener("storage", e => { if (e.key === "adminKey" || e.key === null) consoleMark(); });
   $("#consoleBtn").addEventListener("click", e => { e.preventDefault(); openPage("console"); });
-  $("#chatBtn").addEventListener("click", e => { e.preventDefault(); $("#chatBtn .cdot").hidden = $("#chatBtn .cnum").hidden = true; if (paneWide.matches) paneSet(!paneOn()); else openPage("chat"); });
+  $("#chatBtn").addEventListener("click", e => { e.preventDefault(); $("#chatBtn .cdot").hidden = $("#chatBtn .cnum").hidden = true; if (paneWide.matches || paneSmall.matches) paneSet(!paneOn()); else openPage("chat"); });
   // Chat beside the feed (owner, 24 Dec: "right, inside the page"): on computers the Chat icon opens and closes a panel on the
   // right, so the feed (and its alert sound) keeps running. In it: the chat page itself (chat.html in a frame, "inpanel"), loaded
   // only when opened; closing removes it (= you've left the chat). Left open = open next time (this device: "chatPane"), its
-  // room kept from the first paint, the chat itself loaded after the headlines. Narrower windows and phones: the full page.
+  // room kept from the first paint, the chat itself loaded after the headlines. Phones: a sheet (below). In between (tablets, a
+  // phone on its side): the full page.
   const paneWide = matchMedia("(min-width: 1001px)"), paneOn = () => document.documentElement.classList.contains("chatopen");
+  const paneSmall = matchMedia("(max-width: 600px)");
   let paneFrame = null, paneTimer = 0;
   const paneW = w => Math.round(Math.min(480, Math.max(300, w || 360)));
   function placePane() {
@@ -3277,8 +3299,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     s.setProperty("--cpw", paneW(+store("chatPaneW")) + "px");
   }
   const paneApi = window.MKTChatPane = {
-    draft: "", auto: false,
-    close: () => { paneSet(false); $("#chatBtn").focus({ preventScroll: true }); },
+    draft: "", auto: false, mode: "", // mode: "" beside the feed, "half" / "full" = the sheet on phones
+    toggle: () => sheetSet(sheetMode === "half" ? "full" : "half"),
+    typing: () => { if (sheetMode === "half") { sheetSet("full"); sheetAuto = true; } }, // the keyboard needs the room
+    drag: (step, y) => sheetDrag(step, y),
+    ready: () => { paneFrame?.contentWindow.MKTMode?.(sheetMode); paneNews(true); },
+    toNews: () => { if (!newsNow) return; if (pending.includes(newsNow)) reveal(); goTo(newsNow.id); },
+    close: () => { paneSet(false); if (paneWide.matches) $("#chatBtn").focus({ preventScroll: true }); },
     full: () => { location.href = "chat"; },
     find: url => { const it = items.find(x => x.link === url); return it && [it, it.group].find(x => x && inView(x) && shown().includes(x)); },
     has: url => items.some(x => x.link === url),
@@ -3293,9 +3320,66 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     paneFrame = document.createElement("iframe"); paneFrame.id = "chatFrame"; paneFrame.title = "Chat"; paneFrame.src = "chat" + (hash || "");
     $("#chatPane").append(paneFrame);
   }
+  // ---- phones: the sheet (owner, 24 Dec: "slides up from below, and only in full screen also the headline on top") ----
+  // Half = the lower 55%; full = dragged up, the arrow in its title, or while typing (back to half when the keyboard goes).
+  // The phone's Back button closes it: opening adds a step to the history, closing takes it away again.
+  function sheetOn() { return !!sheetMode; }
+  function sheetCovers(el) { if (!sheetMode) return false; const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2 > $("#chatPane").getBoundingClientRect().top; }
+  function sheetSet(mode) {
+    sheetMode = paneApi.mode = mode; sheetAuto = false;
+    const c = document.documentElement.classList;
+    c.toggle("chatsheet", !!mode); c.toggle("chatfull", mode === "full");
+    sheetFit(); paneApi.ready();
+  }
+  function sheetFit() {
+    const pane = $("#chatPane"), v = window.visualViewport, h = document.documentElement.clientHeight, w = innerWidth;
+    if (!sheetMode) { pane.style.height = pane.style.bottom = ""; sheetTall = 0; return; }
+    if (w !== sheetWide) { sheetWide = w; sheetTall = 0; }
+    const see = v ? v.height : h, full = sheetMode === "full" || h < 480; // on its side there's no room for two halves
+    sheetTall = Math.max(sheetTall, h, see);
+    const kb = see < sheetTall * .75 && !(v?.scale > 1.05);
+    if (sheetKb && !kb && sheetAuto) setTimeout(() => { // keyboard gone
+      if (!sheetKb && sheetAuto && !paneFrame?.contentDocument?.querySelector("#emo:not([hidden])")) sheetSet("half");
+    }, 250);
+    sheetKb = kb;
+    if (pane.classList.contains("drag")) return;
+    pane.style.height = Math.round(full ? see : Math.min(see, Math.max(320, h * .55))) + "px";
+    pane.style.bottom = Math.max(0, Math.round(full && v ? h - v.offsetTop - see : 0)) + "px";
+  }
+  function sheetDrag(step, y) { // the chat's title bar is the handle (chat.html passes the finger's place on)
+    if (!sheetMode) return;
+    const pane = $("#chatPane"), all = window.visualViewport?.height || innerHeight;
+    if (step === "start") { dragFrom = { y, h: pane.offsetHeight, now: pane.offsetHeight }; pane.classList.add("drag"); }
+    else if (!dragFrom) return;
+    else if (step === "move") { dragFrom.now = Math.min(all, Math.max(60, dragFrom.h + dragFrom.y - y)); pane.style.height = dragFrom.now + "px"; }
+    else {
+      const by = dragFrom.now - dragFrom.h, low = dragFrom.now < all * .3; dragFrom = null; pane.classList.remove("drag");
+      if (by < -50 && (sheetMode === "half" || low)) paneApi.close();
+      else if (Math.abs(by) > 50) sheetSet(by > 0 ? "full" : "half");
+      else sheetFit();
+    }
+  }
+  // Full screen: the newest headline of your view, above the messages.
+  function paneNews(again) {
+    if (sheetMode !== "full") { newsNow = null; return; }
+    let n = null;
+    for (const list of [items, pending]) for (const it of list) if (!it.dateOnly && it.group === it && (!n || it.date > n.date) && inView(it)) n = it;
+    if (n === newsNow && n?.hot === newsHot && !again) return;
+    newsNow = n; newsHot = n?.hot;
+    paneFrame?.contentWindow.MKTNews?.(n && { id: n.id, title: n.title, time: fTime.format(n.date).slice(0, 5), hot: n.hot });
+  }
+  function sheetHistory(on) {
+    if (on) { if (!history.state?.chat) { history.scrollRestoration = "manual"; history.pushState({ chat: 1 }, ""); } }
+    else if (history.state?.chat) history.back();
+  }
+  addEventListener("popstate", e => {
+    if (e.state?.chat) { if (!paneOn() && paneSmall.matches) paneSet(true); return; }
+    if (sheetMode) paneSet(false);
+  });
   function paneSet(on, { hash = "", auto = false, keep = false } = {}) {
     if (on !== paneOn()) {
-      const pos = readingPos();
+      const pos = readingPos(), small = on && !paneWide.matches;
+      if (small || sheetMode) { keep = true; sheetSet(small ? "half" : ""); sheetHistory(on); }
       document.documentElement.classList.toggle("chatopen", on); $("#chatPane").hidden = !on; placePane();
       const el = pos && itemEl(pos.id); if (el) scrollBy(0, el.getBoundingClientRect().top - pos.top); // the headline you're reading stays put
     }
@@ -3315,8 +3399,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     grip.addEventListener("pointermove", e => { if (pane.classList.contains("drag")) width(pane.getBoundingClientRect().right - e.clientX); });
     for (const t of ["pointerup", "pointercancel"]) grip.addEventListener(t, () => pane.classList.remove("drag"));
     grip.addEventListener("keydown", e => { const d = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (d) { e.preventDefault(); width(pane.offsetWidth + d); } });
-    const fit = () => paneSet(paneWide.matches && store("chatPane") === "1", { auto: true, keep: true });
+    const fit = () => { if (sheetMode && paneWide.matches) paneSet(false); paneSet(paneWide.matches && store("chatPane") === "1", { auto: true, keep: true }); };
     fit(); paneWide.addEventListener("change", fit); addEventListener("resize", placePane);
+    pane.querySelector(".cx").addEventListener("click", paneApi.close);
+    addEventListener("resize", sheetFit); for (const t of ["resize", "scroll"]) window.visualViewport?.addEventListener(t, sheetFit);
+    if (history.state?.chat) paneSmall.matches ? paneSet(true, { auto: true }) : history.replaceState(null, ""); // back on the feed with the chat still open
     if ("ResizeObserver" in window) new ResizeObserver(placePane).observe(document.documentElement); // the scrollbar appearing
   }
   // The chat icon (owner, 18 Dec): number = messages since you last had the chat open; blue dot = one of them
@@ -3445,7 +3532,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Ctrl/⌘/Shift + click on an icon = a new tab, the browser's own way (the buttons' own handlers would swallow it).
   document.addEventListener("click", e => { if ((e.ctrlKey || e.metaKey || e.shiftKey) && e.target.closest("a.tile")) e.stopPropagation(); }, true);
   function openPage(url) {
-    if (paneWide.matches && /^chat(#|$)/.test(url)) return paneOpen(url); // computers: beside the feed
+    if ((paneWide.matches || paneSmall.matches) && /^chat(#|$)/.test(url)) return paneOpen(url); // beside the feed, on phones over its lower half
     // Same tab everywhere (owner, 22 Dec, with the page menu); was a new tab on computers. The feed comes back as you left
     // it (returnCopy). Only the Console, which has no menu, still opens beside the feed on a computer.
     const phoneOrApp = matchMedia("(display-mode: standalone), (pointer: coarse)").matches;

@@ -1,5 +1,5 @@
-// Chat beside the live feed on computers (owner, 24 Dec: "right, inside the page"); phones keep the full page.
-//   node test/check-chat-pane.mjs [folder for screenshots]   (Playwright, local; made-up chat room, no real connection)
+// Chat beside the live feed (owner, 24 Dec): on computers "right, inside the page", on phones a sheet that slides up from below.
+//   node test/check-chat-pane.mjs [folder for screenshots] [wide|phone]   (Playwright, local; made-up chat room, no real connection)
 import { createRequire } from "module";
 import fs from "fs";
 import path from "path";
@@ -25,7 +25,7 @@ const hello = { type: "hello", on: true, pinned: null, muted: 0, slow: 0, here: 
   said(20, "Meera", "u2", "This one matters", 20, { link: { url: linked.link, title: linked.title, site: linked.site, published: linked.published } }), said(21, "Me", "me", "Agreed", 5)] };
 const browser = await chromium.launch();
 async function open(width, { member = true, theme = "light", ls = {}, height = 800 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height } });
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(width <= 600 ? { isMobile: true, hasTouch: true } : {}) });
   await ctx.addInitScript(([member, theme, ls]) => {
     if (sessionStorage.t) return; sessionStorage.t = 1;
     Object.assign(localStorage, { theme, tourBanOff: "1", instBanOff: String(Date.now()), chatWelcomeSeen: "1", syncCodeKept: "1", lastSeen: String(Date.now()) }, ls);
@@ -42,7 +42,7 @@ async function open(width, { member = true, theme = "light", ls = {}, height = 8
     const u = ws.url();
     if (u.includes("/chat/ws") && !u.includes("lite")) { live.add(ws); ws.onMessage(m => seen.sent.push(String(m))); ws.send(JSON.stringify(hello)); ws.onClose(() => live.delete(ws)); }
   });
-  const page = await ctx.newPage(); page.on("pageerror", e => errors.push(e.message)); page.on("console", m => m.type() === "error" && /Content Security|Refused/.test(m.text()) && errors.push(m.text()));
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000); page.on("pageerror", e => errors.push(e.message)); page.on("console", m => m.type() === "error" && /Content Security|Refused/.test(m.text()) && errors.push(m.text()));
   await page.goto(URL0); await page.waitForSelector(".item");
   return { page, ctx, seen };
 }
@@ -50,6 +50,8 @@ const box = (page, s) => page.locator(s).first().boundingBox();
 const shot = (page, n) => shots && page.screenshot({ path: path.join(shots, n + ".png") });
 const wide = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+const only = process.argv[3]; // "wide" or "phone": just that half
+if (only !== "phone") {
 for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [1001, "light"]]) {
   const { page, ctx, seen } = await open(w, { theme });
   const h0 = await box(page, ".item h3"), top0 = await box(page, ".top"), icon0 = await box(page, "#chatBtn");
@@ -103,11 +105,64 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   const item = page.locator(".item").nth(3); await page.click("#chatBtn"); await f.locator("#bar button").waitFor(); await shot(page, "pane-reader"); await f.locator("#bar button").click(); await f.locator("#handle").waitFor(); check(true, "reader: read-only line and join form in the panel"); await shot(page, "pane-join");
   await ctx.close();
 }
-for (const w of [360, 412, 900]) {
-  const { page, ctx } = await open(w, { ls: { chatPane: "1" } });
-  check(await page.locator("#chatPane").isHidden() && await wide(page) <= 0, `${w}: no panel, no sideways scroll`);
-  if (w === 900) { await page.click("#chatBtn"); await page.waitForURL(/\/chat$/); check(true, "900: Chat opens the full page"); }
+}
+if (only !== "wide") {
+// Phones (owner, 24 Dec): a sheet over the lower half; full screen has the newest headline on top.
+for (const [w, theme] of [[360, "light"], [412, "dark"]]) {
+  const { page, ctx, seen } = await open(w, { height: 740, theme, ls: { chatPane: "1" } }); const f = page.frameLocator("#chatFrame"), T = `${w}: `;
+  await page.waitForTimeout(1500);
+  check(await page.locator("#chatPane").isHidden() && seen.chat === 0, T + "chat isn't open by itself");
+  await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(300); await page.evaluate(() => scrollTo(0, 860)); await page.waitForTimeout(400); // scrolling up brings the menu button back
+  const y = () => page.evaluate(() => Math.round(scrollY)), y0 = await y(), mode = () => page.evaluate(() => MKTChatPane.mode);
+  const openIt = async () => { await page.click(".pg-mbtn"); await page.click('.pg-mlist [data-m="chat"]'); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(500); };
+  await openIt();
+  let p = await box(page, "#chatPane"); const top = await box(page, ".top");
+  check(await mode() === "half" && Math.abs(p.y + p.height - 740) < 2 && p.width === w && p.y > top.y + top.height + 100, T + `opens over the lower half (from ${Math.round(p.y)} px)`);
+  check(await y() === y0, T + "the feed above didn't move");
+  check(await f.locator("#newsline").isHidden() && await f.locator(".tools").isHidden(), T + "half: no headline line, no tools row");
+  check(await page.locator(".pg-mbtn").isHidden() && await page.locator("#toTop").isHidden(), T + "round buttons out of the way");
+  const last = () => f.locator("#room .m").last().evaluate(e => { const c = document.querySelector("#compose .in").getBoundingClientRect().top, b = e.getBoundingClientRect().bottom; return b <= c + 1 && b > c - 80; });
+  check(await last(), T + "newest message above the box"); await shot(page, `phone-half-${w}`);
+  await page.evaluate(() => { for (const el of document.querySelectorAll(".item")) el.classList.add("unread"); }); // what lies behind the chat isn't "seen"
+  await f.locator("#msgIn").click(); await page.waitForTimeout(500); p = await box(page, "#chatPane");
+  check(await mode() === "full" && p.y === 0 && p.height === 740, T + "typing: full screen");
+  const newest = await page.evaluate(() => [...document.querySelectorAll(".item h3")][0].textContent.trim());
+  check((await f.locator("#newsline b").innerText()).trim() === newest && await f.locator("#newsline").isVisible(), T + "full: newest headline on top"); check(await last(), T + "full: still at the newest message"); await shot(page, `phone-full-${w}`);
+  check(await wide(page) <= 0 && await f.locator("html").evaluate(e => e.scrollWidth <= e.clientWidth), T + "no sideways scroll");
+  await f.locator("#msgIn").fill("hi all"); await f.locator("#sendMsg").click(); check(seen.sent.some(x => x.includes("hi all")), T + "sending works");
+  await f.locator("#newsline").click(); await page.waitForTimeout(600);
+  const at = id => page.evaluate(id => { const e = document.querySelector(id ? `.item[data-id="${CSS.escape(id)}"]` : ".item"), r = e.getBoundingClientRect(); return r.top >= document.querySelector(".top").getBoundingClientRect().bottom && r.top + 60 < document.querySelector("#chatPane").getBoundingClientRect().top; }, id);
+  check(await mode() === "half" && await at(), T + "tapping it: half screen, headline visible above the chat");
+  await f.locator("#paneFull").click(); await page.waitForTimeout(300); check(await mode() === "full", T + "arrow: full screen"); await f.locator(".lc").click(); await page.waitForTimeout(600);
+  check(await mode() === "half" && await at(linked.id), T + "a chat headline shows above the chat"); await shot(page, `phone-shown-${w}`);
+  const drag = async by => { const h = await f.locator(".hero h1").boundingBox(); await page.mouse.move(h.x + 60, h.y + 5); await page.mouse.down(); await page.mouse.move(h.x + 60, h.y + 5 + by, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(350); };
+  await drag(-180); check(await mode() === "full", T + "drag up: full screen"); await drag(200); check(await mode() === "half", T + "drag down: half"); check(await last(), T + "messages stay at the newest");
+  await drag(15); p = await box(page, "#chatPane"); check(await mode() === "half" && Math.abs(p.height - 407) < 3, T + "a small nudge changes nothing");
+  const y1 = await y(); await drag(150); check(!await mode() && await page.locator("#chatFrame").count() === 0 && seen.chat === 0, T + "drag down again: closed"); check(await y() === y1, T + "feed stays where it was");
+  await page.evaluate(() => scrollBy(0, 90)); await page.waitForTimeout(150); await page.evaluate(() => scrollBy(0, -50)); await page.waitForTimeout(400); await openIt(); const y2 = await y(); await page.goBack(); await page.waitForTimeout(300);
+  check(!await mode() && page.url() === URL0 && await y() === y2, T + "phone's Back closes the chat, page stays");
+  await page.locator(".pg-mbtn").waitFor(); await openIt(); await f.locator("#msgIn").fill("draft"); await f.locator("#paneClose").click(); await page.waitForTimeout(300);
+  check(!await mode() && await page.evaluate(() => !history.state?.chat), T + "✕ closes"); 
+  await page.locator(".item [data-act=share]").nth(await page.evaluate(() => [...document.querySelectorAll(".item [data-act=share]")].findIndex(e => e.getBoundingClientRect().top > 200))).click(); await page.locator('[data-sh="chat"]').click(); await f.locator("#sbar").waitFor(); await page.waitForTimeout(400);
+  check(await mode() === "half" && await f.locator("#msgIn").inputValue() === "draft", T + "Share → Chat opens it with the headline, draft kept"); check(await last(), T + "newest message still above the box"); await shot(page, `phone-share-${w}`);
+  // The on-screen keyboard can't be opened here, so the visible part of the screen is made shorter by hand.
+  const keys = h => page.evaluate(h => { Object.defineProperty(visualViewport, "height", { configurable: true, get: () => h }); visualViewport.dispatchEvent(new Event("resize")); }, h);
+  await f.locator("#msgIn").click(); await keys(430); await page.waitForTimeout(400); p = await box(page, "#chatPane");
+  check(await mode() === "full" && p.y === 0 && p.height === 430 && await f.locator("#newsline").isVisible(), T + "keyboard up: chat fits exactly above it"); await shot(page, `phone-keys-${w}`);
+  await keys(740); await page.waitForTimeout(700); check(await mode() === "half", T + "keyboard gone: half again"); await page.evaluate(() => { delete visualViewport.height; });
+  await page.setViewportSize({ width: 740, height: w }); await page.waitForTimeout(400); p = await box(page, "#chatPane"); check(p.height === w, T + "phone on its side: whole screen");
   await ctx.close();
+}
+{
+  const { page, ctx } = await open(360, { member: false, height: 740 }); const f = page.frameLocator("#chatFrame");
+  await page.click(".pg-mbtn"); await page.click('.pg-mlist [data-m="chat"]'); await f.locator("#bar button").waitFor(); await page.waitForTimeout(400); await shot(page, "phone-reader"); await f.locator("#bar button").click(); await f.locator("#handle").click(); await page.waitForTimeout(400);
+  check(await page.evaluate(() => MKTChatPane.mode) === "full", "reader on a phone: join form, full screen while typing"); await shot(page, "phone-join"); await ctx.close();
+}
+{
+  const { page, ctx } = await open(900, { ls: { chatPane: "1" } });
+  check(await page.locator("#chatPane").isHidden() && await wide(page) <= 0, "900: no panel, no sideways scroll");
+  await page.click("#chatBtn"); await page.waitForURL(/\/chat$/); check(true, "900: Chat opens the full page"); await ctx.close();
+}
 }
 check(!errors.length, "no script errors " + errors.join(" | "));
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

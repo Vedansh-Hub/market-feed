@@ -428,6 +428,26 @@ button:disabled{opacity:.55;cursor:default}
 .pbtns button:hover{background:var(--chip);color:var(--ink)}
 .pbtns svg{width:18px;height:18px}
 .inpanel .tools{padding-top:4px;padding-bottom:4px}
+html.inpanel{overscroll-behavior:contain}
+.inpanel #room{padding-bottom:calc(max(76px,var(--cbh,76px)) + 20px)}
+/* Phones: the panel is a sheet over the live feed (owner, 24 Dec). The title is its handle; full screen has the newest headline under it. */
+.inpanel.sheet .hero{flex-wrap:wrap;padding:11px 4px 0 16px;touch-action:none;user-select:none;-webkit-user-select:none;border-bottom:1px solid var(--line)}
+.inpanel.sheet .hero::before{content:"";position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--grey);opacity:.45}
+.inpanel.sheet .htext{padding-top:4px}
+.inpanel.sheet .hero h1{font-size:17px}
+.inpanel.sheet .pbtns button{width:42px;height:40px;min-height:40px}
+.inpanel.sheet .pbtns svg{width:20px;height:20px}
+.inpanel.half .tools{display:none}
+.newsline{display:none}
+.inpanel.full .newsline:not([hidden]){display:flex;order:9;flex:0 0 calc(100% + 20px);align-items:center;gap:9px;min-height:50px;margin:0 -4px 0 -16px;padding:6px 12px;border:0;border-top:1px solid var(--line);border-radius:0;background:light-dark(#faf4f2,#231a1b);color:var(--ink);font:inherit;text-align:left;white-space:normal;cursor:pointer}
+.newsline s{flex:none;display:flex;align-items:center;gap:5px;color:light-dark(#b3261e,#ff8f86);font-size:12px;font-weight:700;text-decoration:none}
+.newsline s::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.newsline b{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:600;line-height:1.35}
+.newsline.hot b{color:light-dark(#b3261e,#ff8f86)}
+.newsline time{flex:none;color:var(--grey);font-size:12px}
+.newsline.new b{animation:newsIn .35s ease-out}
+@keyframes newsIn{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.newsline.new b{animation:none}}
 .lc em{display:block;margin-top:2px;font-style:normal;font-size:12px;font-weight:600;color:light-dark(#1f5fbf,#7fb0ff)}
 @media(max-width:380px){.rules summary{gap:4px}.tright{gap:4px}.tright button{padding:3px 8px}}
 </style>
@@ -447,6 +467,7 @@ button:disabled{opacity:.55;cursor:default}
     <div class="htext"><h1>Chat</h1>
     <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span></p></div>
     <span class="pbtns"><button type="button" id="paneFull" title="Open the full chat page" aria-label="Open the full chat page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button type="button" id="paneClose" title="Close the chat" aria-label="Close the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
+    <button type="button" class="newsline" id="newsline" hidden></button>
   </section>
   <div class="barwrap" id="barwrap"><div class="bar" id="bar" hidden></div></div>
     <div id="card" aria-live="polite"></div>
@@ -1007,7 +1028,42 @@ button:disabled{opacity:.55;cursor:default}
   // Beside the live feed (index.html's chat panel, owner 24 Dec).
   if (window.MKTPane) {
     $("#paneClose").addEventListener("click", () => MKTPane.close());
-    $("#paneFull").addEventListener("click", () => MKTPane.full());
+    $("#paneFull").addEventListener("click", () => MKTPane.mode ? MKTPane.toggle() : MKTPane.full());
+    // At the newest message = stay there when the panel gets taller or shorter (keyboard, dragging, the headline line).
+    let stuck = true, tall = innerHeight;
+    const stay = () => { if (stuck && !view) toBottom(); };
+    addEventListener("scroll", () => { if (innerHeight === tall) stuck = atBottom(); }, { passive: true });
+    addEventListener("resize", () => {
+      tall = innerHeight; stay();
+      const t = document.activeElement; if (view && t?.matches("input,textarea")) t.scrollIntoView({ block: "center" });
+    });
+    // Phones: half = over the lower half of the feed, full = whole screen with the newest headline under the title.
+    const wideIcon = $("#paneFull").innerHTML, CHEV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    window.MKTMode = mode => {
+      const c = document.documentElement.classList, b = $("#paneFull"), was = stuck;
+      c.toggle("sheet", !!mode); c.toggle("half", mode === "half"); c.toggle("full", mode === "full");
+      b.innerHTML = mode === "half" ? CHEV("m6 15 6-6 6 6") : mode ? CHEV("m6 9 6 6 6-6") : wideIcon;
+      b.title = mode === "half" ? "Full screen" : mode ? "Half screen" : "Open the full chat page"; b.setAttribute("aria-label", b.title);
+      setHh(); stuck = was; stay();
+    };
+    if (window.ResizeObserver) new ResizeObserver(() => { showPill(); stay(); }).observe($("#composeIn")); // the box grew (a headline to share, a reply, more lines)
+    window.MKTNews = n => {
+      const el = $("#newsline"); el.hidden = !n; if (!n) return;
+      const fresh = el.dataset.id && el.dataset.id !== n.id;
+      el.dataset.id = n.id; el.classList.toggle("hot", !!n.hot); el.classList.remove("new"); if (fresh) { void el.offsetWidth; el.classList.add("new"); }
+      el.innerHTML = `<s>Live</s><b>${esc(n.title)}</b><time>${esc(n.time)}</time>`;
+      el.setAttribute("aria-label", `Newest headline: ${n.title}. Show it in the feed`);
+      stay();
+    };
+    $("#newsline").addEventListener("click", () => MKTPane.toNews());
+    { // the title is the handle: screenY, because this page itself moves with the finger
+      const h = $(".hero"); let on = false;
+      h.addEventListener("pointerdown", e => { if (!MKTPane.mode || e.button || e.target.closest("button,a,summary,select,label")) return; on = true; h.setPointerCapture(e.pointerId); MKTPane.drag("start", e.screenY); });
+      h.addEventListener("pointermove", e => { if (on) MKTPane.drag("move", e.screenY); });
+      for (const t of ["pointerup", "pointercancel"]) h.addEventListener(t, e => { if (on) { on = false; MKTPane.drag("end", e.screenY); } });
+    }
+    document.addEventListener("focusin", e => { if (e.target.matches("textarea,input:not([type=checkbox]):not([type=radio])")) MKTPane.typing(); });
+    MKTPane.ready();
     // Share → Chat on a headline while the panel is open: it lands above the box, nothing reloads.
     window.MKTShareIn = (url, title) => {
       if (!member()) return toast("Only approved members can post. Tap Request to join.");
