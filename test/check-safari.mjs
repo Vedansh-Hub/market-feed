@@ -76,6 +76,19 @@ for (const [name, opts] of [
   mp.on("console", m => { if (m.type() === "error") errors.push("pib console: " + m.text().slice(0, 160)); });
   await mp.goto(SITE);
   await mp.waitForSelector("#pibBtn", { state: "attached", timeout: 15000 }); await mp.waitForSelector("article.item", { timeout: 15000 });
+  // Wait for the live connection: leaving while it is still opening makes Safari log a harmless error.
+  await mp.waitForFunction(() => document.querySelector("#live")?.textContent === "Live" && /\d/.test(document.querySelector("#viewers")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  // Chat beside the feed (24 Dec, computers): opens inside the page with its messages, closes again.
+  if (name === "Desktop Safari") {
+    await mp.click("#chatBtn");
+    const pane = await mp.frameLocator("#chatFrame").locator("#room > *").first().waitFor({ timeout: 15000 }).then(() => true, () => false);
+    await mp.waitForTimeout(1500);
+    const g = await mp.evaluate(() => ({ url: location.pathname, right: Math.round(document.querySelector("#chatPane").getBoundingClientRect().right), top: Math.round(document.querySelector(".top").getBoundingClientRect().right), wide: document.documentElement.scrollWidth > innerWidth }));
+    ok(pane && g.url === "/" && !g.wide && g.right <= g.top + 1, `Chat opens beside the feed (its edge ${g.right}, page edge ${g.top})`);
+    await mp.screenshot({ path: "safari-shots/Desktop-Safari-chat-beside.png" });
+    await mp.click("#chatBtn"); await mp.waitForTimeout(500);
+    ok(await mp.evaluate(() => !document.querySelector("#chatFrame")?.getClientRects().length), "Chat closes again");
+  }
   // Phones reach it through the round Pages button (docs/menu.js), computers through the icon row.
   const openPib = async () => {
     if (await mp.locator(".pg-mbtn").isVisible()) { await mp.click(".pg-mbtn"); await mp.click('.pg-mlist [data-m="pib"]'); } else await mp.click("#pibBtn");
