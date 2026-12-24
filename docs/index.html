@@ -310,7 +310,7 @@ html.inapp .abadge{display:none}
 .tp-title{flex:1;font-weight:600}
 .tchip.plain{background:var(--chip);color:var(--ink)}
 /* Sources: a grouped list with a badge, name, count and checkbox */
-@media(min-width:721px){#sitePanel{width:min(580px,calc(100vw - 32px))}}
+@media(min-width:721px){#sitePanel{width:min(660px,calc(100vw - 32px))}}
 .srows{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
 .srow{display:grid;grid-template-columns:28px minmax(0,1fr) auto 20px;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1.5px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer;font-size:14px}
 @media(hover:hover){.srow:hover{background:var(--chip)}}
@@ -324,11 +324,16 @@ html.inapp .abadge{display:none}
 .srow[aria-pressed=true],.srow[aria-pressed=mixed]{background:var(--chip);border-color:var(--line)}
 .srow[aria-pressed=true] b{background:var(--on);border-color:var(--on);position:relative}
 .srow[aria-pressed=true] b::after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-/* Big sources with their sections under them (owner, 24 Dec: list look, no arrows, one switch opens / closes them all) */
+/* Big sources with their sections under them (owner, 24 Dec: list look; an arrow folds each source, the Sections switch all of them) */
 .srcbox{border:1px solid var(--line);border-radius:12px;padding:3px 3px 6px}
 .srcbox .srow{width:100%}.srcbox .srow[aria-pressed]{background:none;border-color:transparent}
 @media(hover:hover){.srcbox .srow[aria-pressed]:hover{background:var(--chip)}}
-.srow.spart{grid-template-columns:minmax(0,1fr) auto 20px;min-height:36px;padding:3px 10px 3px 48px}.spart span{font-weight:400}
+.srcbox{align-self:start}.srchead{display:flex;align-items:center}.srcbox .srchead .srow{flex:1;width:auto;padding-right:4px}
+.srcfold{flex:none;width:36px;height:44px;border:0;border-radius:10px;background:none;color:var(--grey);cursor:pointer;display:grid;place-items:center}
+.srcfold::after{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.srcfold[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+@media(hover:hover){.srcfold:hover{background:var(--chip);color:var(--ink)}}
+.srow.spart{grid-template-columns:minmax(0,1fr) auto 20px;min-height:36px;padding:3px 40px 3px 48px}.spart span{font-weight:400}
 .srow[aria-pressed=mixed] b{background:var(--on);border-color:var(--on);position:relative}
 .srow[aria-pressed=mixed] b::after{content:"";position:absolute;left:3px;right:3px;top:6px;height:2px;background:#fff}
 @media(pointer:coarse){.srow.spart{min-height:42px}}
@@ -336,7 +341,7 @@ html.inapp .abadge{display:none}
 .sectog .sw{position:relative;width:40px;height:24px;border-radius:12px;background:light-dark(#c9ccd1,#3a3f47);transition:background .2s}
 .sectog .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 .sectog[aria-checked=true] .sw{background:light-dark(#2f8f4e,#3f9d5e)}.sectog[aria-checked=true] .sw::after{transform:translateX(16px)}
-@media(prefers-reduced-motion:reduce){.sectog .sw,.sectog .sw::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.sectog .sw,.sectog .sw::after,.srcfold::after{transition:none}}
 #sitePanel .tp-group h4{margin:14px 0 6px}
 #sitePanel .tp-head:not(.tp-find){border-bottom:0;padding-bottom:0}
 #sitePanel .tp-btns{display:flex;gap:8px}
@@ -2248,6 +2253,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     : `<i style="background:${badgeColour(n)}">${esc(initials(n))}</i>`;
   // A big site's sections with headlines on the page (or unticked by the reader), and what is ticked.
   const partsOf = n => BIG_SITES.includes(n) ? PARTS.filter(p => partCounts[partKey(n, p)]) : [];
+  const shutSites = () => { try { const a = JSON.parse(store("srcShut")); return Array.isArray(a) ? a : []; } catch { return []; } };
   const siteOn = n => !sites.size || sites.has(n);
   const partOn = (n, p) => siteOn(n) && !offParts.has(partKey(n, p));
   const siteState = n => !siteOn(n) ? "false" : partsOf(n).some(p => offParts.has(partKey(n, p))) ? "mixed" : "true";
@@ -2278,12 +2284,12 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const listed = grouped.flatMap(([, n]) => n);
     const other = all.filter(n => !listed.includes(n));
     if (other.length) grouped[0][1].push(...other);
-    const open = store("srcParts") !== "0"; // the Sections switch: open unless closed on this device
-    if (open) grouped.unshift(["Big sources, with their sections", BIG_SITES.filter(n => all.includes(n))]);
-    if (open) for (const g of grouped.slice(1)) g[0] = g[0].replace(/^Indian/, "Other Indian"), g[1] = g[1].filter(n => !BIG_SITES.includes(n));
+    const shut = shutSites(), open = n => !shut.includes(n); // folded sources, on this device
+    grouped.unshift(["Big sources, with their sections", BIG_SITES.filter(n => all.includes(n))]);
+    for (const g of grouped.slice(1)) g[0] = g[0].replace(/^Indian/, "Other Indian"), g[1] = g[1].filter(n => !BIG_SITES.includes(n));
     const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${siteState(n)}">
-        ${badge(n)}<span>${esc(n)}${SITE_SECTIONS[n] && !(open && BIG_SITES.includes(n)) ? `<em>${esc(SITE_SECTIONS[n])}</em>` : ""}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
-    const box = n => `<div class="srcbox">${row(n)}${partsOf(n).map(p => `<button class="srow spart" data-part="${esc(partKey(n, p))}" aria-label="${esc(n + ": " + p)}" aria-pressed="${partOn(n, p)}">
+        ${badge(n)}<span>${esc(n)}${SITE_SECTIONS[n] && !BIG_SITES.includes(n) ? `<em>${esc(SITE_SECTIONS[n])}</em>` : ""}</span><small>${siteCounts[n] || 0}</small><b></b></button>`;
+    const box = n => `<div class="srcbox"><div class="srchead">${row(n)}<button class="srcfold" data-fold="${esc(n)}" aria-expanded="${open(n)}" aria-label="Sections of ${esc(n)}" title="${open(n) ? "Close" : "Open"} its sections"></button></div>${(open(n) ? partsOf(n) : []).map(p => `<button class="srow spart" data-part="${esc(partKey(n, p))}" aria-label="${esc(n + ": " + p)}" aria-pressed="${partOn(n, p)}">
         <span>${esc(p)}</span><small>${partCounts[partKey(n, p)] || 0}</small><b></b></button>`).join("")}</div>`;
     // Search inside the panel (owner, 20 Dec): the box is built once and kept, so typing never loses focus.
     const panel = $("#sitePanel");
@@ -2291,10 +2297,10 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       `<div class="tp-head tp-find"><input id="siteFind" type="search" placeholder="Find a source" aria-label="Find a source" autocomplete="off"><button class="sectog" data-tp="parts" role="switch">Sections <span class="sw"></span></button></div><div class="tp-body"></div>`;
     panel.querySelector(".tp-btns").innerHTML = (sites.size || offParts.size ? `<button data-tp="all">Select all</button>` : "") +
       (sites.has(NO_SITES) ? "" : `<button data-tp="none">Deselect all</button>`) + `<button data-tp="done">Done</button>`;
-    panel.querySelector(".sectog").setAttribute("aria-checked", open);
+    panel.querySelector(".sectog").setAttribute("aria-checked", BIG_SITES.some(open));
     const f = wordsOf(siteSearch);
     const body = grouped.map(([g, names]) => [g, names.filter(n => hasWords([n, SITE_SECTIONS[n] || "", ...partsOf(n)].join(" "), f))]).filter(([, n]) => n.length)
-      .map(([g, names]) => `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(n => open && partsOf(n).length ? box(n) : row(n)).join("")}</div></div>`).join("");
+      .map(([g, names]) => `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(n => partsOf(n).length ? box(n) : row(n)).join("")}</div></div>`).join("");
     panel.querySelector(".tp-body").innerHTML = body || `<p class="tp-none">No sources match “${esc(siteSearch)}”.</p>`;
     for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before
       const i = img.parentNode; i.className = ""; i.style.background = i.dataset.bg; i.textContent = i.dataset.ini; }, { once: true });
@@ -3185,6 +3191,12 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   $("#siteBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("site", $("#sitePanel").hidden); });
   $("#sitePanel").addEventListener("click", e => {
     e.stopPropagation();
+    const fold = e.target.closest("[data-fold]")?.dataset.fold; // one source's sections: open / close, its ticks stay
+    if (fold) {
+      const shut = shutSites();
+      store("srcShut", JSON.stringify(shut.includes(fold) ? shut.filter(n => n !== fold) : [...shut, fold]));
+      renderSitePanel(); $(`#sitePanel [data-fold="${fold}"]`)?.focus({ preventScroll: true }); return;
+    }
     const chip = e.target.closest("[data-site],[data-part]");
     if (chip) {
       if (chip.dataset.part) tickPart(chip.dataset.part);
@@ -3192,7 +3204,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       renderFilters(); renderFeed(); return;
     }
     const b = e.target.closest("[data-tp]");
-    if (b?.dataset.tp === "parts") { store("srcParts", store("srcParts") === "0" ? "1" : "0"); renderSitePanel(); $("#sitePanel .tp-body").scrollTop = 0; }
+    if (b?.dataset.tp === "parts") { store("srcShut", JSON.stringify(BIG_SITES.every(n => shutSites().includes(n)) ? [] : BIG_SITES)); renderSitePanel(); $("#sitePanel .tp-body").scrollTop = 0; }
     if (b?.dataset.tp === "all") { sites.clear(); offParts.clear(); renderFilters(); renderFeed(); } // all sources = no source filter
     if (b?.dataset.tp === "none") { sites.clear(); offParts.clear(); sites.add(NO_SITES); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "done") openPicker("site", false);

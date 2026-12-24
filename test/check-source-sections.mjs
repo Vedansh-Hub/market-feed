@@ -1,4 +1,4 @@
-// Sources panel: big sites opened into their sections, one switch that opens / closes them all (owner, 24 Dec).
+// Sources panel: big sites opened into their sections, an arrow folds each source, one switch all of them (owner, 24 Dec).
 //   node test/check-source-sections.mjs [folder for screenshots]   (Playwright, local; made-up headlines)
 import { createRequire } from "module";
 import fs from "fs";
@@ -62,12 +62,18 @@ await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [1280, "light"]
   await tap(part("Livemint", "Companies")); check(await state('[data-site="Livemint"]') === "false" && (await shown()).length === n0 - 1, w + "only section off = source off, others stay");
   await tap(part("Livemint", "Companies")); check((await shown()).length === n0, w + "and on again = no filter");
   await tap(part("Economic Times", "World"));
-  await tap(".sectog"); check(await p.locator("#sitePanel [data-part]").count() === 0 && await state('[data-site="Economic Times"]') === "mixed" && (await shown()).length === n0 - 1, w + "switch closes every section, the choice stays");
+  const inSite = s => p.locator(`#sitePanel [data-part^="${s}|"]`).count(), checked = () => p.getAttribute("#sitePanel .sectog", "aria-checked");
+  await tap('[data-fold="Economic Times"]');
+  check(await inSite("Economic Times") === 0 && await inSite("NDTV Profit") > 0 && await checked() === "true" && await state('[data-site="Economic Times"]') === "mixed" && (await shown()).length === n0 - 1, w + "arrow folds only its source, its ticks stay");
+  if (shots) await p.screenshot({ path: `${shots}/fold-${width}-${theme}.png` });
+  await tap('[data-fold="Economic Times"]'); check(await inSite("Economic Times") === 3, w + "arrow opens it again");
+  await tap(".sectog"); check(await checked() === "false" && await p.locator("#sitePanel [data-part]").count() === 0 && await state('[data-site="Economic Times"]') === "mixed" && (await shown()).length === n0 - 1, w + "switch closes every section, the choice stays");
   if (shots) await p.screenshot({ path: `${shots}/closed-${width}-${theme}.png` });
   check(await p.evaluate(() => { const o = document.querySelector("#sitePanel"); return document.documentElement.scrollWidth <= innerWidth && [...o.querySelectorAll("*")].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= -1 && r.right <= innerWidth + 1); }) && o.querySelector(".tp-find").scrollWidth <= o.querySelector(".tp-find").clientWidth; }), w + "nothing runs off the side");
   await p.reload(); await p.waitForSelector("#feed .item"); await p.click("#siteBtn");
   check(await p.locator("#sitePanel [data-part]").count() === 0, w + "closed stays closed after a reload");
-  await tap(".sectog"); check(await p.locator("#sitePanel [data-part]").count() === listed.length, w + "switch opens them again");
+  await tap('[data-fold="Livemint"]'); check(await inSite("Livemint") === 1 && await inSite("NDTV Profit") === 0, w + "with all closed, an arrow opens just one");
+  await tap(".sectog"); await tap(".sectog"); check(await p.locator("#sitePanel [data-part]").count() === listed.length, w + "switch opens them all again");
   await ctx.close();
 }));
 check(!errors.length, "no page errors " + errors.join(" | "));

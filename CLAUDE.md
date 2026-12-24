@@ -428,9 +428,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   "Find a source" box (`siteSearch`) + Select all / Deselect all (`NO_SITES` = none ticked; the first tick then = only
   that source); Insights' Sources panel has the same pair + `#spFind` (owner, 20 Dec).
   **Big sources opened into their sections (24 Dec, owner; readers: more headlines is good but sometimes annoying; look "list" picked over
-  chips, NO arrows, one "Sections" switch opens / closes them all):** `BIG_SITES` (9) are listed first, each a box with its sections, own ticks and counts.
+  chips; an arrow on each source folds it, the "Sections" switch folds / opens all; he asked for a per-source toggle the same evening):** `BIG_SITES` (9) are listed first, each a box with its sections, own ticks and counts.
   One section per headline (`partOf`, `it.part`: from the story's address, `PART_RULES`, else the feed's section). Unticked ones = `offParts`
-  ("site|section"), beside `sites`; a source with some off shows a dash (tap = all back). Switch = localStorage "srcParts" (default open). The choice of
+  ("site|section"), beside `sites`; a source with some off shows a dash (tap = all back). Folded sources = localStorage "srcShut" (default all open). The choice of
   sources / sections itself is NOT remembered on a fresh opening, as before. Page only, no AI, $0. Test: check-source-sections.mjs.
   **Source icons (19 Dec, owner: in the Sources panel only, never on the feed):** `SITE_LOGOS` name → docs/logos/<slug>.png
   (128×128 since 20 Dec, owner: "sharper"; refetched by the "Fetch Insights logos" workflow with ICON_SITES=tools/icon-sites.json, report in tools/logos-live/; TOI = old icon enlarged; white tile `.slogo`; missing/broken = coloured initials as before). Icons were fetched once by the "Fetch source icons"
