@@ -1,5 +1,5 @@
 cnbctv18	512x512	apple-touch-icon	https://www.cnbctv18.com/images/icons/cnbctv18_512x512.png
-et	48x48	guess	https://economictimes.indiatimes.com/apple-touch-icon.png
+et	120x120	apple-touch-icon	https://economictimes.indiatimes.com/thumb/width-120,height-120,msid-75267040/et.jpg
 livemint	193x193	icon	https://www.livemint.com/lm-img/icons/img/apple/icon-hires.png
 bs	192x192	icon	https://www.business-standard.com/android-chrome-192x192-min.png
 hbl	54x54	google	https://www.google.com/s2/favicons?domain=www.thehindubusinessline.com&sz=256
@@ -8,7 +8,7 @@ businesstoday	256x256	icon	https://www.businesstoday.in/favicon.svg
 toi	48x48	guess	https://timesofindia.indiatimes.com/apple-touch-icon.png
 ndtvprofit	48x48	guess	https://www.ndtvprofit.com/favicon.ico
 etnow	252x205	apple-touch-icon	https://www.etnownews.com/nassets/assets/icons/ET-MobileLogo.svg
-theprint	192x192	google	https://www.google.com/s2/favicons?domain=theprint.in&sz=256
+theprint	192x192	icon	https://staticprintenglish.theprint.in/wp-content/uploads/2018/07/cropped-512x512-192x192.png
 etenergy	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643289-energy.ico
 etbfsi	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643975-bfsi.ico
 etinfra	48x48	shortcut icon	https://img.etb2bimg.com/files/cp/upload-1686643724-infra-1.ico
