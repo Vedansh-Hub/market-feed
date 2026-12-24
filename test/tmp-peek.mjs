@@ -1,3 +1,0 @@
-import {chromium} from 'playwright';const b=await chromium.launch();
-await Promise.all(['https://streetstats.finance/tos','https://streetstats.finance/markets/international','https://www.tradingview.com/symbols/NSE-NIFTY/'].map(async u=>{const p=await b.newPage();const q=[];p.on('request',r=>{if(/xhr|fetch|websocket/.test(r.resourceType()))q.push(r.url().slice(0,160))});
-try{await p.goto(u,{timeout:30000});await p.waitForTimeout(9000);const t=await p.evaluate(()=>document.body.innerText);console.log('\n@@',u,'\n'+t.slice(0,u.endsWith('tos')?14000:2500)+'\nREQ '+[...new Set(q)].slice(0,15).join('\n'))}catch(e){console.log(u,e.message)}}));await b.close();
