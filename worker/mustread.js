@@ -113,6 +113,9 @@ export const READ_FEEDS = Object.freeze([
   // newest story or two and is often empty (23 Dec), so its Google news sitemap is read: every story of the last 2-3 days
   // with its time. Plenty of daily news in it (weather, wildlife, health), so Haiku's strict title check comes first.
   { site: "Down To Earth", url: "https://www.downtoearth.org.in/news_sitemap.xml", sitemap: true, sift: true },
+  // Industry Outlook (owner, 24 Dec): trade magazine (manufacturing, machinery, energy, defence), ~5-6 a day. Mostly plain
+  // news and some filler ("5 Best Places to Buy Bolts Online"), so Haiku's strict title check comes first.
+  { site: "Industry Outlook", url: "https://www.theindustryoutlook.com/rss.xml", sift: true },
   // (20 Dec: Mining.com, Moneycontrol, Financial Express, Indian Express and ETAuto were added here through Google News,
   // which then refused Cloudflare's servers (503). Mining.com, Indian Express and Financial Express went into the LIVE feed
   // instead (owner: "these belong to the live feed"); Moneycontrol and ETAuto wait for the owner's pick.)

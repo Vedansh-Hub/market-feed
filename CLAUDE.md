@@ -1101,6 +1101,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **Down To Earth (owner, 23 Dec; Insights only, not the live feed):** read from its news sitemap (downtoearth.org.in/news_sitemap.xml, last
   2-3 days, ~8 a day), because its RSS (/feed forwards to /stories.rss) holds only the newest 0-2 stories. Strict Haiku title check
   (`sift`); its "Daily weather tracker" and "Simply Put:" cartoons are skip rules. Group "Energy, mining, defence".
+  **Industry Outlook (owner, 24 Dec; Insights only):** theindustryoutlook.com/rss.xml (~5-6 a day, times in IST, article pages readable), strict
+  Haiku title check (`sift`) because much of it is plain news or filler. Same group.
   **Icons move when something new lands (owner, 21 Dec, picked option A from project files icon-animation/options.html;
   Worker code 160):** home `iconWake()` (8 s after opening, every 15 min, on return ≥2 min) asks /reads?last=1 (newest
   shown pick) and /alt?last=1 (`altLast`: when the newest month of any monthly/quarterly series was stored; daily rows and

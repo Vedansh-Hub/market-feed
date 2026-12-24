@@ -66,7 +66,7 @@ ok(asked.join(" ") === [0, 30, 21, 25, 0, 30].map(i => READ_FEEDS[i].url).join("
 const failing = await readsTick(db, {}, new Date("2026-12-19T00:01:00Z"), { fetch: async () => { throw new Error("answered 403"); } });
 ok(failing.error === "answered 403", "a failing feed is logged, never thrown");
 ok(String((await readsStatus(db))[`reads_feed_${READ_FEEDS[1].site}`]).includes("FAIL answered 403"), "status shows the failing feed");
-ok(READ_FEEDS.length === 50 && new Set(READ_FEEDS.map(f => f.site)).size === 44, "50 feeds/pages from 44 named sources (7 FT section feeds share one name)");
+ok(READ_FEEDS.length === 51 && new Set(READ_FEEDS.map(f => f.site)).size === 45, "51 feeds/pages from 45 named sources (7 FT section feeds share one name)");
 
 // 5. Paywall check.
 ok(articleCheck(402, "").pay === "paid", "402 = paid");
@@ -470,6 +470,17 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const de = M.READ_FEEDS.find(f => f.site === "Down To Earth");
   ok(de && de.sitemap && de.sift && de.url.endsWith("/news_sitemap.xml"), "Down To Earth read from its news sitemap, through the title check");
   ok(M.skipTitle("Daily weather tracker: Fresh snowfall forecast in Himalayas") && M.skipTitle("Simply Put: Sky's the limit") && !M.skipTitle("Four in five Indian battery storage projects assessed face financial risks: IEEFA"), "Down To Earth's weather log and cartoons skipped, its analysis kept");
+  const io = M.READ_FEEDS.find(f => f.site === "Industry Outlook");
+  ok(io && io.sift === true && !io.sitemap, "Industry Outlook read from its RSS, through the strict title check");
+  const iox = M.parseReads(`<rss><channel><item>
+        <title>
+            India&#039;s Coal Stocks Recover as Supply to Power Plants Reaches 512 Rakes per day        </title>
+        <link>
+            http://www.theindustryoutlook.com/machinery-and-equipment/news/india-s-coal-stocks-nwid-18904.html        </link>
+        <pubDate>
+             Thu, 24 Dec 2026 10:31:56 +0530        </pubDate></item></channel></rss>`)[0];
+  ok(iox && iox.title.startsWith("India's Coal Stocks") && /^https?:\/\/www\.theindustryoutlook\.com\/\S+-nwid-18904\.html$/.test(iox.link) && iox.published === "2026-12-24T05:01:56.000Z", "Industry Outlook's spaced-out RSS read: title, link, time " + JSON.stringify(iox));
+  ok(M.skipTitle("5 Best Places to Buy Bolts Online: Wholesale and Bulk Bolt Suppliers"), "its shopping lists are skipped");
 
   // A Google News source: stored with Google's link, never opened, no key points; same title twice = once.
   const db = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
