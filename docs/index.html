@@ -540,7 +540,7 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 .stale{margin:10px 20px 0;padding:8px 14px;border-radius:10px;background:light-dark(#fff6e0,#2a2312);color:light-dark(#7a5a12,#e2c27a);font-size:13px;font-weight:600;text-align:center}
 .stale[hidden]{display:none}
 @media(max-width:720px){.stale{margin:10px 12px 0}}
-.older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}.older.sparse{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 20px}.older.sparse b{color:var(--ink)}
+.older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}.older.sparse{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 20px}.older.sparse b{color:var(--ink)}.older.end{padding:22px 20px;line-height:1.7}.older.end b{color:var(--ink);font-size:14px}.older.end span{display:block}
 .since{display:flex;align-items:center;gap:12px;margin:0;padding:10px 20px;font-size:13px;font-weight:700;color:light-dark(#2f5d9e,#93b5e6);background:light-dark(#eef3fb,#18202b);text-align:center}
 .since::before,.since::after{content:"";flex:1;min-width:16px;height:2px;border-radius:1px;background:currentColor;opacity:.45}
 #toTop{position:fixed;right:max(20px,calc((100vw - 1240px)/2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
@@ -2526,7 +2526,10 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   function olderHtml(list) {
     if (!allFrom || awayImp) return "";
     const end = list.length ? Math.min(allFrom, list[list.length - 1].date.getTime()) : allFrom;
-    return `<p class="older">Older headlines are in the <a href="archive" data-archive="${end}">Archive</a></p>`;
+    const link = `<a href="archive" data-archive="${end}">Archive</a>`;
+    // Says what the page holds (owner, 24 Dec), once the whole day is here (the 2nd step of opening brings the rest of it).
+    if (Date.now() - allFrom < 23 * 3600e3) return `<p class="older">Older headlines are in the ${link}</p>`;
+    return `<p class="older end"><b>That’s everything on this page</b><span>Every headline of the last 24 hours</span><span>+ Important and Notable of the last 3 days</span><span>All older headlines are in the ${link}</span></p>`;
   }
 
   function toast(msg, linkText, href) {
