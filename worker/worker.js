@@ -356,7 +356,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "7 · 2026-12-24 (chat: MKT Flash messages can be edited)"; // shown by /reads/status
+const SIDE = "8 · 2026-12-24 (chat: N online = different browsers)"; // shown by /reads/status
 const CODE = "2026-12-24c (sports, entertainment and party politics kept off the feed)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1524,7 +1524,7 @@ export default {
         if (url.pathname === "/chat/ws") {
           if (!env.CHATROOM) return refuse(503, "Chat is not available right now.", origin);
           // ?lite=1: the main page's quiet connection for reply alerts (members only; no history, not counted as "here")
-          const r = new Request("https://room/ws" + (url.searchParams.get("lite") === "1" ? "?lite=1" : ""), request);
+          const r = new Request("https://room/ws" + (url.searchParams.get("lite") === "1" ? "?lite=1" : `?d=${encodeURIComponent((url.searchParams.get("d") || "").slice(0, 40))}`), request);
           for (const h of ["X-Chat-K", "X-Chat-Handle", "X-Chat-Name"]) r.headers.delete(h); // only we may say who someone is
           for (const [h, v] of Object.entries(await memberHeaders(db, url.searchParams.get("k")))) r.headers.set(h, v);
           return stamp(await chatRoom(env).fetch(r), origin);

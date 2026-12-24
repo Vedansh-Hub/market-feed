@@ -75,7 +75,7 @@ for (const width of [360, 412, 1280]) {
     check(rows.map(r => r[1]).join("|") === "|32 min late|4h 12m late|4 days late|3 days late", `Late: labels (${rows.map(r => r[1] || "none").join(" | ")})`);
     check(rows[2][2] === new Date(now - 3000).toISOString(), "Late: its time = when it reached us");
     check((await tinted(page)).length === 5 && !(await page.locator(".justin").count()), "Late: tinted as new, no box on top");
-    for (const v of ["compact", "normal", "large", "headlines"]) {
+    for (const v of ["compact", "short", "key", "headlines"]) {
       await page.evaluate(v => document.documentElement.dataset.view = v, v);
       const bad = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll("#feed .late")].some(b => { const r = b.getBoundingClientRect(), h = b.closest(".item").querySelector("h3").getBoundingClientRect(); return r.right > h.left && r.bottom > h.top + 1 && r.top < h.bottom; }));
       check(!bad, `Late: label clear of the headline, no overflow (${v})`);

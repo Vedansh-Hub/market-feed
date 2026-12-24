@@ -973,14 +973,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   header, which keeps its place so the icons never move; ✕ or the icon closes it. It stays open from page to page and on the feed (same
   "chatPane"/"chatPaneW"). The pages' own @media width rules of 721-1,300 px are moved by the chat's width while it's open (`rules()`), scripts ask
   `MKTRoom()`. Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
-- **Text size (owner, 24 Dec):** Aa menu = "Size on this device" slider 70-130% (localStorage "fontSize", never synced; live feed + its chat only)
-  above the four choices ("How much to show"). `MKTSize()` in <head>: computers = CSS zoom on `.wrap` (--wz; smaller text keeps the page's width
-  on the screen: --wmax) + the chat frame scaled the same, never bigger than leaves 1,001 px of layout; phones/tablets = zoom on `.item` (--iz).
-  LESSON: inside `.wrap` px are the page's own; getBoundingClientRect, innerWidth and scrollY are screen px: divide by `MKTSize().z` before
-  writing a style. "Little room" = html.laymid (layout ≤1,150), not a media query. Hidden in old browsers that count zoomed positions
-  differently (`SIZE_OK`). Chat default 26% of the page (360-480), drag up to 640 on big screens. Test: test/check-size.mjs.
+- **Aa menu = four steps, no size slider (owner, 24 Dec; the 70-130% slider of the same morning was "a bad idea", removed with its zoom code):** title "How much
+  to show"; Normal (stored "compact", the old Compact; default) | Compact ("short": tighter rows, 1-line summaries, icons in a line) | Highlights ("key": only the
+  Highlights of Important/Notable, no site summaries) | Headlines only ("headlines"). Large + old Normal are gone: saved ones count as Normal. Stored names differ from
+  shown ones so readers keep their choice. Highlights are never cut in any step. Notebook uses the same setting. Test: test/check-size.mjs.
+- **"N online" in the chat = different browsers (owner, 24 Dec: 2 beside Live, 4 in the chat):** the page sends its device id (`?d=`), the room keeps a short
+  fingerprint; tabs of one browser count once, connections silent >2.5 min don't count (`here()` in worker/chat.js), like the site's own number.
 - **Top row on computers = ONE line (owner, 24 Dec: the switch + icons had "drifted lower"):** the 3-day counts (Notable 208) made it too wide for 1,240 px.
-  No date in the header clock any more (it is in the date bar below); layouts ≤1,210 / 1,155 / 1,100 px (html.top1-3, set by `MKTSize`) also drop IST + seconds,
+  No date in the header clock any more (it is in the date bar below); layouts ≤1,210 / 1,155 / 1,100 px (html.top1-3, set by `MKTFit`) also drop IST + seconds,
   the clock, the words Important / Notable. Owner: "this should never happen on any device": a safety net (ResizeObserver near `tick`) shortens it further if it ever
   wraps, and check-size.mjs tests every width 320-2600 with the widest texts.
 - **Tapping a headline on phones (owner, 24 Dec: "doesn't feel like clicking a link"; picked "Press + arrow" from a try-it page,
@@ -1574,7 +1574,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Notes elsewhere in this file about "Arrived late" / the tray are history.
 - Settings kept in the browser (`localStorage`): theme, view, impOnly,
   alerts, lastSeen, speed, installDismissed. Theme and view are applied in `<head>` (no flash).
-  **Default view = Compact** (owner, 16 Dec) when the reader never picked one; a saved choice wins.
+  **Default view = "compact", shown as Normal since 24 Dec** when the reader never picked one; a saved choice wins.
 
 ## Testing (do this before every push)
 
@@ -1601,7 +1601,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
-node test/check-size.mjs           # Playwright: size slider on computers + phones, full screen with chat, jumps
+node test/check-size.mjs           # Playwright: Aa menu's four steps, top row on one line, full screen with chat, jumps
 node test/check-chat-side.mjs      # Playwright: chat beside the side pages: open, close, next page, place kept
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion

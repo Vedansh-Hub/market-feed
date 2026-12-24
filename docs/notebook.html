@@ -11,8 +11,8 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <meta name="theme-color" id="themeColor" content="#171a1e">
 <script>try { const t = localStorage.getItem("theme:notebook") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
-/* Text size follows the live feed's Aa setting (owner, 18 Dec): Large / Normal / Compact (default) / Headlines only. */
-try { const v = localStorage.getItem("view") || "compact"; if (["large", "compact", "headlines"].includes(v)) document.documentElement.dataset.view = v; } catch { document.documentElement.dataset.view = "compact"; }</script>
+/* Text size follows the live feed's Aa setting (owner, 18 Dec): Normal ("compact", the default) / Compact ("short") / Highlights ("key") / Headlines only. */
+try { const v = localStorage.getItem("view"); document.documentElement.dataset.view = ["short", "key", "headlines"].includes(v) ? v : "compact"; } catch { document.documentElement.dataset.view = "compact"; }</script>
 <!-- Fonts served from our own site (16 Dec): Inter, one variable file for all weights (400-700 used), plus a tiny file for ₹ and other currency signs. -->
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -118,9 +118,8 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .item .aisum.hot{border-left-color:var(--red)}
 .item .aisum.soft{border-left-color:var(--bronze)}
 .aitag{display:inline-block;margin-right:6px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--ink);text-transform:uppercase}
-:root[data-view=large] .item .aisum{font-size:16.5px}
-:root[data-view=compact] .item .aisum{font-size:13.5px;line-height:1.5}
-:root[data-view=headlines] .item .aisum{font-size:13.5px;line-height:1.5}
+:root:is([data-view=compact],[data-view=short]) .item .aisum{font-size:13.5px;line-height:1.5}
+:root:is([data-view=key],[data-view=headlines]) .item .aisum{font-size:13.5px;line-height:1.5}
 .rm{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--ink)}
 .rm:hover{background:var(--chip)}
 .rm svg{width:18px;height:18px;fill:currentColor}
@@ -188,21 +187,18 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
 .ntact .del{margin-left:auto;color:var(--grey);border-color:transparent}
 .ntact .left{color:var(--grey);font-size:12px}
 /* The feed's text sizes (index.html :root[data-view=…]), applied to the Notebook's rows. Notes always show in full. */
-:root[data-view=large] .item{padding-top:20px;padding-bottom:20px}
-:root[data-view=large] .item h3{font-size:19.5px;line-height:1.4}
-:root[data-view=large] .item p,:root[data-view=large] .item.mine .txt,:root[data-view=large] .nt{font-size:16.5px}
-:root[data-view=large] .meta{font-size:14px}
-:root[data-view=compact] .item{padding-top:9px;padding-bottom:9px}
-:root[data-view=compact] .item h3{font-size:15px;line-height:1.35}
-:root[data-view=compact] .item p{margin-top:3px;font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-:root[data-view=compact] .item.mine .txt{font-size:14.5px}
-:root[data-view=compact] .nt{font-size:13.5px}
-:root[data-view=compact] .meta{margin-top:5px;font-size:12px}
-:root[data-view=headlines] .item{padding-top:6px;padding-bottom:6px}
-:root[data-view=headlines] .item h3{font-size:14.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-:root[data-view=headlines] .item > div > p{display:none}
-:root[data-view=headlines] .item.mine .txt,:root[data-view=headlines] .nt{font-size:13.5px}
-:root[data-view=headlines] .meta{margin-top:2px;font-size:11.5px}
+:root:is([data-view=compact],[data-view=short]) .item{padding-top:9px;padding-bottom:9px}
+:root:is([data-view=compact],[data-view=short]) .item h3{font-size:15px;line-height:1.35}
+:root:is([data-view=compact],[data-view=short]) .item p{margin-top:3px;font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root:is([data-view=compact],[data-view=short]) .item.mine .txt{font-size:14.5px}
+:root:is([data-view=compact],[data-view=short]) .nt{font-size:13.5px}
+:root:is([data-view=compact],[data-view=short]) .meta{margin-top:5px;font-size:12px}
+:root[data-view=short] .item{padding-top:7px;padding-bottom:7px}:root[data-view=short] .item h3{font-size:14.5px}:root[data-view=short] .item p{font-size:13px;-webkit-line-clamp:1}
+:root:is([data-view=key],[data-view=headlines]) .item{padding-top:6px;padding-bottom:6px}
+:root:is([data-view=key],[data-view=headlines]) .item h3{font-size:14.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root:is([data-view=key],[data-view=headlines]) .item > div > p{display:none}
+:root:is([data-view=key],[data-view=headlines]) .item.mine .txt,:root:is([data-view=key],[data-view=headlines]) .nt{font-size:13.5px}
+:root:is([data-view=key],[data-view=headlines]) .meta{margin-top:2px;font-size:11.5px}
 /* ===== Notebook look, round 2 (owner, 18 Dec: "give colour, show some creativity") ===== */
 /* A note under a saved headline = a small sticky note: warm paper, amber edge, ✎ header. */
 .nt{margin-top:10px;padding:8px 12px 10px;border:0;border-left:3px solid light-dark(#e0a526,#c99a3a);border-radius:4px 10px 10px 4px;
@@ -785,7 +781,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   // Saved or removed in another tab (the live page): show it here at once.
   window.addEventListener("storage", e => {
     if (e.key === KEY || e.key === null) render();
-    if (e.key === "view" || e.key === null) { const v = localStorage.getItem("view") || "compact"; if (["large", "compact", "headlines"].includes(v)) document.documentElement.dataset.view = v; else delete document.documentElement.dataset.view; }
+    if (e.key === "view" || e.key === null) { const v = localStorage.getItem("view"); document.documentElement.dataset.view = ["short", "key", "headlines"].includes(v) ? v : "compact"; }
   });
   render();
 

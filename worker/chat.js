@@ -255,6 +255,7 @@ export const isEmoji = e => typeof e === "string" && e.length <= 16 && /^(?:\p{E
 const EDIT_OWN_MS = 15 * 60000;     // members may edit their own message for 15 minutes (like WhatsApp)
 const TYPING_GAP_MS = 2500;
 const SLOW_STEPS = [0, 10, 30, 60];  // slow mode (owner, 18 Dec): seconds between one member's messages, set by the admin         // "… is typing" at most this often per connection
+const HERE_ALIVE = 150e3;            // no ping for 2.5 minutes (the page sends one every 50 s) = not here any more
 const HERE_EVERY = 2000;             // "N here" count: sent at most every 2 s after people come or go
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const SNEAKY_RE = /\b(?:t\.me|wa\.me|chat\.whatsapp\.com|telegram\.me|bit\.ly|tinyurl\.com)\/\S*/i;
@@ -371,10 +372,25 @@ export class ChatRoom {
     for (const r of this.q("SELECT opt, COUNT(*) AS n FROM votes WHERE poll = ? GROUP BY opt", p.id)) if (counts[r.opt] !== undefined) counts[r.opt] = r.n;
     return { ...p, closed: p.closed || (p.ends && Date.now() > p.ends) ? 1 : 0, counts };
   }
-  // How many chat pages are open right now ("N here"), told to everyone a moment after people come or go.
-  here() { return this.state.getWebSockets().length - this.state.getWebSockets("lite").length; } // quiet main-page connections don't count
-  hereSoon() { try { this.state.storage.getAlarm().then(t => { if (!t) this.state.storage.setAlarm(Date.now() + HERE_EVERY); }).catch(() => {}); } catch {} }
-  async alarm() { this.all({ type: "here", n: this.here() }); }
+  // How many browsers have the chat open right now ("N online"), told to everyone a moment after people come or go. Counted like the
+  // site's own number beside Live (owner, 24 Dec: 2 there, 4 here): a browser with several tabs once, silent connections not at all.
+  here(now = Date.now()) {
+    const who = new Set();
+    for (const ws of this.state.getWebSockets()) {
+      if (ws.readyState !== undefined && ws.readyState !== 1) continue;
+      let a = null, last = 0;
+      try { a = ws.deserializeAttachment(); } catch {}
+      if (a?.lite) continue; // the main page's quiet connection isn't an open chat
+      try { last = this.state.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0; } catch {}
+      if (now - (last || a?.t || 0) < HERE_ALIVE) who.add(a?.d || a?.k || ws);
+    }
+    return who.size;
+  }
+  hereSoon(ms = HERE_EVERY) { try { this.state.storage.getAlarm().then(t => { if (!t || t > Date.now() + ms) this.state.storage.setAlarm(Date.now() + ms); }).catch(() => {}); } catch {} }
+  async alarm() {
+    this.all({ type: "here", n: this.here() });
+    if (this.state.getWebSockets().length > this.state.getWebSockets("lite").length) this.hereSoon(HERE_ALIVE); // look again: a silent one drops off
+  }
   forAdmin(r) { return { ...this.pub(r), handle: r.handle || "" }; }
   uid(hlc) {
     const r = this.q("SELECT u FROM users WHERE hlc = ?", hlc)[0];
@@ -478,7 +494,9 @@ export class ChatRoom {
     }
     const pair = new WebSocketPair();
     this.state.acceptWebSocket(pair[1], member ? ["m", "k:" + k, "h:" + hlc] : ["v"]);
-    pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, posts: [], n: 0, t: Date.now() } : { n: 0, t: Date.now() });
+    // d = a short fingerprint of the browser's device id (never the id itself, and not the one Visitors keeps), only for "N online"
+    const dev = url.searchParams.get("d") || "", d = /^[0-9a-f]{32}$/.test(dev) ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chat-here:" + dev)))].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("") : undefined;
+    pair[1].serializeAttachment(member ? { member: 1, k, hlc, handle, name, d, posts: [], n: 0, t: Date.now() } : { d, n: 0, t: Date.now() });
     const vis = this.visible();
     this.send(pair[1], { type: "hello", member, me: member ? { name, u: this.uid(hlc) } : null, on: this.meta("on") !== false, pinned: this.meta("pinned"), slow: this.meta("slow") || 0,
       muted: member ? this.mutedUntil(hlc) : 0, msgs: vis, oldest: Date.now() - KEEP_MS, here: this.here(), poll: this.pollNow(),

@@ -155,7 +155,7 @@ const watcher = await join(null);
 ok(typeof p1.got[0].here === "number" && p1.got[0].here > 0, "hello says how many are here");
 ok(state.storage.alarmAt > 0, "people coming in sets a short timer for the \"here\" count");
 await room.alarm();
-ok(watcher.got.at(-1).type === "here" && watcher.got.at(-1).n === state.getWebSockets().length, "the timer tells everyone the count");
+ok(watcher.got.at(-1).type === "here" && watcher.got.at(-1).n === room.here(), "the timer tells everyone the count");
 r = await say(p1, "Is the RBI meeting today?");
 const orig = r.id;
 r = await room.webSocketMessage(q1, JSON.stringify({ t: "say", text: "Yes, at 10", cid: "r1", re: orig }));
@@ -203,6 +203,15 @@ const hereBefore = room.here();
 const lite = await joinLite({ k: "d".repeat(64), handle: "pia", name: "Pia" });
 ok(lite.got[0].type === "hello" && lite.got[0].lite === 1 && lite.got[0].me.u === p1.got[0].me.u && !lite.got[0].msgs, "a quiet connection gets only who it is (no history)");
 ok(room.here() === hereBefore, "quiet connections aren't counted in \"N here\"");
+{ // "N online" = different browsers (owner, 24 Dec: 2 beside Live, 4 in the chat)
+  const tab = async d => { try { await room.fetch(new Request("https://room/ws?d=" + d, { headers: { Upgrade: "websocket" } })); } catch {} return sockets.at(-1); };
+  const [t1, t2, t3] = [await tab("1".repeat(32)), await tab("1".repeat(32)), await tab("2".repeat(32))];
+  ok(room.here() === hereBefore + 2, "one browser with two chat tabs counts once, another browser separately");
+  ok(!JSON.stringify(t1.att).includes("1".repeat(32)), "the device id itself is never kept");
+  ok(room.here(Date.now() + 200e3) === 0, "connections silent for more than 2.5 minutes don't count");
+  t1.close(1000); ok(room.here() === hereBefore + 2, "closing one of two tabs changes nothing");
+  t2.close(1000); t3.close(1000); ok(room.here() === hereBefore, "closing the last one does");
+}
 const vLite = await joinLite(null);
 ok(vLite && vLite.status === 403, "visitors can't open a quiet connection");
 backdate(q1, 5000); q1.att.posts = [];

@@ -729,7 +729,9 @@ html.inpanel{overscroll-behavior:contain}
   function connect() {
     clearTimeout(wsTimer);
     if (ws || document.hidden) return;
-    const url = WS + (member() && key ? `?k=${key}` : "");
+    let dev = ls.get("mktDev") || ""; // this browser's random id (the same one fresh.js makes): several tabs count once in "N online"
+    if (!/^[0-9a-f]{32}$/.test(dev)) { dev = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""); ls.set("mktDev", dev); }
+    const url = WS + `?d=${dev}` + (member() && key ? `&k=${key}` : "");
     let s; try { s = new WebSocket(url); } catch { return retry(); }
     ws = s;
     s.onopen = () => { backoff = 1000; $("#conn").textContent = ""; liveState(true); clearInterval(pingTimer); pingTimer = setInterval(() => { try { s.send("ping"); } catch {} }, 50000); };

@@ -116,7 +116,7 @@ across 38 sources, newest first, with exact times in IST.
 
 **Comfort**
 - Market status in IST ("Markets open", "Markets closed", "Pre-open", "Closing session"; times and holidays in the tooltip)
-- **Aa**: Large, Normal, Compact or Headlines only (up to ~10 headlines per
+- **Aa**: Normal, Compact, Highlights or Headlines only (up to ~10 headlines per
   laptop screen)
 - Light / dark mode switch (follows the device until you choose); each side page (Archive, Notebook, Chat,
   Policy, PIB, Insights, Signals) has its own switch and remembers its own choice

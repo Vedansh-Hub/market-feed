@@ -1,4 +1,4 @@
-// Full screen while the chat is open + size slider in the Aa menu (owner, 24 Dec): computers resize everything together, phones the headlines.
+// Full screen while the chat is open, the top row on one line, the four steps of the Aa menu (owner, 24 Dec).
 //   node test/check-size.mjs [folder for screenshots]   (Playwright, local; made-up chat room, no real connection)
 import { createRequire } from "module";
 import fs from "fs";
@@ -56,8 +56,8 @@ const at = page => page.evaluate(() => { const l = document.querySelector(".top"
 const topOf = (page, id) => page.evaluate(id => [...document.querySelectorAll(".item")].find(e => e.dataset.id === id).getBoundingClientRect().top, id);
 
 // The top row stays one line with the widest texts it can have (owner, 24 Dec: "drifted lower"), chat closed and open
-await Promise.all([[1428, 100], [1428, 130], [1280, 100], [1240, 100], [1211, 100], [1156, 100], [1101, 100], [1001, 100]].map(async ([w, size]) => {
-  const { page, ctx } = await open(w, { ls: { adminKey: "x", fontSize: String(size) } });
+await Promise.all([1428, 1280, 1240, 1211, 1156, 1101, 1001].map(async w => {
+  const { page, ctx } = await open(w, { ls: { adminKey: "x" } });
   for (const chat of [false, true]) {
     if (chat) { await page.click("#chatBtn"); await page.frameLocator("#chatFrame").locator("#msgIn").waitFor(); await page.waitForTimeout(400); }
     const bad = await page.evaluate(() => {
@@ -70,8 +70,8 @@ await Promise.all([[1428, 100], [1428, 130], [1280, 100], [1240, 100], [1211, 10
       }
       return bad;
     });
-    check(!bad.length, `${w} at ${size}%: top row on one line, chat ${chat ? "open" : "closed"} ${bad}`);
-    if (!chat) await shot(page, `top-${w}-${size}`);
+    check(!bad.length, `${w}: top row on one line, chat ${chat ? "open" : "closed"} ${bad}`);
+    if (!chat) await shot(page, `top-${w}`);
   }
   await ctx.close();
 }));
@@ -103,22 +103,13 @@ await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 10
   const { page, ctx } = await open(w, { theme, height, scale }), n = `${w}: `;
   const top = await box(page, ".top"), acts = await page.locator(".item .acts").first().evaluate(e => getComputedStyle(e).flexDirection);
   check(Math.abs(top.width - Math.min(w, 1240)) < 1 && Math.abs(top.x - (w - top.width) / 2) < 1 && acts === "column", n + `chat closed: the page as before (${top.width} px in the middle)`);
-  const full = await h3(page), txt = await page.locator(".item").first().innerText();
-  await page.waitForTimeout(1300); await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(300);
-  await page.click("#viewBtn"); const p0 = await box(page, "#viewPanel"), [id, y0] = await at(page);
-  await page.locator("#viewPanel input[type=range]").fill("80"); const p1 = await box(page, "#viewPanel");
-  check(Math.abs(await h3(page) / full - .8) < .03, n + "80%: headlines are 80%");
-  check(Math.abs(await topOf(page, id) - y0) < 2.5, n + `the headline being read stays put (${y0} → ${await topOf(page, id)})`);
-  check(Math.abs(p1.x - p0.x) < 2 && Math.abs(p1.y - p0.y) < 2 && Math.abs(p1.width - p0.width) < 2, n + `the menu doesn't move while you drag (${[p0.x, p1.x, p0.y, p1.y].map(Math.round)})`);
-  check(await page.locator("#viewPanel output").innerText() === "80%", n + "says 80%"); await shot(page, `size-${w}-menu`);
-  await page.keyboard.press("Escape"); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
-  check(await page.locator(".item").first().innerText() === txt, n + "nothing left out of the headline");
   await page.click("#chatBtn"); const f = page.frameLocator("#chatFrame"); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(400);
   check((await box(page, ".top")).x === 0 && (await box(page, ".item h3")).width <= 1101 && await page.locator(".item .acts").first().evaluate(e => getComputedStyle(e).flexDirection) === "row", n + "chat open: full screen, icons in one line");
   const pane = await box(page, "#chatPane"), msg = await f.locator("#msgIn").boundingBox(), ttop = await box(page, ".top"), day = await box(page, ".day");
   check(Math.abs(ttop.x + ttop.width - pane.x) < 1.5 && Math.abs(pane.x + pane.width - w) < 1.5, n + `chat beside it, up to the edge (${Math.round(pane.width)} px)`);
   check(msg.y + msg.height <= height + 1 && msg.x + msg.width <= w + 1, n + "the message box is in view");
-  const sw = await box(page, "#imp"); check(Math.abs(sw.x + sw.width / 2 - pane.x / 2) < 3, n + `All / Important / Notable in the middle (${Math.round(sw.x + sw.width / 2)} of ${Math.round(pane.x)})`);
+  const sw = await box(page, "#imp"); const mid = await page.evaluate(() => document.documentElement.classList.contains("chatmid")); // less room: the middle of the free space
+  check(Math.abs(sw.x + sw.width / 2 - pane.x / 2) < (mid ? 40 : 3), n + `All / Important / Notable in the middle (${Math.round(sw.x + sw.width / 2)} of ${Math.round(pane.x)})`);
   check(await wide(page) <= 0, n + "no sideways scroll"); await shot(page, `size-${w}-chat`);
   await f.locator(".lc").click(); await page.waitForTimeout(400);
   check(await page.evaluate(id => { const r = [...document.querySelectorAll(".item")].find(e => e.dataset.id === id)?.getBoundingClientRect(), t = document.querySelector(".top").getBoundingClientRect().bottom; return !!r && r.top > t && r.bottom < innerHeight; }, linked.id), n + "a jump to a headline lands on it");
@@ -129,20 +120,30 @@ await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 10
   check(db < 2, n + `the date bar sticks right under the top bar (${db})`); check(tt < pane.x, n + "↑ stays left of the chat");
   await f.locator("#paneClose").click(); await page.waitForTimeout(200); const t2 = await box(page, ".top"), up = await box(page, "#toTop");
   check(Math.abs(t2.width - Math.min(w, 1240)) < 1.5 && Math.abs(up.x + up.width - t2.x - t2.width) < 24, n + `chat closed again: 1,240 px back, ↑ in its corner (${Math.round(t2.width)})`);
-  await page.reload(); await page.waitForSelector(".item"); check(Math.abs(await h3(page) / full - .8) < .03, n + "still 80% after a reload");
-  await page.click("#viewBtn"); await page.locator('#viewPanel [data-fs="100"]').click(); check(Math.abs(await h3(page) - full) < .6, n + "Reset = 100%");
-  for (let i = 0; i < 8; i++) await page.locator('#viewPanel [data-fs="+5"]').click();
-  await page.keyboard.press("Escape"); await page.waitForTimeout(100);
-  check(await wide(page) <= 0, n + `biggest size (${Math.round(await h3(page) / full * 100)}%): no sideways scroll`); await shot(page, `size-${w}-big`);
   await ctx.close();
 }));
-await Promise.all([360, 412, 800].map(async w => {
-  const { page, ctx } = await open(w), n = `${w}: `, full = await h3(page), top = await box(page, ".top");
-  await page.click("#viewBtn"); await shot(page, `size-${w}-menu`); await page.locator("#viewPanel input[type=range]").fill("80");
-  check(Math.abs(await h3(page) / full - .8) < .03 && (await box(page, ".top")).height === top.height, n + "80%: headlines smaller, the top bar unchanged");
-  await page.keyboard.press("Escape"); await page.evaluate(() => scrollTo(0, 0)); await shot(page, `size-${w}-80`);
-  await page.click("#viewBtn"); await page.locator("#viewPanel input[type=range]").fill("130"); await page.keyboard.press("Escape"); await shot(page, `size-${w}-130`);
-  check(await wide(page) <= 0, n + "130%: no sideways scroll"); await ctx.close();
+// The Aa menu: Normal, Compact, Highlights, Headlines only; each step fits more headlines, and the one being read stays put
+await Promise.all([360, 412, 800, 1280, 1428].map(async w => {
+  const { page, ctx } = await open(w, { ls: { view: w === 800 ? "large" : "normal", fontSize: "70" } }), n = `${w}: `;
+  check(await page.evaluate(() => document.documentElement.dataset.view) === "compact", n + "a reader who had Large or the old Normal gets the new Normal");
+  await page.evaluate(() => { // the frozen sample has no AI ratings: give the first headlines some
+    dispatchEvent(new Event("beforeprint"));
+    [...document.querySelectorAll(".item")].slice(0, 6).forEach((e, i) => { if (i % 3) return; e.classList.add(i ? "soft" : "hot"); const p = e.querySelector("p") || e.querySelector("h3").insertAdjacentElement("afterend", document.createElement("p")); p.className = "aisum"; p.innerHTML = '<span class="aitag">Highlights</span> ' + "A few sentences that must always be shown whole, never cut. ".repeat(4); });
+  });
+  await page.click("#viewBtn"); check((await page.locator("#viewPanel .vopt b").allInnerTexts()).join() === "Normal,Compact,Highlights,Headlines only" && !await page.locator("#viewPanel input").count(), n + "four steps, no slider"); await shot(page, `view-${w}-menu`);
+  await page.keyboard.press("Escape"); let last = 1e9;
+  for (const v of ["compact", "short", "key", "headlines"]) {
+    await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(150); const [id, y0] = await at(page);
+    await page.evaluate(v => document.querySelector(`#viewPanel [data-v=${v}]`).click(), v); await page.waitForTimeout(150);
+    check(Math.abs(await topOf(page, id) - y0) < 2.5, n + `${v}: the headline being read stays put`);
+    const m = await page.evaluate(() => { const vis = e => e.offsetHeight > 0, s = [...document.querySelectorAll(".item p.aisum")], p = [...document.querySelectorAll(".item p:not(.aisum)")]; return { h: document.querySelector("#feed").offsetHeight, sum: s.filter(vis).length, cut: s.some(e => e.scrollHeight > e.clientHeight + 2), p: p.filter(vis).length, line: Math.max(0, ...p.filter(vis).map(e => e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight))) }; });
+    check(m.h < last, n + `${v}: more headlines per screen (feed ${m.h} px tall)`); last = m.h;
+    check(v === "headlines" ? !m.sum && !m.p : m.sum === 2 && !m.cut && (v === "key" ? !m.p : m.p > 0 && m.line < (v === "short" ? 1.2 : 2.2)), n + `${v}: the right summaries, Highlights never cut ${JSON.stringify(m)}`);
+    check(await wide(page) <= 0, n + `${v}: no sideways scroll`);
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100); await shot(page, `view-${w}-${v}`);
+  }
+  await page.reload(); await page.waitForSelector(".item"); check(await page.evaluate(() => document.documentElement.dataset.view) === "headlines", n + "the choice stays after a reload");
+  await ctx.close();
 }));
 check(!errors.length, `no page errors ${errors}`);
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);
