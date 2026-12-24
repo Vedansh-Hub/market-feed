@@ -13,12 +13,13 @@ const W = ["Copper is used in the conductors.", "A line this size needs many new
 const cos = names.map((name, i) => ({ cid: i + 1, lid: "INE00" + i, name, place: "Ahmedabad", checked: "2026-12-23T06:00:00Z", about: name + " makes things. ".repeat(30), moves: [{ t: "Grid spending", c: "demand", w: "More lines need more parts." }], sig: [] }));
 const events = []; let id = 0;
 const add = (cid, hoursAgo, o = {}) => { const n = ++id, t = new Date(Date.now() - hoursAgo * 36e5).toISOString(), k = (o.src || "h") + ":" + n;
-  const s = [{ k, src: o.src || "h", t: o.t || t, title: H[n % 4], site: o.site || "Business Standard", link: "https://example.com/" + n }];
+  const s = [{ k, src: o.src || "h", t: o.t || t, title: H[n % 4], site: o.site ?? "Business Standard", link: "https://example.com/" + n, ...(o.base ? { base: 1 } : {}) }];
   if (o.more) for (let i = 1; i <= o.more; i++) s.push({ k: k + "x" + i, src: "h", t: new Date(Date.now() - (hoursAgo + i) * 36e5).toISOString(), title: H[(n + i) % 4], site: "Livemint", link: "https://example.com/m" + i });
   events.push({ id: n, title: s[0].title, t: s[0].t, s, m: [{ k, cid, w: W[n % 3], a: o.a ? 1 : 0, c: o.a ? "self" : CH[n % 6], p: o.p ? 1 : 0, r: o.a ? 0 : 1 }] }); };
 for (let i = 0; i < 15; i++) add(5, i * 0.7, { a: i === 3, more: i === 4 ? 3 : 0 });
 for (let i = 0; i < 20; i++) add(5, 24 + i * 7, { a: i % 7 === 0 });
-for (let i = 0; i < 5; i++) add(5, 0, { src: "policy", t: "2026-12-05T00:00:00.000Z", site: "" });
+for (let i = 0; i < 5; i++) add(5, 0, { src: "policy", t: "2026-12-05T00:00:00.000Z", site: "", base: 1 });
+add(5, 26, { src: "policy", site: "" }); add(5, 24 * 60, { src: "policy", site: "" }); // changed yesterday; changed two months ago = in the last wave
 add(5, 60, { src: "signals", site: "MoSPI" }); add(5, 3, { p: 1 }); add(3, 30); add(1, 1, { a: true }); add(1, 50); add(4, 2);
 events.sort((a, b) => a.t < b.t ? 1 : -1);
 const feed = { cos, events, money: { today: 1.2, month: 20, limit: 5, tokensToday: 1e6, tokensMonth: 2e7, open: 0, openUsd: 0, capped: false }, readToday: 900, waiting: 4, asking: 0, readAt: new Date().toISOString(), error: "", learn: { from: "2026-12-28", guide: null, yes: 3, no: 1 } };
@@ -51,7 +52,7 @@ await Promise.all([[1280, 900, "light"], [900, 800, "dark"], [1920, 1000, "light
   await one.locator('[data-v="0"]').click(); ok(marks.at(-1)?.v === 0, tag + "Wrong sent"); await p.locator('[data-a="undo"]').click(); ok(marks.at(-1)?.v === null, tag + "Undo sent");
   await p.locator('.wc [data-a="ev"]').first().click(); await sound("several stories open");
   const n0 = await p.locator(".wc .mt").count(); await p.locator('.wc [data-a="all"]').first().click(); ok(await p.locator(".wc .mt").count() > n0, tag + "Show more"); await sound("all shown");
-  await p.click('#chips [data-id="policy"]'); await sound("Policy only"); ok(await p.locator("#days button").count() === 1, tag + "Policy filter = one wave"); await p.click('#chips [data-id="reads"]'); ok(await p.locator(".wno").isVisible(), tag + "empty filter says so"); await sound("empty"); await pic("empty"); await p.click('#chips [data-id="all"]');
+  await p.click('#chips [data-id="policy"]'); await sound("Policy only"); ok(await p.$$eval("#days button", l => l.map(x => x.querySelectorAll("i").length).join()) === "1,6", tag + "Policy filter: yesterday's change on its day, the rest in the last wave"); await p.click('#chips [data-id="reads"]'); ok(await p.locator(".wno").isVisible(), tag + "empty filter says so"); await sound("empty"); await pic("empty"); await p.click('#chips [data-id="all"]');
   for (let i = 1; i <= names.length; i++) { await p.click(`#cos [data-id="${i}"]`); ok(await p.textContent(".cn") === names[i - 1], tag + "company " + i); await sound(names[i - 1]); if (i === 1) { await p.waitForTimeout(300); await pic("few"); } }
   await p.click(".abt summary"); ok(await p.locator(".abt .mv").isVisible(), tag + "About opens"); await sound("about"); await p.click('#cos [data-id="3"]'); ok(await p.locator(".abt .mv").isVisible(), tag + "About stays open"); await pic("about");
   for (const v of ["events", "table", "circle", "watch", "company"]) { await p.click(`#views [data-id="${v}"]`); ok((await p.$eval("#view", e => e.textContent.length)) > 200, tag + v); }

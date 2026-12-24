@@ -168,8 +168,9 @@ export async function collectPolicy(db, t, hasCo, get = async u => { const r = a
   const wait = +await getMeta(db, "radar_policy_wait") || 0, bare = !first && fresh.some(x => !hi[x.k.slice(7)]?.s);
   if (bare && (!wait || t.getTime() - wait < 2 * 3600e3)) { if (!wait) await setMeta(db, "radar_policy_wait", String(t.getTime())); return null; }
   if (wait) await setMeta(db, "radar_policy_wait", "");
-  // The very first load is the whole tracker: read once for each new company (policyLook). Later = new or changed entries.
-  for (const p of chunk(fresh, 80)) await db.batch(p.map(x => add(x.k, "policy", x.day, x.day + "T12:00:00.000Z", x.title, `Policy tracker, ${P.month}`, x.link, x.body, null, first || !hasCo ? "idle" : "new")));
+  // The very first load is the whole tracker, dated by the tracker: read once for each new company (policyLook).
+  // Later = new or changed entries, dated by the moment the Policy page was updated (owner, 24 Dec).
+  for (const p of chunk(fresh, 80)) await db.batch(p.map(x => add(x.k, "policy", first ? x.day : istDay(t), first ? x.day + "T12:00:00.000Z" : t.toISOString(), x.title, `Policy tracker, ${P.month}`, x.link, x.body, null, first || !hasCo ? "idle" : "new")));
   // Entries that changed or left the tracker: the old wording isn't offered to new companies any more.
   const now = new Set(list.map(x => x.k)), gone = [...have].filter(k => !now.has(k));
   if (list.length > 100 && gone.length) await db.batch([["UPDATE radar_story SET body = NULL WHERE k IN (SELECT value FROM json_each(?))", [JSON.stringify(gone)]]]);
@@ -677,12 +678,15 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const cos = (await followed(db)).map(c => ({ cid: c.cid, lid: c.lid, checked: c.checked, ...(soon.has(c.cid) ? { soon: 1 } : {}), name: c.name, place: c.place, about: c.about, moves: parse(c.moves, []), sig: parse(c.sig, []).map(x => x.id) }));
   const from = days ? new Date(t.getTime() - days * 864e5).toISOString() : "";
   const ms = await db.all(`SELECT m.k, m.cid, m.w, m.a, m.c, m.p, m.r, m.mark, m.why, m.at FROM radar_match m JOIN radar_story s ON s.k = m.k JOIN radar_co c ON c.cid = m.cid
-    WHERE m.mark IS NOT 0 AND (c.since IS NULL OR m.at >= c.since OR (s.src = 'policy' AND s.body IS NOT NULL)) AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL ORDER BY s.t DESC LIMIT 3000`, from);
+    WHERE m.mark IS NOT 0 AND (c.since IS NULL OR m.at >= c.since OR (s.src = 'policy' AND s.body IS NOT NULL)) AND (s.t >= ? OR s.src IN ('policy', 'signals')) AND m.cid IN (SELECT cid FROM radar_follow) AND s.ev IS NOT NULL
+    AND NOT (s.src = 'policy' AND s.body IS NULL AND EXISTS (SELECT 1 FROM radar_match m2 JOIN radar_story s2 ON s2.k = m2.k WHERE m2.cid = m.cid AND m2.mark IS NOT 0 AND s2.src = 'policy' AND s2.body IS NOT NULL AND s2.link = s.link))
+    ORDER BY s.t DESC LIMIT 3000`, from); // a changed policy shows once, in its new version
+  const base = (await db.all("SELECT MIN(t) AS t FROM radar_story WHERE src = 'policy'"))[0]?.t; // the first load of the tracker: no day of its own
   const ks = JSON.stringify([...new Set(ms.map(m => m.k))]);
   const ss = await db.all("SELECT k, src, t, title, site, link, ev, same FROM radar_story WHERE k IN (SELECT value FROM json_each(?1)) OR same IN (SELECT value FROM json_each(?1))", ks);
   const evOf = new Map(ss.filter(s => s.ev).map(s => [s.k, s.ev]));
   const evs = new Map((await db.all("SELECT ev, title FROM radar_event WHERE ev IN (SELECT value FROM json_each(?))", JSON.stringify([...new Set(evOf.values())]))).map(e => [e.ev, { id: e.ev, title: e.title, s: [], m: [] }]));
-  for (const s of ss) { const e = evs.get(s.ev || evOf.get(s.same)); if (e) e.s.push({ k: s.k, src: s.src, t: s.t, title: s.title, site: s.site, link: s.link, ...(s.same ? { same: 1 } : {}) }); }
+  for (const s of ss) { const e = evs.get(s.ev || evOf.get(s.same)); if (e) e.s.push({ k: s.k, src: s.src, t: s.t, title: s.title, site: s.site, link: s.link, ...(s.same ? { same: 1 } : {}), ...(s.src === "policy" && s.t === base ? { base: 1 } : {}) }); }
   for (const m of ms) evs.get(evOf.get(m.k))?.m.push({ k: m.k, cid: m.cid, w: m.w, a: m.a, c: m.c, p: m.p, r: m.r, ...(m.mark ? { mark: 1, why: m.why || "" } : {}), at: m.at });
   const events = [...evs.values()].filter(e => e.m.length && e.s.length);
   for (const e of events) { e.s.sort((a, b) => a.t < b.t ? 1 : -1); e.t = e.s[0].t; }

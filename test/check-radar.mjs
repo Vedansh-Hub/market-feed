@@ -196,6 +196,13 @@ await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(
   tag = "b"; await go("2027-04-10T06:20:00Z"); ok(N() === 0, "a new file waits for its short texts"); hi = { [entryKey(["Brand new scheme", "200"], "")]: { s: "Short text." } };
   await go("2027-04-10T06:30:00Z"); const x = raw.prepare("SELECT body, st FROM radar_story WHERE title LIKE '%Brand new scheme%'").get(); ok(x?.body === "Short text." && x.st === "new", "then it is waiting for the AI, for every followed company");
   rows.find(r => r.c[0] === "Brand new scheme").c = ["Brand new scheme two", "300"]; tag = "c"; await go("2027-04-10T07:00:00Z"); await go("2027-04-10T08:50:00Z"); ok(N() === 1, "no short text yet"); await go("2027-04-10T09:10:00Z"); ok(N() === 2, "after two hours it goes out without");
+  // dated by the update, not by the tracker's own date; a changed policy shows once, in its new version
+  const q = (x, ...v) => raw.prepare(x).get(...v), n1 = q("SELECT k, day, t, link FROM radar_story WHERE title LIKE '%Brand new scheme two%'"); ok(n1.day === "2027-04-10" && n1.t === "2027-04-10T09:10:00.000Z", "a new policy is dated by the day the Policy page was updated");
+  const cid = q("SELECT cid FROM radar_follow LIMIT 1").cid, put = k => { raw.prepare("UPDATE radar_story SET ev = 900000 + rowid WHERE k = ?").run(k); raw.prepare("INSERT INTO radar_event (ev, title, at) SELECT ev, title, t FROM radar_story WHERE k = ?").run(k); raw.prepare("INSERT INTO radar_match (k, cid, w, at) VALUES (?, ?, 'x', '2027-04-10T10:00:00.000Z')").run(k, cid); };
+  const show = async () => (await radarFeed(db, {}, new Date("2027-04-10T10:00:00Z"), 30)).events.flatMap(e => e.s).filter(s => s.src === "policy");
+  raw.prepare("INSERT INTO radar_story (k, src, day, t, title, site, link, body, st) VALUES ('policy:old', 'policy', '2027-04-01', '2027-04-01T06:00:00.000Z', 'Old wording', '', ?, NULL, 'done')").run(n1.link); put("policy:old");
+  ok((await show()).some(s => s.k === "policy:old"), "an old version stays until the new one is matched"); put(n1.k); const l = await show();
+  ok(l.some(s => s.k === n1.k && !s.base) && !l.some(s => s.k === "policy:old"), "then only the new version shows"); ok(l.filter(s => s.base).every(s => s.t < "2027"), "the first load is marked as having no day");
 }
 { // Radar's own Claude key
   const { radarClient } = await import("../worker/radar.js"), used = [], bad = s => { const e = new Error("x"); e.status = s; throw e; };

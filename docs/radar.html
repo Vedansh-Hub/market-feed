@@ -217,7 +217,7 @@ if (!window.MKTDevLocked) {
   // ---- time and money ----
   const ist = (t, o) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(new Date(t));
   const dayOf = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(t));
-  const when = s => { const d = dayOf(s.t), day = ist(s.t, { day: "numeric", month: "short" }); if (s.src === "policy") return "tracker of " + day; if (s.src === "signals" || s.src === "paper") return d === dayOf(Date.now()) ? "today" : day;
+  const when = s => { const d = dayOf(s.t), day = ist(s.t, { day: "numeric", month: "short" }); if (s.base) return "tracker of " + day; if (s.src === "policy" || s.src === "signals" || s.src === "paper") return d === dayOf(Date.now()) ? "today" : day;
     const tm = ist(s.t, { hour: "numeric", minute: "2-digit" }).toUpperCase(); return d === dayOf(Date.now()) ? tm : `${day}, ${tm}`; };
   const usd = v => "$" + (v < 10 ? v.toFixed(2) : v.toFixed(1)), big = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " million" : n >= 1000 ? Math.round(n / 1000) + ",000" : String(n || 0);
   function paintMeter() {
@@ -249,7 +249,7 @@ if (!window.MKTDevLocked) {
   }
   function todayBy() { // cid -> its events with a story from today, newest first (share-price talk left out)
     const t = dayOf(Date.now()), o = {};
-    for (const e of D.events) { const k = new Set(e.s.filter(s => s.src !== "policy" && dayOf(s.t) === t).map(s => s.k)); for (const c of new Set(e.m.filter(m => !m.p && k.has(m.k)).map(m => m.cid))) (o[c] ||= []).push(e); }
+    for (const e of D.events) { const k = new Set(e.s.filter(s => !s.base && dayOf(s.t) === t).map(s => s.k)); for (const c of new Set(e.m.filter(m => !m.p && k.has(m.k)).map(m => m.cid))) (o[c] ||= []).push(e); }
     for (const c of Object.keys(o)) if (!D.cos.some(x => x.cid === +c)) delete o[c];
     return o;
   }
@@ -330,9 +330,10 @@ if (!window.MKTDevLocked) {
   // ---- the Company view's waves ----
   let WV = [], wday = "", openAb = false, holdDay = 0, wavesOf = "";
   const narrow = () => innerWidth < 821;
-  function waves() { // one per day with news, newest first; the monthly policy tracker has no day of its own: always last
-    const g = new Map(), t = dayOf(Date.now()), y = dayOf(Date.now() - 864e5);
-    for (const e of events({ cid: co })) { const k = e.s[0].src === "policy" ? "policy" : dayOf(e.t); (g.get(k) || g.set(k, []).get(k)).push(e); }
+  function waves() { // one per day with news, newest first. A new or changed policy stands on the day the Policy page was updated;
+    // those from the first load, and ones older than the chosen period (policies stay relevant for months), are the last wave
+    const g = new Map(), t = dayOf(Date.now()), y = dayOf(Date.now() - 864e5), from = +per ? dayOf(Date.now() - (per - 1) * 864e5) : "";
+    for (const e of events({ cid: co })) { const s = e.s[0], k = s.src === "policy" && (s.base || dayOf(s.t) < from) ? "policy" : dayOf(e.t); (g.get(k) || g.set(k, []).get(k)).push(e); }
     return [...g].sort(([a], [b]) => (a === "policy") - (b === "policy") || (a < b ? 1 : -1)).map(([k, l]) => ({ k, l, t: k === "policy" ? "Tracker" : k === t ? "Today" : k === y ? "Yesterday" : ist(k + "T12:00:00+05:30", { weekday: "short" }), b: k === "policy" ? "Policy" : ist(k + "T12:00:00+05:30", { day: "numeric", month: "short" }) }));
   }
   function mini(ev, cid) { // a company's button: a small radar with today's stories on it

@@ -1429,7 +1429,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **Company tab = Waves (owner, 24 Dec: companies stay the same, stories are hundreds a day, so look company first; picked from 8 clickable drafts, project files
   radar/company-board/):** `V.company` + `layWaves` in radar.html: the company is the red source, every day with news one wave round it, newest closest, cards hang from
   their wave by a chain (cards are measured, then placed: nothing may cover anything). ≥821 px sideways (drag, arrows, ← →), phones downwards; the row of days sticks under
-  the menu. Policy (no day of its own) = last wave. Companies A to Z in a row, quiet ones after the others, each a small radar with today's stories as dots. Description, what
+  the menu. Policy = last wave; policies new or changed AFTER 24 Dec stand on the day the Policy page was updated (owner, 24 Dec; `base` = the first load), move to the last wave once older than the chosen period, and a changed one shows only in its new version. Companies A to Z in a row, quiet ones after the others, each a small radar with today's stories as dots. Description, what
   moves it and "Take off" are under "About the company". Only on this tab the page's top is slim (no logo, What if, costs). Test: test/check-radar-waves.mjs (Playwright, local).
 - **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
   pick of 8). On /radar readers get this moving teaser, devices with the Console key the real page: the script takes devgate.js's place in radar.html's <head>
