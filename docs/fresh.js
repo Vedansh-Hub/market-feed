@@ -62,7 +62,7 @@
       const a = e.target.closest("a[href]");
       if (a && /^https?:/.test(a.href) && new URL(a.href).origin !== location.origin && !/mktflash\.in|x\.com\/(intent|Vedansh)/.test(a.href)) window.MKTStat("out");
     }, true);
-    let ws = null, tries = 0, first = true, timer = 0, ready = page !== "home"; // home: not before its headlines
+    let ws = null, tries = 0, first = !window.MKTPane?.auto /* chat panel that opened by itself: not a new "page opened" */, timer = 0, ready = page !== "home"; // home: not before its headlines
     const open = () => {
       clearTimeout(timer);
       if (!ready) return;

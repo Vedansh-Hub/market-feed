@@ -918,6 +918,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   /chat/admin/list counts, every 60 s while visible) on devices with localStorage "adminKey". admin.html sets
   "chatAdminHint"=1 on unlock and sync.js carries it (SETTINGS): synced devices show "Admin 🔒" (no powers; the
   admin page asks for the key). The master key NEVER syncs (owner agreed: a sync code must not become a master key). With the key on the device, the join form says "Join as admin" and approves its own request at once (request + /chat/admin/act approve, page-only).
+- **Chat beside the feed on computers (owner, 24 Dec; picked "right, inside the page" from 5 drafts, project files chat/beside-feed/; page-only):**
+  ≥1001 px the Chat icon opens/closes `#chatPane` (`paneSet`, index.html): the chat page itself in a frame (`#chatFrame`, chat.html adds
+  html.inpanel + `window.MKTPane`: no header/menu, follows the feed's light/dark). INSIDE the 1,240 page, right edge = the top bar's (owner: spilling
+  into the empty screen edge is not consistent); `.wrap` gets padding-right `--cpw` (300-480, drag the edge, "chatPaneW"), the top bar never moves, the
+  headline being read stays put. Loaded only when opened, after the headlines; closing removes the frame (= left the chat; a half-written
+  message is kept). "chatPane" = 1 → open next time (device only). Share → Chat lands in the open panel (`MKTShareIn`); a headline in the chat that is
+  on the feed says "Show in the feed" and jumps there. "↗" in its title = the full page. Phones, narrower windows and the other
+  pages still open /chat. Test: test/check-chat-pane.mjs (Playwright, local).
 - **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
@@ -1544,6 +1552,7 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
+node test/check-chat-pane.mjs      # Playwright: chat beside the feed on computers, phones unchanged
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```

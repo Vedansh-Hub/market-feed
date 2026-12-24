@@ -9,7 +9,17 @@
 <title>Chat · MKT Flash</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
-<script>try { const t = localStorage.getItem("theme:chat") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<script>
+// Beside the live feed on computers (owner, 24 Dec): index.html shows this very page in a panel (<iframe id="chatFrame">).
+// There: no top bar of its own (✕ and "full page" sit in the Chat title), and light / dark always follows the live feed.
+try { if (window.frameElement?.id === "chatFrame" && parent.MKTChatPane) {
+  window.MKTPane = parent.MKTChatPane; const me = document.documentElement, up = parent.document.documentElement;
+  me.classList.add("inpanel");
+  const follow = () => { if (up.dataset.theme) me.dataset.theme = up.dataset.theme; else delete me.dataset.theme; };
+  follow(); new MutationObserver(follow).observe(up, { attributes: true, attributeFilter: ["data-theme"] });
+} } catch {}
+</script>
+<script>if (!window.MKTPane) try { const t = localStorage.getItem("theme:chat") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -404,6 +414,21 @@ button:disabled{opacity:.55;cursor:default}
   .hero .rules ul{position:absolute;left:0;top:100%;z-index:8;width:min(340px,60vw);margin:4px 0 0;padding:10px 14px 10px 30px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.16)}
   .hero.withtools{border-bottom:1px solid var(--line)}
 }
+/* In the panel beside the live feed (owner, 24 Dec): the live feed's own top bar is above it */
+.pbtns{display:none}
+.inpanel header{display:none}
+.inpanel .wrap{max-width:none;border-top:0}
+.inpanel .hicon{display:none}
+.inpanel .hero{padding:7px 6px 7px 16px;min-height:47px}
+.inpanel .htext{display:flex;align-items:baseline;gap:10px;flex:1;white-space:nowrap;overflow:hidden}
+.inpanel .hero h1{font-size:16px}
+.inpanel .hero .when{overflow:hidden;text-overflow:ellipsis}
+.inpanel .pbtns{display:flex;flex:none}
+.pbtns button{width:34px;height:34px;min-height:34px;padding:0;justify-content:center;border:0;background:none;color:var(--grey)}
+.pbtns button:hover{background:var(--chip);color:var(--ink)}
+.pbtns svg{width:18px;height:18px}
+.inpanel .tools{padding-top:4px;padding-bottom:4px}
+.lc em{display:block;margin-top:2px;font-style:normal;font-size:12px;font-weight:600;color:light-dark(#1f5fbf,#7fb0ff)}
 @media(max-width:380px){.rules summary{gap:4px}.tright{gap:4px}.tright button{padding:3px 8px}}
 </style>
 </head>
@@ -421,6 +446,7 @@ button:disabled{opacity:.55;cursor:default}
     <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span>
     <div class="htext"><h1>Chat</h1>
     <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span></p></div>
+    <span class="pbtns"><button type="button" id="paneFull" title="Open the full chat page" aria-label="Open the full chat page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button type="button" id="paneClose" title="Close the chat" aria-label="Close the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
   </section>
   <div class="barwrap" id="barwrap"><div class="bar" id="bar" hidden></div></div>
     <div id="card" aria-live="polite"></div>
@@ -871,7 +897,8 @@ button:disabled{opacity:.55;cursor:default}
   function msgHtml(m, prev, next) {
     const star = stars.some(x => x.id === m.id);
     const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST${mine(m) ? " · sent" : ""}">${star ? `<span class="st" aria-label="starred">★</span>` : ""}${m.edited ? `<span class="ed">edited</span>` : ""}${esc(fTime.format(m.at))}${mine(m) ? `<span class="tick" aria-hidden="true">✓</span>` : ""}</time>`;
-    const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b></a>` : "";
+    const inFeed = m.link && window.MKTPane?.has(m.link.url); // beside the live feed: tap = that headline there
+    const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b>${inFeed ? "<em>Show in the feed</em>" : ""}</a>` : "";
     const me = mine(m), cont = joins(prev, m), more = joins(m, next);
     const head = me || cont ? "" : `<div class="mh">${m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`}</div>`;
     const av = m.official ? `<span class="av offav" aria-hidden="true">${BOLT}</span>` : `<span class="av" aria-hidden="true">${esc(initial(m.name))}</span>`;
@@ -977,6 +1004,23 @@ button:disabled{opacity:.55;cursor:default}
     bar.innerHTML = `<div><b>📰 Sharing a headline</b><span>${esc(share.title || share.url)}</span></div><button type="button" id="noShare" aria-label="Don't share this headline">✕</button>`;
     offMode();
   }
+  // Beside the live feed (index.html's chat panel, owner 24 Dec).
+  if (window.MKTPane) {
+    $("#paneClose").addEventListener("click", () => MKTPane.close());
+    $("#paneFull").addEventListener("click", () => MKTPane.full());
+    // Share → Chat on a headline while the panel is open: it lands above the box, nothing reloads.
+    window.MKTShareIn = (url, title) => {
+      if (!member()) return toast("Only approved members can post. Tap Request to join.");
+      if (view) { view = null; render(); }
+      share = { url, title }; renderShare(); $("#msgIn")?.focus();
+    };
+    window.MKTDraft = () => editOf ? "" : $("#msgIn")?.value || "";
+    document.addEventListener("click", e => {
+      const a = e.target.closest("a[href]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (a.matches(".lc")) { if (MKTPane.show(a.href)) e.preventDefault(); return; }
+      if (a.target !== "_blank" && !a.getAttribute("href").startsWith("#")) { e.preventDefault(); parent.location.href = a.href; } // never another page inside the panel
+    });
+  }
   function jumpTo(id) {
     const el = document.querySelector(`#room .m[data-id="${id}"]`);
     if (!el) return toast(noOlder ? "That message is no longer in the chat" : "That message is further up: tap \"Show older messages\"");
@@ -1067,6 +1111,7 @@ button:disabled{opacity:.55;cursor:default}
     offMode();
     renderReply(); renderShare();
     const t = $("#msgIn"); if (t && keep) { t.value = keep; grow(t); count(); }
+    if (t && window.MKTPane?.draft && !t.value) { t.value = MKTPane.draft; MKTPane.draft = ""; grow(t); count(); } // typed before the panel was closed
     if (t && discuss) { discuss = ""; if (matchMedia("(hover:hover)").matches) t.focus(); }
   }
   // Emoji picker like WhatsApp (owner, 18 Dec): search, "Recent" (your most used), category tabs, all emoji.

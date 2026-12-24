@@ -9,6 +9,7 @@
 // phones only (≤600 px, in place of its old bottom bar): its own icons stay the masters there, the menu copies their
 // badges and passes taps on to them. New page = one line in PAGES and its name in PHONE (+ its tile on the live feed).
 (() => {
+  if (window.MKTPane) return; // the chat beside the live feed: the feed's own icons are right above it
   const S = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   // One red piece in every icon, like Chat's bolt and Radar's wedge (owner, 22 Dec, set A): .rd = filled, .rl = a red stroke.
   // The same icons are in index.html, radar.html, radar-teaser.js (+ Notebook's empty list, Signals' and Insights' titles): change together.

@@ -2,6 +2,7 @@
 // page should remain on that page only"). Each page keeps its own choice in localStorage "theme:<page>" (button's
 // data-key; the <head> script reads it first). A page never flipped follows the live page's "theme", then the device.
 (() => {
+  if (window.MKTPane) return; // the chat beside the live feed follows the feed's light / dark (chat.html)
   const root = document.documentElement, btn = document.getElementById("themeBtn"), q = matchMedia("(prefers-color-scheme: dark)");
   const KEY = btn?.dataset.key || "theme:" + (location.pathname.split("/").pop().replace(/\.html$/, "") || "page");
   const get = k => { try { const v = localStorage.getItem(k); return v === "light" || v === "dark" ? v : null; } catch { return null; } };
