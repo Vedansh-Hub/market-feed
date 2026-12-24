@@ -355,7 +355,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the screen, so keep it at the end.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
-  date-only items from the last 2 days). The page asks for 2 hours before
+  date-only items from the last 2 days). Also older ones CHANGED after it (owner's mark, rating, summary, `g`;
+  by `rev`, code 199): before, a phone page that had been asleep kept a headline plain after it was marked on the PC. The page asks for 2 hours before
   its newest headline (`OVERLAP`) because sites add stories late.
 - No parameters → the opening list: newest 300 + Important/Notable of 3 days (`allFrom`); then `?rest=<allFrom>` → the rest of the last 24 h.
 - **Cloudflare Workers Paid plan since 16 Dec 2026** ($5/month, owner's
