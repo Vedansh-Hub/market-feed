@@ -514,7 +514,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   shows bronze + red, Important red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
   title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
   (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per
-  headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable; tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
+  headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable, in their own column left of share + bookmark (owner, 24 Dec; `.acts.two`; readers unchanged); tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
   "owner"`, wins over Opus forever) → newest 150 marks are added to Opus's instructions (`withExamples`, refreshed
   every 10 min / on teach). Test: test/check-rate.mjs.
   **Summaries + importance guide (owner, 18 Dec, Worker code 39):** a red headline seen in the last 30 min (or one the
