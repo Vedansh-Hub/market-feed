@@ -90,6 +90,7 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   check(seen.sent.some(x => x.includes("look") && x.includes('"say"')), "sending works");
   await page.click("#themeBtn"); await page.waitForTimeout(150);
   check(await f.locator("html").evaluate(e => getComputedStyle(e).colorScheme) === "dark", "light / dark follows the feed");
+  await page.waitForTimeout(900); // the new colours have grown in
   const g = await box(page, ".cgrip"); await page.mouse.move(g.x + 5, 400); await page.mouse.down(); await page.mouse.move(g.x - 75, 400, { steps: 4 }); await page.mouse.up();
   const pw = (await box(page, "#chatPane")).width; check(pw > 425 && pw < 455, `dragging the edge resizes (${pw} px)`);
   await page.reload(); await page.waitForSelector(".item"); await f.locator("#msgIn").waitFor();
