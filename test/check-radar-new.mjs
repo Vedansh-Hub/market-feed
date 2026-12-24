@@ -11,7 +11,9 @@ let bad = 0; const ok = (c, t) => { if (!c) { bad++; console.log("FAIL " + t); }
 const names = ["Amber Cinemas", "Birch Networks", "Cedar Insulators & Industries Limited", "Dune Ice Cream", "Elm Transformers", "Fern Logistics", "Grove Minerals", "Hazel High Voltage", "Iris Recycling", "Juniper Chemicals", "Kelp Shipping", "Larch Modern Insulators", "Maple Robotics", "Nettle Tech Industries", "Oak Power Systems", "Pine Viztech", "Quince Communications"];
 const W = ["Copper is used in the conductors.", "A line this size needs many new substations, and every power transformer in them needs the parts it makes.", "Its main customers buy from this budget."], CH = ["demand", "costs", "supply", "rules", "loans", "competition"];
 const cos = names.map((name, i) => ({ cid: i + 1, lid: "INE00" + i, name, place: "Ahmedabad", checked: "2026-12-23T06:00:00Z", about: name + " makes things.", moves: [], sig: [] }));
-let id = 0; const ago = h => new Date(Date.now() - h * 36e5).toISOString();
+// always 3 PM in India, for the test and its pages: run just after midnight, "Today" would be empty
+const SHIFT = ((Date.now() + 198e5) % 864e5) - 15 * 36e5, shiftDate = ms => { const D = Date, now = () => D.now() - ms; globalThis.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(now()); } static now() { return now(); } }; };
+let id = 0; const ago = h => new Date(Date.now() - SHIFT - h * 36e5).toISOString();
 const ev = (title, h, cids, o = {}) => { const n = ++id, k = (o.src || "h") + ":" + n; return { id: n, title, t: ago(h), s: [{ k, src: o.src || "h", t: ago(h), title, site: o.src === "policy" ? "" : "Business Standard", link: "https://example.com/" + n, ...(o.base ? { base: 1 } : {}) }], m: cids.map((cid, i) => ({ k, cid, w: W[(n + i) % 3], a: o.a ? 1 : 0, c: o.a ? "self" : CH[(n + i) % 6], p: 0, r: o.a ? 0 : 1, at: ago(o.at ?? h) })) }; };
 const one = ev("Copper edges up 1%", 1, [2]), wide = ev("Power grid operator awards ₹31,427 crore of transmission lines to nine bidders in the western region", 2, [3, 5, 8, 12, 15, 17]), own = ev("Dune Ice Cream opens a plant in Pune", 3, [4], { a: 1 });
 const pol = ev("PLI scheme for robotics changed", 24 * 20, [13, 14], { src: "policy", at: 5 }), old = ev("Coal output rises", 50, [7, 9]), base = ev("Old scheme", 24 * 40, [1], { src: "policy", at: 2, base: 1 }), three = ev("China limits rare earth exports", 4, [2, 13, 16], { src: "reads" });
@@ -25,6 +27,7 @@ await Promise.all([[1280, 900, "light"], [1366, 680, "dark"], [900, 800, "light"
   let list = structuredClone([one, wide, own, pol, old, base, three]);
   p.on("pageerror", e => ok(0, tag + e.message));
   await c.route("https://api.mktflash.in/**", q => { const u = q.request().url(); if (/radar\/mark/.test(u)) marks.push(q.request().postDataJSON()); return q.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, contentType: "application/json", body: JSON.stringify(/radar\/feed/.test(u) ? feed(list) : { ok: true }) }); });
+  await c.addInitScript(shiftDate, SHIFT);
   await c.addInitScript(t => { localStorage.setItem("adminKey", "x"); localStorage.setItem("theme:radar", t); if (!localStorage.getItem("radarView")) localStorage.setItem("radarView", "events"); localStorage.setItem("chatPane", "0"); }, theme);
   const open = async () => { await p.goto(URL0); await p.waitForSelector("#nw .nws h3"); await p.waitForTimeout(300); };
   const pic = async n => { if (out) await p.screenshot({ path: `${out}/${w}-${n}.png` }); }, title = () => p.textContent("#nw h3"), pos = () => p.textContent(".nwc .pg"), badge = () => p.evaluate(() => document.querySelector("#views .nn")?.textContent || "0");

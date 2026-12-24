@@ -133,11 +133,17 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 @media(prefers-reduced-motion:no-preference){.puls{animation:pu 6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pu{from{transform:scale(.2);opacity:.75}to{transform:scale(1);opacity:0}}}
 @media(prefers-reduced-motion:reduce){.puls{display:none}}
 /* live (owner, 24 Dec, draft "Switchboard", project files radar/three-columns/): stories by time | what they touch | only the companies of the lit one */
-.lv{position:relative;margin:0 -20px;padding:0 20px;background:var(--panel);border-top:1px solid var(--line);overflow:hidden}.lv:fullscreen{margin:0;padding:0 2.4vw;border:0}
+.lv{position:relative;margin:0 -20px;padding:0 20px;background:var(--panel);border-top:1px solid var(--line);overflow:clip}.lv:fullscreen{margin:0;padding:0 2.4vw;border:0}
 .lvb{display:flex;align-items:center;gap:12px;height:52px}.lvw{display:flex;gap:12px;margin-right:auto;font-size:15px;font-weight:600;color:var(--grey);white-space:nowrap}.lvw span{overflow:hidden;text-overflow:ellipsis}.lvw button{flex:none;color:var(--red)}.lv.sm .btn{display:none}.lvc{font-size:24px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}.lv .btn{min-height:34px;padding:0 13px;font-size:13.5px}
 .lvs{position:relative;overflow:hidden}.lvs>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lvs>:not(canvas){position:absolute;top:0;left:0;transform-origin:0 0}
+/* column 1 scrolls by itself (phones: the page does); each day's name stays on top until the next day pushes it away */
+.lvl{height:100%;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:transparent transparent;outline:0;-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent)}.lvl:hover,.lvl:focus-visible{scrollbar-color:var(--faint) transparent}.lvi{position:relative}.lvi>*{position:absolute;top:0;left:0;transform-origin:0 0}
+.lvl .ld{right:0;pointer-events:none}.ldh{position:sticky;top:0;z-index:3;height:36px;background:var(--panel);pointer-events:auto}.ldh.open{z-index:6}.ldh>button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;font-size:14.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}.ldh i{font-style:normal}.ldh>button span{color:var(--grey);font-weight:500}.ldh>button svg{width:14px;height:14px;color:var(--grey)}.ldh>button:focus-visible,.ldm button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.ldm{position:absolute;top:34px;left:0;width:230px;max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.22)}.ldm button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:8px 10px;border-radius:8px;font-size:14.5px;font-weight:600}.ldm button:hover{background:var(--chip)}.ldm button[aria-current]{color:var(--red)}.ldm em{font-style:normal;font-weight:500;color:var(--grey);font-variant-numeric:tabular-nums}
+.lvl .lend{font-size:14px;color:var(--grey)}.lv .lvp{margin-right:auto;background:var(--ink);color:var(--panel);border-color:var(--ink)}.lvp:not([hidden])~.lvc{margin-left:0}.lvw:empty{display:none}.lvc{margin-left:auto}
+.lv.sm .lvs{overflow:visible}.lv.sm .lvl{height:auto;overflow:visible;-webkit-mask:none;mask:none}.lv.sm canvas{display:none}.lv.sm .ldh{top:var(--pgh,0px)}.lv.sm .lvp:not([hidden]){display:flex;position:fixed;z-index:7;top:calc(var(--pgh,0px) + 3px);right:14px;margin:0;min-height:29px;padding:0 11px;font-size:13px}.lv.sm .ldh{height:36px}.lv.sm .ldh i{display:none}
 .ls{width:var(--w1)}.ls .t{display:flex;gap:9px;font-size:var(--ts);line-height:1.4;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}.ls .t a{display:none;color:inherit;text-underline-offset:2px}.ls.on .t{color:var(--red)}.ls.on .t a{display:inline}
-.ls .h{all:unset;cursor:pointer;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;font:500 var(--hs)/1.2 Newsreader,Inter,Georgia,serif;letter-spacing:-.012em;padding-bottom:.1em}.ls .h:focus-visible,.lk2:focus-visible,.lo2 button:focus-visible,.ls .in button:focus-visible{outline:2px solid var(--red);outline-offset:1px}.ls .in{display:none}
+.ls .h{all:unset;cursor:pointer;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;font:500 var(--hs)/1.2 Newsreader,Inter,Georgia,serif;letter-spacing:-.012em;padding-bottom:.1em}.ls .h:focus-visible,.lk2:focus-visible,.lo2 button:focus-visible,.ls .in button:focus-visible{outline:2px solid var(--red);outline-offset:1px}.ls .in,.ls .mi{display:none}.lv.sm .ls:not(.on) .mi{display:block;font-size:13.5px;line-height:1.4;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.ls .mi em{font:italic 400 16px/1 Newsreader,Georgia,serif;margin-right:6px;color:var(--ink)}
 .lk2{all:unset;cursor:pointer;font:italic 400 20px/1 Newsreader,Georgia,serif;letter-spacing:-.02em;white-space:nowrap;padding:2px 0;transition:color .4s}.lk2.none{color:var(--faint);cursor:default}.lk2.on{color:var(--red)}
 .lo2{width:var(--w3)}.lo2 button{all:unset;cursor:pointer;display:block;font-size:var(--ns);font-weight:700;letter-spacing:-.022em;line-height:1.18;overflow-wrap:anywhere}.lo2 span{display:block;font-size:var(--ds);color:var(--grey);line-height:1.36;margin-top:2px}
 .lv.sm .ls.on .in{display:grid;gap:14px;margin:12px 0 6px;border-left:2px solid var(--red);padding-left:14px}.ls .in em{display:block;font:italic 400 24px/1.1 Newsreader,Georgia,serif;color:var(--red);letter-spacing:-.02em}.ls .in button{all:unset;cursor:pointer;display:block;font-weight:700;font-size:16.5px;line-height:1.25;margin-top:7px;letter-spacing:-.02em}.ls .in span{display:block;font-size:14.5px;color:var(--grey);line-height:1.4}
@@ -324,38 +330,62 @@ if (!window.MKTDevLocked) {
   };
   // ---- Live: made to be left open on a screen. Stories run down by time, the middle holds everything a story can touch, the right only the companies of
   // the story that is lit. A new story lights up when it comes in; between news it steps down the list by itself. Tap a story, a word or a company to stay on it.
+  // Scrolling the stories (30 days, the day pinned on top) = reading: nothing steps or moves, the story at the top is the lit one, news waits behind "Back to live";
+  // back at the top, a tap on that button or 60 s without a touch = live again (owner, 24 Dec). Phones: the page itself scrolls; there a tap opens a story, not the scrolling.
   const Live = (() => {
     const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar.js + About it
     const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
-    const KEEP = 24, STEP = 7e3, HOLD = 20e3, UP = 1.24, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    let box = null, st, g, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0;
+    const STEP = 7e3, HOLD = 60e3, UP = 1.24, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    let box = null, st, sl, li, g, days = [], HD = 36, reading = false, held = 0, auto = 0, picked = 0, pt = 0, lastTop = 0, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0;
     const eye = new ResizeObserver(() => box && st.clientWidth !== W && size());
-    function stories() { // the newest ones: each with the story that brought the match (not another site's later copy), one word per company
+    function stories() { // newest first: each with the story that brought the match (not another site's later copy), one word per company
       const l = []; for (const e of D.events) { const m = e.m.filter(x => !x.p), ks = new Set(m.map(x => x.k)), s = e.s.find(x => ks.has(x.k) && !x.base); if (!s) continue;
         const by = new Map(); for (const x of m) if (D.cos.some(c => c.cid === x.cid) && (!by.has(x.cid) || x.a)) by.set(x.cid, x); if (!by.size) continue;
         const at = ["policy", "signals"].includes(s.src) ? m.reduce((a, x) => x.at > a ? x.at : a, "") : s.t; // those two carry their own old dates
         l.push({ id: e.id, at, s, m: [...by.values()].map(x => ({ cid: x.cid, k: x.a ? "About it" : LINKS.includes(x.t) ? x.t : OF[x.c] || "Demand", w: x.w })).sort((a, b) => LINKS.indexOf(a.k) - LINKS.indexOf(b.k)) }); }
-      return l.sort((a, b) => a.at < b.at ? 1 : -1).slice(0, KEEP);
+      return l.sort((a, b) => a.at < b.at ? 1 : -1);
     }
-    const time = e => { const d = dayOf(e.at), tm = ist(e.at, { hour: "numeric", minute: "2-digit" }).toUpperCase(); return d === dayOf(Date.now()) ? tm : `${ist(e.at, { day: "numeric", month: "short" })}, ${tm}`; };
+    const time = e => ist(e.at, { hour: "numeric", minute: "2-digit" }).toUpperCase();
+    const dayName = d => d === dayOf(Date.now()) ? "Today" : d === dayOf(Date.now() - 864e5) ? "Yesterday" : ist(d + "T12:00:00+05:30", { weekday: "short", day: "numeric", month: "short" });
+    // how far down the stories are scrolled: column 1 itself, on phones the page past the top of the list
+    const pin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pgh")) || 0;
+    const top = () => sm ? Math.max(0, pin() - li.getBoundingClientRect().top) : sl.scrollTop;
+    const setTop = v => { auto = performance.now() + 250; if (sm) { if (v || top()) scrollTo({ top: scrollY + li.getBoundingClientRect().top - pin() + v, behavior: "instant" }); } else sl.scrollTop = v; };
     function fill(b, e) { // a story's own piece of the page
-      const u = safe(e.s.link), hit = [...new Set(e.m.map(m => m.k))]; Object.assign(b, { e, hit, key: JSON.stringify(e) + dayOf(Date.now()) });
-      b.el.innerHTML = `<div class="t"><span>${time(e)} · ${esc(["policy", "signals"].includes(e.s.src) ? SRC[e.s.src] : e.s.site || SRC[e.s.src])}</span>${u ? `<a href="${u}" target="_blank" rel="noopener">Read</a>` : ""}</div><button type="button" class="h" data-lv="s" data-id="${e.id}">${esc(e.s.title)}</button><div class="in">${hit.map(k => `<div><em>${k}</em>${e.m.filter(m => m.k === k).map(m => `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`).join("")}</div>`).join("")}</div>`;
+      const u = safe(e.s.link), hit = [...new Set(e.m.map(m => m.k))]; Object.assign(b, { e, hit, key: JSON.stringify(e), d: dayOf(e.at), h: 0 }); const nm = e.m.map(m => esc(short(name(m.cid))));
+      b.el.innerHTML = `<div class="t"><span>${time(e)} · ${esc(["policy", "signals"].includes(e.s.src) ? SRC[e.s.src] : e.s.site || SRC[e.s.src])}</span>${u ? `<a href="${u}" target="_blank" rel="noopener">Read</a>` : ""}</div><button type="button" class="h" data-lv="s" data-id="${e.id}">${esc(e.s.title)}</button><div class="mi"><em>${hit[0]}</em>${nm.slice(0, 2).join(", ")}${nm.length > 2 ? ` and ${nm.length - 2} more` : ""}</div><div class="in">${hit.map(k => `<div><em>${k}</em>${e.m.filter(m => m.k === k).map(m => `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`).join("")}</div>`).join("")}</div>`;
     }
     function sync() { // the page's own refresh brought something: what is new slides in on top of its place and lights up
       const l = stories(), had = new Map(B.map(b => [b.e.id, b])), first = !B.length, fresh = [];
-      B = l.map(e => { let b = had.get(e.id); had.delete(e.id); if (!b) { b = { el: document.createElement("article"), y: 0, s: 1, o: 0, fresh: !first }; b.el.className = "ls"; st.append(b.el); fresh.push(b); } if (b.key !== JSON.stringify(e) + dayOf(Date.now())) fill(b, e); return b; });
+      if (reading) { held = l.filter(e => !had.has(e.id)).length; return back(); } // someone is reading: it waits
+      B = l.map(e => { let b = had.get(e.id); had.delete(e.id); if (!b) { b = { el: document.createElement("article"), y: 0, s: 1, o: 0, fresh: !first }; b.el.className = "ls"; li.append(b.el); fresh.push(b); } if (b.key !== JSON.stringify(e)) fill(b, e); return b; });
       for (const b of had.values()) { b.el.remove(); trail = trail.filter(t => t !== b); if (act === b) act = null; }
       let none = $(".lvs .empty"); if (!B.length !== !!none) none ? none.remove() : st.insertAdjacentHTML("beforeend", `<div class="empty" style="position:static;margin-top:20px">Nothing for your companies in the last 30 days yet.${waitLine()}</div>`);
       if (only && !list().length) only = null;
-      for (const c of LINKS) N[c].el.hidden = !B.length || sm; if (!B.length) { O.forEach(o => o.el.remove()); O = []; act = null; return; }
+      for (const c of LINKS) N[c].el.hidden = !B.length || sm; if (!B.length) { O.forEach(o => o.el.remove()); O = []; act = null; days.forEach(d => d.el.remove()); days = []; $(".lend").hidden = true; return; }
       if (!first && fresh.length && !(only && due > performance.now())) { only = null; go(fresh[0]); due = performance.now() + STEP + 5e3; } else { const same = !!act; go(act || list()[0], first || same); if (same) P = 9; }
+    }
+    const back = () => { const p = $(".lvp"); if (!p) return; p.hidden = !reading; p.textContent = held ? `${held} new · Back to live` : "Back to live"; const a = $('.lvw [data-lv="all"]'); if (a) a.hidden = reading; };
+    const menu = () => { const m = $(".ldm"); if (m) { m.parentNode.classList.remove("open"); m.parentNode.firstChild.setAttribute("aria-expanded", "false"); m.remove(); } };
+    function live(keep) { // back to the newest story, with whatever waited
+      const far = top() > R; menu(); reading = false; held = 0; if (!keep) only = null; setTop(0); if (far) B.forEach(b => b.o = 0);
+      const old = B[0]; sync(); if (!B.length) return; if (!keep && B[0] === old) go(B[0]); due = performance.now() + STEP + (B[0] === old ? 0 : 5e3); back();
+    }
+    function scrolled() {
+      if (!box || !act || !W) return; const now = performance.now(), v = top(); if (Math.abs(v - lastTop) < 1) return; lastTop = v; wake(); if (now < auto) return;
+      if (v <= (sm ? 40 : 6)) { if (reading) live(true); return; }
+      due = now + HOLD; if (!reading) { reading = true; back(); if (!sm) place(); } if (sm) return;
+      clearTimeout(pt); const pick = () => { if (!box || !reading) return; picked = performance.now(); const L = list(), y = top() + HD, b = L.find(b => b.ty + 10 > y) || L.at(-1); if (b && b !== act) go(b); };
+      if (now - picked > 200) pick(); else pt = setTimeout(pick, 90); // a fast scroll doesn't light every story it passes
+    }
+    function jump(d) { // to one day: its newest story on top
+      const L = list(), b = L.find(b => b.d === d); if (!b) return; menu(); if (b === L[0]) return live(!!only); reading = true; back(); go(b); const x = days.find(x => x.d === d); B.forEach(b => { b.y = b.ty; b.s = b.ts; }); days.forEach(d => d.y = d.ty); paint(true); setTop(x.ty + 1); lastTop = top(); due = performance.now() + HOLD;
     }
     const list = () => only ? B.filter(b => only.k ? b.hit.includes(only.k) : b.e.m.some(m => m.cid === only.c)) : B;
     function size() {
-      const full = document.fullscreenElement === box, fresh = W === undefined || !st.clientWidth; W = st.clientWidth; if (!W) return; sm = W <= 760; box.classList.toggle("sm", sm);
+      const full = document.fullscreenElement === box, fresh = W === undefined || !st.clientWidth; W = st.clientWidth; if (!W) return; sm = W <= 760; HD = 36; B.forEach(b => b.h = 0); box.classList.toggle("sm", sm);
       const top = box.getBoundingClientRect().top + scrollY;
-      R = full ? innerHeight - 64 : Math.max(sm ? 420 : 430, innerHeight - top - 52 - (sm ? 10 : 14)); st.style.height = R + "px";
+      R = full ? innerHeight - 64 : Math.max(sm ? 420 : 430, innerHeight - top - 52 - (sm ? 10 : 14)); if (!sm) { st.style.height = R + "px"; li.style.width = ""; } sl.style.width = sm ? "100%" : W * .395 + 18 + "px"; if (sm) sl.removeAttribute("tabindex"); else sl.tabIndex = 0;
       const d = Math.min(2, devicePixelRatio || 1), cv = g.canvas; cv.width = W * d; cv.height = R * d; g.setTransform(d, 0, 0, d, 0, 0);
       w1 = sm ? W : W * .395; x2 = W * .475; x3 = W * .715; ks = Math.max(16, Math.min(40, R / LINKS.length * .6)); const c = (a, v, b) => Math.max(a, Math.min(b, v)) + "px", S = box.style;
       S.setProperty("--w1", (sm ? W : w1 / UP) + "px"); S.setProperty("--w3", W - x3 + "px"); S.setProperty("--hs", sm ? "18px" : c(17, R * .029, 34)); S.setProperty("--ns", c(17, R * .028, 32)); S.setProperty("--ds", c(14, R * .0185, 22)); S.setProperty("--ts", c(13, R * .0165, 20));
@@ -366,18 +396,20 @@ if (!window.MKTDevLocked) {
     function go(b, snap) { // light up one story: its words first, then its companies
       if (act && act !== b) trail = [act, ...trail.filter(t => t !== act && t !== b)].slice(0, 3); act = b; P = 0; for (const o of O) o.to = 0;
       if (snap) { O.forEach(o => o.el.remove()); O = []; }
+      const hold = sm && reading ? b.ty - top() : null; // phones: the tapped story stays under the finger while the one above it closes
       if (!sm) { const l = b.e.m.filter(m => !only || (only.c ? m.cid === only.c : m.k === only.k)), max = Math.max(1, Math.floor((R - 34) / 34)); // more names than the screen holds: the rest is counted
         l.slice(0, l.length > max ? max - 1 : max).forEach((m, i) => { const el = document.createElement("div"); el.className = "lo2"; el.innerHTML = `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`; st.append(el); O.push({ el, k: m.k, y: 0, o: 0, to: 1, i }); });
         if (l.length > max) { const el = document.createElement("div"); el.className = "lo2"; el.innerHTML = `<span>and ${l.length - max + 1} more</span>`; st.append(el); O.push({ el, k: l.at(-1).k, y: 0, o: 0, to: 1, i: max, more: 1 }); } }
-      $(".lvw").innerHTML = only ? `<span>${esc(only.k || short(name(only.c)))}, ${list().length} ${list().length === 1 ? "story" : "stories"}</span><button type="button" class="lk" data-lv="all">Show all</button>` : "";
-      place(snap); wake();
+      $(".lvw").innerHTML = only ? `<span>${esc(only.k || short(name(only.c)))}, ${list().length} ${list().length === 1 ? "story" : "stories"}</span><button type="button" class="lk" data-lv="all">Show all</button>` : ""; back();
+      place(snap || hold !== null); if (hold !== null) { paint(true); setTop(b.ty - hold); lastTop = top(); } wake();
     }
     function place(snap) {
-      const L = list(), gap = sm ? 18 : Math.max(13, R * .024), ai = L.indexOf(act), hit = act.hit.filter(c => !only?.k || c === only.k);
-      for (const b of B) { b.el.classList.toggle("on", b === act); b.h = b.el.offsetHeight; b.ts = b === act && !sm ? UP : 1; b.show = false; }
-      let y = 2, off = 0, tot = 0; for (let i = 0; i <= ai; i++) tot += L[i].h * L[i].ts + gap; while (tot - gap > R && off < ai) tot -= L[off++].h + gap; // the lit one is always whole on the screen
-      const H = sm ? Math.max(R, L.slice(off, ai + 4).reduce((s, b) => s + b.h + gap, 0)) : R; if (sm) st.style.height = H + "px"; // phones: the lit one opens in place, with the next ones always under it
-      L.forEach((b, i) => { if (i < off) { b.ty = -b.h - 4; return; } b.ty = y; y += b.h * b.ts + gap; b.show = b === act || y - gap <= H + 1; });
+      const L = list(), gap = sm ? 18 : Math.max(13, R * .024), hit = act.hit.filter(c => !only?.k || c === only.k);
+      for (const b of B) { const on = b === act; if (b.lit !== on) { b.lit = on; b.el.classList.toggle("on", on); b.h = 0; } b.show = false; } for (const b of B) { b.h ||= b.el.offsetHeight; b.ts = b === act && !sm && !reading ? UP : 1; }
+      let y = 0, d = null; const ds = [], was = new Map(days.map(d => [d.d, d]));
+      L.forEach(b => { if (b.d !== d?.d) { if (d) { d.h = y - d.ty; y += 6; } d = was.get(b.d) || { d: b.d, el: Object.assign(document.createElement("div"), { className: "ld" }), y: y }; if (!was.delete(b.d)) { d.el.innerHTML = `<div class="ldh"><button type="button" data-lv="days" aria-expanded="false" title="Go to another day"></button></div>`; li.append(d.el); } d.ty = y; d.n = 0; ds.push(d); y += HD; } d.n++; b.ty = y; b.show = true; y += b.h * b.ts + gap; });
+      if (d) d.h = y - d.ty; for (const x of was.values()) x.el.remove(); days = ds; for (const x of days) { if (snap) x.y = x.ty; const t = `${dayName(x.d)}<span>${x.n}<i> ${x.n === 1 ? "story" : "stories"}</i></span>${S('<path d="m6 9 6 6 6-6"/>')}`; if (x.html !== t) x.el.firstChild.firstChild.innerHTML = x.html = t; }
+      const end = $(".lend"); end.hidden = false; end.style.transform = `translate(0,${y + 4}px)`; const H = y + 44; li.style.height = (sm ? H : Math.max(R, H, L.at(-1).ty + R - HD)) + "px"; if (sm) st.style.height = H + "px"; // the last story can reach the top too
       const cnt = {}; for (const b of B) for (const m of b.e.m) cnt[m.k] = (cnt[m.k] || 0) + 1;
       LINKS.forEach((c, i) => { const q = N[c]; q.ty = R / LINKS.length * (i + .5); q.ts = hit.includes(c) ? 1.34 : 1; q.el.hidden = sm; q.el.style.fontSize = ks + "px"; q.on = hit.includes(c); q.el.classList.toggle("none", !cnt[c]); q.el.disabled = !cnt[c]; q.w = q.el.offsetWidth; q.hh = q.el.offsetHeight; if (snap || !q.y) { q.y = q.ty; q.s = q.ts; } });
       // companies stand level with their word, never on top of each other; if they don't fit, reasons go first (the last ones first)
@@ -392,21 +424,27 @@ if (!window.MKTDevLocked) {
       }
       for (const b of B) { if (snap) { b.y = b.ty; b.s = b.ts; } else if (b.fresh) b.y = (b.ty ?? 0) - 70; b.fresh = false; }
     }
+    function paint(all) { // the stories and days where they are now; only what is on or near the screen is touched
+      const v = top(), a = v - 400, z = v + (sm ? innerHeight : R) + 400;
+      for (const b of B) { const see = b.o > .02 && b.y + b.h * b.s > a && b.y < z, k = see ? `${b.y.toFixed(2)}|${b.s.toFixed(4)}|${b.o.toFixed(3)}` : ""; if (k === b.k) continue; b.k = k; b.el.style.visibility = see ? "" : "hidden"; if (see) { b.el.style.transform = `translate(0,${b.y.toFixed(2)}px) scale(${b.s.toFixed(4)})`; b.el.style.opacity = b.o.toFixed(3); } }
+      for (const d of days) { const k = d.y.toFixed(1) + "|" + d.h.toFixed(0); if (k !== d.k) { d.k = k; d.el.style.top = d.y.toFixed(1) + "px"; d.el.style.height = d.h.toFixed(0) + "px"; } }
+    }
     function line(a, b, to = 1) { // a soft curve between two points, drawn up to "to"
       if (to <= 0) return; const d = (b[0] - a[0]) * .52; g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * Math.min(1, to), u = 1 - t, f = (p, q, r, s) => u * u * u * p + 3 * u * u * t * q + 3 * u * t * t * r + t * t * t * s, x = f(a[0], a[0] + d, b[0] - d, b[0]), y = f(a[1], a[1], b[1], b[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
     }
     function draw() {
-      g.clearRect(0, 0, W, R + 400); if (sm || !act) return;
-      const mid = c => N[c].y, from = b => [w1 + 10, b.y + (b.h / 2 + 3) * b.s]; g.lineCap = "round";
-      g.strokeStyle = K.grey; g.lineWidth = 1; trail.forEach((b, i) => { if (!b.show) return; g.globalAlpha = [.55, .32, .16][i] * b.o; for (const c of b.hit) line(from(b), [x2 - 12, mid(c)]); });
-      g.strokeStyle = K.red; g.lineWidth = 1.8; g.globalAlpha = 1; for (const c of LINKS) if (N[c].on) line(from(act), [x2 - 12, mid(c)], ease(P / .55));
+      g.clearRect(0, 0, W, R + 400); if (sm || !act) return; const v = sl.scrollTop, seen = b => b.y + b.h * b.s > v + HD && b.y < v + R;
+      const mid = c => N[c].y, from = b => [w1 + 22, b.y - v + (b.h / 2 + 3) * b.s]; g.lineCap = "round";
+      g.strokeStyle = K.grey; g.lineWidth = 1; trail.forEach((b, i) => { if (!b.show || !seen(b)) return; g.globalAlpha = [.55, .32, .16][i] * b.o; for (const c of b.hit) line(from(b), [x2 - 12, mid(c)]); });
+      g.strokeStyle = K.red; g.lineWidth = 1.8; g.globalAlpha = 1; if (seen(act)) for (const c of LINKS) if (N[c].on) line(from(act), [x2 - 12, mid(c)], ease(P / .55));
       for (const o of O) if (o.to) { const q = N[o.k]; line([x2 + q.w * q.s + 12, mid(o.k)], [x3 - 12, o.y + Math.min(14, o.h / 2)], ease((P - .5 - o.i * .07) / .6)); }
     }
     function frame(now) {
-      raf = 0; if (!box || !act) return; const dt = Math.min(.05, (now - last) / 1000 || 0), still = calm(), k = still ? 1 : 1 - Math.exp(-dt * 5.5); last = now; P = still ? 99 : P + dt; let move = P < 2 + O.length * .07;
-      if (now >= due && !dlg.open) { if (only) { only = null; go(list()[0]); } else { const L = B.filter(b => b.show || b === act); go(L[(L.indexOf(act) + 1) % L.length]); } due = now + STEP; move = true; }
+      raf = 0; if (!box || !act) return; const dt = Math.min(.05, (now - last) / 1000 || 0), still = calm(), k = still ? 1 : 1 - Math.exp(-dt * 5.5); last = now; P = still ? 99 : P + dt * (reading ? 1.8 : 1); let move = P < 2 + O.length * .07;
+      if (now >= due && !dlg.open) { if (reading) { live(); return wake(); } if (only) { only = null; go(list()[0]); } else { menu(); let y = 0, d; const L = B.filter((b, i) => { if (b.d !== d) { y += HD + (d ? 6 : 0); d = b.d; } const ok = i < 2 || y + b.h * (sm ? 1 : UP) < (sm ? R * .6 : R - 36); y += (b === act && sm ? 90 : b.h) + 18; return ok; }); go(L[(L.indexOf(act) + 1) % L.length]); } // only the ones on the screen
+         due = now + STEP; move = true; }
       const to = (o, a, v, eps) => { o[a] += (v - o[a]) * k; if (Math.abs(v - o[a]) > eps) move = true; else o[a] = v; };
-      B.forEach((b, i) => { to(b, "y", b.ty, .2); to(b, "s", b.ts, .001); to(b, "o", !b.show ? 0 : b === act ? 1 : Math.max(.5, .88 - i * .04), .01); b.el.style.transform = `translate(0,${b.y.toFixed(2)}px) scale(${b.s.toFixed(4)})`; b.el.style.opacity = b.o.toFixed(3); b.el.style.visibility = b.o < .02 ? "hidden" : ""; });
+      B.forEach((b, i) => { to(b, "y", b.ty, .2); to(b, "s", b.ts, .001); to(b, "o", !b.show ? 0 : b === act ? 1 : reading ? .78 : Math.max(.5, .88 - i * .04), .01); }); for (const d of days) to(d, "y", d.ty, .2); paint();
       if (!sm) {
         for (const c of LINKS) { const q = N[c]; to(q, "y", q.ty, .2); to(q, "s", q.ts, .001); q.el.classList.toggle("on", q.on && P > .42); q.el.style.transform = `translate(${x2}px,${(q.y - q.hh * q.s / 2).toFixed(2)}px) scale(${q.s.toFixed(4)})`; }
         for (const o of O) { if (o.to) { to(o, "y", o.ty, .2); o.o = ease((P - .95 - o.i * .07) / .5); } else { o.o -= still ? 1 : dt * 3.5; move = true; } o.el.style.transform = `translate(${x3}px,${o.y.toFixed(2)}px)`; o.el.style.opacity = Math.max(0, o.o).toFixed(3); o.el.style.pointerEvents = o.to ? "" : "none"; }
@@ -419,24 +457,28 @@ if (!window.MKTDevLocked) {
     async function awake() { const on = document.fullscreenElement === box && box; try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } else if (!on && lock) await lock.release(); } catch {} } // full screen: the computer doesn't dim
     function show() {
       if (!box || !box.isConnected) {
-        stop(); $("#view").innerHTML = `<div class="lv"><div class="lvb"><span class="lvw" role="status"></span><span class="lvc"></span>${document.fullscreenEnabled ? '<button type="button" class="btn" data-lv="full">Full screen</button>' : ""}</div><div class="lvs"><canvas aria-hidden="true"></canvas></div></div>`;
-        box = $(".lv"); st = $(".lvs"); g = $(".lvs canvas").getContext("2d"); W = undefined;
+        stop(); $("#view").innerHTML = `<div class="lv"><div class="lvb"><span class="lvw" role="status"></span><button type="button" class="btn lvp" data-lv="live" hidden></button><span class="lvc"></span>${document.fullscreenEnabled ? '<button type="button" class="btn" data-lv="full">Full screen</button>' : ""}</div><div class="lvs"><canvas aria-hidden="true"></canvas><div class="lvl" aria-label="Stories by time"><div class="lvi"><div class="lend" hidden>No older stories</div></div></div></div></div>`;
+        box = $(".lv"); st = $(".lvs"); sl = $(".lvl"); li = $(".lvi"); sl.addEventListener("scroll", scrolled, { passive: true }); reading = false; held = lastTop = 0; days = []; g = $(".lvs canvas").getContext("2d"); W = undefined;
         for (const c of LINKS) { const el = document.createElement("button"); el.type = "button"; el.className = "lk2"; el.dataset.lv = "k"; el.dataset.id = c; el.textContent = c; st.append(el); N[c] = { el, y: 0, s: 1 }; }
         size(); eye.observe(st); tick2(); clock = setInterval(tick2, 5e3); due = performance.now() + STEP + 2e3;
         document.fonts?.load("500 20px Newsreader").then(() => document.fonts.load("italic 400 20px Newsreader")).then(() => box && size()).catch(() => {});
       }
       sync();
     }
-    function stop() { if (!box) return; eye.disconnect(); clearInterval(clock); clearTimeout(tm); cancelAnimationFrame(raf); raf = 0; box = null; B = []; O = []; N = {}; act = only = null; trail = []; }
+    function stop() { if (!box) return; eye.disconnect(); clearInterval(clock); clearTimeout(tm); cancelAnimationFrame(raf); raf = 0; box = null; B = []; O = []; N = {}; act = only = null; trail = []; days = []; reading = false; clearTimeout(pt); }
     document.addEventListener("click", e => {
-      const b = e.target.closest("[data-lv]"); if (!b || !box) return; const a = b.dataset.lv, id = b.dataset.id, hold = () => due = performance.now() + HOLD;
+      const b = e.target.closest("[data-lv]"); if (box && !e.target.closest(".ldh")) menu(); if (!b || !box) return; const a = b.dataset.lv, id = b.dataset.id, hold = () => due = performance.now() + HOLD;
       if (a === "full") return void (document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen().catch(() => {}));
-      if (a === "all") { only = null; go(B[0]); due = performance.now() + STEP; }
-      else if (a === "s") { go(B.find(x => x.e.id === +id)); hold(); }
-      else { only = a === "k" ? { k: id } : { c: +id }; trail = []; go(list()[0]); hold(); }
+      if (a === "all" || a === "live") live();
+      else if (a === "days") { const h = b.parentNode, was = h.classList.contains("open"); menu(); if (was) return; if (reading) hold(); else due = Math.max(due, performance.now() + HOLD); h.classList.add("open"); b.setAttribute("aria-expanded", "true"); const cur = h.parentNode; h.insertAdjacentHTML("beforeend", `<div class="ldm">${days.map(d => `<button type="button" data-lv="day" data-id="${d.d}"${d.el === cur ? ' aria-current="date"' : ""}>${dayName(d.d)}<em>${d.n}</em></button>`).join("")}</div>`); }
+      else if (a === "day") jump(id);
+      else if (a === "s") { const x = B.find(x => x.e.id === +id); go(x); if (!sm) { const v = top(), y = x.ty + x.h * x.ts + 44 - R, z = x.ty - HD; if (y > v || z < v) { reading = true; back(); place(); setTop(y > v ? Math.min(z, y) : z); lastTop = top(); } } hold(); }
+      else { only = a === "k" ? { k: id } : { c: +id }; trail = []; menu(); if (reading) live(true); go(list()[0]); setTop(0); lastTop = 0; hold(); }
     });
     document.addEventListener("fullscreenchange", () => { if (!box) return; const b = $('[data-lv="full"]'); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; size(); awake(); });
     document.addEventListener("visibilitychange", () => { if (box && !document.hidden) { awake(); wake(); } });
+    addEventListener("scroll", () => box && sm && scrolled(), { passive: true });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && box) menu(); });
     addEventListener("resize", () => box && !(sm && st.clientWidth === W) && size()); // a phone's address bar sliding away is not a new size
     return { show, stop };
   })();
