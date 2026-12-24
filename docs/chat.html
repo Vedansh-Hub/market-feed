@@ -423,6 +423,19 @@ button:disabled{opacity:.55;cursor:default}
 }
 /* In the panel beside the live feed (owner, 24 Dec): the live feed's own top bar is above it */
 .pbtns{display:none}
+/* − / + in the title (owner, 24 Dec: 3-4 messages filled the chat): size of the messages alone, text and spacing together. --cz
+   = the step (chatSize below); smaller steps also use more of the width. The menu, the box and the title keep their size. */
+.szb{display:flex;flex:none;margin-left:auto;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.szb button{width:34px;height:28px;min-height:28px;padding:0;justify-content:center;border:0;border-radius:0;background:none;color:var(--ink);font-size:18px;font-weight:600;line-height:1}
+.szb button+button{border-left:1px solid var(--line)}
+.szb button:hover{background:var(--chip)}
+.szb button:disabled{opacity:.35;cursor:default}
+@media(min-width:601px){.szb{order:5;margin-left:0}}
+@media(max-width:600px){html:not(.inpanel) .szb button,.sheet .szb button{width:40px;height:36px;min-height:36px}}
+.sized .bub,.sized .av{zoom:var(--cz)}
+.sized .bub{max-width:var(--cw)}
+.sized .m{gap:calc(8px*var(--cz));padding-top:calc(6px*var(--cz))}
+.sized .m.cont{padding-top:calc(2px*var(--cz))}
 .inpanel header{display:none}
 .inpanel .wrap{max-width:none;border-top:0}
 .inpanel .hicon{display:none}
@@ -473,6 +486,7 @@ html.inpanel{overscroll-behavior:contain}
     <span class="hicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span>
     <div class="htext"><h1>Chat</h1>
     <p class="when"><span class="ldot" id="ldot"></span><span id="lstate">Connecting…</span><span id="here"></span></p></div>
+    <span class="szb" role="group" aria-label="Size of the messages"><button type="button" id="szLess" title="Smaller messages: more of them fit" aria-label="Smaller messages">−</button><button type="button" id="szMore" title="Bigger messages" aria-label="Bigger messages">+</button></span>
     <span class="pbtns"><button type="button" id="paneFull" title="Open the full chat page" aria-label="Open the full chat page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button type="button" id="paneClose" title="Close the chat" aria-label="Close the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
     <button type="button" class="newsline" id="newsline" hidden></button>
   </section>
@@ -777,7 +791,7 @@ html.inpanel{overscroll-behavior:contain}
     if (stick) toBottom();
   }
   function renderHere() {
-    const now = Date.now(), on = ws?.readyState === 1;
+    const now = Date.now(), on = ws?.readyState === 1 || now < grace;
     for (const [u, t] of typers) if (t.until < now) typers.delete(u);
     const names = [...typers.values()].map(t => t.name), el = $("#here");
     el.classList.toggle("typing", on && names.length > 0);
@@ -799,6 +813,18 @@ html.inpanel{overscroll-behavior:contain}
     const now = id && document.querySelector(`#room .m[data-id="${id}"]`);
     if (now) scrollBy(0, now.getBoundingClientRect().top - y0);
   }
+  // − / + : six steps, kept on this device ("chatSize"); the message being read stays where it is.
+  const SIZES = [[.72, "94%"], [.8, "92%"], [.9, "86%"], [1, ""], [1.13, "88%"], [1.27, "92%"]], NORMAL = 3;
+  const sizeNow = () => { const n = ls.get("chatSize"); return /^[0-5]$/.test(n || "") ? +n : NORMAL; };
+  function paintSize() {
+    const n = sizeNow(), c = document.documentElement;
+    c.classList.toggle("sized", n !== NORMAL); c.style.setProperty("--cz", SIZES[n][0]); c.style.setProperty("--cw", SIZES[n][1] || "none");
+    $("#szLess").disabled = n === 0; $("#szMore").disabled = n === SIZES.length - 1;
+  }
+  const stepSize = d => { const n = Math.max(0, Math.min(SIZES.length - 1, sizeNow() + d)); keepPlace(() => { ls.set("chatSize", String(n)); paintSize(); }); };
+  $("#szLess").addEventListener("click", () => stepSize(-1)); $("#szMore").addEventListener("click", () => stepSize(1));
+  addEventListener("storage", e => { if (e.key === "chatSize") keepPlace(paintSize); });
+  paintSize();
   function retry() { clearTimeout(wsTimer); wsTimer = setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 30000); }
   function reconnect() { const s = ws; ws = null; try { s?.close(1000, "again"); } catch {} connect(); }
   document.addEventListener("visibilitychange", async () => {
@@ -824,12 +850,40 @@ html.inpanel{overscroll-behavior:contain}
     const last = msgs.length ? msgs[msgs.length - 1].id : 0;
     if (last >= (+ls.get("chatSeenId") || 0)) ls.set("chatSeenId", String(last));
   }
+  // The last messages stay in this browser tab (sessionStorage "chatCopy", owner, 24 Dec: "why does chat reload every time?"):
+  // switching pages opens the chat again, so the copy is shown at once with the same place, and the room's own answer replaces
+  // it a moment later (deleted messages go then). Gone with the tab; never used for another member or after 30 minutes.
+  let copyLast = 0, grace = 0; // newest id in the copy shown; no "Connecting…" until then
+  function saveCopy() {
+    try {
+      if (!msgs.length || ws?.readyState !== 1 && !copyLast) return;
+      const top = [...document.querySelectorAll("#room .m")].find(e => e.getBoundingClientRect().bottom > 0);
+      sessionStorage.setItem("chatCopy", JSON.stringify({ at: Date.now(), code: code || "", me: me?.offline ? null : me, room, poll, myVote, myU, here, noOlder,
+        mine: [...myReacts], msgs: msgs.slice(-100), end: atBottom(), id: top?.dataset.id, y: top?.getBoundingClientRect().top, draft: editOf ? "" : $("#msgIn")?.value || "" }));
+    } catch {}
+  }
+  addEventListener("pagehide", saveCopy);
+  function showCopy() {
+    let c = null; try { c = JSON.parse(sessionStorage.getItem("chatCopy")); } catch {}
+    if (!c?.msgs?.length || !c.me || c.code !== (code || "") || Date.now() - c.at > 30 * 60e3) return false;
+    ({ me, room, poll, myVote, myU, here } = c); msgs = c.msgs; noOlder = c.noOlder && msgs.length < 100; myReacts = new Set(c.mine);
+    copyLast = msgs.at(-1).id; grace = Date.now() + 4000; setTimeout(() => { if (ws?.readyState !== 1) liveState(false); }, 4100);
+    $("#ldot").classList.add("on");
+    render(); renderRoom(); renderPin(); renderPoll(); renderTools(); renderHere(); setHh();
+    const t = $("#msgIn"); if (t && !t.value && c.draft) { t.value = c.draft; grow(t); count(); }
+    document.documentElement.style.setProperty("--cbh", $("#compose").offsetHeight + "px");
+    const el = !c.end && c.id && document.querySelector(`#room .m[data-id="${c.id}"]`);
+    if (el) scrollBy(0, el.getBoundingClientRect().top - c.y); else toBottom();
+    return true;
+  }
   function onMsg(d) {
     if (d.type === "hello") {
       room = { on: d.on, pinned: d.pinned, muted: d.muted || 0, slow: d.slow || 0 }; myU = d.me?.u || ""; if (myU) ls.set("chatMyU", myU); // main page: "replied to you" dot
       myReacts = new Set((d.mine || []).map(([id, e]) => id + "|" + e)); here = d.here || 0; renderHere();
       poll = d.poll || null; myVote = d.myVote ?? null;
-      const first = !msgs.length, back = leftId;
+      // A copy is on screen: this answer replaces it. At the newest message = as if you came back to the tab; reading further up = nothing moves.
+      const copied = copyLast, end = atBottom(), first = !msgs.length, back = leftId || (copied && end ? copied : 0);
+      if (copied) { msgs = []; copyLast = grace = 0; }
       // Keep older messages we already loaded; take the room's latest as the truth for the rest.
       const fromId = d.msgs[0]?.id ?? Infinity;
       msgs = msgs.filter(m => m.id < fromId).concat(d.msgs);
@@ -838,10 +892,12 @@ html.inpanel{overscroll-behavior:contain}
       const since = back || (first && seenAtOpen !== null ? +seenAtOpen : 0);
       if (since) { unreadFrom = msgs.find(m => m.id > since && !mine(m))?.id || unreadFrom; }
       leftId = 0;
-      renderRoom(); renderPin(); renderPoll(); renderTools(); renderCompose(); markSeen();
+      const paint = () => { renderRoom(); renderPin(); renderPoll(); renderTools(); renderCompose(); };
+      if (copied && !end) { keepPlace(paint); unseen = msgs.filter(m => m.id > copied && !mine(m) && !hidden.has(m.u)).length; showPill(); } else paint();
+      markSeen();
       const line = $("#newline");
       if (line && (first || back)) { scrollTo(0, Math.max(0, line.getBoundingClientRect().top + scrollY - innerHeight / 3)); if (atBottom()) toBottom(); }
-      else if (first) toBottom();
+      else if (first || (copied && end)) toBottom();
     } else if (d.type === "msg") {
       if (msgs.some(m => m.id === d.m.id)) return;
       const stick = atBottom();
@@ -1465,7 +1521,11 @@ html.inpanel{overscroll-behavior:contain}
   adminLink(); setInterval(() => { if (!document.hidden) adminLink(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) adminLink(); });
   (async () => {
-    renderRoom(); await check(); render(); schedule(); connect();
+    if (showCopy()) { // seen a moment ago on another page: at once; the membership is asked meanwhile
+      const was = me.status; if (code) key = await keyOf(code);
+      connect(); await check(); if (me.status !== was && me.status !== "offline") { view = null; reconnect(); }
+      render(); schedule();
+    } else { renderRoom(); await check(); render(); schedule(); connect(); }
     if (discuss && !member()) { discuss = ""; share = null; toast("Only approved members can post. Tap Request to join."); }
   })();
 }

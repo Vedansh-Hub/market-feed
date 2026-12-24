@@ -552,7 +552,7 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 #chatPane{position:fixed;z-index:4;top:var(--cpt,4px);bottom:0;right:0;width:var(--cpw,360px);background:var(--panel);border-left:1px solid var(--line)}
 #chatPane[hidden]{display:none}
 #chatPane iframe{position:relative;display:block;width:100%;height:100%;border:0}
-#chatPane .cwait{position:absolute;inset:0;display:grid;place-items:center;color:var(--grey);font-size:13.5px}
+#chatPane .cwait{position:absolute;inset:0;display:grid;place-items:center;color:var(--grey);font-size:13.5px;animation:cwait .2s .6s both}@keyframes cwait{from{opacity:0}}
 #chatPane .cgrip{position:absolute;z-index:1;left:-6px;top:0;bottom:0;width:11px;cursor:col-resize;touch-action:none}
 #chatPane .cgrip::after{content:"";position:absolute;left:4px;top:calc(50% - 20px);width:3px;height:40px;border-radius:2px;background:var(--grey);opacity:.4}
 #chatPane .cgrip:is(:hover,:focus-visible)::after{opacity:1}
@@ -3414,7 +3414,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   function paneLoad(hash, auto) {
     clearTimeout(paneTimer);
     if (!paneOn()) return;
-    if (auto && !window.MKTFirstAt) { paneTimer = setTimeout(paneLoad, 500, hash, auto); return; } // headlines first
+    if (auto && !window.MKTFirstAt) { paneTimer = setTimeout(paneLoad, 60, hash, auto); return; } // headlines first
     paneApi.auto = !!auto;
     paneFrame?.remove();
     paneFrame = document.createElement("iframe"); paneFrame.id = "chatFrame"; paneFrame.title = "Chat"; paneFrame.src = "chat" + (hash || "");

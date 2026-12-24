@@ -50,8 +50,30 @@ const box = (page, s) => page.locator(s).first().boundingBox();
 const shot = (page, n) => shots && page.screenshot({ path: path.join(shots, n + ".png") });
 const wide = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+// − / + in the chat's title: text and spacing of the messages step together, kept on the device, the newest message stays in view.
+async function sizes(where, f, scroller, snap) {
+  const m = () => f.locator("#room").evaluate(r => { const b = [...r.querySelectorAll(".bub")], h = innerHeight; const box = b.at(-1).getBoundingClientRect(), e = document.documentElement;
+    return { high: r.scrollHeight, end: Math.round(e.scrollHeight - innerHeight - scrollY), over: e.scrollWidth - e.clientWidth, out: b.filter(x => x.getBoundingClientRect().right > e.clientWidth || x.getBoundingClientRect().left < 0).length, w: Math.round(Math.max(...b.map(x => x.getBoundingClientRect().width)) / e.clientWidth * 100), box: box.bottom <= h }; });
+  const all = [await m()]; for (let i = 0; i < 3; i++) { await f.locator("#szLess").evaluate(b => b.click()); await f.locator("body").evaluate(() => new Promise(r => setTimeout(r, 120))); all.push(await m()); }
+  if (snap) await snap("small");
+  check(all.every((x, i) => !i || x.high < all[i - 1].high) && await f.locator("#szLess").isDisabled(), `${where}: − three times = more messages fit (${all.map(x => x.high).join(" > ")} px)`);
+  for (let i = 0; i < 5; i++) { await f.locator("#szMore").evaluate(b => b.click()); await f.locator("body").evaluate(() => new Promise(r => setTimeout(r, 120))); all.push(await m()); }
+  if (snap) await snap("big");
+  check(all.at(-1).high > all[0].high && await f.locator("#szMore").isDisabled(), `${where}: + makes them bigger again`);
+  check(all.every(x => x.end < 3 && x.over <= 0 && !x.out && x.box), `${where}: always at the newest message, nothing sticks out (widest ${Math.max(...all.map(x => x.w))}%) ${JSON.stringify(all.map(x => [x.end, x.over, x.out, x.box]))}`);
+  await f.locator("#szLess").click(); await f.locator("#szLess").click(); check((await m()).high === all[0].high, `${where}: back to normal = as before`);
+}
 const only = process.argv[3]; // "wide" or "phone": just that half
 if (only !== "phone") {
+{ // sizes beside the feed, and on the Chat page itself
+  const { page, ctx } = await open(1366, { theme: "dark" }); await page.click("#chatBtn"); const f = page.frameLocator("#chatFrame"); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(400);
+  await sizes("beside the feed", f, null, n => shot(page, "size-pane-" + n));
+  await f.locator("#szLess").click(); await page.reload(); await f.locator("#msgIn").waitFor(); check(await f.locator("html").evaluate(e => e.classList.contains("sized") && e.style.getPropertyValue("--cz") === "0.9"), "size: kept after a reload");
+  await page.evaluate(() => localStorage.setItem("chatPane", "0")); await page.evaluate(() => localStorage.removeItem("chatSize"));
+  for (const w of [360, 412, 800, 1280]) { const p2 = await ctx.newPage(); await p2.setViewportSize({ width: w, height: 760 }); await p2.goto(URL0 + "chat.html"); await p2.locator("#msgIn").waitFor(); await p2.waitForTimeout(400);
+    await p2.evaluate(() => scrollTo(0, 1e6)); await sizes(`Chat page ${w}`, p2.locator("html"), null, n => shot(p2, `size-page-${w}-${n}`)); await p2.evaluate(() => localStorage.removeItem("chatSize")); await p2.close(); }
+  await ctx.close();
+}
 await Promise.all([[1920, "light"], [1366, "dark"], [1280, "light"], [1001, "light"]].map(async ([w, theme]) => {
   const { page, ctx, seen } = await open(w, { theme });
   const h0 = await box(page, ".item h3"), top0 = await box(page, ".top"), icon0 = await box(page, "#chatBtn");

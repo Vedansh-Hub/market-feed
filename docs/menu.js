@@ -93,7 +93,7 @@ html.pgchat :is(.item h3,.item p,.item .aisum,.kv .v){max-width:1100px}
 html.pgchat body :is(#toast,.toast,.devpill){left:calc(50% - var(--cpw)/2)}
 html.pgchat body #toTop{right:calc(var(--cpw) + 20px)}html.pgchat body .fab{right:calc(var(--cpw) + 18px)}
 .pg-chat{position:fixed;z-index:11;top:var(--cpt,67px);right:0;bottom:0;width:var(--cpw);background:var(--panel);border-left:1px solid var(--line);color:var(--grey);font-size:13.5px}
-.pg-chat>span{position:absolute;inset:0;display:grid;place-items:center}.pg-chat iframe{position:relative;display:block;width:100%;height:100%;border:0}.pg-chat.drag iframe{pointer-events:none}
+.pg-chat>span{position:absolute;inset:0;display:grid;place-items:center;animation:pgwait .2s .6s both}@keyframes pgwait{from{opacity:0}}.pg-chat iframe{position:relative;display:block;width:100%;height:100%;border:0}.pg-chat.drag iframe{pointer-events:none}
 .pg-chat>i{position:absolute;z-index:1;left:-6px;top:0;bottom:0;width:11px;cursor:col-resize;touch-action:none}
 .pg-chat>i::after{content:"";position:absolute;left:4px;top:calc(50% - 20px);width:3px;height:40px;border-radius:2px;background:var(--grey);opacity:.4}.pg-chat>i:is(:hover,:focus-visible)::after{opacity:1}
 @media print{.pg-chat{display:none}}
@@ -176,7 +176,9 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
       full: () => { location.href = "chat"; }, has: () => false, show: () => false, toggle() {}, typing() {}, drag() {}, ready() {}, toNews() {} };
     function load(auto) {
       if (!side) return;
-      if (auto && document.readyState !== "complete") return addEventListener("load", () => setTimeout(load, 300, true), { once: true }); // the page itself first
+      let copy = null; try { copy = sessionStorage.getItem("chatCopy"); } catch {}
+      if (auto && copy && document.readyState === "loading") return document.addEventListener("DOMContentLoaded", () => load(true), { once: true }); // was open on the page before: back at once
+      if (auto && !copy && document.readyState !== "complete") return addEventListener("load", () => setTimeout(load, 300, true), { once: true }); // the page itself first
       if (side.querySelector("iframe")) return;
       api.auto = !!auto;
       const f = document.createElement("iframe"); f.id = "chatFrame"; f.title = "Chat"; f.src = "chat"; side.append(f);

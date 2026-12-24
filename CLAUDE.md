@@ -973,6 +973,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   header, which keeps its place so the icons never move; ✕ or the icon closes it. It stays open from page to page and on the feed (same
   "chatPane"/"chatPaneW"). The pages' own @media width rules of 721-1,300 px are moved by the chat's width while it's open (`rules()`), scripts ask
   `MKTRoom()`. Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
+- **− / + in the chat's title (owner, 24 Dec: "3-4 messages is taking full chat"):** six steps for the messages ALONE, text + spacing together
+  (`SIZES`, `--cz` = CSS zoom on `.bub`/`.av`; localStorage "chatSize", device only); everywhere the chat shows. Title, box and menus keep their size.
+- **Chat doesn't look reloaded when you switch pages (owner, same day):** every page is its own page, so the chat opens again; its last 100 messages,
+  place, half-written message and count are kept in THIS tab (sessionStorage "chatCopy", `saveCopy`/`showCopy`, ≤30 min, same member only) and shown
+  at once; the room's answer replaces them without moving anything. Side pages load the chat at once when that copy exists (menu.js `load`).
+  Test: test/check-chat-switch.mjs (Playwright, local).
 - **Aa menu = four steps, no size slider (owner, 24 Dec; the 70-130% slider of the same morning was "a bad idea", removed with its zoom code):** title "How much
   to show"; Normal (stored "compact", the old Compact; default) | Compact ("short": tighter rows, 1-line summaries, icons in a line) | Highlights ("key": only the
   Highlights of Important/Notable, no site summaries) | Headlines only ("headlines"). Large + old Normal are gone: saved ones count as Normal. Stored names differ from
@@ -1602,6 +1608,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
+node test/check-chat-switch.mjs    # Playwright: chat stays on screen from page to page
 node test/check-size.mjs           # Playwright: Aa menu's four steps, top row on one line, full screen with chat, jumps
 node test/check-chat-side.mjs      # Playwright: chat beside the side pages: open, close, next page, place kept
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
