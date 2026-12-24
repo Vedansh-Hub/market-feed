@@ -945,6 +945,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   in their old order with their `.ssep` lines. Pill chevrons hidden ≤380 px.
 - **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
   PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
+- **Tapping a headline on phones (owner, 24 Dec: "doesn't feel like clicking a link"; picked "Press + arrow" from a try-it page,
+  project files headline-tap/; page-only, touch screens only):** the row presses in under the finger (`.tap.press`), ↗ after the source
+  (`ICON_EXT`), opened headlines faded (`.opened`; localStorage "openedIds", newest 500, device only). The link is never delayed.
+  Not picked: a preview card first (two taps for every article). Test: test/check-tap.mjs (Playwright, local).
 - **Install icon (19 Dec, owner: first-time readers never saw the install banner):** `#installBtn` (download arrow) right of
   the cloud in a `.tpk.instbtn` + picker `inst` (`#instPanel`, `renderInstPanel`): Chrome's install box when `beforeinstallprompt`
   fired, else steps for iPhone / Android Chrome / Samsung / Firefox / Edge / Mac Safari / Chrome desktop. Hidden in the
@@ -1560,6 +1564,7 @@ node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing sa
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed on computers, phones unchanged
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
+node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
