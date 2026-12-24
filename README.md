@@ -147,7 +147,8 @@ across 38 sources, newest first, with exact times in IST.
 1. A free word check (worker/group.js) looks for earlier headlines from other sites (24 h) sharing uncommon words.
 2. If there are any, **Claude Haiku** decides whether it is the same event; a repeat folds under the earliest
    headline ("+N sources") and stops there (no rating, no summary, no alert sound).
-3. **Claude Haiku** screens it and picks its tags (worker/tags.js); clearly routine ones (~half) stop there. The rest
+3. **Claude Haiku** screens it and picks its tags (worker/tags.js); clearly routine ones (~half) stop there. Sports,
+   entertainment and party politics with nothing in them for investors (asked twice) go to the Archive only, not the feed. The rest
    go to **Claude Opus**, which rates them Important (red), Notable (bronze) or normal (worker/rate.js).
 4. Red ones get a 3-5 sentence summary by **Claude Sonnet** from the article; bronze ones 2-3 sentences by **Claude Haiku**.
 

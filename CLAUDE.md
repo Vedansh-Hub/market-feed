@@ -483,6 +483,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      sometimes corrects itself). Test before publishing: 694 Opus-rated headlines, 25/25 Important + 177/179 Notable passed
      on, 49% fewer Opus calls (~$17/month), Haiku ~0.5 s; report /mnt/project-files/important-ai/haiku-screen-test.md,
      workflow "Important AI check" models = screen-test. Owner's flags still win and still teach Opus.
+     **Kept off the feed (owner, 24 Dec, Worker code 197):** the same screen may answer `off` (sport / entertainment with no
+     business angle) or `politics` (party politics that can't move a market; policy, taxes, trade, unrest, elections that matter stay):
+     `OFF_RULES` in rate.js. Haiku is then asked a SECOND time; hidden only if both say so, else shown as normal. Hidden = stored
+     with `ai.off` in the hub's DB + Archive (Radar still reads them), never in `items`, not pushed, no notification. An answer after
+     the 30 s hold is ignored: a shown headline is never taken away. Console → Content & AI → "Kept off the feed" = last 3 days
+     (`offList`). Trial on 5,870 headlines: ~64 a day hidden, 0 of 412 Important/Notable, same Haiku speed; after any change to
+     `OFF_RULES` run workflow "Important AI check", models = off-test (~$0.80). No reader-facing Sports / Politics tags.
   5. **Summaries:** red → **Sonnet 5.5**, 3-5 sentences ~60-100 words; bronze → **Haiku 5.5**, 2-3 sentences.
   6. **Importance guide:** Opus rewrites it **once a week** (hourly due-check costs nothing) or on "Rewrite now" in /admin.
   Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, screen + tags 3,000 (shared), red summaries 80, bronze summaries 400.
