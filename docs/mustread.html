@@ -456,8 +456,8 @@ article.hid{opacity:.45}
     $("#days").innerHTML = days.slice(0, 4).map(([k, c]) => `<button type="button" class="${k === d ? "on" : ""}" data-d="${k}" aria-pressed="${k === d}">${esc(dayName(k))}${c ? `<span class="n">${c}</span>` : ""}</button>`).join("");
     const cur = days.find(x => x[0] === d);
     $("#dayLbl").innerHTML = esc(dayName(d)) + (cur?.[1] ? `<span class="dn"> · ${cur[1]}</span>` : "");
-    $("#dayBtn").classList.toggle("on", innerWidth > 900 && !days.slice(0, 4).some(x => x[0] === d));
-    if (innerWidth > 900 && !days.slice(0, 4).some(x => x[0] === d)) $("#dayBtn").setAttribute("data-cur", dayName(d));
+    $("#dayBtn").classList.toggle("on", (window.MKTRoom?.() ?? innerWidth) > 900 && !days.slice(0, 4).some(x => x[0] === d));
+    if ((window.MKTRoom?.() ?? innerWidth) > 900 && !days.slice(0, 4).some(x => x[0] === d)) $("#dayBtn").setAttribute("data-cur", dayName(d));
     $("#srcLbl").innerHTML = off.size ? `<span class="w">Sources </span>${ALL_SRC.length - off.size}/${ALL_SRC.length}` : `<span class="w">Sources</span>`;
     $("#srcBtn").classList.toggle("on", off.size > 0);
     if (!$("#srcPanel").hidden) paintSources();

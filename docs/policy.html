@@ -904,7 +904,7 @@ html.ixopen{overflow:hidden}
 
   // ===== All policies: a scannable list (owner, 19 Dec) =====
   let fStatus = "", fChanged = false, sortBy = "", subF = "", openKey = "", selKey = "";
-  const wideQ = matchMedia("(min-width:1100px)");
+  const wideQ = { get matches() { return (window.MKTRoom?.() ?? innerWidth) >= 1100; } }; // room for list + detail; an open chat takes some of it (menu.js)
   const narrowQ = matchMedia("(max-width:600px)");
   narrowQ.addEventListener("change", () => { if (typeof render === "function" && D) render(true); });
   let ENTRIES = [], CHG = new Map();
@@ -1133,7 +1133,7 @@ html.ixopen{overflow:hidden}
     rd.hidden = !open; row.classList.toggle("open", open); row.querySelector(".rh").setAttribute("aria-expanded", open);
     if (open) { rd.innerHTML = detailHtml(e, false); openKey = key; } else { if (openKey === key) openKey = ""; const r = row.getBoundingClientRect(); if (r.top < barH()) row.scrollIntoView({ block: "start" }); }
   }
-  wideQ.addEventListener("change", () => { if (tab === "all" && !query) render(true); });
+  let wasWide = wideQ.matches; addEventListener("resize", () => { if (wideQ.matches !== wasWide) { wasWide = !wasWide; if (tab === "all" && !query) render(true); } });
 
   function proseHtml(s, withTitle) {
     let h = withTitle ? `<h2>${esc(secName(s))}</h2>` : "";
