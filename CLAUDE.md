@@ -514,7 +514,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   shows bronze + red, Important red only); setting `impOnly` now "0"/"1"/"2". Counts ("N important", away card, pill, tab
   title) and the alert beep = red only; the beep sounds when a headline turns red within 10 min of arriving
   (`rated()`). **Teaching:** devices with localStorage adminKey (NOT synced: only where /admin was unlocked) get TWO flags per
-  headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable; tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
+  headline (owner, 18 Dec; `flagsHtml`, `teach`): red = Important, yellow = Notable, in their own column left of share + bookmark (owner, 24 Dec; `.acts.two`, no borders; ≤720 px one column share / flags / bookmark, the headline needs the width; readers unchanged); tapping a lit flag = plain (normal) → POST /ai/teach (master key) → D1 `ai_teach` + hub `/ai` (owner mark, `by:
   "owner"`, wins over Opus forever) → newest 150 marks are added to Opus's instructions (`withExamples`, refreshed
   every 10 min / on teach). Test: test/check-rate.mjs.
   **Summaries + importance guide (owner, 18 Dec, Worker code 39):** a red headline seen in the last 30 min (or one the
@@ -978,7 +978,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   move when the chat opens/closes, but stand in the same place on every page while it's open. All 8 other icons stay in the row (no "More" needed; html.pgtight = little
   room), Chat's own is hidden (✕ closes). It stays open from page to page and on the feed (same "chatPane"/"chatPaneW"). The pages' own @media width rules of
   721-1,300 px are moved by the chat's width while it's open (`rules()`), scripts ask `MKTRoom()`. In the chat's title "N online" is shown whole or not at all (needs
-  ~340 px with the admin menu). Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
+  ~340 px with the admin menu). **Not on Radar (owner, 24 Dec: it shows a preview, "should display full page"):** no panel there, its Chat icon opens the Chat page; an open chat is back on the next page.
+  Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
 - **− / + in the chat's title (owner, 24 Dec: "3-4 messages is taking full chat"):** six steps for the messages ALONE, text + spacing together
   (`SIZES`, `--cz` = CSS zoom on `.bub`/`.av`; localStorage "chatSize", device only); everywhere the chat shows. Title, box and menus keep their size.
 - **Chat doesn't look reloaded when you switch pages (owner, same day):** every page is its own page, so the chat opens again; its last 100 messages,

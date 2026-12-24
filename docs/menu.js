@@ -149,7 +149,7 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
   // ---- computers: chat beside the page (the live feed has its own, in index.html; the same device settings "chatPane" = open,
   // "chatPaneW" = width, so an open chat stays open from page to page until you close it) ----
   let btn = null, side = null;                              // its panel while open
-  if (!home && !chat) {
+  if (!home && !chat && page !== "radar") { // Radar always has the whole page (owner, 24 Dec); its Chat icon opens the Chat page, an open panel is back on the next page
     const wide = matchMedia("(min-width:1001px)"), save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
     const width = () => { const w = html.clientWidth, most = Math.max(480, Math.min(640, w * .4)); // the page keeps at least 721 px
       return Math.round(Math.min(most, w - 721, Math.max(300, +store("chatPaneW") || Math.min(480, Math.max(360, w * .26))))); };
