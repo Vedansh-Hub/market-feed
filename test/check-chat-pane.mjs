@@ -58,15 +58,45 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   check(seen.chat === 0 && !await page.locator("#chatFrame").count(), `${w}: chat isn't loaded until opened`);
   await page.click("#chatBtn");
   const f = page.frameLocator("#chatFrame"); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(400);
-  const pane = await box(page, "#chatPane"), top = await box(page, ".top"), it = await box(page, ".item"), h1 = await box(page, ".item h3"), icon1 = await box(page, "#chatBtn");
-  check(Math.abs(pane.x + pane.width - top.x - top.width) < 1.5, `${w}: panel's right edge in line with the top bar`);
-  check(Math.abs(top.width - top0.width) < 1 && Math.abs(icon0.x - icon1.x) < 1, `${w}: top bar doesn't change`);
+  const pane = await box(page, "#chatPane"), top = await box(page, ".top"), it = await box(page, ".item"), h1 = await box(page, ".item h3");
+  check(Math.abs(pane.x + pane.width - top0.x - top0.width) < 1.5 && pane.y <= 4.5 && Math.abs(top.x + top.width - pane.x) < 1.5, `${w}: panel up to the top, its right edge in line with the page, top bar ends at it`);
+  const fits = () => page.evaluate(() => {
+    const t = document.querySelector(".top").getBoundingClientRect(), all = [...document.querySelectorAll(".top :is(button,a,.mkt,.livetag,.viewers,.brand)")].filter(e => e.getClientRects().length && !e.closest(".tpanel")).map(e => [e, e.getBoundingClientRect()]);
+    for (const [e, r] of all) if (r.left < t.left || r.right > t.right + .5) return "outside: " + (e.id || e.className || e.textContent);
+    for (const [a, x] of all) for (const [b, y] of all) if (a !== b && !a.contains(b) && !b.contains(a) && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1) return `overlap: ${a.id || a.textContent} / ${b.id || b.textContent}`;
+    return ""; });
+  let bad = await fits(); check(!bad, `${w}: everything in the top bar fits (${Math.round(top.width)} × ${Math.round(top.height)} px) ${bad}`);
+  await page.evaluate(() => { document.querySelector("#mkt .mlab").textContent = "Closing session"; document.querySelector("#nHot").textContent = "288"; document.querySelector("#nSoft").textContent = "888"; document.querySelectorAll(".conbtn").forEach(e => e.hidden = false); });
+  bad = await fits(); check(!bad, `${w}: also with long texts ${bad}`);
+  await page.click("#moreBtn"); const names = await page.locator("#morePanel .tile:visible").allInnerTexts(); await shot(page, `more-${w}`);
+  check(names.join() === "Policy,PIB,Insights,Signals,Radar", `${w}: the other pages are under More (${names})`);
+  await page.keyboard.press("Escape"); check(await page.locator("#morePanel").isHidden(), `${w}: Esc closes it`);
+  await page.click("#searchBtn"); bad = await fits(); check(!bad && (await box(page, "#q")).width > 90, `${w}: search opens beside the filters (${Math.round((await box(page, "#q")).width)} px) ${bad}`); await page.click("#qClose");
+  await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(150);
+  check((await box(page, "#chatPane")).y === 0, `${w}: scrolled: the panel touches the top edge`); await page.evaluate(() => scrollTo(0, 0));
   check(Math.abs(h1.x - h0.x) < 1 && Math.abs(it.x + it.width - pane.x) < 1.5, `${w}: headlines start where they did and end at the panel (${Math.round(it.width)} px)`);
   check(await wide(page) <= 0 && await f.locator("html").evaluate(e => e.scrollWidth <= e.clientWidth), `${w}: no sideways scroll`);
   check(await f.locator("header").isHidden() && await f.locator("html").evaluate(e => getComputedStyle(e).colorScheme) === theme, `${w}: no second top bar, same ${theme} look`);
   check(await page.evaluate(() => { const a = document.querySelector('.day .dchip'), b = document.querySelector('.day .dhint'); return !b?.getClientRects().length || b.firstElementChild.getBoundingClientRect().left > a.getBoundingClientRect().right; }), `${w}: date bar doesn't overlap`);
-  await shot(page, `pane-${w}`); await ctx.close();
+  await shot(page, `pane-${w}`);
+  await page.evaluate(() => { document.querySelector("#mkt .mlab").textContent = "Markets open"; document.querySelectorAll(".conbtn").forEach(e => e.hidden = true); });
+  await f.locator("#paneClose").click(); await page.waitForTimeout(200);
+  const t2 = await box(page, ".top"), i2 = await box(page, "#chatBtn");
+  check(t2.width === top0.width && Math.abs(t2.height - top0.height) < 1 && Math.abs(i2.x - icon0.x) < 2 && await page.locator("#moreBtn").count() === 0 && await page.locator(".tools > #imp").count() === 1, `${w}: closing brings the normal top bar back ${[t2.width, top0.width, t2.height, top0.height, i2.x, icon0.x].map(Math.round)}`);
+  await ctx.close();
 }
+// A small window or a chat dragged wide: the top bar keeps its parts on two or three lines, nothing cut off
+await Promise.all([[1366, 480], [1366, 420], [1280, 300], [1100, 360], [1001, 480]].map(async ([w, cw]) => {
+  const { page, ctx } = await open(w, { ls: { chatPane: "1", chatPaneW: String(cw), adminKey: "x" } });
+  await page.waitForTimeout(900);
+  const [room, high, out] = await page.evaluate(() => {
+    document.querySelector("#mkt .mlab").textContent = "Closing session"; document.querySelector("#nHot").textContent = "288"; document.querySelector("#nSoft").textContent = "888";
+    const l = document.querySelector("#live"), t = document.querySelector(".top"); l.hidden = false; l.textContent = "Connecting…";
+    const r = t.getBoundingClientRect(); return [r.width, r.height, [...t.querySelectorAll("button,a,.mkt,.livetag,.viewers")].filter(e => e.getClientRects().length && e.getBoundingClientRect().right > r.right).map(e => e.id)]; });
+  check(!out.length && high <= (room < 780 ? 170 : 135), `${w}, chat ${cw} wide: top bar ${Math.round(room)} × ${Math.round(high)} px ${out}`);
+  if (shots) await page.screenshot({ path: path.join(shots, `x-${w}-${cw}.png`), clip: { x: 0, y: 0, width: w, height: 330 } });
+  await ctx.close();
+}));
 {
   const { page, ctx, seen } = await open(1366); const f = page.frameLocator("#chatFrame");
   await page.waitForTimeout(1500); // the first headlines have faded in
@@ -98,6 +128,8 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   await page.setViewportSize({ width: 900, height: 800 }); await page.waitForTimeout(300);
   check(await page.locator("#chatPane").isHidden() && !await page.locator("#chatFrame").count(), "narrow window: panel gone");
   await page.setViewportSize({ width: 1366, height: 800 }); await f.locator("#msgIn").waitFor(); check(true, "wide again: panel back");
+  await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(300); await page.setViewportSize({ width: 1366, height: 800 }); await f.locator("#msgIn").waitFor();
+  await page.click("#moreBtn"); check((await page.locator("#morePanel .tile:visible").allInnerTexts()).length === 5 && (await page.locator(".search > .tiles:not(.tmore) .tile").allInnerTexts()).join() === "Search,Archive,Notebook", "down to a phone's width and back: every icon in its place"); await page.keyboard.press("Escape");
   await f.locator("#paneFull").click(); await page.waitForURL(/\/chat$/); await page.locator("#msgIn").waitFor();
   check(await page.locator("header").isVisible(), "full page button opens the chat page"); await ctx.close();
 }

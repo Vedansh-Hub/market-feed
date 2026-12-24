@@ -926,6 +926,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   message is kept). "chatPane" = 1 → open next time (device only). Share → Chat lands in the open panel (`MKTShareIn`); a headline in the chat that is
   on the feed says "Show in the feed" and jumps there. "↗" in its title = the full page. Windows of 601-1000 px and the other
   pages still open /chat. Test: test/check-chat-pane.mjs (Playwright, local).
+  **Chat up to the very top (owner, 24 Dec; draft D of 4, project files chat/taller/; computers only):** while it's open the panel starts at the top
+  edge (`paneTop`), the top bar is as wide as the feed, Policy PIB Insights Signals Radar sit behind a "More" tile (the same buttons, moved by
+  `chatTop`, a blue dot on More when one has news), All/Important/Notable beside the filters, Chat's own icon hidden (it has ✕). Closing puts
+  everything back. Little room: chatmid / chatslim / chattight. This replaces "the top bar never moves" above.
   **Phones ≤600 px (owner, 24 Dec; picked "slides up from below" from 4 drafts, project files chat/phone/, + "headline on top" ONLY in full
   screen):** the same panel as a sheet (html.chatsheet; `sheetSet("half"|"full"|"")`, `sheetFit`, `sheetDrag`): half = lower 55%, feed runs
   above it; full (html.chatfull) = dragged up by the Chat title, the ⌃ button, or while typing (back to half when the keyboard goes) and shows

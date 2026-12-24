@@ -533,8 +533,9 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 #toTop[hidden]{display:grid;opacity:0;transform:translateY(12px);pointer-events:none}
 #toTop svg{width:22px;height:22px}
 /* Chat beside the feed (owner, 24 Dec; computers ≥1001 px): the panel stands INSIDE the page, its right edge in line with the
-   top bar's (he found it spilling into the empty edge inconsistent). Only what's under the top bar gets narrower. */
-#chatPane{position:fixed;z-index:4;top:var(--toph,130px);bottom:0;right:var(--cpr,0px);width:var(--cpw,360px);background:var(--panel);border-left:1px solid var(--line)}
+   page's (he found it spilling into the empty edge inconsistent), and runs up to the very top (his pick "D" of 4, same day:
+   use the space above it). The top bar shares the page's narrower width meanwhile; chatTop() moves its parts. */
+#chatPane{position:fixed;z-index:4;top:var(--cpt,4px);bottom:0;right:var(--cpr,0px);width:var(--cpw,360px);background:var(--panel);border-left:1px solid var(--line)}
 #chatPane[hidden]{display:none}
 #chatPane iframe{position:relative;display:block;width:100%;height:100%;border:0}
 #chatPane .cwait{position:absolute;inset:0;display:grid;place-items:center;color:var(--grey);font-size:13.5px}
@@ -544,13 +545,33 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 #chatPane.drag iframe{pointer-events:none}
 @media(min-width:1001px){
   html.chatopen .wrap{padding-right:var(--cpw,360px)}
-  html.chatopen .wrap>.top{margin-right:calc(-1*var(--cpw,360px))}
+  /* top bar while the chat is open: line 1 logo + status + tools, line 2 filters, All/Important/Notable, icons, More */
+  html.chatopen .search,html.chatopen.sopen .search{display:flex;justify-content:space-between;gap:8px}
+  html.chatopen .search > .filters{flex:0 1 auto;min-width:0;margin-right:auto}
+  html.chatopen .filters .tpk{min-width:0}
+  html.chatopen .filters .pill{max-width:100%}
+  html.chatopen .filters .pill .pl{overflow:hidden;text-overflow:ellipsis}
+  html.chatopen .filters .lvl{flex:none;margin:0}
+  html.chatopen .search > .tiles{flex:none;gap:4px}
+  html.chatopen .search .tiles > .tile,html.chatopen .search .mtpk > .tile{min-width:0;padding:4px 7px 3px}
+  html.chatopen .search > .tmore{margin:0;display:flex}
+  html.chatopen .search > .tmore::before{content:"";width:1px;height:26px;background:var(--line);margin-right:4px}
+  html.chatopen.sopen .search > .sbox{flex:1 1 0;width:auto;min-width:0}
+  html.chatopen .cdate,html.chatopen .cist,html.chatmid:not(.chatslim) #mkt :is(.msep,#clock),html.chattight .lvl .lw,html.chattight #mkt :is(.msep,#clock),html.chatopen #chatBtn{display:none}
+  /* little room (small window or a wide chat): the switch goes back up, the status gets its own line */
+  html.chatslim .status{order:3;width:100%}
+  html.chatmid .top{column-gap:10px}html.chatmid .tools{gap:2px}html.chattight .lvl button{padding:4px 7px}html.chattight .tools .icon{width:34px}
+  html.chatopen #more{left:calc(var(--cpr,0px) + (100vw - 2*var(--cpr,0px) - var(--cpw,360px))/2)}
   html.chatopen #toTop{right:calc(max(0px,(100vw - 1240px)/2) + var(--cpw,360px) + 20px)}
-  /* the open icon: bright name + short red line, like the open page in the menu of the other pages */
-  #chatBtn[aria-expanded=true]{position:relative}
-  #chatBtn[aria-expanded=true] .tl{color:var(--ink);font-weight:750}
-  #chatBtn[aria-expanded=true]::after{content:"";position:absolute;left:50%;bottom:-4px;width:26px;height:3px;margin-left:-13px;border-radius:3px;background:#c0392f}
 }
+/* "More" (only while the chat is open): the other pages' own icons, as a list under it */
+.search .mtpk{display:inline-flex}
+.search .tpanel.morep{left:auto;right:0;width:190px;padding:6px}
+.search .morep .tile{flex-direction:row;gap:12px;width:100%;min-height:40px;padding:8px 12px}
+.search .morep .tile .tl{font-size:14px;color:var(--ink)}
+#moreBtn[aria-expanded=true]{background:var(--chip)}
+#moreBtn .rdot{display:none}
+.mtpk:has(.morep .rdot:not([hidden])) #moreBtn .rdot{display:block} /* something new behind it */
 @media(min-width:1001px) and (max-width:1200px){html.chatopen .dhint{display:none}} /* no room beside the date chip */
 /* Phones (owner, 24 Dec, "slides up from below"): the same panel as a sheet over the lower half, headlines running above it;
    full screen (dragged up, or while typing) covers the page, and the chat then shows the newest headline on top. Heights: sheetFit(). */
@@ -564,7 +585,7 @@ html.chatsheet #toast{z-index:45;bottom:calc(55% + 14px)}html.chatsheet.chatfull
 #chatPane .cx{display:none}html.chatsheet #chatPane .cx{all:unset;position:absolute;top:8px;right:8px;width:40px;height:40px;display:grid;place-items:center;color:var(--grey);cursor:pointer}
 @keyframes sheetIn{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){html.chatsheet #chatPane{transition:none;animation:none}}
-@media print{#chatPane{display:none}html.chatopen .wrap{padding-right:0}html.chatopen .wrap>.top{margin-right:0}}
+@media print{#chatPane{display:none}html.chatopen .wrap{padding-right:0}}
 #toTop .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--panel)}
 #toTop .dot[hidden]{display:none}
 @media(max-width:720px){#toTop{right:14px;bottom:max(16px,env(safe-area-inset-bottom));width:46px;height:46px}}
@@ -2185,9 +2206,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     renderViewPanel();
   }
 
-  const PICKERS = { sec: ["#secBtn", "#secPanel"], topic: ["#topicBtn", "#topicPanel"], site: ["#siteBtn", "#sitePanel"], view: ["#viewBtn", "#viewPanel"], bell: ["#bell", "#bellPanel"], inst: ["#installBtn", "#instPanel"] };
+  const PICKERS = { sec: ["#secBtn", "#secPanel"], topic: ["#topicBtn", "#topicPanel"], site: ["#siteBtn", "#sitePanel"], view: ["#viewBtn", "#viewPanel"], bell: ["#bell", "#bellPanel"], inst: ["#installBtn", "#instPanel"], more: ["#moreBtn", "#morePanel"] };
   function openPicker(name, open) {
     for (const [n, [b, p]] of Object.entries(PICKERS)) {
+      if (!$(p)) continue; // "More" exists only while the chat is open beside the feed
       const show = n === name && open;
       $(p).hidden = !show;
       $(b).setAttribute("aria-expanded", show);
@@ -2200,14 +2222,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     else if (name === "sec") renderSecPanel();
     else if (name === "bell") renderBellPanel();
     else if (name === "inst") { renderInstPanel(); instSeen(); }
-    else { renderSitePanel(); panel.querySelector("#siteFind").value = siteSearch; }
+    else if (name === "site") { renderSitePanel(); panel.querySelector("#siteFind").value = siteSearch; }
     panel.classList.remove("right");
     if ($(b).getBoundingClientRect().left + panel.offsetWidth > innerWidth - 16) panel.classList.add("right");
     // Type straight away with a mouse; on touch screens don't pop up the keyboard.
     if ((name === "topic" || name === "site") && matchMedia("(pointer: fine)").matches) panel.querySelector(name === "topic" ? "#topicFind" : "#siteFind").focus({ preventScroll: true });
   }
   const openTopics = open => openPicker("topic", open);
-  const anyPickerOpen = () => Object.values(PICKERS).some(([, p]) => !$(p).hidden);
+  const anyPickerOpen = () => Object.values(PICKERS).some(([, p]) => $(p) && !$(p).hidden);
 
   function renderFilters() {
     const rank = s => (SECTION_ORDER.indexOf(s) + 1) || 99;
@@ -2271,12 +2293,39 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // Phones: Search, Archive, Notebook into the filter row (owner, 19-20 Dec). The other pages are in the round
   // Pages button (docs/menu.js; owner, 22 Dec: replaces the bottom bar); their tiles stay in the page, hidden, as its masters.
   const phoneRow = matchMedia("(max-width: 600px)");
+  const fillTiles = (box, btns) => box.replaceChildren(...btns.flatMap((b, i) => {
+    const l = document.createElement("span"); l.className = "vsep ssep"; l.setAttribute("aria-hidden", "true");
+    return i ? [l, b] : [b];
+  }));
+  // Chat open beside the feed (computers): it stands up to the very top, so the top bar is only as wide as the feed (owner,
+  // 24 Dec, "D"). The other pages' icons go behind "More" (Chat's own isn't needed: it has its ✕), the All / Important /
+  // Notable switch beside the filters. Closing puts every one of them back. They are the same buttons, moved, not copies.
+  const rightTiles = ["policyBtn", "pibBtn", "readsBtn", "signalsBtn", "radarBtn", "chatBtn"].map(id => document.getElementById(id));
+  let moreTile = null;
+  function chatTop(on, room) {
+    const slim = on && room < 780, box = $(".search .tmore"), sw = $("#imp"), html = document.documentElement;
+    html.classList.toggle("chatslim", slim); html.classList.toggle("chatmid", on && room < 860); html.classList.toggle("chattight", on && room < 600);
+    const home = on && !slim ? $(".filters") : $(".tools");
+    if (sw.parentNode !== home) on && !slim ? home.append(sw) : home.prepend(sw);
+    if (on === !!moreTile?.isConnected) return;
+    openPicker(null, false);
+    if (!on) return fillTiles(box, rightTiles);
+    if (!moreTile) {
+      moreTile = document.createElement("span"); moreTile.className = "tpk mtpk";
+      moreTile.innerHTML = `<button id="moreBtn" class="tile" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="morePanel" title="Policy, PIB, Insights, Signals, Radar"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" fill="#c0392f" stroke="#c0392f"/></svg><i class="rdot"></i></span><span class="tl">More ▾</span></button><div id="morePanel" class="tpanel morep" role="group" aria-label="More pages" hidden></div>`;
+      moreTile.querySelector("#moreBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("more", $("#morePanel").hidden); });
+      moreTile.querySelector("#morePanel").addEventListener("click", e => { if (e.target.closest(".tile")) openPicker(null, false); });
+    }
+    moreTile.querySelector("#morePanel").replaceChildren(...rightTiles.slice(0, -1));
+    box.replaceChildren(moreTile, rightTiles.at(-1)); // Chat's own stays in the page, hidden (its badges are kept up to date)
+  }
   function placeBottom() {
     const on = phoneRow.matches, html = document.documentElement, nav = $(".filters"), tiles = $(".search .tiles:not(.tmore)");
     let sep = $(".filters .ficons");
     if (on === html.classList.contains("bnav")) return;
     html.classList.toggle("bnav", on);
     const sb = $("#searchBtn"), ab = $("#archiveBtn"), nb = $("#notebookBtn");
+    if (on) chatTop(false);
     if (on) {
       if (!sep) { sep = document.createElement("span"); sep.className = "ficons"; }
       [sb, ab, nb].forEach(b => b.classList.add("ficon")); sep.replaceChildren(sb, ab, nb); $("#siteBtn").parentNode.before(sep);
@@ -2284,9 +2333,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       [sb, ab, nb].forEach(b => b.classList.remove("ficon"));
       // back in their old order, each after a thin line
       // two groups (owner, 20 Dec): Search Archive Notebook in the middle, the other pages on the right; Insights last
-      const fill = (box, ids) => { box.textContent = ""; ids.forEach((id, i) => { if (i) { const l = document.createElement("span"); l.className = "vsep ssep"; l.setAttribute("aria-hidden", "true"); box.append(l); } box.append(document.getElementById(id) || [sb, ab, nb].find(b => b.id === id)); }); };
-      fill(tiles, ["searchBtn", "archiveBtn", "notebookBtn"]);
-      fill($(".search .tmore"), ["policyBtn", "pibBtn", "readsBtn", "signalsBtn", "radarBtn", "chatBtn"]);
+      fillTiles(tiles, [sb, ab, nb]);
       sep?.remove();
     }
   }
@@ -3314,7 +3361,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const s = document.documentElement.style;
     s.setProperty("--cpr", Math.max(0, (document.documentElement.clientWidth - 1240) / 2) + "px");
     s.setProperty("--cpw", paneW(+store("chatPaneW")) + "px");
+    const beside = paneOn() && paneWide.matches;
+    chatTop(beside, $(".wrap").clientWidth - paneW(+store("chatPaneW")));
+    if (beside) paneTop();
+    setTopH();
   }
+  // The page starts with a 4 px red line that scrolls away: the panel starts under it, then at the very top.
+  const paneTop = () => { if (paneOn()) document.documentElement.style.setProperty("--cpt", Math.max(0, 4 - scrollY) + "px"); };
+  addEventListener("scroll", paneTop, { passive: true });
   const paneApi = window.MKTChatPane = {
     draft: "", auto: false, mode: "", // mode: "" beside the feed, "half" / "full" = the sheet on phones
     toggle: () => sheetSet(sheetMode === "half" ? "full" : "half"),
@@ -3515,6 +3569,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function wakePlay(btn) {
     if (document.hidden) return false;
     if (window.MKTMenu?.phone()) { MKTMenu.wake(btn.id); return true; } // phones: it moves when the Pages list is opened
+    if (!btn.getClientRects().length) return false; // behind "More": next time
     btn.classList.remove("wake"); void btn.offsetWidth; btn.classList.add("wake");
     clearTimeout(btn._wake); btn._wake = setTimeout(() => btn.classList.remove("wake"), 5200);
     return true;
