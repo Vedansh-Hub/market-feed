@@ -116,6 +116,13 @@ await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [1280, "light"]
   check(await phone.locator('#sitePanel [data-part^="Livemint|"]').count() === 0, "synced: the closed source is closed there too");
   await phone.locator('#sitePanel [data-tp="all"]').click(); await phone.waitForTimeout(1000); await pc.evaluate(() => MKTSync.now()); await pc.waitForTimeout(300);
   check(await count(pc) === MADE.length, "synced: Select all on the phone brings them back on the computer");
+  // Categories picks: remembered and synced the same way.
+  await pc.click("#topicBtn"); await pc.locator("#topicPanel .tchip").first().click(); const some = await count(pc);
+  await pc.waitForTimeout(1000); await phone.evaluate(() => MKTSync.now()); await phone.waitForTimeout(300);
+  check(some > 0 && some < MADE.length && await count(phone) === some, "synced: a category picked on the computer shows on the phone");
+  await phone.reload(); await phone.waitForSelector("#feed .item"); check(await count(phone) === some, "a picked category is kept after a reload");
+  await phone.click("#topicBtn"); await phone.locator('#topicPanel [data-tp="clear"]').click(); await phone.waitForTimeout(1000);
+  await pc.evaluate(() => MKTSync.now()); await pc.waitForTimeout(300); check(await count(pc) === MADE.length, "synced: Clear on the phone clears the computer");
 }
 check(!errors.length, "no page errors " + errors.join(" | "));
 await browser.close(); server.close();

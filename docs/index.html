@@ -2279,6 +2279,14 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     offParts = new Set(names(v?.parts));
   }
   loadPick();
+  // The Categories picks the same way (24 Dec): "topicPick", a list of tags.
+  function saveTopics() { store("topicPick", JSON.stringify([...topics])); window.MKTSync?.now(); }
+  function loadTopics() {
+    let v = null;
+    try { v = JSON.parse(store("topicPick")); } catch {}
+    topics = new Set(Array.isArray(v) ? v.filter(t => typeof t === "string") : []);
+  }
+  loadTopics();
   function tickSite(x, on) {
     const all = allSites();
     allParts(x, true);
@@ -3055,7 +3063,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!byId.size) return;
     const pos = readingPos();
     const copy = {
-      t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites],
+      t: Date.now(), v: liveVersion, sel, q, sites: [...sites],
       pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY, allFrom: allFromIso(), inTouch,
       items: [...byId.values()].map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))),
     };
@@ -3070,7 +3078,6 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   }
   function restoreReturnCopy(c) {
     sel = "All"; q = c.q || ""; $("#q").value = q; if (q) openSearch(true);
-    for (const t of c.topics || []) topics.add(t);
     if (c.sites?.includes(NO_SITES)) { sites = new Set([NO_SITES]); offParts.clear(); } // any other choice: "srcPick"
     items.push(...ingest({ items: c.items, allFrom: c.allFrom }));
     inTouch = c.inTouch || 0;
@@ -3202,11 +3209,11 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (chip) {
       const t = chip.dataset.t;
       topics.has(t) ? topics.delete(t) : topics.add(t);
-      renderFilters(); renderFeed();
+      saveTopics(); renderFilters(); renderFeed();
       return;
     }
     const b = e.target.closest("[data-tp]");
-    if (b?.dataset.tp === "clear") { topics.clear(); renderFilters(); renderFeed(); }
+    if (b?.dataset.tp === "clear") { topics.clear(); saveTopics(); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "done") openTopics(false);
   });
   $("#topicPanel").addEventListener("input", e => { if (e.target.id === "topicFind") { topicSearch = e.target.value; renderTopicPanel(true); } });
@@ -4010,6 +4017,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
       paintTheme();
     }
+    if (e.changed.settings.includes("topicPick")) { loadTopics(); renderFilters(); renderFeed(); }
     if (e.changed.settings.includes("srcPick")) { loadPick(); renderFilters(); renderFeed(); } // sources / sections ticked on another device
     else if (e.changed.settings.includes("srcShut") && !$("#sitePanel").hidden) renderSitePanel();
   }));
