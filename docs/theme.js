@@ -15,11 +15,12 @@
   // data-default="light" on the button (owner, 19 Dec, /pib): never flipped here = that, not the live page's choice.
   const apply = () => { const t = get(KEY) || btn?.dataset.default || get("theme"); if (t) root.dataset.theme = t; else delete root.dataset.theme; paint(); };
   paint(); q.addEventListener("change", paint);
-  btn?.addEventListener("click", () => {
+  const flip = () => {
     const next = isDark() ? "light" : "dark";
     root.dataset.theme = next; paint();
     try { localStorage.setItem(KEY, next); } catch {}
-  });
+  };
+  btn?.addEventListener("click", () => window.MKTFlip ? MKTFlip(btn, flip) : flip()); // the circle: docs/flip.js
   // Same page open in another tab, or the live page's choice changing (only matters until this page is flipped).
   addEventListener("storage", e => { if (e.key === KEY || e.key === "theme") apply(); });
   addEventListener("pageshow", e => { if (e.persisted) apply(); });
