@@ -369,29 +369,6 @@ html.inapp .abadge{display:none}
 .aw-acts button.on{background:var(--red);border-color:var(--red);color:#fff}
 .awayfilter{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;margin:0;padding:10px 20px;font-size:13px;font-weight:600;color:var(--red);background:var(--hot);border-bottom:1px solid var(--line)}
 .awayfilter button{min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer}
-/* "Arrived late" tray: new arrivals listed at the top; the timeline itself stays in publish-time order */
-.justin{margin:12px 20px 4px;padding:8px 10px 8px 14px;border-radius:12px;background:light-dark(#f0f5fe,#162131);border:1px solid light-dark(#d5e1f3,#26354a);font-size:14px}
-.ji-head{display:flex;align-items:center;gap:8px;min-height:32px}
-.ji-head b{font-size:14px}
-.ji-n{min-width:22px;padding:1px 7px;border-radius:10px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:12px;font-weight:700;text-align:center}
-.ji-x{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--grey);font-size:19px;line-height:1;cursor:pointer}
-@media(hover:hover){.ji-x:hover{background:var(--panel);color:var(--ink)}}
-.justin ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:1px}
-.justin li button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;padding:5px 6px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left;cursor:pointer;transition:opacity .6s}
-.justin li button:focus-visible{background:var(--panel)}@media(hover:hover){.justin li button:hover{background:var(--panel)}}
-.justin li.hot button{color:var(--red)}
-.justin li.seen button{opacity:.5;font-weight:500}
-.justin time{color:var(--grey);font-weight:500;font-variant-numeric:tabular-nums}
-.ji-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ji-late{color:var(--grey);font-size:12px;font-weight:500;white-space:nowrap}
-.ji-more{margin:2px 6px 2px;color:var(--grey);font-size:13px}
-.justin ul.all{max-height:min(55vh,480px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
-.ji-toggle{margin:6px 0 2px 4px;min-height:34px;padding:4px 14px;border:1px solid var(--line);border-radius:17px;background:var(--panel);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer}
-.justin li.visited button{box-shadow:inset 3px 0 0 light-dark(#1f6feb,#3b82f6)}
-#trayBack{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 18px;border:0;border-radius:22px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-#trayBack[hidden]{display:none}
-#trayBack:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:2px}
-@media(max-width:720px){.justin{margin:10px 12px 4px;padding:6px 8px 8px 10px}.justin li button{grid-template-columns:40px minmax(0,1fr) auto;padding:5px 4px}.justin ul:not(.all) .ji-t{-webkit-line-clamp:1}.justin ul.all{max-height:45vh}.ji-late{font-size:11px}}
 /* Unread (new while you read, or while you were away): a blue dot and a soft blue tint, both fading once seen */
 .item{transition:background-color .8s}
 .item::after{content:"";position:absolute;left:5px;top:23px;width:8px;height:8px;border-radius:50%;background:light-dark(#2f6fd6,#6ea0f0);opacity:0;transition:opacity .8s;pointer-events:none}
@@ -590,6 +567,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .aitag{font-size:.74em;font-weight:700;letter-spacing:.02em;color:light-dark(#1f5fc4,#8db8f5);background:light-dark(#e6eefc,#1b2a42);border-radius:999px;padding:1px 7px 1px 6px;margin-right:4px;white-space:nowrap;vertical-align:1px}
 .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
 .lag{display:block;font-size:12px;font-weight:600;color:#1f8a4c;margin-top:2px}
+/* "32 min late": reached us 15+ min after its publish time (owner, 24 Dec). Tap = both times. */
+.late{all:unset;display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:light-dark(#5b6470,#a3adba);white-space:nowrap;cursor:pointer}
+.late:focus-visible{outline:2px solid light-dark(#1f6feb,#8db8f5);outline-offset:2px;border-radius:4px}
 .first{font-size:11px;font-weight:700;color:#1f8a4c;background:light-dark(#e9f6ee,#16261d);padding:1px 6px;border-radius:4px;margin-left:2px}
 .dupbtn{margin-top:8px;padding:4px 10px;min-height:30px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--grey);font-size:13px;cursor:pointer}
 @media(hover:hover){.dupbtn:hover{color:var(--ink);border-color:var(--grey)}}
@@ -708,6 +688,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .item{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:14px 12px}
   .t{grid-column:1;font-size:13px}
   .lag{display:inline;margin:0 0 0 8px}
+  .late{display:inline;margin:0 0 0 8px;padding:6px 8px 6px 0;font-size:12px}
   .day{padding:7px 12px}
   .acts{opacity:1;grid-column:2;grid-row:1/span 2} /* beside the time AND the headline: centred on the whole row */
 }
@@ -848,6 +829,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   :root[data-view=headlines] .meta .tag:nth-child(n+3){display:none}
   :root[data-view=headlines] .item h3{font-size:14px}
   :root[data-view=headlines] .lag{display:block;margin:0}
+  :root[data-view=headlines] .late{display:block;margin:0;padding:0;font-size:10.5px;line-height:1.25;white-space:normal}
   :root[data-view=headlines] .acts{display:none}
   :root[data-view=headlines] .day{padding:6px 12px}
   :root[data-view=large] .item{padding:18px 12px}
@@ -888,7 +870,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 /* Phones (≤600 px, owner, 19 Dec: friend's idea + owner's layout): Search + Archive + Notebook = labelled icons at the start of the
    filter row (`placeBottom`, html.bnav); every page is in the round Pages button (docs/menu.js; owner, 22 Dec: it replaced
    the bottom bar). It slides away while scrolling down and comes back on scrolling up; --bnh = the room it takes,
-   so toasts and "Back to Arrived late" sit above it; the ↑ is beside it (menu.js; owner, 22 Dec evening: clear of share and save). Search open = the box in the top bar (html.sopen). */
+   so toasts sit above it; the ↑ is beside it (menu.js; owner, 22 Dec evening: clear of share and save). Search open = the box in the top bar (html.sopen). */
 .filters .fsep{display:none}
 .secpk{display:none!important}
 /* Two icon groups (owner, 20 Dec): Search Archive Notebook centred on the screen, the other pages at the right edge,
@@ -926,8 +908,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   html.bnav .filters .tpk .pill{width:auto;padding:5px 10px;font-size:13px;gap:4px}
   html.bnav body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   html.bnav #toast{bottom:calc(24px + var(--bnh,0px))}
-  html.bnav #trayBack{bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--bnh,0px))}
-  html.bnav #toast,html.bnav #trayBack{transition:bottom .22s ease}
+  html.bnav #toast{transition:bottom .22s ease}
 }
 /* No ▾ arrows on phones (owner, 20 Dec: tried small ones, "no need for arrows"); names under Search/Archive/Notebook */
 @media(max-width:440px){html.bnav .filters{gap:4px;padding:8px 12px}html.bnav .filters .tpk .pill{padding:5px 10px;gap:4px}}
@@ -996,7 +977,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   <div id="install" hidden></div>
   <div id="away" hidden></div>
   <button id="more" hidden></button>
-  <button id="trayBack" type="button" hidden>↩ Back to Arrived late</button>
   <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="dot" hidden></span></button>
   <p id="stale" class="stale" hidden></p>
   <p id="siteDown" class="stale" hidden>Can't reach the MKT Flash website right now: showing the copy saved on this device. Headlines still arrive live.</p>
@@ -1110,7 +1090,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <h3>Reading a headline</h3>
         <dl>
           <dt>Date bar</dt><dd>Each day starts with a date and its number of headlines. It stays pinned at the top while you scroll; the next day's bar slides over it.</dd>
-          <dt>Time</dt><dd>When the publisher put it out, in IST. The feed is always in publish-time order, newest first.</dd>
+          <dt>Time</dt><dd>When the headline reached MKT Flash, in IST. The feed runs in that order, so anything new is always at the top. (The Archive uses the publisher's own time.)</dd>
+          <dt>32 min late</dt><dd>The site sent this headline 15 minutes or more after its own publish time. It still comes in at the top, so you never miss it; you decide if it still matters. Tap the label to see both times.</dd>
           <dt>⚡ 40s</dt><dd>How long after publishing it reached you. Mostly the news site's own delay, plus a few seconds while the AI checks it (below).</dd>
           <dt>Shown once final</dt><dd>A new headline appears once the AI has checked it: whether it's a repeat of a story you already have, how important it is, its tags and, for red and bronze ones, a summary. Usually 1 to 10 seconds, never more than 30. So it arrives complete and doesn't change colour or jump after you've read it.</dd>
           <dt><span class="gb">Highlights</span></dt><dd>Under <span class="gred">important</span> headlines, a 3 to 5 sentence summary of the article: the facts beyond the headline and what it means. Notable ones get a shorter 2 to 3 sentence summary. Written by AI from the article; tap the headline for the full story.</dd>
@@ -1124,8 +1105,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
         <dl>
           <dt><span class="gb gblue"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> 3 new headlines</span></dt><dd>When you have scrolled down, new headlines wait behind this button so the page never jumps. Tap it, or scroll to the top.</dd>
           <dt>Blue tint</dt><dd>Headlines you haven't seen yet. The tint fades once they have been on screen.</dd>
-          <dt>Arrived late</dt><dd>Headlines a site published earlier but delivered late, so they belong further down. Listed at the top so you don't miss them; tap one to jump to it.</dd>
-          <dt>While you were away</dt><dd>Come back to the tab and a card counts what was published since you left, with a jump to the important ones.</dd>
+          <dt>While you were away</dt><dd>Come back to the tab and a card counts what came in since you left, with a jump to the important ones.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> Arrow</dt><dd>Back to the newest headlines. A red dot = new ones are waiting.</dd>
         </dl>
       </div>
@@ -1431,14 +1411,26 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     it.tags = it.ownTags;
     it.words = keyWords(it.title);
     it.deal = DEAL_WORDS.test(it.title);
-    it.date = new Date(it.published);
+    // The feed runs in the order headlines REACHED us (owner, 24 Dec; replaces publish-time order + the "Arrived late"
+    // box): it.date = when MKT Flash first showed it, never before its publish time. No first-seen time = publish time.
+    it.date = new Date(arrivedAt(it));
+    if (it.seen && it.dateOnly) { it.noTime = true; delete it.dateOnly; } // a day without a time (SEBI), seen arriving: that moment
+    it.late = it.date - Date.parse(it.published);
+    if (it.late < LATE_FROM) it.late = 0;
     return it;
   }
 
+  // When a headline reached MKT Flash (ms): the same rule as arrivedAt() in worker/worker.js, change both together.
+  function arrivedAt(it) { return Math.max(Date.parse(it.published), it.seen ? Date.parse(it.seen) : 0); }
+  const LATE_FROM = 15 * 60e3; // "N min late" from here (owner, 24 Dec); however late, it still lands on top
+  const lateText = ms => { const m = Math.round(ms / 60e3); return (m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${Math.floor(m / 1440)} days`) + " late"; };
+  const pubText = it => it.noTime ? `Dated ${fDayS.format(new Date(it.published))}` : `Published ${Date.now() - Date.parse(it.published) > 6 * 864e5 ? fDayS.format(new Date(it.published)) : whenLabel(Date.parse(it.published))}`;
+  const lateTip = it => `${pubText(it)} by ${it.site} · reached MKT Flash ${whenLabel(it.date.getTime())}`;
+
   // ---------- The same story from different sources ----------
   // Headlines from different sources within 6 hours that share at least 3
-  // key words and half their key words are grouped under the one published
-  // first. (Tested on real headlines: looser rules start grouping different
+  // key words and half their key words are grouped under the one that
+  // reached us first. (Tested on real headlines: looser rules start grouping different
   // articles about the same big event.)
   const STOP = new Set(("a an the and or of to in on for at by with from as is are was were be been its it this that these those " +
     "after before over under into amid says said say will may can could would should new up down out than more most less via vs per " +
@@ -1460,7 +1452,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const DEAL_MIN_WORDS = 4, DEAL_OVERLAP = 0.25;
   const distinctWords = ws => ws.filter(w => !DEAL_GENERIC.has(w) && !/^[₹$]?[\d.,%]+(cr|crore|bn|mn)?%?$/.test(w));
   function regroup() {
-    const all = [...byId.values()].sort((a, b) => a.date - b.date);
+    // Oldest arrival first; a repeat (`g`) released seconds before its story's first headline still comes after it.
+    const at = it => { const f = it.g && !it.dateOnly && byId.get(it.g); return f && f !== it && f.g !== it.id ? Math.max(it.date, f.date) : +it.date; };
+    const when = new Map([...byId.values()].map(it => [it, at(it)]));
+    const all = [...byId.values()].sort((a, b) => when.get(a) - when.get(b) || !!a.g - !!b.g);
     const firsts = [], byWord = new Map(); // word → places in `firsts` of the stories using it, oldest first
     for (const it of all) { it.group = it; it.dups = []; }
     for (const it of all) {
@@ -1468,14 +1463,15 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       // Haiku said it's the same event as an earlier headline (`g` = that story's first headline,
       // worker/group.js): join that story, whichever headline of it is shown first here.
       const linked = it.g && !it.dateOnly && byId.get(it.g);
-      if (linked && linked !== it && linked.group && linked.group !== it && linked.group.date <= it.date) best = linked.group;
+      if (linked && linked !== it && linked.group && linked.group !== it && when.get(linked.group) <= when.get(it)) best = linked.group;
       // Only earlier stories sharing enough words are compared, newest first (24 Dec: comparing with every story
       // of the last 6 hours took ~0.8 s of a slower phone's time for a full day; same result).
       if (!best && !it.dateOnly) {
+        const reach = SAME_WINDOW + (it.date - Date.parse(it.published)); // a late one is compared as far back as its publish time asks
         const near = new Map(); // place in `firsts` → words shared
         for (const w of it.words) {
           const at = byWord.get(w);
-          if (at) for (let i = at.length - 1; i >= 0 && it.date - firsts[at[i]].date <= SAME_WINDOW; i--) near.set(at[i], (near.get(at[i]) || 0) + 1);
+          if (at) for (let i = at.length - 1; i >= 0 && it.date - firsts[at[i]].date <= reach; i--) near.set(at[i], (near.get(at[i]) || 0) + 1);
         }
         const order = [...near].filter(([i, n]) => n >= SAME_MIN_WORDS && !firsts[i].siteSet.has(it.site)).sort((a, b) => b[0] - a[0]);
         for (const [i, shared] of order) {
@@ -1518,7 +1514,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const AWAY_MIN = 60 * 1000;
   let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false, awaySorting = false;
   const unread = new Set();
-  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); awayLate = 0; trimOld(); saveSeen(); saveDeviceCopy(); }
+  function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); trimOld(); saveSeen(); saveDeviceCopy(); }
   // Which headlines were on the feed (IDs), so that after closing and reopening
   // we know exactly which ones are new. Saved on this device only.
   function saveSeen() {
@@ -1528,52 +1524,30 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     store("seenIds", JSON.stringify([...byId.keys()]));
     store("seenFrom", String(Math.max(oldest, allFrom))); // the stretch the page held in full
   }
-  let prevSeen = null, prevFrom = 0;
+  let prevSeen = null;
   // Was this headline on the feed when you last left? The list may hold full ids (this device)
   // or short fingerprints ("#…", from another device via sync, docs/sync.js tag()).
   const idTag = id => { let h = 2166136261; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619); return "#" + (h >>> 0).toString(36); };
   const wasSeen = id => prevSeen.has(id) || prevSeen.has(idTag(id));
-  function loadPrev() { try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) { prevSeen = new Set(ids); prevFrom = +store("seenFrom") || 0; } } catch {} }
+  function loadPrev() { try { const ids = JSON.parse(store("seenIds") || "null"); if (Array.isArray(ids)) prevSeen = new Set(ids); } catch {} }
   loadPrev();
   // Synced read state (owner, 18 Dec: laptop open all day showed 1 late, the phone then showed 12 late +
   // 22 new). With sync on, ask for your other devices' reading place first (at most 1.5 s; headlines are
-  // already on screen, only the away card / "Arrived late" wait), so what you saw elsewhere isn't new here.
+  // already on screen, only the away card waits), so what you saw elsewhere isn't new here.
   async function syncReadFirst() {
     if (!syncOn() || !window.MKTSync) return;
     await (window.MKTSync.askPlace ? window.MKTSync.askPlace(1500) : window.MKTSync.now()).catch(() => {});
     loadPrev();
   }
-  // On opening: headlines that weren't on the feed when you left, but are stamped
-  // before you left (and within the stretch your feed held) arrived late meanwhile.
   let openT = 0; // when you last left, as known at opening
-  function flagLateOnOpen(T) {
-    openT = T;
-    flagLateFrom([...byId.values()]);
-  }
-  // Headlines that complete the opening load (a waking Worker, slow sites): late
-  // ones go to "Arrived late"; ones published after you left join the away card.
+  // Headlines that complete the opening load (a waking Worker, slow sites): ones that
+  // reached us after you left join the away card.
   function settleOpening(list) {
-    flagLateFrom(list);
     if (!openT || Date.now() - openT <= AWAY_MIN) return;
     const awayNewOnes = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() > openT && !(prevSeen && wasSeen(it.id)));
     if (!awayNewOnes.length) return;
     if (awayMark === openT) { for (const it of awayNewOnes) unread.add(it.id); awayBack = Math.max(awayBack, Date.now()); renderAway(); renderFeed(); }
     else showAway(openT);
-  }
-  // Of these, the ones not on your feed when you left but stamped before you left
-  // (within the stretch your feed held) arrived late while you were away.
-  function flagLateFrom(list) {
-    if (!openT) return;
-    // Late while away = stamped before you left but first seen after. The hub's
-    // first-seen time says so exactly; without it, the saved list of IDs decides.
-    const late = list.filter(it => it.group === it && !it.dateOnly && !justIn.includes(it) && it.date.getTime() < openT
-      && it.seen !== null // the hub didn't see it arrive (a newly added feed's older headlines; owner, 19 Dec: 56 "while away"): quiet
-      && (it.seen ? Date.parse(it.seen) > openT : prevSeen && !wasSeen(it.id) && it.date.getTime() >= prevFrom));
-    if (!late.length) return;
-    for (const it of late) { unread.add(it.id); it.whileAway = true; }
-    justIn = [...justIn, ...late].sort((a, b) => b.date - a.date);
-    awayLate += late.length;
-    renderFeed();
   }
   const fWday = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" });
   // "08:09", "yesterday 21:30" or "Mon 21:30"
@@ -1605,13 +1579,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     return out.slice(-2);
   }
   const awayNew = () => [...byId.values()].filter(it => it.group === it && !it.dateOnly && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
-  // Back after a break. T = when you left: what arrived meanwhile stamped after T
-  // is in the card (and on top of the feed); stamped before T (a late feed) goes
-  // to "Arrived late".
-  let awayLate = 0;
+  // Back after a break. T = when you left: everything that reached us after it is in the card and on top of
+  // the feed, whenever it was published.
   function showAway(since) {
     const p = pending; pending = []; renderMore();
-    if (p.length) { showNew(p, since); awayLate = justIn.filter(it => p.includes(it)).length; }
+    if (p.length) showNew(p);
     const prev = [awayMark, awayBack];
     awayMark = since;
     awayBack = Date.now();
@@ -1631,7 +1603,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Count what your current view shows, and say how many there are in all.
     const mine = fresh.filter(inView);
     const hot = mine.filter(it => it.hot).sort((a, b) => b.date - a.date);
-    const lateMine = justIn.filter(inView).length;
     // Topics covered by the most stories while away (3+ stories)
     const counts = {};
     for (const it of fresh) for (const t of it.tags) counts[t] = (counts[t] || 0) + 1;
@@ -1646,8 +1617,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       `<span class="aw-sum"><b>${filtered() ? `${plural(mine.length, "new headline", missed())} ${viewName()}` : plural(fresh.length, "new headline", missed())}</b>` +
       `${filtered() && mine.length !== fresh.length ? ` (${fresh.length}${allFrom > awayMark ? "+" : ""} in total)` : ""}${hot.length ? ` · <b class="hotn">${hot.length} important</b>` : ""}` +
       `${mkt.length ? ` · Indian markets ${esc(mkt.join(", "))}` : ""}` +
-      `${lateMine ? ` · ${lateMine} arrived late (see below)` : ""}` +
-      `${awayLate > lateMine ? ` · ${awayLate - lateMine} arrived late ${lateMine ? "outside" : "but not"} ${viewName()}` : ""}</span>` +
+      `</span>` +
       `<span class="aw-acts"><button data-away="jump">↓ Where I left off</button>` +
       (hot.length ? `<button data-away="imp" class="${awayImp ? "on" : ""}" aria-pressed="${awayImp}">${awayImp ? "Show all headlines" : hot.length > 4 ? `All ${hot.length} important` : "Only important"}</button>` : "") +
       `</span><button class="aw-x" data-away="close" aria-label="Close this summary" title="Close (your place stays marked)">×</button></div>` +
@@ -1690,7 +1660,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     loadPrev();
     const elsewhere = it => it.date.getTime() <= T || (prevSeen && wasSeen(it.id));
     for (const id of [...unread]) { const it = byId.get(id); if (!it || elsewhere(it)) unread.delete(id); }
-    justIn = justIn.filter(it => !(prevSeen && wasSeen(it.id)));
     awayMark = T;
     if (!awayNew().length) awayMark = 0;
     renderAway();
@@ -1707,7 +1676,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
           seenTimers.delete(el); el.classList.remove("unread"); seenWatch.unobserve(el);
           el.querySelector(".bnew")?.remove();
           // A closed bundle on screen counts all its appeals as seen.
-          for (const id of (el.classList.contains("bundle") ? bundleHead.get(el.dataset.id) || [] : [{ id: el.dataset.id }]).map(x => x.id)) { unread.delete(id); traySeen(id); }
+          for (const id of (el.classList.contains("bundle") ? bundleHead.get(el.dataset.id) || [] : [{ id: el.dataset.id }]).map(x => x.id)) unread.delete(id);
           liveTidy(); awayTidy();
         }, 1200));
       } else if (seenTimers.has(el)) { clearTimeout(seenTimers.get(el)); seenTimers.delete(el); }
@@ -1756,7 +1725,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const onPage = new Set(items);
     // A later copy of a story is hidden when the first one is shown.
     return items.filter(it => pass(it) && !(it.group !== it && onPage.has(it.group) && pass(it.group)))
-      .sort((a, b) => b.date - a.date);
+      .sort((a, b) => b.date - a.date || Date.parse(b.published) - Date.parse(a.published));
   }
 
   const ICON_TEACH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>';
@@ -1802,7 +1771,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const list = nbLoad(), i = list.findIndex(x => x.id === it.id);
     if (i >= 0) list.splice(i, 1);
     else list.unshift({ id: it.id, title: it.title, link: it.link, summary: it.summary || "", site: it.site,
-      published: it.date.toISOString(), dateOnly: !!it.dateOnly, tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString(),
+      published: new Date(it.published).toISOString(), dateOnly: !!(it.dateOnly || it.noTime), tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString(),
       ai: nbAi(it) }); // ai: the Notebook shows the Important/Notable mark + AI summary, and a share keeps its card
     try { localStorage.setItem(NB_KEY, JSON.stringify(list)); }
     catch { toast("Couldn't save: this browser's storage is full"); return; }
@@ -1918,7 +1887,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     paintCounts();
     nbFreshen(); // saved headlines pick up a rating/summary that arrived after the bookmark (1.5 s later, at most once)
     const keep = readingPos();
-    const trayScroll = $(".justin ul.all")?.scrollTop || 0;
     const list = shown();
     let last = "", marked = awayImp || !awayMark || !list.length || list[0].date.getTime() <= awayMark;
     let liveMarked = awayImp || !liveMark || !list.length || list[0].date.getTime() < liveMark;
@@ -1966,7 +1934,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
     };
-    $("#feed").innerHTML = (awayImp ? "" : trayHtml(list)) + note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
+    $("#feed").innerHTML = note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC.get(fDayKey.format(new Date())) || { a: 0, h: 0, s: 0 }) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
     if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
@@ -1979,7 +1947,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     watchUnread();
     watchMore();
     if (awayMark && !$("#away").hidden) renderAway();
-    if (trayScroll && $(".justin ul.all")) $(".justin ul.all").scrollTop = trayScroll;
     if (keep) { // put the headline you were reading back exactly where it was
       const el = itemEl(keep.id);
       const d = el ? el.getBoundingClientRect().top - keep.top : 0;
@@ -1991,7 +1958,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : it.soft ? " soft" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
           ? `<time class="t" datetime="${it.date.toISOString()}" title="This source gives the date but not the time">—</time>`
-          : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}</time>`}
+          : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.late ? `<button class="late" data-act="late" title="${esc(lateTip(it))}">${lateText(it.late)}</button>` : it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}</time>`}
         <div>
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${(it.hot || it.soft) && aiSumOf(it) ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">Highlights</span> ${hl(aiSumOf(it).s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
@@ -2266,7 +2233,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   // Phones: the All / Important / Notable switch lives in the top date bar and hides once the page is scrolled (owner, 19 Dec night)
   // Hidden once the reader has scrolled 60 px PAST the first date bar's own place, not 60 px from the top
-  // (owner, 20 Dec: with the away card + Arrived late above it, the switch was gone before you reached it).
+  // (owner, 20 Dec: with the away card above it, the switch was gone before you reached it).
   const dScroll = () => {
     const h = document.querySelector("#feed .day:has(.dlvl)");
     let lim = 60;
@@ -2304,48 +2271,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   }
   addEventListener("resize", placeMore);
 
-  // "Arrived late" tray: headlines that arrived LATE, listed at the top. The
-  // timeline keeps strict publish-time order, so a late-arriving 15:25 story
-  // sits at 15:25 there, below newer ones you've seen; the tray shows it on
-  // top and jumps to it on tap. Arrivals that land at the top aren't listed.
-  let justIn = [];
-  const JI_SHOW = 4;        // lines shown before "Show all"
-  let trayOpen = false;     // full list open (scrolls inside the box)
-  let trayVisit = null;     // { id, listTop }: the line you jumped from, for "Back"
-  function trayHtml(list) {
-    const onPage = new Set(list);
-    const rows = justIn.filter(it => onPage.has(it));
-    if (!rows.length) return "";
-    const line = it => `<li class="${it.hot ? "hot" : ""}${unread.has(it.id) ? "" : " seen"}${trayVisit && trayVisit.id === it.id ? " visited" : ""}" data-id="${esc(it.id)}"><button data-ji="go" data-id="${esc(it.id)}">` +
-      `<time>${it.dateOnly ? "—" : esc(fTime.format(it.date).slice(0, 5))}</time><span class="ji-t">${esc(it.title)}</span>` +
-      `${it.lag == null && it.whileAway ? `<span class="ji-late" title="Not on your feed when you left, though stamped earlier: it reached us while you were away">while away</span>` : ""}` +
-      `${it.lag != null ? `<span class="ji-late" title="Published ${fmtLag(it.lag)} before it reached you (the site's feed was late)">⚡ ${fmtLag(it.lag)} late</span>` : ""}</button></li>`;
-    return `<section class="justin" aria-label="Arrived late: headlines that reached us after newer ones"><div class="ji-head"><b>Arrived late</b><span class="ji-n">${rows.length}</span>` +
-      `<button class="ji-x" data-ji="close" aria-label="Close the Arrived late list" title="Close">×</button></div>` +
-      `<ul${trayOpen ? ' class="all"' : ""}>${(trayOpen ? rows : rows.slice(0, JI_SHOW)).map(line).join("")}</ul>` +
-      (rows.length > JI_SHOW ? `<button class="ji-toggle" data-ji="more" aria-expanded="${trayOpen}">${trayOpen ? "Show fewer ▴" : `Show all ${rows.length} ▾`}</button>` : "") + `</section>`;
-  }
-  // Seen in the timeline → dim its tray line; all seen and scrolled past → close the tray.
-  function traySeen(id) {
-    const li = [...document.querySelectorAll(".justin li")].find(l => l.dataset.id === id);
-    if (li) li.classList.add("seen");
-    trayTidy();
-  }
-  function trayTidy() {
-    if (!$("#trayBack").hidden) { // on a trip from the tray: hide "Back" once the tray is in view again
-      const t = $(".justin");
-      if (!t) $("#trayBack").hidden = true;
-      else { const r = t.getBoundingClientRect(); if (r.bottom > $(".top").getBoundingClientRect().bottom && r.top < innerHeight) $("#trayBack").hidden = true; }
-      return;
-    }
-    if (!justIn.length || justIn.some(it => unread.has(it.id))) return;
-    const t = $(".justin");
-    if (t && t.getBoundingClientRect().bottom > $(".top").getBoundingClientRect().bottom) return; // still on screen
-    justIn = []; trayOpen = false; trayVisit = null;
-    renderFeed(); // the reader's place is kept
-  }
-  // Live reading: T = when you scrolled down from the top (scrollT). New headlines
-  // stamped after T go to the top with a divider below them (liveMark).
+  // Live reading: scrollT = when you scrolled down from the top. New headlines go to the top with a
+  // divider below them (liveMark).
   let scrollT = 0, liveMark = 0;
   function reveal() {
     if (!pending.length) return;
@@ -2353,7 +2280,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // The divider sits under the ones that land on top: newer than anything you'd seen.
     const onFeed = newestOnFeed();
     if (scrollT && p.some(it => it.group === it && !it.dateOnly && it.date.getTime() > onFeed)) liveMark = onFeed + 1;
-    showNew(p, scrollT || undefined);
+    showNew(p);
   }
   // Divider: gone once its headlines are seen and you've scrolled past it.
   function liveTidy() {
@@ -2367,29 +2294,18 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let tidyQueued = false;
   addEventListener("scroll", () => {
     if (window.scrollY >= 200 && !scrollT) scrollT = Date.now(); // you started reading down the page
-    if ((justIn.length || liveMark || !$("#trayBack").hidden) && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; trayTidy(); liveTidy(); }); }
+    if (liveMark && !tidyQueued) { tidyQueued = true; requestAnimationFrame(() => { tidyQueued = false; liveTidy(); }); }
   }, { passive: true });
 
-  const TOP_VISIBLE = 3; // late headlines landing in the top 3 aren't listed: they're in plain sight
   function newestOnFeed() {
     let n = 0;
     for (const it of items) if (!it.dateOnly && it.date.getTime() > n) n = it.date.getTime();
     return n;
   }
-  function showNew(list, T) {
-    // "Arrived late" = lands below the top-most article: older than the newest
-    // headline already on the feed (owner's rule). Ones landing on top are in
-    // plain sight and never go in the tray. (T is kept for callers; unused here.)
-    const newestShown = newestOnFeed();
+  function showNew(list) {
     // New headlines stay marked (dot + tint) until each has been on screen for a moment.
     list.forEach(it => { it.fresh = true; if (it.group === it) unread.add(it.id); });
     items.push(...list);
-    // Late (older than the top-most article) AND landing outside the top 3 of the
-    // feed → "Arrived late". In the top 3 it's already in front of your eyes.
-    const top3 = new Set(shown().slice(0, TOP_VISIBLE));
-    const heads = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() < newestShown && !top3.has(it));
-    // Newest arrivals first; earlier ones not yet seen stay; seen ones make room.
-    justIn = [...heads.sort((a, b) => b.date - a.date), ...justIn.filter(it => unread.has(it.id) && !heads.includes(it))];
     renderFilters();
     renderFeed();
   }
@@ -2399,7 +2315,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // to what a fresh opening shows (owner, 24 Dec): everything of the last 24 hours (at least the newest KEEP_MAX),
   // plus every Important and Notable one of today and the 2 days before; older ones are in the Archive.
   // Trimmed only at safe moments (at the top of the page), never while you read further down.
-  // Never trimmed: unread headlines, the "Arrived late" list, headlines waiting behind the pill, and what the
+  // Never trimmed: unread headlines, headlines waiting behind the pill, and what the
   // away card counts. A story goes with all its copies ("+2 more"), so the groups stay as they were.
   const KEEP_MAX = 300, TRIM_STEP = 100;  // cut back only once 100 can go (not on every arrival)
   const DEEP_MAX = 2500;                  // tab hidden while scrolled down: your place is kept, up to this many
@@ -2420,10 +2336,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (byId.size <= KEEP_MAX + TRIM_STEP) return 0;
     if (window.scrollY >= 200 && !(document.hidden && byId.size > DEEP_MAX)) return 0; // reading down the page: not now
     const awayOpen = awayMark && !$("#away").hidden;
-    const tray = new Set(justIn), waiting = new Set(pending);
+    const waiting = new Set(pending);
     const IST = 5.5 * 3600e3, hotFrom = (Math.floor((Date.now() + IST) / 864e5) - (HOT_DAYS - 1)) * 864e5 - IST;
     const dayFrom = Date.now() - FULL_DAY;
-    const protect = it => it.date.getTime() >= dayFrom || ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || tray.has(it) || waiting.has(it)
+    const protect = it => it.date.getTime() >= dayFrom || ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || waiting.has(it)
       || (awayOpen && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
     const drop = pickTrim([...byId.values()], KEEP_MAX, protect);
     if (drop.length < TRIM_STEP) return 0;
@@ -2508,7 +2424,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // very bottom with "—" (owner, 18 Dec): leave it out; it's in the Archive. Today's
   // are always kept. `floor` = oldest timed headline's time (ms) the feed holds.
   function outsideFeed(it, floor, now) {
-    if (!it.dateOnly) return false;
+    if (!it.dateOnly || it.seen) return false; // seen arriving: it sits at that moment
     const t = Date.parse(it.published), day = 864e5, ist = 330 * 60e3;
     const todayStart = Math.floor((now + ist) / day) * day - ist;
     return t < floor && t < todayStart;
@@ -2519,7 +2435,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const incoming = [], reRated = [];
     let floor = Infinity, regrouped = false;
     for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < floor) floor = it.date.getTime();
-    for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, Date.parse(it.published));
+    for (const it of data.items || []) if (it.published && !it.dateOnly) floor = Math.min(floor, arrivedAt(it));
     // How far back this list is complete (the hub's opening list, or a saved copy of one).
     const from = Date.parse(data.allFrom || "");
     if (data.rest) allFrom = from || 0; // the rest of the day arrived: complete further back
@@ -2553,9 +2469,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     // Another source's copy of a story we already show isn't new: it just
     // joins that story ("+1 more").
     const copies = incoming.filter(it => it.group !== it && byId.has(it.group.id) && items.includes(it.group));
-    // Added quietly (not new, not late): headlines you already had before closing,
-    // and, while the Worker is still catching up after opening, anything stamped
-    // before you opened (slow sites like SEBI/RBI finish a moment after the first answer).
+    // Added quietly (not new): headlines you already had before closing,
+    // and, while the Worker is still catching up after opening, anything that reached
+    // us before you opened (slow sites like SEBI/RBI finish a moment after the first answer).
     const warming = !workerSettled && Date.now() - openedAt < WARMUP_MAX;
     // Also quiet: headlines the hub says it didn't see arrive ("seen": null, e.g. a newly added feed's existing ones).
     const known = incoming.filter(it => !copies.includes(it) && ((prevSeen && wasSeen(it.id)) || it.seen === null || (warming && !it.dateOnly && it.date.getTime() < openedAt)));
@@ -2657,8 +2573,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const now = Date.now();
     // No ⚡ figure for the opening load completing (slow sites): that delay is ours, not the site's.
     const warming = !workerSettled && now - openedAt < WARMUP_MAX;
-    for (const it of incoming) if (!it.dateOnly && !it.seenTime && !(warming && it.date.getTime() < openedAt))
-      it.lag = (it.seen ? Date.parse(it.seen) : now) - it.date.getTime();
+    for (const it of incoming) if (!it.dateOnly && !it.noTime && !it.seenTime && !(warming && it.date.getTime() < openedAt))
+      it.lag = (it.seen ? Date.parse(it.seen) : now) - Date.parse(it.published);
     recordSpeed(incoming);
     arrived(incoming);
   }
@@ -2887,7 +2803,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
   const DEVICE_KEEP = 300; // …plus the Important and Notable ones: small, as it's saved every minute
-  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "seenTime", "ai"];
+  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "noTime", "seenTime", "ai"];
   function saveDeviceCopy() {
     if (!byId.size) return;
     const all = [...byId.values()].sort((a, b) => b.date - a.date), keep = (it, i) => i < DEVICE_KEEP || it.ownHot || it.ownSoft;
@@ -2966,7 +2882,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     await Promise.race([rest, new Promise(r => setTimeout(r, 4000))]).catch(() => {});
     restLate = true;
     const lastSeen = +store("lastSeen") || 0;
-    flagLateOnOpen(lastSeen);
+    openT = lastSeen;
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
     saveSeen();
     setInterval(() => {
@@ -3245,8 +3161,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const what = b.dataset.away;
     if (what === "close") { // closing = done with them: their blue tint goes too (the "you left here" marker stays)
       for (const it of awayNew()) for (const x of [it, ...it.dups]) unread.delete(x.id);
-      // And the ones that arrived late while you were away (stamped before you left; owner, 19 Dec: they stayed
-      // blue after closing): everything stamped before you came back. Only what arrives after that stays blue.
+      // …and every other headline that was there when you came back. Only what arrives after that stays blue.
       for (const id of [...unread]) { const it = byId.get(id); if (!it || it.date.getTime() <= awayBack) unread.delete(id); }
       $("#away").hidden = true; awayImp = false; renderFeed(); return;
     }
@@ -3285,32 +3200,6 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (e.target.closest(".awayfilter")) return awayClick(e);
     const arch = e.target.closest("[data-archive]");
     if (arch) { e.preventDefault(); return openArchive(+arch.dataset.archive, q.trim().slice(0, 100)); }
-    const j = e.target.closest("[data-ji]");
-    if (!j) return;
-    const what = j.dataset.ji;
-    if (what === "close") { // closing = acknowledged: every story it listed loses its blue tint at once,
-      // whichever copy of the story the feed shows (a later merge can change which one is on top)
-      for (const it of justIn) for (const x of [it, it.group, ...it.group.dups, ...it.dups]) unread.delete(x.id);
-      justIn = []; trayOpen = false; trayVisit = null; $("#trayBack").hidden = true; renderFeed();
-    }
-    else if (what === "more") { trayOpen = !trayOpen; renderFeed(); }
-    else { // jump to the article; "Back" returns to the same place in the list
-      trayVisit = { id: j.dataset.id, listTop: $(".justin ul")?.scrollTop || 0 };
-      document.querySelectorAll(".justin li.visited").forEach(l => l.classList.remove("visited"));
-      j.closest("li")?.classList.add("visited");
-      goTo(j.dataset.id);
-      $("#trayBack").hidden = false;
-    }
-  });
-  $("#trayBack").addEventListener("click", () => {
-    $("#trayBack").hidden = true;
-    const t = $(".justin");
-    if (!t) return;
-    const y = t.getBoundingClientRect().top + window.scrollY - $(".top").offsetHeight - 8;
-    window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
-    const ul = t.querySelector("ul");
-    if (ul && trayVisit) ul.scrollTop = trayVisit.listTop;
-    [...t.querySelectorAll("li")].find(l => trayVisit && l.dataset.id === trayVisit.id)?.querySelector("button")?.focus({ preventScroll: true });
   });
   $("#toTop").addEventListener("click", () => {
     reveal();
@@ -3525,6 +3414,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const it = items.find(x => x.id === b.closest(".item").dataset.id);
     if (!it) return;
     if (b.dataset.act === "dups") { expanded.has(it.id) ? expanded.delete(it.id) : expanded.add(it.id); renderFeed(); return; }
+    if (b.dataset.act === "late") { toast(lateTip(it)); return; }
     if (b.dataset.act === "save") { nbToggle(it); return; }
     if (b.dataset.act === "flag") { teach(byId.get(it.id) || it, b.dataset.lv); return; }
     if (b.dataset.act !== "share") return;
@@ -3574,8 +3464,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function headlineCard(it) {
     const ai = (it.hot || it.soft) && aiSumOf(it) ? String(aiSumOf(it).s).replace(/\s+/g, " ").trim() : "";
     const desc = !ai && it.summary && !repeatsHeadline(it.title, it.summary) ? String(it.summary).replace(/\s+/g, " ").trim() : ""; // whole (owner, 20 Dec: never cut)
-    const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(it.date);
-    const when = it.dateOnly ? day : day + ", " + new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(it.date);
+    const pub = new Date(it.published); // a shared card carries the site's own time, not when it reached us
+    const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(pub);
+    const when = it.dateOnly || it.noTime ? day : day + ", " + new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(pub);
     return MKTShare.headlineSpec({ title: it.title, site: it.site, when, level: it.hot ? "hot" : it.soft ? "soft" : "", tags: showTags(it), ai, desc });
   }
 
@@ -3844,7 +3735,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   $("#refreshBtn").addEventListener("click", async () => {
     const b = $("#refreshBtn");
     b.classList.add("spin");
-    saveSeen(); // keep "while you were away" / "arrived late" working across the reload
+    saveSeen(); // keep "while you were away" working across the reload
     // At most 3 s of preparing (18 Dec: a slow network or a stuck service worker must never stop the
     // reload; the owner saw Refresh "do nothing" on a laptop).
     // (No separate download of the page first any more: a reload already asks for the newest page,

@@ -175,7 +175,7 @@ html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inse
     btn.hidden = !small.matches; if (row) row.hidden = small.matches;
     const low = small.matches && !inHead, h = low ? "62px" : "0px";
     html.classList.toggle("mfab", low); html.classList.toggle("mtop", small.matches && inHead);
-    html.style.setProperty("--mfh", h);         // toasts (and on the live feed "Back to Arrived late") sit above the button and ↑
+    html.style.setProperty("--mfh", h);         // toasts sit above the button and ↑
     if (home) html.style.setProperty("--bnh", h);
     show(true);
   }

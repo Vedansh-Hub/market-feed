@@ -51,6 +51,15 @@ const small = JSON.parse(hubWith(mk(120)).answer(new URL("https://hub/")));
 check(small.items.length === 120 && !small.allFrom, "fewer than 300: everything, no allFrom");
 const s = open("?since=" + encodeURIComponent(all[900].published));
 check(s.items.length === 900 && !s.allFrom, "?since is unchanged: everything after that time");
+{ // late headlines (owner, 24 Dec): the live list runs in order of arrival, however old the publish time
+  const h = hubWith(mk(400)), rev = Date.now(), t = min => new Date(now - min * 60e3).toISOString();
+  const lateOne = { ...mk(1)[0], id: "late5d", published: t(5 * 1440), seen: t(1) }, long = { ...mk(1)[0], id: "old5d", published: t(5 * 1440), seen: t(5 * 1440 - 1) };
+  for (const it of [lateOne, long]) h.sql.exec("INSERT INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+  h.items.clear(); h.load(); h.trimMemory();
+  check(h.items.has("late5d") && !h.items.has("old5d"), "5 days late: survives a hub restart and the 3-day trim; one from 5 days ago doesn't come back");
+  const ask = u => JSON.parse(h.answer(new URL("https://hub/" + u))).items.map(x => x.id);
+  check(ask("").indexOf("late5d") <= 1 && ask("?since=" + encodeURIComponent(t(2))).includes("late5d"), "…on top of the opening list, and in a catch-up from 2 minutes ago");
+}
 let ws = ""; hubWith(all).webSocketMessage({ deserializeAttachment: () => null, serializeAttachment() {}, send: m => ws = m }, "{}");
 await 0; ws = JSON.parse(ws);
 check(ws.items.length === a.items.length && ws.allFrom === a.allFrom, "live connection without a time: the same list");

@@ -1,5 +1,5 @@
 // Checks the rule that trims a long-open tab back to the newest headlines (TODO 2.9):
-// newest 1,000 kept, protected ones (unread, "Arrived late", waiting) kept, and a story
+// newest 1,000 kept, protected ones (unread, waiting) kept, and a story
 // is kept or dropped together with all its copies.
 //   node test/check-trim.mjs
 import { readFile } from "node:fs/promises";
@@ -19,7 +19,7 @@ check(drop.every(it => +it.id.slice(1) >= 1000), "plain: only the oldest 200 are
 all = mk(1200);
 const keepIds = new Set(["h1100", "h1199"]);
 drop = pickTrim(all, 1000, it => keepIds.has(it.id));
-check(drop.length === 198 && !drop.some(it => keepIds.has(it.id)), "protected (unread / Arrived late) old headlines are kept");
+check(drop.length === 198 && !drop.some(it => keepIds.has(it.id)), "protected (unread) old headlines are kept");
 
 // A story whose first copy is old (h1005) but a later copy is recent (h10): both kept.
 all = mk(1200);

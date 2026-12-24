@@ -83,25 +83,28 @@ const count = async page => { await drawAll(page); return page.locator("#feed .i
   await ctx.close();
 }
 async function expectSoon(f) { for (let i = 0; i < 50 && !f(); i++) await new Promise(r => setTimeout(r, 100)); }
-// B. Back after a break: 5 old headlines weren't on the feed when you left (they arrived late).
+// B. Back after a break: 5 old headlines reached us while you were away (owner, 24 Dec: late ones land on top).
 {
   const late = ["t1100", "t1101", "t1150", "t1200", "t1250"];
   const seenIds = items.map(it => it.id).filter(id => !late.includes(id));
+  await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"],
+    items: items.map(it => late.includes(it.id) ? { ...it, seen: new Date(now - 10 * 60e3).toISOString() } : it) }));
   const { ctx, page } = await open(1280, {
     view: "compact", seenIds: JSON.stringify(seenIds), seenFrom: String(Date.parse(items[N - 1].published)),
     lastSeen: String(now - 30 * 60e3),
   });
-  const trayN = async () => +(await page.locator(".justin .ji-n").textContent().catch(() => "0"));
+  await page.waitForSelector("#away:not([hidden])");
   const unreadIds = async () => (await drawAll(page), await page.$$eval("#feed .item.unread", els => els.map(e => e.dataset.id)));
-  const before = [await trayN(), await unreadIds()];
-  check(before[0] === 5, `B: Arrived late lists the 5 (${before[0]})`);
+  const before = await unreadIds(), top = (await page.$$eval("#feed .item", els => els.map(e => e.dataset.id))).slice(0, 8);
+  check(late.every(id => before.includes(id) && top.includes(id)), `B: the 5 late ones are on top, as new (${top})`);
   await page.clock.runFor(61e3);
-  check(await count(page) === 305, `B: trimmed, keeping the 5 late ones (${await count(page)})`);
-  check(await trayN() === 5, `B: Arrived late still lists 5 after trimming`);
+  check(await count(page) === 300, `B: trimmed to 300 (${await count(page)})`);
   const onFeed = new Set(await page.$$eval("#feed .item", els => els.map(e => e.dataset.id)));
-  check(before[1].length >= 5 && before[1].every(id => onFeed.has(id)), `B: none of the ${before[1].length} unread headlines was trimmed`);
+  check(late.every(id => onFeed.has(id)), "B: the late ones are still there after trimming");
+  check(before.length >= 5 && before.every(id => onFeed.has(id)), `B: none of the ${before.length} unread headlines was trimmed`);
   check(await page.locator("#away").isVisible(), "B: the While you were away card is still there");
   await ctx.close();
+  await writeFile(join(dir, "feed.json"), JSON.stringify({ updated: new Date(now).toISOString(), sites: ["Livemint"], items }));
 }
 // C. Reading down the page: no trim until back at the top.
 {

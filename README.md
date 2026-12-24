@@ -32,9 +32,8 @@ across 38 sources, newest first, with exact times in IST.
   even a freshly woken Worker answers with the complete list
 - Reading undisturbed: scrolled down, new headlines wait behind a blue
   "↑ 3 new headlines" pill (tap it or scroll up); the page never jumps
-- "Arrived late" tray: headlines that arrive late (landing below ones you have
-  seen) are listed on top with "⚡ 13m late"; the timeline keeps strict
-  publish-time order, and arrivals at the top aren't listed twice
+- Late headlines: the feed runs in the order headlines reach MKT Flash, so a new one is always
+  on top; one that comes 15 minutes or more after its publish time says "32 min late" (tap = both times)
 
 **Finding what matters**
 - **Important** news in red and **Notable** news in bronze, judged by Claude Opus (the old keyword rules are gone),
@@ -56,7 +55,7 @@ across 38 sources, newest first, with exact times in IST.
 - Topic and source pickers (coloured chips, several at once, search) and
   headline search
 - The same story from several sources is shown once, under the source that
-  published it first ("+2 more" lists the others and how much later)
+  delivered it first ("+2 more" lists the others and how much later)
 - "While you were away": a catch-up card (time away, the important headlines,
   most-covered topics, market open/close), unread dots, a "you left here"
   divider with a jump button, and a temporary important-only view; the tab

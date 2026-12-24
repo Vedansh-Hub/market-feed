@@ -93,7 +93,7 @@ for (const w of only.length ? only : [360, 412, 1280]) {
     await page.waitForSelector("#away:not([hidden])");
     const card = await page.locator("#away .aw-sum").innerText();
     check(card.includes(`${n} new headlines`), `B: the away card counts all ${n} (${card.split("·")[0].trim()})`);
-    check(!(await page.locator(".justin").count()), "B: nothing is called late");
+    check(!(await page.locator("#feed .late").count()), "B: nothing is called late");
     const ms = await page.evaluate(() => { const t = performance.now(); document.querySelector('#away [data-away="jump"]').click(); document.body.offsetHeight; return Math.round(performance.now() - t); });
     await page.waitForTimeout(600);
     const p = await page.evaluate(() => { const m = document.querySelector("#leftHere"); if (!m) return null; const r = m.getBoundingClientRect(); let a = m.previousElementSibling, b = m.nextElementSibling; while (a && !a.matches(".item")) a = a.previousElementSibling; while (b && !b.matches(".item")) b = b.nextElementSibling; return { y: r.top, h: innerHeight, above: a?.dataset.id, below: b?.dataset.id, text: m.textContent }; });

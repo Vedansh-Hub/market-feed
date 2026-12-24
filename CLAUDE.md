@@ -1495,54 +1495,25 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   scrolled back near the top (<200 px, same "top" as live arrivals; was <50 until 19 Dec, owner saw the pill stay while at the top; and no pill while the away card is being prepared, `awaySorting`), marked unread (blue dot + soft blue tint, fading
   once on screen for 1.2 s; blue because red means important). `renderFeed()` keeps the headline at the top of
   the screen in place (`readingPos()`), e.g. when a copy adds "+1 more" above.
-- **Timeline = strict publish-time order (owner's rule: keep the cadence of
-  time).** Never reorder by arrival and never stamp arrival time as the
-  headline's time. **The owner's schema — one cut-off time T:**
-  - *Away and back*: T = when you left (`hiddenAt`/`lastSeen`). Arrivals while
-    hidden are held in `pending`; on return `showAway` sorts them: stamped
-    ≥ T → the card (+ top of feed, tinted); stamped < T → "Arrived late". The card
-    says "N arrived late (see below)".
-  - *Live reading*: T = when you scrolled down from the top (`scrollT`).
-    Revealed (`reveal()`) arrivals stamped ≥ T go on top, tinted, with a
-    divider "▲ N new while you were reading" (`liveMark`, `#readHere`);
-    stamped < T → "Arrived late". At the very top, T = newest headline shown.
-  - Divider and tray clear themselves once seen and scrolled past (`liveTidy`,
-    `trayTidy`), never moving the page.
-    **One divider per spot (18 Dec, owner's screenshot):** when "you left here" and "new while
-    you were reading" would sit on the same spot (nothing between them, e.g. the away
-    headlines are hidden by a filter), only "while you were reading" shows; "you left here"
-    comes back once that one tidies itself away. "Where I left off" jumps to whichever shows.
-    Test: check-tray.mjs #5.
-  (The tray was first called "Just in"; renamed "Arrived late" at the owner's
-  request.)
-  **"Arrived late" rule (owner, final): a new headline is late only if it
-  lands below the top-most article — older than the newest headline already
-  on the feed (`newestOnFeed()`) — AND, live, outside the top 3 of the feed
-  (`TOP_VISIBLE`: those are in front of your eyes). Never listed twice.**
-  **Restart / refresh**: the IDs of every headline on the feed are saved
-  (`seenIds`, `seenFrom` = oldest time they cover; on leaving and every
-  minute). On opening, headlines NOT in that list stamped before you left
-  (and after `seenFrom`) → "Arrived late", labelled "while away"
-  (`flagLateOnOpen`); stamped after → the away card. Headlines in the list
-  that trickle in from a waking Worker are added quietly (not new, not late).
-  First visit (no list) flags nothing.
-  Headlines with `seen: null` (a newly added feed's older ones) are never flagged (19 Dec: 5 new feeds put 56 "while away" lines in the tray).
-  **Opening load / warm-up guard**: until the Worker first answers "same"
-  (`workerSettled`, max 60 s), arrivals stamped before the page opened are
-  part of the opening load (slow sites like SEBI/RBI finish after the 0.7 s
-  wait): added quietly, no ⚡ figure, no speed record; `settleOpening()` still
-  sorts them against the saved list (late → tray "while away"; published
-  after you left → the away card).
-  **Closing the tray (×) = acknowledged**: its headlines lose the blue tint at
-  once, whichever copy of the story the feed shows (owner, 18 Dec).
-  The divider goes under the ones that landed on top (`liveMark`).
-  Many late ones: the tray shows 4 lines + "Show all N" (list scrolls inside
-  the box); tapping a line jumps to it and "↩ Back to Arrived late"
-  (`#trayBack`) returns to the same spot in the list (`trayVisit`).
-  Late arrivals go in the "Arrived late" tray at the top
-  (`justIn`, `trayHtml`, inside `#feed` so place-keeping applies): tap →
-  jump; lines dim when seen; closes itself when all seen and scrolled past
-  (`trayTidy`). The away flush doesn't use the tray (the away card lists them).
+- **Timeline = order of ARRIVAL, late ones labelled (owner, 24 Dec, Worker code 196; replaces "strict publish-time order"
+  and the "Arrived late" box, which never left the screen and distracted him).** `arrivedAt(it)` = `seen` when we saw it
+  arrive, else its publish time; the same rule in worker.js (opening list, `?rest`, `?since`, 3-day memory) and index.html
+  (`it.date`): change both together. `seen: null` (a new feed's old headlines) = publish time, never late.
+  - 15 minutes or more late (`LATE_FROM`) = a small grey "32 min late" by the time (`.late`, `lateText`; tap or hover = both
+    times). HOWEVER late it lands on top: owner refused a 3-hour cut-off ("it's for the user to decide if it's relevant").
+    Only exception: not in the hub's database and older than its 90 days = skipped (else it would return as new forever).
+  - A date-only item (SEBI) first seen 2+ days after its date: that moment, "3 days late" (`noTime` = its date has no time).
+  - The hub's `published` and the Archive keep the site's own time; so do share cards and Notebook saves.
+  - Measured 24 Dec: 295 of 1,159 headlines a day are 15+ min late, 155 of them NDTV Profit (~30 min, FeedBurner).
+  - Same story: whichever reached us first leads; a late copy is compared as far back as its publish time asks (`regroup`).
+  **Coming back**: T = when you left (`hiddenAt`/`lastSeen`); everything that reached us after T is on the away card, on top of
+  the feed, tinted. **Reading down the page**: held behind the pill (`pending`), then `reveal()` puts it on top with a divider
+  "▲ N new while you were reading" (`liveMark`, `#readHere`), which clears itself once seen and scrolled past (`liveTidy`).
+  **One divider per spot (18 Dec, owner's screenshot):** when "you left here" and "new while you were reading" would sit on the
+  same spot, only the second shows; the first comes back once that one tidies itself away. Test: check-tray.mjs #5.
+  **Opening load guard**: until the Worker first answers "same" (`workerSettled`, max 60 s), arrivals from before the page
+  opened are added quietly, no ⚡ figure; `settleOpening()` adds those that came after you left to the away card.
+  Notes elsewhere in this file about "Arrived late" / the tray are history.
 - Settings kept in the browser (`localStorage`): theme, view, impOnly,
   alerts, lastSeen, speed, installDismissed. Theme and view are applied in `<head>` (no flash).
   **Default view = Compact** (owner, 16 Dec) when the reader never picked one; a saved choice wins.
@@ -1558,8 +1529,8 @@ node test/check-group.mjs     # same-story grouping: word check, round-ups/price
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
 node test/check-bundle.mjs    # Playwright, 360/412/1280: SEBI appeals bundled into one row
-node test/check-tray.mjs      # Playwright, 360/412/1280: closing Arrived late / away card clears
-                              # tints; away card hides once all seen without moving the page
+node test/check-tray.mjs      # Playwright, 360/412/1280: late headlines on top with their label; closing the
+                              # away card clears tints; it hides once all seen without moving the page
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves

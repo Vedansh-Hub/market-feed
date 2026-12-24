@@ -1,5 +1,5 @@
-// Blue "unread" tint: closing "Arrived late" or the "While you were away" card
-// clears the tint of the headlines they listed, and the away card hides itself
+// Late headlines land on top with "N min late" (owner, 24 Dec; the "Arrived late" box is gone).
+// Blue "unread" tint: closing the "While you were away" card clears the tint, and the card hides itself
 // once every headline it counted has been seen (scrolled through).
 //   node test/check-tray.mjs   (needs playwright + chromium)
 // Runs the page from a local copy of docs/ with test/sample-feed.json as its
@@ -64,18 +64,35 @@ async function awayAndBack(page, items) {
 
 for (const width of [360, 412, 1280]) {
   console.log(`\n— ${width} px`);
-  // 1. Late arrivals at the top of the page → "Arrived late" with 7 rows; close it.
+  // 1. Late headlines (owner, 24 Dec): on top at the time they reached us, "N min late" from 15 minutes, however old.
   {
     const page = await open(width);
-    feed = { ...base, items: [...mk("late", 7, newest - 20 * 60e3, 7 * 60e3), ...base.items] };
-    await page.waitForSelector(".justin", { timeout: 10000 });
-    await page.click(".justin .ji-toggle"); // "Show all 7": the list scrolls inside the box
-    const before = await tinted(page);
-    check(before.filter(id => id.startsWith("late")).length === 7, `Arrived late: 7 late headlines tinted (${before.length})`);
-    await page.click(".justin .ji-x");
-    await page.waitForTimeout(300);
-    check(!(await page.locator(".justin").count()), "Arrived late: closes on ×");
-    check((await tinted(page)).length === 0, "Arrived late: closing clears every tint, none scrolled past");
+    const now = Date.now(), at = (id, min, ago, extra) => ({ ...mk(id, 1, now - ago - min * 60e3, 0)[0], id, title: `Zylophone ${id} widget filing`, seen: new Date(now - ago).toISOString(), ...extra });
+    feed = { ...base, items: [at("l10", 10, 1000), at("l32", 32, 2000), at("l252", 252, 3000), at("l4d", 4 * 1440, 4000), at("sebi", 3 * 1440, 5000, { dateOnly: true }), ...base.items] };
+    await page.waitForSelector('.item[data-id="l10"]', { timeout: 10000 });
+    const rows = await page.evaluate(() => [...document.querySelectorAll("#feed .item")].slice(0, 5).map(e => [e.dataset.id, e.querySelector(".late")?.textContent || "", e.querySelector("time").dateTime]));
+    check(rows.map(r => r[0]).join() === "l10,l32,l252,l4d,sebi", `Late: all on top, in order of arrival (${rows.map(r => r[0])})`);
+    check(rows.map(r => r[1]).join("|") === "|32 min late|4h 12m late|4 days late|3 days late", `Late: labels (${rows.map(r => r[1] || "none").join(" | ")})`);
+    check(rows[2][2] === new Date(now - 3000).toISOString(), "Late: its time = when it reached us");
+    check((await tinted(page)).length === 5 && !(await page.locator(".justin").count()), "Late: tinted as new, no box on top");
+    for (const v of ["compact", "normal", "large", "headlines"]) {
+      await page.evaluate(v => document.documentElement.dataset.view = v, v);
+      const bad = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll("#feed .late")].some(b => { const r = b.getBoundingClientRect(), h = b.closest(".item").querySelector("h3").getBoundingClientRect(); return r.right > h.left && r.bottom > h.top + 1 && r.top < h.bottom; }));
+      check(!bad, `Late: label clear of the headline, no overflow (${v})`);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/late-${width}-${v}.png` });
+    }
+    await page.evaluate(() => document.documentElement.dataset.view = "compact");
+    await page.click('.item[data-id="l252"] .late');
+    const msg = await page.evaluate(() => document.querySelector("#toast").textContent);
+    check(/^Published .*\d\d:\d\d by Livemint · reached MKT Flash \d\d:\d\d$/.test(msg), `Late: tapping the label tells both times (${msg})`);
+    await page.close();
+  }
+  // 1b. A late one that came in while you were away counts on the card and sits above "you left here".
+  {
+    const page = await open(width);
+    await awayAndBack(page, now => mk("lateaway", 2, now - 5 * 3600e3, 5e3).map(it => ({ ...it, seen: new Date(now + 90e3).toISOString() })));
+    check(/^2 new headlines/.test(await page.evaluate(() => document.querySelector("#away .aw-sum").textContent)), "Late while away: counted on the away card");
+    check(await page.evaluate(() => { const m = document.querySelector("#leftHere"), e = document.querySelector('.item[data-id="lateaway1"]'); return !!(m && e && e.compareDocumentPosition(m) & 4); }), "Late while away: above \"you left here\"");
     await page.close();
   }
   // 2. Away card: close it → its headlines lose their tint; the "you left here" marker stays.

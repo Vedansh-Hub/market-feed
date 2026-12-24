@@ -264,6 +264,11 @@ export function timeFromSeen(it) {
   return true;
 }
 
+// When a headline reached MKT Flash (ISO): the live feed's order (owner, 24 Dec: a late one lands on top, marked "N min
+// late" by the page). `seen` once we saw it arrive, else its publish time. Same rule as arrivedAt() in docs/index.html.
+// The Archive keeps the publish time.
+export function arrivedAt(it) { return it.seen && it.seen > it.published ? it.seen : it.published; }
+
 // Reads one RSS feed. `feed` is an entry of FEEDS (site and section).
 export function parseFeed(xml, feed, limit = Infinity) {
   if (feed.sitemap) return parseSitemapFeed(xml, feed, limit);
@@ -343,7 +348,7 @@ export async function fetchFeed(f) {
 // (`seen`), and PUSHES new headlines to open pages over a live connection
 // (WebSocket). Pages that can't keep a live connection ask over HTTP as before:
 //   ?v=<code>      "I already have this version" -> {"same":true,"v":…}
-//   ?since=<time>  only headlines published after that time (+ recent date-only ones)
+//   ?since=<time>  only headlines that reached us after that time (+ recent date-only ones)
 //   ?rest=<time>   the rest of the last 24 hours: what the opening list left out, from that time back
 //   (nothing)      the newest FULL_LIST headlines + Important / Notable ones of HOT_DAYS days
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
@@ -352,7 +357,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "5 · 2026-12-24 (Today's paper taken off the site)"; // shown by /reads/status
-const CODE = "2026-12-24a (live feed: 1 full day + Important and Notable of 3 days, loaded in two steps)";
+const CODE = "2026-12-24b (live feed in order of arrival: late headlines on top)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -360,7 +365,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 195; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 196; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -443,8 +448,10 @@ export class Hub {
     this.rev = this.sql.exec("SELECT MAX(rev) AS m FROM items").toArray()[0]?.m || 0;
     // Only the last few days in memory (the live list); the archive (KEEP_DAYS, 90 days) stays in the database.
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString(), fixed = [];
-    for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? ORDER BY published DESC LIMIT ?", from, MEM_MAX)) {
+    // Also ones published earlier that only reached us these days (`rev` = when a row was last written).
+    for (const r of this.sql.exec("SELECT json FROM items WHERE published >= ? OR rev >= ? ORDER BY published DESC LIMIT ?", from, Date.parse(from), MEM_MAX)) {
       const it = JSON.parse(r.json);
+      if (arrivedAt(it) < from) continue;
       delete it.image; // pictures are no longer sent (review 2.5); older stored headlines still had one
       // A story can't be published after we first saw it: undo re-stamps stored before 17 Dec.
       if (it.seen && it.published > it.seen) it.published = it.seen;
@@ -477,7 +484,7 @@ export class Hub {
   // The live list keeps the last MEM_DAYS (at most MEM_MAX) in memory.
   trimMemory() {
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
-    for (const [id, it] of this.items) if (it.published < from) this.items.delete(id);
+    for (const [id, it] of this.items) if (arrivedAt(it) < from) this.items.delete(id);
     if (this.items.size > MEM_MAX) for (const it of this.sorted().slice(MEM_MAX)) this.items.delete(it.id);
   }
   // The archive keeps KEEP_DAYS; older headlines are deleted (about once an hour).
@@ -532,7 +539,8 @@ export class Hub {
 
   bump() { this.v = Date.now().toString(36) + this.items.size.toString(36); this.full = null; }
 
-  sorted() { return [...this.items.values()].sort((a, b) => b.published.localeCompare(a.published)); }
+  // Newest arrival first (arrivedAt); arrived together = newest published first.
+  sorted() { return [...this.items.values()].sort((a, b) => arrivedAt(b).localeCompare(arrivedAt(a)) || b.published.localeCompare(a.published)); }
 
   errors() { return this.feeds.filter(f => this.feedState.get(f.url)?.failed).map(f => `${f.site} ${f.section}`); }
 
@@ -584,6 +592,8 @@ export class Hub {
           const had = this.items.get(it.id);
           // Older than the live list but already in the archive: not new (don't stamp it "seen now").
           if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
+          // Older than the archive keeps (pruned, but still in a slow feed): it would come back as "new" again and again.
+          if (!had && !firstRead && Date.parse(it.published) < now - KEEP_DAYS * 864e5) continue;
           if (had) {
             let touched = false;
             for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
@@ -924,16 +934,16 @@ export class Hub {
     if (!rest.length) return { items };
     const extra = this.extras(all, items);
     const out = rest.find(it => !extra.has(it.id));
-    return { items: items.concat(rest.filter(it => extra.has(it.id)).map(it => extra.get(it.id))), allFrom: out?.published };
+    return { items: items.concat(rest.filter(it => extra.has(it.id)).map(it => extra.get(it.id))), allFrom: out && arrivedAt(out) };
   }
   // id → what step 1 sends of it, for the older headlines that come along with the newest ones (`top`).
   extras(all, top) {
     const IST = 5.5 * 3600e3, DAY = 864e5;
     const from = new Date((Math.floor((Date.now() + IST) / DAY) - (HOT_DAYS - 1)) * DAY - IST).toISOString();
     const hot = it => it.ai?.l === "major" || it.ai?.l === "notable";
-    const stories = new Set(all.filter(it => hot(it) && it.published >= from).map(it => it.id)), firsts = new Set(top.map(it => it.g).filter(Boolean)), out = new Map();
+    const stories = new Set(all.filter(it => hot(it) && arrivedAt(it) >= from).map(it => it.id)), firsts = new Set(top.map(it => it.g).filter(Boolean)), out = new Map();
     for (const it of all.slice(top.length)) {
-      if (it.published < from) break; // newest first: nothing further back qualifies
+      if (arrivedAt(it) < from) break; // newest first: nothing further back qualifies
       if (hot(it) || firsts.has(it.id)) out.set(it.id, it);
       else if (stories.has(it.g)) out.set(it.id, { ...it, summary: "" });
     }
@@ -942,13 +952,14 @@ export class Hub {
   restOfDay(t) {
     const all = this.sorted(), from = new Date(Date.now() - FULL_DAY).toISOString(), upTo = new Date(t).toISOString();
     const extra = this.extras(all, all.slice(0, FULL_LIST));
-    const left = all.filter(it => it.published <= upTo && !extra.has(it.id));
-    return { items: left.filter(it => it.published >= from), allFrom: left.find(it => it.published < from)?.published };
+    const left = all.filter(it => arrivedAt(it) <= upTo && !extra.has(it.id));
+    const out = left.find(it => arrivedAt(it) < from);
+    return { items: left.filter(it => arrivedAt(it) >= from), allFrom: out && arrivedAt(out) };
   }
 
   since(t) {
     const recent = Date.now() - DATE_ONLY_DAYS * 864e5;
-    return this.sorted().filter(it => { const p = Date.parse(it.published); return it.dateOnly ? p > recent : p > t; });
+    return this.sorted().filter(it => { const p = Date.parse(arrivedAt(it)); return it.dateOnly && !it.seen ? p > recent : p > t; });
   }
 
   answer(url) {
