@@ -117,24 +117,24 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .vt em[hidden]{display:none}
 /* news (owner, 24 Dec, draft "Switchboard", project files radar/three-columns/): stories by time | what they touch | only the companies of the lit one */
 .lv{position:relative;margin:0 -20px;padding:0 20px;background:var(--panel);border-top:1px solid var(--line);overflow:clip}.lv:fullscreen{margin:0;padding:0 2.4vw;border:0}
-.lvb{display:flex;align-items:center;gap:12px;height:52px}.lvw{display:flex;gap:12px;margin-right:auto;font-size:15px;font-weight:600;color:var(--grey);white-space:nowrap}.lvw span{overflow:hidden;text-overflow:ellipsis}.lvw button{flex:none;color:var(--red)}.lv.sm .btn{display:none}.lvc{font-size:24px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}.lv .btn{min-height:34px;padding:0 13px;font-size:13.5px}
+.lvb{display:flex;align-items:center;gap:12px;height:52px}.lvw{display:flex;gap:12px;margin-right:auto;font-size:15px;font-weight:600;color:var(--grey);white-space:nowrap}.lvw span{overflow:hidden;text-overflow:ellipsis}.lvw button{flex:none;color:var(--red)}.lv.sm [data-lv=full]{display:none}.lvc{font-size:24px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}.lv .btn{min-height:34px;padding:0 13px;font-size:13.5px}
 .lvs{position:relative;overflow:hidden}.lvs>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lvs>:not(canvas){position:absolute;top:0;left:0;transform-origin:0 0}
-/* column 1 scrolls by itself (phones: the page does); each day's name stays on top until the next day pushes it away */
+/* column 1 scrolls by itself; each day's name stays on top until the next day pushes it away */
 .lvl{height:100%;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:transparent transparent;outline:0;-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent)}.lvl:hover,.lvl:focus-visible{scrollbar-color:var(--faint) transparent}.lvi{position:relative}.lvi>*{position:absolute;top:0;left:0;transform-origin:0 0}
 .lvl .ld{right:0;pointer-events:none}.ldh{position:sticky;top:0;z-index:3;height:36px;background:var(--panel);pointer-events:auto}.ldh.open{z-index:6}.ldh>button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;font-size:14.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}.ldh i{font-style:normal}.ldh>button span{color:var(--grey);font-weight:500}.ldh>button svg{width:14px;height:14px;color:var(--grey)}.ldh>button:focus-visible,.ldm button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .ldm{position:absolute;top:34px;left:0;width:230px;max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.22)}.ldm button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:8px 10px;border-radius:8px;font-size:14.5px;font-weight:600}.ldm button:hover{background:var(--chip)}.ldm button[aria-current]{color:var(--red)}.ldm em{font-style:normal;font-weight:500;color:var(--grey);font-variant-numeric:tabular-nums}
 .lvl .lleft{width:var(--w1);height:24px;display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:650;color:var(--grey);white-space:nowrap}.lvl .lleft[hidden]{display:none}.lleft::before,.lleft::after{content:"";flex:1;height:1px;background:var(--faint)}
 .lvl .lend{font-size:14px;color:var(--grey)}.lv .lvp{margin-right:auto;background:var(--ink);color:var(--panel);border-color:var(--ink)}.lvp:not([hidden])~.lvc{margin-left:0}.lvw:empty{display:none}.lvc{margin-left:auto}
-.lv.sm .lvs{overflow:visible}.lv.sm .lvl{height:auto;overflow:visible;-webkit-mask:none;mask:none}.lv.sm canvas{display:none}.lv.sm .ldh{top:var(--pgh,0px)}.lv.sm .lvp:not([hidden]){display:flex;position:fixed;z-index:7;top:calc(var(--pgh,0px) + 3px);right:14px;margin:0;min-height:29px;padding:0 11px;font-size:13px}.lv.sm .ldh{height:36px}.lv.sm .ldh i{display:none}
-.ls{width:var(--w1)}.ls .t{display:flex;gap:9px;font-size:var(--ts);line-height:1.4;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}.ls .t a{display:none;color:inherit;text-underline-offset:2px}.ls.on .t{color:var(--red)}.ls.on .t a{display:inline}.lv.quiet .ls .t a{display:none}
+/* phones (owner, 24 Dec, "side by side, but don't cut the information"): stories left, their companies right, each with its word on top; nothing is ever shortened */
+.lv.sm .ldh i,.lv.sm .ls .t i{display:none}.lv.sm .ldm{width:100%;max-height:300px}.lv.sm .ls .t{display:block;position:relative}.lv.sm .ls .t b{display:block}.lv.sm .ls .t a{position:absolute;top:-9px;right:0;padding:9px 2px 9px 12px}.lv.sm .lva{left:1px;border-left-width:9px}.lv.sm .ls .h{margin-top:3px}
+.ls{width:var(--w1)}.ls .t{display:flex;gap:9px;font-size:var(--ts);line-height:1.4;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}.ls .t b{font-weight:inherit}.ls .t i{font-style:normal}.ls .t a{display:none;color:inherit;text-underline-offset:2px}.ls.on .t{color:var(--red)}.ls.on .t a{display:inline}.lv.quiet .ls .t a{display:none}
 /* reading: the red spot stands still in the middle, an arrow on the left points at it, headlines land on it */
 .lva{position:absolute;left:5px;z-index:2;margin-top:-7px;border:solid transparent;border-width:7px 0 7px 11px;border-left-color:var(--red);opacity:0;transition:opacity .15s;pointer-events:none}.lv:fullscreen .lva{left:calc(2.4vw - 16px)}.lv.read .lva{opacity:1}.ls .h{transition:color .12s}.lv.read .ls.on .h{color:var(--red)}
-.ls .h{all:unset;cursor:pointer;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;font:500 var(--hs)/1.2 Newsreader,Inter,Georgia,serif;letter-spacing:-.012em;padding-bottom:.1em}.ls .h:focus-visible,.lk2:focus-visible,.lo2 button:focus-visible,.ls .in button:focus-visible{outline:2px solid var(--red);outline-offset:1px}.ls .in,.ls .mi{display:none}.lv.sm .ls:not(.on) .mi{display:block;font-size:13.5px;line-height:1.4;color:var(--grey);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.ls .mi em{font:italic 400 16px/1 Newsreader,Georgia,serif;margin-right:6px;color:var(--ink)}
+.ls .h{all:unset;cursor:pointer;display:block;overflow-wrap:anywhere;font:500 var(--hs)/1.2 Newsreader,Inter,Georgia,serif;letter-spacing:-.012em;padding-bottom:.1em}.ls .h:focus-visible,.lk2:focus-visible,.lo2 button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .lk2{all:unset;cursor:pointer;font:italic 400 20px/1 Newsreader,Georgia,serif;letter-spacing:-.02em;white-space:nowrap;padding:2px 0;transition:color .4s}.lk2.none{color:var(--faint);cursor:default}.lk2.on{color:var(--red)}
 /* column 3 scrolls when the companies need more room than there is */
-.lvr{overflow:hidden;scrollbar-width:thin;scrollbar-color:var(--faint) transparent;outline:0}.lvr.more{overflow-y:auto;-webkit-mask:linear-gradient(transparent,#000 var(--mt,0px),#000 calc(100% - var(--mb,0px)),transparent);mask:linear-gradient(transparent,#000 var(--mt,0px),#000 calc(100% - var(--mb,0px)),transparent)}.lvr:focus-visible{box-shadow:inset 0 0 0 2px var(--red)}.lvq{position:relative}.lvq>*{position:absolute;top:0;left:0}.lv.sm .lvr{display:none}
-.lo2{width:var(--w3)}.lo2 button{all:unset;cursor:pointer;display:block;font-size:var(--ns);font-weight:700;letter-spacing:-.022em;line-height:1.18;overflow-wrap:anywhere}.lo2 span{display:block;font-size:var(--ds);color:var(--grey);line-height:1.36;margin-top:2px}
-.lv.sm .ls.on .in{display:grid;gap:14px;margin:12px 0 6px;border-left:2px solid var(--red);padding-left:14px}.ls .in em{display:block;font:italic 400 24px/1.1 Newsreader,Georgia,serif;color:var(--red);letter-spacing:-.02em}.ls .in button{all:unset;cursor:pointer;display:block;font-weight:700;font-size:16.5px;line-height:1.25;margin-top:7px;letter-spacing:-.02em}.ls .in span{display:block;font-size:14.5px;color:var(--grey);line-height:1.4}
+.lvr{overflow:hidden;scrollbar-width:thin;scrollbar-color:var(--faint) transparent;outline:0}.lvr.more{overflow-y:auto;-webkit-mask:linear-gradient(transparent,#000 var(--mt,0px),#000 calc(100% - var(--mb,0px)),transparent);mask:linear-gradient(transparent,#000 var(--mt,0px),#000 calc(100% - var(--mb,0px)),transparent)}.lvr:focus-visible{box-shadow:inset 0 0 0 2px var(--red)}.lvq{position:relative}.lvq>*{position:absolute;top:0;left:0}
+.lo2{width:var(--w3)}.lo2 button{all:unset;cursor:pointer;display:block;font-size:var(--ns);font-weight:700;letter-spacing:-.022em;line-height:1.18;overflow-wrap:anywhere}.lo2 .lw{font:italic 400 1.24em/1.1 Newsreader,Georgia,serif;letter-spacing:-.02em;color:var(--red);padding:2px 0 3px}.lo2 span{display:block;font-size:var(--ds);color:var(--grey);line-height:1.36;margin-top:2px}
 /* 4 watchlist */
 .wt{display:flex;align-items:center;gap:10px;padding:22px 0 14px}.wt h2{margin:0 auto 0 0;font-size:21px;letter-spacing:-.02em}
 .fi{display:flex;align-items:center;gap:9px;width:300px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--grey)}.fi:focus-within{border-color:var(--ink)}.fi input{all:unset;flex:1;width:100%;color:var(--ink);font-size:15px}
@@ -158,7 +158,7 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
 .toast{position:fixed;left:50%;bottom:calc(22px + var(--mfh,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--panel);padding:10px 17px;border-radius:20px;font-size:14px;font-weight:600;width:max-content;max-width:calc(100vw - 30px)}.toast button{all:unset;cursor:pointer;margin-left:12px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1080px){.vt button{padding:0 13px}}
 @media(max-width:820px){main{padding:16px 14px 100px}
-.hero{margin:-16px -14px 0;padding:16px 14px 18px}.hero h1{font-size:50px}.hero.slim{padding:12px 14px}.hero.slim h1{font-size:28px}.say{font-size:15.5px}.lo{width:58px;height:58px}.rg{top:46px}#adm{left:14px;top:20px}
+.hero{margin:-16px -14px 0;padding:16px 14px 18px}.hero h1{font-size:50px}.hero.slim{padding:12px 14px}.hero.slim h1{font-size:28px}.say{font-size:15.5px}.hero.slim.one{display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 14px;text-align:left}.hero.slim.one h1{flex:none;font-size:25px}.hero.slim.one .say{margin:0;font-size:13.5px;line-height:1.35;min-height:0}.lo{width:58px;height:58px}.rg{top:46px}#adm{left:14px;top:20px}
 .vt{width:100%;padding:4px;gap:0}.vt button{position:relative;flex:1;flex-direction:column;gap:4px;height:58px;padding:0 2px;font-size:12px}.vt em{position:absolute;top:4px;left:calc(50% + 9px);font-size:10.5px;line-height:15px;padding:0 5px}
 .sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding-bottom:16px}.cs{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.ef{order:3;flex:none;margin-top:-6px}.dt>svg.i{display:none}.dt button{flex:1;height:36px;padding:0 4px}
 .wt{flex-wrap:wrap;padding-top:18px}.wt h2{font-size:18px}.fi{order:3;flex:1 0 100%}#rows{gap:10px}.rw{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px}.rw .ib{grid-column:2}.rw .ds{grid-column:1/-1;grid-row:2}
@@ -303,7 +303,8 @@ if (!window.MKTDevLocked) {
   // Scrolling the stories (30 days, the day pinned on top) = reading: nothing steps or moves, news waits behind "Back to newest". Only the headlines move
   // then: the lines fade (quiet) and the red spot (SL, an arrow points at it) stands still in the middle of the column; whichever headline is on it is red. Stop, and that one lands exactly on it and
   // is connected half a second after the last move, a tapped one at once (owner, 24 Dec: connecting on the way got in the way; the spot stays, the headlines move). Room above the first story (PAD) lets it reach the spot too; there it is live again after 12 s;
-  // a tap on that button or 60 s without a touch = live again (owner, 24 Dec). Phones: the page itself scrolls; there a tap opens a story, not the scrolling.
+  // a tap on that button or 60 s without a touch = live again (owner, 24 Dec). Phones and narrow windows (sm; owner, 24 Dec: "side by side, but don't cut the
+  // information"): the same two scrolling sides without the column of words; each company carries its word, a line runs straight from the headline to it.
   // It also remembers where you were (owner, 24 Dec: What's new did only that, so that tab is gone): a line "You left here", and on the tab the number of
   // stories above it that haven't been on the screen yet. Leaving = 10 minutes away; on this device "radarLeft"; how far you are ("radarAt", the newest
   // match you were shown) goes to your other devices through sync, so what you had on one is not new on the next.
@@ -311,7 +312,7 @@ if (!window.MKTDevLocked) {
     const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar.js + About it
     const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
     const STEP = 7e3, HOLD = 60e3, UP = 1.24, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    let box = null, st, sl, li, g, days = [], HD = 36, LN = 38, reading = false, quiet = false, Q = 1, out = null, held = 0, auto = 0, pt = 0, PAD = 0, SL = 0, land = null, rs, ri, over = 0, slide = false, rTop = 0, lastTop = 0, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0, ln, after = null, since = 0;
+    let box = null, st, sl, li, g, days = [], HD = 36, LN = 38, reading = false, quiet = false, Q = 1, out = null, held = 0, auto = 0, pt = 0, PAD = 0, SL = 0, land = null, rs, ri, over = 0, slide = false, touch = false, FT = 0, HB = 52, rTop = 0, lastTop = 0, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0, ln, after = null, since = 0;
     const AWAY = 6e5, LOOK = 1e4, shown = new Set(); // at = the newest match you were shown, from = where the line stands, t = when you last looked
     const been = (() => { try { const x = JSON.parse(store("radarLeft")); if (x?.at) return x; } catch {} try { const x = JSON.parse(store("radarSeen")); if (x?.from) return { at: x.from, from: x.from, t: 0 }; } catch {} return { at: "", from: "", t: 0 }; })();
     const later = (a, b) => (b || "") > (a || "") ? b : a; let other = ""; // other = how far another device is
@@ -323,7 +324,7 @@ if (!window.MKTDevLocked) {
     const isNew = e => !!been.from && e.got > been.from;
     const unseen = () => { place0(); return stories().filter(e => isNew(e) && e.got > other && !shown.has(e.id)).length; };
     function look() { // once a second while the page is in view: what has been on the screen, and how far you are
-      if (!box || document.hidden || !B.length) return; const y = li.getBoundingClientRect().top, a = (sm ? pin() : sl.getBoundingClientRect().top) + HD, z = sm ? innerHeight : Math.min(innerHeight, sl.getBoundingClientRect().bottom); let more = false;
+      if (!box || document.hidden || !B.length) return; const y = li.getBoundingClientRect().top, a = sl.getBoundingClientRect().top + HD, z = Math.min(innerHeight, sl.getBoundingClientRect().bottom); let more = false;
       for (const b of B) { const m = y + b.y + b.h * b.s / 2; if (!b.show || m < a || m > z) b.n = 0; else if ((b.n = (b.n || 0) + 1) > 1 && !shown.has(b.e.id)) { shown.add(b.e.id); more ||= isNew(b.e); } }
       if (more) { const n = $("#views .nn"), v = unseen(); if (n) { n.textContent = v; n.hidden = !v; } }
       if (performance.now() - since > LOOK) { been.at = B.reduce((m, b) => b.e.got > m ? b.e.got : m, been.at); been.t = Date.now(); store("radarLeft", JSON.stringify(been)); if (been.at > (store("radarAt") || "")) store("radarAt", been.at); }
@@ -339,14 +340,13 @@ if (!window.MKTDevLocked) {
     }
     const time = e => ist(e.at, { hour: "numeric", minute: "2-digit" }).toUpperCase();
     const dayName = d => d === dayOf(Date.now()) ? "Today" : d === dayOf(Date.now() - 864e5) ? "Yesterday" : ist(d + "T12:00:00+05:30", { weekday: "short", day: "numeric", month: "short" });
-    // how far down the stories are scrolled: column 1 itself, on phones the page past the top of the list
-    const pin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pgh")) || 0;
-    const top = () => sm ? Math.max(0, pin() - li.getBoundingClientRect().top) : sl.scrollTop - PAD;
-    const setTop = v => { auto = performance.now() + 250; if (sm) { if (v || top()) scrollTo({ top: scrollY + li.getBoundingClientRect().top - pin() + v, behavior: "instant" }); } else sl.scrollTop = v + PAD; };
+    // how far down the stories are scrolled
+    const top = () => sl.scrollTop - PAD;
+    const setTop = v => { auto = performance.now() + 250; sl.scrollTop = v + PAD; };
     const spot = b => b.ty + b.h / 2 - SL; // how far down the stories are when this one is on the red spot
     function fill(b, e) { // a story's own piece of the page
-      const u = safe(e.s.link), hit = [...new Set(e.m.map(m => m.k))]; Object.assign(b, { e, hit, key: JSON.stringify(e), d: dayOf(e.at), h: 0 }); const nm = e.m.map(m => esc(short(name(m.cid))));
-      b.el.innerHTML = `<div class="t"><span>${time(e)} · ${esc(["policy", "signals"].includes(e.s.src) ? SRC[e.s.src] : e.s.site || SRC[e.s.src])}</span>${u ? `<a href="${u}" target="_blank" rel="noopener">Read</a>` : ""}</div><button type="button" class="h" data-lv="s" data-id="${e.id}">${esc(e.s.title)}</button><div class="mi"><em>${hit[0]}</em>${nm.slice(0, 2).join(", ")}${nm.length > 2 ? ` and ${nm.length - 2} more` : ""}</div><div class="in">${hit.map(k => `<div><em>${k}</em>${e.m.filter(m => m.k === k).map(m => `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`).join("")}</div>`).join("")}</div>`;
+      const u = safe(e.s.link), hit = [...new Set(e.m.map(m => m.k))]; Object.assign(b, { e, hit, key: JSON.stringify(e), d: dayOf(e.at), h: 0 });
+      b.el.innerHTML = `<div class="t"><span>${time(e)}<i> · </i><b>${esc(["policy", "signals"].includes(e.s.src) ? SRC[e.s.src] : e.s.site || SRC[e.s.src])}</b></span>${u ? `<a href="${u}" target="_blank" rel="noopener">Read</a>` : ""}</div><button type="button" class="h" data-lv="s" data-id="${e.id}">${esc(e.s.title)}</button>`;
     }
     function sync() { // the page's own refresh brought something: what is new slides in on top of its place and lights up
       const l = stories(), had = new Map(B.map(b => [b.e.id, b])), first = !B.length, fresh = [];
@@ -358,67 +358,69 @@ if (!window.MKTDevLocked) {
       for (const c of LINKS) N[c].el.hidden = !B.length || sm; if (!B.length) { O.forEach(o => o.el.remove()); O = []; act = null; days.forEach(d => d.el.remove()); days = []; after = null; ln.el.hidden = $(".lend").hidden = true; return; }
       if (!first && fresh.length && !(only && due > performance.now())) { only = null; go(fresh[0]); due = performance.now() + STEP + 5e3; } else { const same = !!act; go(act || list()[0], first || same); if (same) P = 9; }
     }
-    const back = () => { const p = $(".lvp"); if (!p) return; p.hidden = !reading; p.textContent = held ? `${held} new · Back to newest` : "Back to newest"; const a = $('.lvw [data-lv="all"]'); if (a) a.hidden = reading; box.classList.toggle("read", reading && !sm); };
+    const back = () => { const p = $(".lvp"); if (!p) return; p.hidden = !reading; p.textContent = held ? `${held} new · Back to newest` : "Back to newest"; const a = $('.lvw [data-lv="all"]'); if (a) a.hidden = reading; box.classList.toggle("read", reading); };
     const menu = () => { const m = $(".ldm"); if (m) { m.parentNode.classList.remove("open"); m.parentNode.firstChild.setAttribute("aria-expanded", "false"); m.remove(); } };
     function live(keep) { // back to the newest story, with whatever waited
-      const v = top(), far = v > R; menu(); clearTimeout(pt); land = null; reading = false; held = 0; if (!keep) only = null; setTop(0); if (far) B.forEach(b => b.o = 0); else if (!sm) { for (const x of [...B, ...days, ln]) x.y -= v; paint(); } // glides back up
+      const v = top(), far = v > R; menu(); clearTimeout(pt); land = null; reading = false; held = 0; if (!keep) only = null; setTop(0); if (far) B.forEach(b => b.o = 0); else { for (const x of [...B, ...days, ln]) x.y -= v; paint(); } // glides back up
       const old = B[0]; sync(); if (!B.length) return; if (!keep && B[0] === old) go(B[0]); due = performance.now() + STEP + (B[0] === old ? 0 : 5e3); back();
     }
     function scrolled() {
       if (!box || !act || !W) return; const now = performance.now(), v = top(); if (Math.abs(v - lastTop) < 1) return; lastTop = v; wake(); if (now < auto) return;
-      if (sm && v <= 40) return void (reading && live(true)); land = null;
-      due = now + HOLD; if (!reading) { reading = true; back(); if (!sm) place(); } if (sm) return;
+      land = null; due = now + HOLD; if (!reading) { reading = true; back(); place(); }
       if (!quiet) { quiet = true; out = act; act.h = 0; box.classList.add("quiet"); for (const o of O) o.to = 0; place(); }
-      mark(); clearTimeout(pt); pt = setTimeout(() => { if (!box || !quiet) return; land = { y: top() }; wake(); pt = setTimeout(() => { if (!box || !quiet) return; go(act); if (act === list()[0]) due = performance.now() + STEP + 5e3; }, 250); }, 250);
+      mark(); settle();
+    }
+    function settle() { // stopped (and no finger resting on the list): land on the spot, then connect
+      clearTimeout(pt); if (touch) return; pt = setTimeout(() => { if (!box || !quiet) return; land = { y: top() }; wake(); pt = setTimeout(() => { if (!box || !quiet) return; go(act); if (act === list()[0]) due = performance.now() + STEP + 5e3; }, 250); }, 250);
     }
     function mark() { // the story on the red spot
       const L = list(), y = top() + SL, b = L.find(b => b.ty + b.h + 10 > y) || L.at(-1); if (b === act) return b;
       for (const x of [act, b]) x.el.classList.toggle("on", x.lit = x === b); act = b; wake(); return b;
     }
-    function jump(d) { // to one day: its newest story on top
-      const L = list(), b = L.find(b => b.d === d); if (!b) return; menu(); if (b === L[0]) return live(!!only); reading = true; back(); go(b); const x = days.find(x => x.d === d); B.forEach(b => { b.y = b.ty; b.s = b.ts; }); days.forEach(d => d.y = d.ty); if (after) ln.y = ln.ty; paint(true); land = null; setTop(sm ? x.ty + 1 : spot(b)); lastTop = top(); due = performance.now() + HOLD;
+    function jump(d) { // to one day: its newest story on the spot
+      const L = list(), b = L.find(b => b.d === d); if (!b) return; menu(); if (b === L[0]) return live(!!only); reading = true; back(); go(b); B.forEach(b => { b.y = b.ty; b.s = b.ts; }); days.forEach(d => d.y = d.ty); if (after) ln.y = ln.ty; paint(true); land = null; setTop(spot(b)); lastTop = top(); due = performance.now() + HOLD;
     }
     const list = () => only ? B.filter(b => only.k ? b.hit.includes(only.k) : b.e.m.some(m => m.cid === only.c)) : B;
     function size() {
-      const full = document.fullscreenElement === box, was = W && !sm ? top() : 0, fresh = W === undefined || !st.clientWidth; W = st.clientWidth; if (!W) return; sm = W <= 760; HD = 36; B.forEach(b => b.h = 0); box.classList.toggle("sm", sm);
+      const full = document.fullscreenElement === box, was = W ? top() : 0, fresh = W === undefined || !st.clientWidth; W = st.clientWidth; if (!W) return; sm = W <= 760; HD = 36; B.forEach(b => b.h = 0); box.classList.toggle("sm", sm);
       const y0 = box.getBoundingClientRect().top + scrollY;
-      R = full ? innerHeight - 64 : Math.max(sm ? 420 : 430, innerHeight - y0 - 52 - (sm ? 10 : 14)); SL = (R + HD) / 2; PAD = sm ? 0 : Math.round(SL - HD); li.style.marginTop = PAD + "px"; $(".lva").style.top = 52 + SL + "px"; if (!sm) { st.style.height = R + "px"; li.style.width = ""; } sl.style.width = sm ? "100%" : W * .395 + 18 + "px"; if (sm) sl.removeAttribute("tabindex"); else sl.tabIndex = 0;
+      HB = $(".lvb").offsetHeight; FT = sm && !full ? 66 : 0; // phones: the round menu button stands in the bottom of the screen
+      R = full ? innerHeight - 64 : Math.max(sm ? 400 : 430, innerHeight - y0 - HB - (sm ? 6 : 14)); SL = (R + HD) / 2; PAD = Math.round(SL - HD); li.style.marginTop = PAD + "px"; $(".lva").style.top = HB + SL + "px"; st.style.height = R + "px"; sl.style.width = (sm ? W * .47 + 8 : W * .395 + 18) + "px"; sl.tabIndex = 0;
       const d = Math.min(2, devicePixelRatio || 1), cv = g.canvas; cv.width = W * d; cv.height = R * d; g.setTransform(d, 0, 0, d, 0, 0);
-      w1 = sm ? W : W * .395; x2 = W * .475; x3 = W * .715; ks = Math.max(16, Math.min(40, R / LINKS.length * .6)); const c = (a, v, b) => Math.max(a, Math.min(b, v)) + "px", S = box.style;
-      S.setProperty("--w1", (sm ? W : w1 / UP) + "px"); S.setProperty("--w3", W - x3 - 14 + "px"); rs.style.left = x3 + "px"; rs.style.width = W - x3 + "px"; rs.style.height = R + "px"; S.setProperty("--hs", sm ? "18px" : c(17, R * .029, 34)); S.setProperty("--ns", c(17, R * .028, 32)); S.setProperty("--ds", c(14, R * .0185, 22)); S.setProperty("--ts", c(13, R * .0165, 20));
-      colours(); if (act) { const p = P; go(act, true); P = fresh ? 0 : p; if (reading && !sm) { land = null; setTop(was && act.show ? spot(act) : was); lastTop = top(); } } wake();
+      w1 = W * (sm ? .47 : .395); x2 = W * .475; x3 = sm ? w1 + Math.max(27, W * .08) : W * .715; ks = Math.max(16, Math.min(40, R / LINKS.length * .6)); const c = (a, v, b) => Math.max(a, Math.min(b, v)) + "px", S = box.style;
+      S.setProperty("--w1", (sm ? w1 : w1 / UP) + "px"); S.setProperty("--w3", W - x3 - (sm ? 1 : 14) + "px"); rs.style.left = x3 + "px"; rs.style.width = W - x3 + "px"; rs.style.height = R + "px"; const f = (k, sma, big) => S.setProperty(k, sm ? c(...sma) : c(...big)); f("--hs", [16.5, W * .048, 25], [17, R * .029, 34]); f("--ns", [15, W * .043, 21], [17, R * .028, 32]); f("--ds", [13.5, W * .037, 17], [14, R * .0185, 22]); f("--ts", [12.5, W * .034, 15], [13, R * .0165, 20]);
+      colours(); if (act) { const p = P; go(act, true); P = fresh ? 0 : p; if (reading) { land = null; setTop(was && act.show ? spot(act) : was); lastTop = top(); } } wake();
     }
     function colours() { const p = document.createElement("i"); box.append(p); for (const k of ["grey", "red"]) { p.style.color = `var(--${k})`; K[k] = getComputedStyle(p).color; } p.remove(); }
     new MutationObserver(() => { if (box) { colours(); draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     function go(b, snap) { // light up one story: its words first, then its companies
       clearTimeout(pt); if (quiet) { trail = []; b.h = 0; box.classList.remove("quiet"); } else if (act && act !== b) trail = [act, ...trail.filter(t => t !== act && t !== b)].slice(0, 3); act = b; P = 0; quiet = false; Q = 1; for (const o of O) o.to = 0;
       if (snap) { O.forEach(o => o.el.remove()); O = []; }
-      const hold = sm && reading ? b.ty - top() : null; // phones: the tapped story stays under the finger while the one above it closes
-      if (!sm) { const l = b.e.m.filter(m => !only || (only.c ? m.cid === only.c : m.k === only.k));
+      { const l = b.e.m.filter(m => !only || (only.c ? m.cid === only.c : m.k === only.k));
         for (const o of O) o.y -= rs.scrollTop; rTop = rs.scrollTop = 0; slide = true; // the ones leaving stay where they are on the screen
-        l.forEach((m, i) => { const el = document.createElement("div"); el.className = "lo2"; el.innerHTML = `<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`; ri.append(el); O.push({ el, k: m.k, y: 0, o: 0, to: 1, i }); }); }
+        l.forEach((m, i) => { const el = document.createElement("div"); el.className = "lo2"; el.innerHTML = `${sm ? `<button type="button" class="lw" data-lv="k" data-id="${m.k}">${m.k}</button>` : ""}<button type="button" data-lv="c" data-id="${m.cid}">${esc(short(name(m.cid)))}</button><span>${esc(m.w)}</span>`; ri.append(el); O.push({ el, k: m.k, y: 0, o: 0, to: 1, i }); }); }
       $(".lvw").innerHTML = only ? `<span>${esc(only.k || short(name(only.c)))}, ${list().length} ${list().length === 1 ? "story" : "stories"}</span><button type="button" class="lk" data-lv="all">Show all</button>` : ""; back();
-      place(snap || hold !== null); if (hold !== null) { paint(true); setTop(b.ty - hold); lastTop = top(); } wake();
+      place(snap); wake();
     }
     function place(snap) {
-      const L = list(), gap = sm ? 18 : Math.max(13, R * .024), hit = act.hit.filter(c => !only?.k || c === only.k);
+      const L = list(), gap = sm ? 20 : Math.max(13, R * .024), hit = act.hit.filter(c => !only?.k || c === only.k);
       for (const b of B) { const on = b === act; if (b.lit !== on) { b.lit = on; b.el.classList.toggle("on", on); b.h = 0; } b.show = false; } for (const b of B) { b.h ||= b.el.offsetHeight; b.ts = b === act && !sm && !reading ? UP : 1; }
       after = only ? null : L.findLast(b => isNew(b.e)) || null; if (after === L.at(-1)) after = null; ln.el.hidden = !after;
       let y = 0, d = null; const ds = [], was = new Map(days.map(d => [d.d, d]));
       L.forEach(b => { if (b.d !== d?.d) { if (d) { d.h = y - d.ty; y += 6; } d = was.get(b.d) || { d: b.d, el: Object.assign(document.createElement("div"), { className: "ld" }), y: y }; if (!was.delete(b.d)) { d.el.innerHTML = `<div class="ldh"><button type="button" data-lv="days" aria-expanded="false" title="Go to another day"></button></div>`; li.append(d.el); } d.ty = y; d.n = 0; ds.push(d); y += HD; } d.n++; b.ty = y; b.show = true; y += b.h * b.ts + gap; if (b === after) { ln.ty = y; if (snap || ln.of !== b) ln.y = y; ln.of = b; y += LN; } });
       if (d) d.h = y - d.ty; for (const x of was.values()) x.el.remove(); days = ds; for (const x of days) { if (snap) x.y = x.ty; const t = `${dayName(x.d)}<span>${x.n}<i> ${x.n === 1 ? "story" : "stories"}</i></span>${S('<path d="m6 9 6 6 6-6"/>')}`; if (x.html !== t) x.el.firstChild.firstChild.innerHTML = x.html = t; }
-      const end = $(".lend"); end.hidden = false; end.style.transform = `translate(0,${y + 4}px)`; const H = y + 44; li.style.height = (sm ? H : Math.max(R, H, Math.ceil(spot(L.at(-1)) + R))) + "px"; if (sm) st.style.height = H + "px"; else if (!reading && Math.abs(top()) > .5) { setTop(0); lastTop = 0; } // the last story can reach the red spot too
+      const end = $(".lend"); end.hidden = false; end.style.transform = `translate(0,${y + 4}px)`; const H = y + 44; li.style.height = Math.max(R, H, Math.ceil(spot(L.at(-1)) + R)) + "px"; if (!reading && Math.abs(top()) > .5) { setTop(0); lastTop = 0; } // the last story can reach the red spot too
       const cnt = {}; for (const b of B) for (const m of b.e.m) cnt[m.k] = (cnt[m.k] || 0) + 1;
       LINKS.forEach((c, i) => { const q = N[c]; q.ty = R / LINKS.length * (i + .5); q.ts = hit.includes(c) && !quiet ? 1.34 : 1; q.el.hidden = sm; q.el.style.fontSize = ks + "px"; q.on = hit.includes(c); q.el.classList.toggle("none", !cnt[c]); q.el.disabled = !cnt[c]; q.w = q.el.offsetWidth; q.hh = q.el.offsetHeight; if (snap || !q.y) { q.y = q.ty; q.s = q.ts; } });
       // companies stand level with their word, never on top of each other; if they don't fit, one under another in a column that scrolls
-      const cur = O.filter(o => o.to); cur.forEach(o => o.h = o.el.offsetHeight); const sum = cur.reduce((t, o) => t + o.h + 7, 0), was3 = over; over = !sm && sum > R - 8 ? 1 : 0;
-      if (over) { let z = 2; const cg = Math.max(14, R * .02); for (const o of cur) { o.ty = z; if (snap || !o.set) o.y = snap ? z : z + 10; o.set = 1; z += o.h + cg; } over = z + 10; }
+      const cur = O.filter(o => o.to); cur.forEach(o => o.h = o.el.offsetHeight); const sum = cur.reduce((t, o) => t + o.h + 7, 0), was3 = over; const RC = R - FT; over = sum > RC - 8 ? 1 : 0;
+      if (over) { let z = 2; const cg = Math.max(14, R * .02); for (const o of cur) { o.ty = z; if (snap || !o.set) o.y = snap ? z : z + 10; o.set = 1; z += o.h + cg; } over = z + 10 + FT; }
       ri.style.height = (over || R) + "px"; if (!!over !== rs.classList.contains("more")) { rs.classList.toggle("more", !!over); if (over) rs.tabIndex = 0; else rs.removeAttribute("tabindex"); } if (over !== was3) edges();
       if (cur.length && !over) {
-        const cg = Math.min(20, Math.max(4, (R - cur.reduce((s, o) => s + o.h, 0)) / (cur.length + 1))), by = new Map(); for (const o of cur) (by.get(o.k) || by.set(o.k, []).get(o.k)).push(o);
-        const bl = [...by].map(([k, a]) => ({ a, h: a.reduce((s, o) => s + o.h + cg, -cg), c: N[k].ty })); let p = -1e9; for (const b of bl) { b.y = Math.max(p, b.c - b.h / 2); p = b.y + b.h + cg; }
+        const at = reading ? SL : act.ty + act.h * act.ts / 2 - top(), cg = Math.min(20, Math.max(4, (RC - cur.reduce((s, o) => s + o.h, 0)) / (cur.length + 1))), by = new Map(); for (const o of cur) (by.get(o.k) || by.set(o.k, []).get(o.k)).push(o);
+        const bl = [...by].map(([k, a]) => ({ a, h: a.reduce((s, o) => s + o.h + cg, -cg), c: sm ? at : N[k].ty })); let p = -1e9; for (const b of bl) { b.y = Math.max(p, b.c - b.h / 2); p = b.y + b.h + cg; }
         const er = bl.reduce((s, b) => s + b.c - (b.y + b.h / 2), 0) / bl.length; for (const b of bl) b.y += er;
-        for (let i = bl.length - 1, z = R - 2; i >= 0; i--) { bl[i].y = Math.min(bl[i].y, z - bl[i].h); z = bl[i].y - cg; } for (let i = 0, z = 0; i < bl.length; i++) { bl[i].y = Math.max(bl[i].y, z); z = bl[i].y + bl[i].h + cg; }
+        for (let i = bl.length - 1, z = RC - 2; i >= 0; i--) { bl[i].y = Math.min(bl[i].y, z - bl[i].h); z = bl[i].y - cg; } for (let i = 0, z = 0; i < bl.length; i++) { bl[i].y = Math.max(bl[i].y, z); z = bl[i].y + bl[i].h + cg; }
         for (const b of bl) { let z = b.y; for (const o of b.a) { o.ty = z; o.y = snap ? z : z + 10; z += o.h + cg; } }
       }
       for (const b of B) { if (snap) { b.y = b.ty; b.s = b.ts; } else if (b.fresh) b.y = (b.ty ?? 0) - 70; b.fresh = false; }
@@ -428,7 +430,7 @@ if (!window.MKTDevLocked) {
       if (!box || !over) return; edges(); wake(); if (Math.abs(rs.scrollTop - rTop) < 1.5) return; rTop = rs.scrollTop; slide = false; due = performance.now() + HOLD;
     }
     function paint(all) { // the stories and days where they are now; only what is on or near the screen is touched
-      const v = top(), a = v - 400, z = v + (sm ? innerHeight : R) + 400;
+      const v = top(), a = v - 400, z = v + R + 400;
       for (const b of B) { const see = b.o > .02 && b.y + b.h * b.s > a && b.y < z, k = see ? `${b.y.toFixed(2)}|${b.s.toFixed(4)}|${b.o.toFixed(3)}` : ""; if (k === b.k) continue; b.k = k; b.el.style.visibility = see ? "" : "hidden"; if (see) { b.el.style.transform = `translate(0,${b.y.toFixed(2)}px) scale(${b.s.toFixed(4)})`; b.el.style.opacity = b.o.toFixed(3); } }
       if (after) ln.el.style.transform = `translate(0,${ln.y.toFixed(1)}px)`;
       for (const d of days) { const k = d.y.toFixed(1) + "|" + d.h.toFixed(0); if (k !== d.k) { d.k = k; d.el.style.top = d.y.toFixed(1) + "px"; d.el.style.height = d.h.toFixed(0) + "px"; } }
@@ -437,15 +439,15 @@ if (!window.MKTDevLocked) {
       if (to <= 0) return; const d = (b[0] - a[0]) * .52; g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * Math.min(1, to), u = 1 - t, f = (p, q, r, s) => u * u * u * p + 3 * u * u * t * q + 3 * u * t * t * r + t * t * t * s, x = f(a[0], a[0] + d, b[0] - d, b[0]), y = f(a[1], a[1], b[1], b[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
     }
     function draw() {
-      g.clearRect(0, 0, W, R + 400); if (sm || !act || Q <= 0) return; const v = top(), seen = b => b.y + b.h * b.s > v + HD && b.y < v + R;
-      const mid = c => N[c].y, from = b => [w1 + 22, b.y - v + (b.h / 2 + 3) * b.s]; g.lineCap = "round";
-      g.strokeStyle = K.grey; g.lineWidth = 1; trail.forEach((b, i) => { if (!b.show || !seen(b)) return; g.globalAlpha = [.55, .32, .16][i] * b.o * Q; for (const c of b.hit) line(from(b), [x2 - 12, mid(c)]); });
-      g.strokeStyle = K.red; g.lineWidth = 1.8; g.globalAlpha = Q; const a = quiet ? out : act; if (seen(a)) for (const c of LINKS) if (N[c].on) line(from(a), [x2 - 12, mid(c)], ease(P / .55));
-      for (const o of O) if (o.to || quiet) { const q = N[o.k], y = o.y - rs.scrollTop + Math.min(14, o.h / 2), e = over ? Math.min(1, (y - 2) / 14, (R - 6 - y) / 30) : 1; if (e <= 0) continue; g.globalAlpha = Q * e; line([x2 + q.w * q.s + 12, mid(o.k)], [x3 - 12, y], ease((P - .5 - o.i * .07) / .6)); }
+      g.clearRect(0, 0, W, R + 400); if (!act || Q <= 0) return; const v = top(), seen = b => b.y + b.h * b.s > v + HD && b.y < v + R;
+      const mid = c => N[c].y, from = b => [w1 + (sm ? 4 : 22), b.y - v + (b.h / 2 + 3) * b.s]; g.lineCap = "round";
+      g.strokeStyle = K.grey; g.lineWidth = 1; if (!sm) trail.forEach((b, i) => { if (!b.show || !seen(b)) return; g.globalAlpha = [.55, .32, .16][i] * b.o * Q; for (const c of b.hit) line(from(b), [x2 - 12, mid(c)]); });
+      g.strokeStyle = K.red; g.lineWidth = 1.8; g.globalAlpha = Q; const a = quiet ? out : act; if (seen(a) && !sm) for (const c of LINKS) if (N[c].on) line(from(a), [x2 - 12, mid(c)], ease(P / .55));
+      for (const o of O) if (o.to || quiet) { const q = N[o.k], y = o.y - rs.scrollTop + Math.min(14, o.h / 2), e = over ? Math.min(1, (y - 2) / 14, (R - 6 - y) / 30) : 1; if (e <= 0) continue; g.globalAlpha = Q * e; if (sm) { if (seen(a)) line(from(a), [x3 - 6, y], ease((P - .1 - o.i * .07) / .6)); } else line([x2 + q.w * q.s + 12, mid(o.k)], [x3 - 12, y], ease((P - .5 - o.i * .07) / .6)); }
     }
     function frame(now) {
       raf = 0; if (!box || !act) return; const dt = Math.min(.05, (now - last) / 1000 || 0), still = calm(), k = still ? 1 : 1 - Math.exp(-dt * 5.5); last = now; P = still ? 99 : P + dt * (reading ? 1.4 : 1); if (quiet) Q = still ? 0 : Math.max(0, Q - dt * 4); let move = quiet ? Q > 0 : P < 2 + O.length * .07;
-      if (now >= due && !dlg.open) { if (reading) { live(); return wake(); } if (only) { only = null; go(list()[0]); } else { menu(); let y = 0, d; const L = B.filter((b, i) => { if (b.d !== d) { y += HD + (d ? 6 : 0); d = b.d; } const ok = i < 2 || y + b.h * (sm ? 1 : UP) < (sm ? R * .6 : R - 36); y += (b === act && sm ? 90 : b.h) + 18 + (b === after ? LN : 0); return ok; }); go(L[(L.indexOf(act) + 1) % L.length]); } // only the ones on the screen
+      if (now >= due && !dlg.open) { if (reading) { live(); return wake(); } if (only) { only = null; go(list()[0]); } else { menu(); let y = 0, d; const L = B.filter((b, i) => { if (b.d !== d) { y += HD + (d ? 6 : 0); d = b.d; } const ok = i < 2 || y + b.h * (sm ? 1 : UP) < R - 36; y += b.h + 18 + (b === after ? LN : 0); return ok; }); go(L[(L.indexOf(act) + 1) % L.length]); } // only the ones on the screen
          due = now + STEP; move = true; }
       if (over && slide && !reading && !still && !dlg.open && P > 4 && due < now + STEP + 6e3) { // nobody at it: run down slowly, the story stays until the last company was there (30 s at most)
         const z = over - R; if (rTop < z) { if (P < 30) due = Math.max(due, now + 2500); const y = Math.min(z, rTop + dt * Math.max(26, R * .05)); rs.scrollTop = rTop = y; edges(); } move = true; }
@@ -454,9 +456,9 @@ if (!window.MKTDevLocked) {
       B.forEach((b, i) => { to(b, "y", b.ty, .2); to(b, "s", b.ts, .001); to(b, "o", !b.show ? 0 : b === act ? 1 : reading ? .78 : Math.max(.5, .88 - i * .04), .01); }); for (const d of days) to(d, "y", d.ty, .2); if (after) to(ln, "y", ln.ty, .2);
       if (land) { const z = spot(act); land.y += (z - land.y) * (still ? 1 : 1 - Math.exp(-dt * 14)); if (Math.abs(z - land.y) < .5) { land.y = z; } sl.scrollTop = land.y + PAD; lastTop = top(); if (land.y === z) land = null; else move = true; } // it lands on the red spot
       paint();
-      if (!sm) {
-        for (const c of LINKS) { const q = N[c]; to(q, "y", q.ty, .2); to(q, "s", q.ts, .001); q.el.classList.toggle("on", q.on && !quiet && P > .42); q.el.style.transform = `translate(${x2}px,${(q.y - q.hh * q.s / 2).toFixed(2)}px) scale(${q.s.toFixed(4)})`; }
-        for (const o of O) { if (o.to) { to(o, "y", o.ty, .2); o.o = ease((P - .95 - o.i * .07) / .5); } else { o.o -= still ? 1 : dt * 3.5; move = true; } o.el.style.transform = `translate(0,${o.y.toFixed(2)}px)`; o.el.style.opacity = Math.max(0, o.o).toFixed(3); o.el.style.pointerEvents = o.to ? "" : "none"; }
+      {
+        if (!sm) for (const c of LINKS) { const q = N[c]; to(q, "y", q.ty, .2); to(q, "s", q.ts, .001); q.el.classList.toggle("on", q.on && !quiet && P > .42); q.el.style.transform = `translate(${x2}px,${(q.y - q.hh * q.s / 2).toFixed(2)}px) scale(${q.s.toFixed(4)})`; }
+        for (const o of O) { if (o.to) { to(o, "y", o.ty, .2); o.o = ease((P - (sm ? .4 : .95) - o.i * .07) / .5); } else { o.o -= still ? 1 : dt * 3.5; move = true; } o.el.style.transform = `translate(0,${o.y.toFixed(2)}px)`; o.el.style.opacity = Math.max(0, o.o).toFixed(3); o.el.style.pointerEvents = o.to ? "" : "none"; }
         O = O.filter(o => o.to || o.o > 0 || (o.el.remove(), false));
       }
       draw(); if (move) wake(); else { clearTimeout(tm); tm = setTimeout(wake, Math.max(50, due - performance.now())); } // nothing moves: the screen rests until the next step
@@ -467,7 +469,7 @@ if (!window.MKTDevLocked) {
     function show() {
       if (!box || !box.isConnected) {
         stop(); $("#view").innerHTML = `<div class="lv"><div class="lvb"><span class="lvw" role="status"></span><button type="button" class="btn lvp" data-lv="live" hidden></button><span class="lvc"></span>${document.fullscreenEnabled ? '<button type="button" class="btn" data-lv="full">Full screen</button>' : ""}</div><i class="lva" aria-hidden="true"></i><div class="lvs"><canvas aria-hidden="true"></canvas><div class="lvr" aria-label="Companies"><div class="lvq"></div></div><div class="lvl" aria-label="Stories by time"><div class="lvi"><div class="lleft" hidden><span>You left here</span></div><div class="lend" hidden>No older stories</div></div></div></div></div>`;
-        box = $(".lv"); st = $(".lvs"); sl = $(".lvl"); li = $(".lvi"); rs = $(".lvr"); ri = $(".lvq"); over = rTop = 0; rs.addEventListener("scroll", scrolled3, { passive: true }); ln = { el: $(".lleft"), y: 0 }; place0(); since = performance.now(); sl.addEventListener("scroll", scrolled, { passive: true }); reading = quiet = false; land = null; Q = 1; held = lastTop = 0; days = []; g = $(".lvs canvas").getContext("2d"); W = undefined;
+        box = $(".lv"); st = $(".lvs"); sl = $(".lvl"); li = $(".lvi"); rs = $(".lvr"); ri = $(".lvq"); over = rTop = 0; rs.addEventListener("scroll", scrolled3, { passive: true }); ln = { el: $(".lleft"), y: 0 }; place0(); since = performance.now(); sl.addEventListener("scroll", scrolled, { passive: true }); touch = false; for (const [n, v] of [["touchstart", true], ["touchend", false], ["touchcancel", false]]) sl.addEventListener(n, e => { touch = v || e.touches.length > 0; if (quiet) settle(); }, { passive: true }); reading = quiet = false; land = null; Q = 1; held = lastTop = 0; days = []; g = $(".lvs canvas").getContext("2d"); W = undefined;
         for (const c of LINKS) { const el = document.createElement("button"); el.type = "button"; el.className = "lk2"; el.dataset.lv = "k"; el.dataset.id = c; el.textContent = c; st.append(el); N[c] = { el, y: 0, s: 1 }; }
         size(); eye.observe(st); tick2(); clock = setInterval(() => { tick2(); look(); }, 1e3); due = performance.now() + STEP + 2e3;
         document.fonts?.load("500 20px Newsreader").then(() => document.fonts.load("italic 400 20px Newsreader")).then(() => box && size()).catch(() => {});
@@ -481,12 +483,11 @@ if (!window.MKTDevLocked) {
       if (a === "all" || a === "live") live();
       else if (a === "days") { const h = b.parentNode, was = h.classList.contains("open"); menu(); if (was) return; if (reading) hold(); else due = Math.max(due, performance.now() + HOLD); h.classList.add("open"); b.setAttribute("aria-expanded", "true"); const cur = h.parentNode; h.insertAdjacentHTML("beforeend", `<div class="ldm">${days.map(d => `<button type="button" data-lv="day" data-id="${d.d}"${d.el === cur ? ' aria-current="date"' : ""}>${dayName(d.d)}<em>${d.n}</em></button>`).join("")}</div>`); }
       else if (a === "day") jump(id);
-      else if (a === "s") { const x = B.find(x => x.e.id === +id); go(x); if (!sm) { const v = top(); if (reading || x.ty + x.h * x.ts > v + R || x.ty - HD < v) { reading = true; back(); place(); land = { y: v }; wake(); } } hold(); }
+      else if (a === "s") { const x = B.find(x => x.e.id === +id); go(x); { const v = top(); if (reading || x.ty + x.h * x.ts > v + R || x.ty - HD < v) { reading = true; back(); place(); land = { y: v }; wake(); } } hold(); }
       else { only = a === "k" ? { k: id } : { c: +id }; trail = []; menu(); if (reading) live(true); go(list()[0]); setTop(0); lastTop = 0; hold(); }
     });
     document.addEventListener("fullscreenchange", () => { if (!box) return; const b = $('[data-lv="full"]'); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; size(); awake(); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) return; place0(); if (box) { since = performance.now(); awake(); wake(); if (B.length) { place(); } } });
-    addEventListener("scroll", () => box && sm && scrolled(), { passive: true });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && box) menu(); });
     addEventListener("resize", () => box && !(sm && st.clientWidth === W) && size()); // a phone's address bar sliding away is not a new size
     return { show, stop, unseen, synced };
