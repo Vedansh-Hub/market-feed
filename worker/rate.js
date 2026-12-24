@@ -324,7 +324,12 @@ export class Rater {
         if (sep && this.env.AI_SCREEN !== "0") {
           const s = await this.run({ ...job, kind: "screen" });
           if (s && s.screen === "routine") return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1 } };
-          if (s && (s.screen === "off" || s.screen === "politics")) return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1, off: s.screen } }; // kept off the live feed
+          const away = x => x && (x.screen === "off" || x.screen === "politics");
+          if (away(s)) { // asked twice (~0.5 s more, only for these ~65 a day): hidden only if Haiku says so both times, else shown
+            const again = await this.run({ ...job, kind: "screen" });
+            if (!away(again)) return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1 } };
+          }
+          if (away(s)) return { id: it.id, ai: { l: "normal", w: "", t: s.t, sc: 1, off: s.screen } }; // kept off the live feed
           if (s) {
             const ai = await this.run(job);
             if (ai) ai.t = s.t;
