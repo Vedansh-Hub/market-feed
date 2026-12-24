@@ -429,10 +429,13 @@ export async function pibSearch(db, q) {
   const ws = [...new Set(String(q || "").slice(0, 100).toLowerCase().split(/\s+/).filter(w => w.length >= 2))].slice(0, 8);
   if (!ws.length) return { q: "", items: [], total: 0 };
   const esc = w => "%" + w.replace(/[\\%_]/g, c => "\\" + c) + "%";
-  // "#coal" / "#psu_banks" = a feed tag the AI gave (tap a tag on the page); other words = title or ministry.
+  // "#coal" / "#psu_banks" = a feed tag the AI gave (tap a tag on the page); other words = title, ministry, or the AI's
+  // Highlights, one-line why, area and tags (owner, 24 Dec); the same places as the page's own filter.
+  const ai = k => `COALESCE(json_extract(ai, '$.${k}'), '')`;
+  const text = `title || ' ' || ministry || ' ' || CASE WHEN json_valid(ai) THEN ${["s", "w", "a", "t"].map(ai).join(" || ' ' || ")} ELSE '' END`;
   const tagOf = w => w.slice(1).replace(/_/g, " ").toUpperCase();
-  const where = ws.map(w => w[0] === "#" ? "ai LIKE ?" : "(LOWER(title) LIKE ? ESCAPE '\\' OR LOWER(ministry) LIKE ? ESCAPE '\\')").join(" AND ");
-  const args = ws.flatMap(w => w[0] === "#" ? [`%"${tagOf(w).replace(/["%_\\]/g, "")}"%`] : [esc(w), esc(w)]);
+  const where = ws.map(w => w[0] === "#" ? "ai LIKE ?" : `LOWER(${text}) LIKE ? ESCAPE '\\'`).join(" AND ");
+  const args = ws.flatMap(w => w[0] === "#" ? [`%"${tagOf(w).replace(/["%_\\]/g, "")}"%`] : [esc(w)]);
   const total = (await db.all(`SELECT COUNT(*) AS n FROM pib WHERE ${where}`, ...args))[0]?.n || 0;
   const items = (await db.all(`SELECT id, day, title, ministry, seen, ai FROM pib WHERE ${where} ORDER BY day DESC, id DESC LIMIT ${SEARCH_CAP}`, ...args))
     .map(r => ({ id: r.id, day: r.day, title: r.title, ministry: r.ministry, seen: r.seen, ai: r.ai ? JSON.parse(r.ai) : null }));

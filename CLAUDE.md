@@ -963,6 +963,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (older notes about `.tools` / `#tright` rows on /chat are history). Title row = search · rules (book, `#rules`, opens a `.pop` card) · − / + · on devices with
   adminKey a four-squares menu (`#adminBtn` → `#adminMenu`: Post as MKT Flash switch, Slow mode Off/10 s/30 s/1 min, Start a poll, Starred). A new admin tool = one more
   `.arow` there. Members' "★ n" sits after search; slow mode shows to members as the message box's hint. Phones: search + rules also in half height.
+- **One search rule everywhere (owner, 24 Dec: "railway PLI" found nothing, "PLI" was only in our Highlights and tag):** every word,
+  in any order, in the headline, the site's summary, our Highlights (only where the page shows them) and the tags. Live feed `searchIn`; Archive
+  `searchText` (D1 column `text`; raise `TEXT_V` when it changes: `refreshTexts` updates stored rows, ~1,500 a minute, in the timer); PIB (page +
+  `pibSearch`); Notebook; Radar's Watchlist; Topics / Sources panels; Console lists. Insights and Chat already worked so. A site's NAME is not
+  searched (every ET headline would answer "economic"). The Archive shows the Highlights / tag line when a word was found only there
+  (`foundIn`). Letters inside a word still count ("ate" finds "rate", owner 18 Dec), so "PLI" also finds "supplies". No AI, $0.
 - **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →

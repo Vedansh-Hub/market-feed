@@ -490,7 +490,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const src = S ? found.items : data.items;
     const base = src.filter(it => filter === "a" || isMk(it));
     const shown = base.filter(it => (!ministry || it.ministry === ministry) &&
-      (!w.length || w.every(x => (it.title + " " + it.ministry + " " + (it.ai?.w || "") + " " + (it.ai?.a || "") + " " + (it.ai?.s || "") + " " + (it.ai?.t || []).map(tagKey).join(" ")).toLowerCase().includes(x))));
+      (!w.length || w.every(x => (it.title + " " + it.ministry + " " + (it.ai?.w || "") + " " + (it.ai?.a || "") + " " + (it.ai?.s || "") + " " + (it.ai?.t || []).map(t => t + " " + tagKey(t)).join(" ")).toLowerCase().includes(x))));
     const all = ministries(src);
     if (ministry && !all.some(([m]) => m === ministry)) ministry = "";
     // Stats

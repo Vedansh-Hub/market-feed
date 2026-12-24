@@ -35,8 +35,32 @@ const SCHEMA = [
 ];
 export async function ensureSchema(db) { for (const s of SCHEMA) await db.run(s); }
 
-// What a search looks in: the headline and its summary (as before), lower case.
-export function searchText(it) { return (it.title + " " + (it.summary || "")).toLowerCase(); }
+// What a search looks in, lower case: the headline, the site's summary, our Highlights (only where the page shows
+// them: Important / Notable) and the AI's tags (owner, 24 Dec: "railway PLI" found nothing). Same places as the
+// live feed's search box. Changing this = raise TEXT_V, so stored headlines are brought up to date.
+const TEXT_V = "2";
+export function searchText(it) {
+  const ai = it.ai || {}, s = (ai.l === "major" || ai.l === "notable") && ai.sv >= 2 ? ai.s : "";
+  return [it.title, it.summary, s, (ai.t || []).join(" ")].filter(Boolean).join(" ").toLowerCase();
+}
+// Headlines stored before a change of searchText: a few hundred a minute, only rated ones, then never again.
+async function refreshTexts(db, chunks = 6, size = 250) {
+  const v = (await db.all("SELECT v FROM meta WHERE k = 'text_v'"))[0]?.v || "";
+  if (v === TEXT_V) return 0;
+  let at = v.startsWith(TEXT_V + ":") ? +v.slice(TEXT_V.length + 1) : 0, n = 0;
+  for (let c = 0; c < chunks; c++) {
+    const rows = await db.all(`SELECT rowid AS r, json, text FROM items WHERE rowid > ? AND json LIKE '%"ai":{%' ORDER BY rowid LIMIT ?`, at, size);
+    const stmts = rows.map(r => [r.r, searchText(JSON.parse(r.json)), r.text]).filter(([, now, old]) => now !== old)
+      .map(([r, now]) => ["UPDATE items SET text = ? WHERE rowid = ?", [now, r]]);
+    n += stmts.length;
+    const done = rows.length < size;
+    if (rows.length) at = rows[rows.length - 1].r;
+    stmts.push(["INSERT OR REPLACE INTO meta (k, v) VALUES ('text_v', ?)", [done ? TEXT_V : `${TEXT_V}:${at}`]]);
+    await db.batch(stmts);
+    if (done) break;
+  }
+  return n;
+}
 
 // A stored headline, cleaned the way the hub cleans it when it loads.
 function clean(json) {
@@ -76,7 +100,8 @@ export async function syncArchive(db, fetchChanges, { pages = 20, pageSize = 250
     if (rows.length < pageSize) { caughtUp = true; break; }
   }
   if (caughtUp) await db.batch([["INSERT OR IGNORE INTO meta (k, v) VALUES ('ready', ?)", [new Date().toISOString()]]]);
-  return { copied, caughtUp, cursor: cur };
+  const retexted = caughtUp ? await refreshTexts(db) : 0;
+  return { copied, caughtUp, cursor: cur, retexted };
 }
 
 // Delete headlines older than KEEP_DAYS (the Worker calls this once an hour).
@@ -91,7 +116,7 @@ export async function archiveReady(db) {
 
 // The archive page's question, answered the same way the hub did: headlines published
 // up to `until`, newest first, PAGE at a time (`after` = where the last page ended),
-// only those whose headline or summary contains every word of `q`.
+// only those whose text (searchText) contains every word of `q`.
 // Added 18 Dec (365-day archive, owner): `from` / `to` (ISO times) narrow it to a month,
 // a day or any range (from inclusive, to exclusive); `counts=1` adds `days`: how many
 // matches each day (India time) has, over the whole snapshot (ignoring from/to), for the

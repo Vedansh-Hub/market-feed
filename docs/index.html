@@ -1170,8 +1170,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       <div class="gcard">
         <h3>Finding news</h3>
         <dl>
-          <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, then Policy, PIB, Insights, Signals, Radar, Chat) takes you everywhere, and every other page carries the same menu at its top. On a phone, the round button at the bottom, in the middle, opens the list of pages (on Chat it sits at the top). Tap the magnifier: a box opens and filters the headlines on the page as you type (headline and summary). ✕ closes it and shows everything again.</dd>
-          <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days. Pick a month, a day or your own dates. Ctrl + click opens it in a new tab, so your live page keeps running.</dd>
+          <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, then Policy, PIB, Insights, Signals, Radar, Chat) takes you everywhere, and every other page carries the same menu at its top. On a phone, the round button at the bottom, in the middle, opens the list of pages (on Chat it sits at the top). Tap the magnifier: a box opens and filters the headlines on the page as you type. It looks in the headline, the summary, our Highlights and the tags, and your words can be in any order. ✕ closes it and shows everything again.</dd>
+          <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days, in the same places. Pick a month, a day or your own dates. Ctrl + click opens it in a new tab, so your live page keeps running.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path class="rd" d="M10.4 3.9h5v8.3l-2.5-2-2.5 2z" fill="#c0392f" stroke="none"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark (with their Important/Notable mark and highlights), your own notes, and what you saved from PIB, Policy and Insights, each in its own tab. Kept on this device; turn on sync (the cloud at the top) to have it on all your devices.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. It opens beside the feed (on a phone, over its lower half), so headlines keep coming while you talk. On a phone, drag its top up for full screen or down to close. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked. Tap a message (or its ⋯ on a laptop) to reply, react or copy it.</dd>
           <dt>Policy</dt><dd>The Govt. Policy Tracker: Indian government schemes, rules, missions and tax and trade policy, each with the listed companies it touches. “What's new” shows what changed this month, “Upcoming” what's coming. Any entry can be shared as a picture. Updated every month. Exposure maps, not recommendations.</dd>
@@ -1810,24 +1810,30 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh");
   }
 
+  // Search (owner, 24 Dec: "railway PLI" found nothing): every word, in any order, in the headline, the site's
+  // summary, our Highlights or the tags. Same rule in the Archive (worker/archive.js searchText).
+  const wordsOf = s => s.toLowerCase().split(/\s+/).filter(Boolean);
+  const hasWords = (text, ws) => { const t = text.toLowerCase(); return ws.every(w => t.includes(w)); };
+  const searchIn = it => [it.title, it.summary, (it.hot || it.soft) && aiSumOf(it)?.s, it.tags.join(" ")].filter(Boolean).join(" ");
+
   // Your current view: section, sources, topics, Important only, search.
   function inView(it) {
-    const s = q.trim().toLowerCase();
+    const ws = wordsOf(q);
     return (sel === "All" || sectionsOf(it).includes(sel)) &&
       (!sites.size || sites.has(it.site)) &&
       (!topics.size || it.tags.some(t => topics.has(t))) &&
       (!impOnly || (impOnly === 2 ? it.hot : it.imp)) &&
-      (!s || (it.title + " " + it.summary).toLowerCase().includes(s));
+      (!ws.length || hasWords(searchIn(it), ws));
   }
   const filtered = () => sel !== "All" || sites.size || topics.size || impOnly || q.trim();
   // The away card names the view: "in Notable" / "in Important" when that switch is the only filter (owner, 23 Dec).
   const viewName = () => sites.size || topics.size || q.trim() || (sel !== "All" && impOnly) ? "in your view"
     : impOnly ? (impOnly === 2 ? "in Important" : "in Notable") : sel !== "All" ? `in ${sel}` : "in your view";
   function shown() {
-    const s = q.trim().toLowerCase();
+    const ws = wordsOf(q);
     const pass = it => inView(it) &&
       (!awayImp || (it.hot && !it.dateOnly && it.date.getTime() > awayMark && it.date.getTime() <= awayBack)) &&
-      (!s || (it.title + " " + it.summary).toLowerCase().includes(s));
+      (!ws.length || hasWords(searchIn(it), ws));
     const onPage = new Set(items);
     // A later copy of a story is hidden when the first one is shown.
     return items.filter(it => pass(it) && !(it.group !== it && onPage.has(it.group) && pass(it.group)))
@@ -1916,9 +1922,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // Search words highlighted in headlines and summaries. The text is split
   // around the matches first and each piece escaped, so it stays safe.
   function hl(text) {
-    const s = q.trim();
-    if (!s) return esc(text);
-    const re = new RegExp(`(${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi");
+    const ws = wordsOf(q);
+    if (!ws.length) return esc(text);
+    const re = new RegExp(`(${ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
     return String(text).split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
   }
 
@@ -2072,7 +2078,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${(it.hot || it.soft) && aiSumOf(it) ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">Highlights</span> ${hl(aiSumOf(it).s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
           ${dupsHtml(it)}
-          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}${ICON_EXT}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${esc(t)}</span>`).join("")}</div>
+          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}${ICON_EXT}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${hl(t)}</span>`).join("")}</div>
         </div>
         <div class="acts${teacher() ? " two" : ""}">
           ${teacher() ? flagsHtml(it) : ""}
@@ -2145,9 +2151,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   let topicCounts = {};
   const KIND_DOT = { corp: "#2f7637", pol: "#69479e", idx: "#2f5d9e", glb: "#9c3a5a", com: "#8f5f17", fx: "#1f7469", sec: "#6b7280" };
   function renderTopicPanel(keepFocus) {
-    const f = topicSearch.trim().toLowerCase();
+    const f = wordsOf(topicSearch);
     const groups = KINDS.map(([k, name]) => {
-      const chips = allTags().filter(([l, kind]) => kind === k && (topicCounts[l] || topics.has(l)) && (!f || l.toLowerCase().includes(f)))
+      const chips = allTags().filter(([l, kind]) => kind === k && (topicCounts[l] || topics.has(l)) && hasWords(l, f))
         .map(([l]) => `<button class="tchip tag ${k}" data-t="${esc(l)}" aria-pressed="${topics.has(l)}">${esc(l)} <small>${topicCounts[l] || 0}</small></button>`).join("");
       return chips ? `<div class="tp-group"><h4><i style="background:${KIND_DOT[k]}"></i>${esc(name)}</h4><div class="tp-chips">${chips}</div></div>` : "";
     }).join("");
@@ -2217,8 +2223,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       `<div class="tp-head tp-find"><input id="siteFind" type="search" placeholder="Find a source" aria-label="Find a source" autocomplete="off"></div><div class="tp-body"></div>`;
     panel.querySelector(".tp-btns").innerHTML = (sites.size ? `<button data-tp="all">Select all</button>` : "") +
       (sites.has(NO_SITES) ? "" : `<button data-tp="none">Deselect all</button>`) + `<button data-tp="done">Done</button>`;
-    const f = siteSearch.trim().toLowerCase();
-    const body = grouped.map(([g, names]) => [g, names.filter(n => !f || (n + " " + (SITE_SECTIONS[n] || "")).toLowerCase().includes(f))]).filter(([, n]) => n.length)
+    const f = wordsOf(siteSearch);
+    const body = grouped.map(([g, names]) => [g, names.filter(n => hasWords(n + " " + (SITE_SECTIONS[n] || ""), f))]).filter(([, n]) => n.length)
       .map(([g, names]) => `<div class="tp-group"><h4>${esc(g)}</h4><div class="srows">${names.map(row).join("")}</div></div>`).join("");
     panel.querySelector(".tp-body").innerHTML = body || `<p class="tp-none">No sources match “${esc(siteSearch)}”.</p>`;
     for (const img of $("#sitePanel").querySelectorAll(".slogo img")) img.addEventListener("error", () => { // no icon: initials as before

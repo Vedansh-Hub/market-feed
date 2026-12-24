@@ -177,6 +177,9 @@ const { parseFeed } = await import("../worker/worker.js").catch(() => ({}));
 if (parseFeed) { const its = parseFeed(xml, { site: "PIB", section: "Economy" }); ok(its.length === 1 && its[0].id === "pib:11" && its[0].published === "2026-12-19T05:00:00.000Z", "the hub reads it like any feed (time = first seen)"); }
 const tagHit = await pibAnswer(d3, new URLSearchParams("q=#shipping_%26_ports"));
 ok(tagHit.total === 3, `tag search finds all three (${tagHit.total})`);
+{ // plain words look in the Highlights and tags too, in any order (owner, 24 Dec)
+  const w = await pibAnswer(d3, new URLSearchParams("q=ports+shipping")), s = await pibAnswer(d3, new URLSearchParams("q=scheme+manufacturing+running"));
+  ok(w.total >= 3, `tag words without # (${w.total})`); ok(s.items.some(i => String(i.id) === "11"), "words of the Highlights find the release"); }
 { const b0 = (await briefsDue(d3, new Date("2026-12-20T02:00:00Z"))).length;
   await d3.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('pib_brief_v', '1')", []]]);
   const b1 = await briefsDue(d3, new Date("2026-12-20T02:00:00Z"));

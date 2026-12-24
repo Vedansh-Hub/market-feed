@@ -131,6 +131,26 @@ check(JSON.parse(arcDb.prepare("SELECT json FROM items WHERE id = ?").get(sample
 r = await syncArchive(arc, fetchChanges);
 check(r.copied === 0 && r.caughtUp, "nothing new = nothing copied");
 
+// Highlights and tags are searched too (owner, 24 Dec), also on headlines stored before that.
+const pli = { ...sample[3], id: "pli", title: "Budget 2027: Railways weighs incentives", summary: "", published: new Date(now).toISOString(),
+  ai: { l: "notable", w: "", t: ["RAILWAYS", "PLI"], s: "A scheme covering wheels and axles.", sv: 3 } };
+const plain = { ...pli, id: "plain", title: "Another story", ai: { l: "normal", t: ["STEEL"], s: "Hidden axles text.", sv: 3 } };
+for (const it of [pli, plain]) hubDb.prepare("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)").run(it.id, it.published, JSON.stringify(it), rev + 1);
+await syncArchive(arc, fetchChanges);
+const find = async q => (await searchArchive(arc, new URL("https://x/archive?q=" + encodeURIComponent(q)).searchParams)).items.filter(it => ["pli", "plain"].includes(it.id)).map(it => it.id).join();
+const all4 = async when => {
+  check(await find("PLI railway") === "pli", when + ": a tag and the headline, words in any order");
+  check(await find("axles") === "pli", when + ": Highlights, only where the page shows them");
+  check(await find("steel") === "plain", when + ": tag of a normal headline");
+};
+await all4("new");
+for (const it of [pli, plain]) arcDb.prepare("UPDATE items SET text = ? WHERE id = ?").run((it.title + " " + it.summary).toLowerCase(), it.id); // as stored before 24 Dec
+check(await find("axles") === "", "old text really is old");
+arcDb.prepare("DELETE FROM meta WHERE k = 'text_v'").run();
+check((await syncArchive(arc, fetchChanges)).retexted === 2, "old headlines brought up to date");
+await all4("old");
+check((await syncArchive(arc, fetchChanges)).retexted === 0, "only once");
+
 // Pruning: 365 days after the oldest, everything older goes (index included).
 await pruneArchive(arc, now + 366 * 864e5 - (DAYS - 10) * 864e5); // KEEP_DAYS = 365
 const left = arcDb.prepare("SELECT COUNT(*) AS n FROM items").get().n;

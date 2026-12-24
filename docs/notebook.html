@@ -455,7 +455,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
   const matches = it => {
     if (src && (isNote(it) || siteOf(it) !== src)) return false;
     if (lab && !labelsOf(it).some(l => lkey(l) === lab)) return false;
-    const hay = [it.title, it.summary, it.site, siteOf(it), it.note, it.text, it.ai?.s, it.ai?.l === "major" ? "important" : it.ai?.l, labelsOf(it).join(" ")].join(" ").toLowerCase();
+    const hay = [it.title, it.summary, it.site, siteOf(it), it.note, it.text, it.ai?.s, it.ai?.l === "major" ? "important" : it.ai?.l, labelsOf(it).join(" "), (it.tags || []).join(" ")].join(" ").toLowerCase();
     return words().every(w => hay.includes(w));
   };
   const plural = (n, one, many) => `<b>${n.toLocaleString("en-IN")}</b> ${n === 1 ? one : many}`;

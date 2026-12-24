@@ -1112,7 +1112,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   function renderList() {
     const el = $("#list"); if (!el) return;
     const t = q.trim().toLowerCase().replace(/^@/, "");
-    const rows = !t || !FINDABLE.includes(view) ? data.rows : data.rows.filter(r => [r.name, r.handle, r.rid, r.action, r.note, r.reason].some(v => String(v || "").toLowerCase().includes(t)));
+    const rows = !t || !FINDABLE.includes(view) ? data.rows : data.rows.filter(r => { const all = [r.name, r.handle, r.rid, r.action, r.note, r.reason].filter(Boolean).join(" ").toLowerCase(); return t.split(/\s+/).every(w => all.includes(w)); });
     el.innerHTML = rows.length ? rows.map(row).join("") : `<div class="empty">${t ? "No match." : view === "requests" ? "No requests waiting." : view === "room" ? "No messages in the last 30 days." : view === "reports" ? "No reports." : "Nothing here."}</div>`;
     const n = $("#findN"); if (n) n.textContent = t ? `${rows.length} of ${data.rows.length}` : `${data.rows.length}`;
   }
