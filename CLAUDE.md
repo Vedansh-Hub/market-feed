@@ -966,8 +966,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   innerWidth and scrollY are screen px: divide by `MKTSize().z` before writing a style. "Little room" = html.laymid (layout ≤1,150), not a
   media query. Hidden in old browsers that count zoomed positions differently (`SIZE_OK`). Chat default 26% of the page (360-480), drag up to
   640 on big screens. Test: test/check-size.mjs (Playwright, local). Notes saying "inside the 1,240 page" are history.
-- **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
-  PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
+- **Page widths on computers (owner, 24 Dec; replaces "1,240 px everywhere"):** every side page fills the screen too, set in ONE place, docs/menu.js
+  (`html.mmenu:not(.mchat) .wrap{max-width:none}`, text lines ≤1,100 px), so logo and icons don't jump from page to page. Chat's full page keeps its
+  900 px column under a full-width header (--pgw). Console keeps its own two cards (1,480). The size slider is only on the live feed. Phones unchanged.
 - **Tapping a headline on phones (owner, 24 Dec: "doesn't feel like clicking a link"; picked "Press + arrow" from a try-it page,
   project files headline-tap/; page-only, touch screens only):** the row presses in under the finger (`.tap.press`), ↗ after the source
   (`ICON_EXT`), opened headlines faded (`.opened`; localStorage "openedIds", newest 500, device only). The link is never delayed.

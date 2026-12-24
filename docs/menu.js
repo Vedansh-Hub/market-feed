@@ -83,8 +83,10 @@ html.mmenu header>a.back:not(.adm){display:none}
    else that sticks to the top of a page starts below it (top:var(--pgh,0px)), and jumps stop below it (scroll-padding); narrower pages (Chat) get a full-width header too */
 @media(min-width:821px){html.mmenu{scrollbar-gutter:stable}
 html.mmenu{--pgh:63px}html.mmenu:not(.mchat){scroll-padding-top:var(--pgh)}
-html.mmenu header{position:sticky;top:0;z-index:12;background:var(--pgbar,var(--panel));box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{top:-4px;height:67px;padding-top:16px}
+html.mmenu header{position:sticky;top:0;z-index:12;background:var(--pgbar,var(--panel));box-sizing:border-box;height:63px;margin:0 min(0px,(100% - var(--pgw,100vw))/2)}html.mflat header{top:-4px;height:67px;padding-top:16px}
 html.mmenu header>.brand{margin-right:auto}
+html.mmenu:not(.mchat) .wrap{max-width:none} /* pages fill the screen like the live feed (owner, 24 Dec); lines of text stop at a comfortable length */
+html.mmenu .item :is(h3,p,.aisum),html.mmenu .kv .v{max-width:1100px}
 html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
 html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
 @media(min-width:821px) and (max-width:1130px){html.mchat header>.adm{display:none!important}} /* no room beside the row; the Console is one tap from the live feed */
@@ -129,6 +131,7 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
     row.className = "pg-mrow"; row.setAttribute("aria-label", "Pages"); row.innerHTML = PAGES.map(p => (GROUPS.includes(p[0]) ? '<i class="pg-ms" aria-hidden="true"></i>' : "") + item(p)).join("");
     head.querySelector(".brand").after(row);
     html.classList.add("mmenu"); html.classList.toggle("mchat", chat);
+    const full = () => html.style.setProperty("--pgw", html.clientWidth + "px"); full(); addEventListener("resize", full); // Chat's header reaches both edges
     html.classList.toggle("mflat", !parseFloat(getComputedStyle(head.parentElement).borderTopWidth));
   } else html.classList.add("mhome");
 

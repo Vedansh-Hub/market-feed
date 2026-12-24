@@ -13,7 +13,7 @@
 .madeby a svg{width:11px;height:11px;margin-left:4px;flex:none}
 .madeby a:hover{filter:brightness(1.12)}
 .madeby a:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
-#toTop{all:unset;box-sizing:border-box;position:fixed;right:max(20px,calc((100vw - 1240px) / 2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;
+#toTop{all:unset;box-sizing:border-box;position:fixed;right:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;
   border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .2s,transform .2s}
 #toTop[hidden]{display:grid;opacity:0;transform:translateY(12px);pointer-events:none}
 #toTop:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
