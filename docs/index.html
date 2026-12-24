@@ -36,6 +36,19 @@
 <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
   // Reading view: Compact unless the reader picked another in the Aa menu (owner, 16 Dec).
   const v = localStorage.getItem("view") || "compact"; if (["large", "compact", "headlines"].includes(v)) document.documentElement.dataset.view = v; } catch { document.documentElement.dataset.view = "compact"; }</script>
+<script>
+/* Text size (Aa menu; owner, 24 Dec): 70-130 %, this device only, set before the first paint. Computers: the whole page and the
+   chat beside it (--wz; never so big that the layout has less than 1001 px); phones and tablets: the headlines (--iz). */
+window.MKTSize = () => {
+  let v = 100; try { v = +localStorage.getItem("fontSize") || 100; } catch {}
+  v = Math.min(130, Math.max(70, v));
+  const wide = matchMedia("(min-width:1001px)").matches, z = wide ? Math.min(v / 100, Math.max(1, innerWidth / 1001)) : 1, d = document.documentElement.style;
+  d.setProperty("--wz", z); d.setProperty("--iz", wide ? 1 : v / 100);
+  document.documentElement.classList.toggle("laymid", wide && innerWidth / z <= 1150); // little room, counted in the page's own px
+  return { v, z };
+};
+MKTSize();
+</script>
 <!-- Fonts served from our own site (16 Dec): Inter, one variable file for all weights (400-700 used), plus a tiny file for ₹ and other currency signs. -->
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -54,7 +67,10 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+.wrap{max-width:1240px;margin:0 auto;background:var(--panel);min-height:calc(100vh/var(--wz,1));border-top:4px solid var(--red);zoom:var(--wz,1)}
+/* Computers: the page fills the screen, lines of text stop at a comfortable length, share/flags/save in one line so a row is
+   only as tall as its text (owner, 24 Dec, draft B, project files chat/full-screen/). A very narrow feed keeps the column. */
+@media(min-width:1001px){.wrap{max-width:none}.item h3,.item p{max-width:1100px}html:not(.chatslim) .item .acts{flex-direction:row;gap:4px}}
 
 /* Top bar */
 .top{position:sticky;top:0;z-index:5;background:var(--panel);display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
@@ -528,16 +544,17 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 .older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}.older.sparse{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 20px}.older.sparse b{color:var(--ink)}
 .since{display:flex;align-items:center;gap:12px;margin:0;padding:10px 20px;font-size:13px;font-weight:700;color:light-dark(#2f5d9e,#93b5e6);background:light-dark(#eef3fb,#18202b);text-align:center}
 .since::before,.since::after{content:"";flex:1;min-width:16px;height:2px;border-radius:1px;background:currentColor;opacity:.45}
-#toTop{position:fixed;right:max(20px,calc((100vw - 1240px) / 2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
+#toTop{position:fixed;right:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
   background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .2s,transform .2s}
 #toTop[hidden]{display:grid;opacity:0;transform:translateY(12px);pointer-events:none}
 #toTop svg{width:22px;height:22px}
 /* Chat beside the feed (owner, 24 Dec; computers ≥1001 px): the panel stands INSIDE the page, its right edge in line with the
    page's (he found it spilling into the empty edge inconsistent), and runs up to the very top (his pick "D" of 4, same day:
    use the space above it). The top bar shares the page's narrower width meanwhile; chatTop() moves its parts. */
-#chatPane{position:fixed;z-index:4;top:var(--cpt,4px);bottom:0;right:var(--cpr,0px);width:var(--cpw,360px);background:var(--panel);border-left:1px solid var(--line)}
+#chatPane{position:fixed;z-index:4;top:var(--cpt,4px);bottom:0;right:0;width:calc(var(--cpw,360px)*var(--wz,1));background:var(--panel);border-left:1px solid var(--line)}
 #chatPane[hidden]{display:none}
 #chatPane iframe{position:relative;display:block;width:100%;height:100%;border:0}
+@media(min-width:1001px){#chatPane iframe{width:calc(100%/var(--wz,1));height:calc(100%/var(--wz,1));transform:scale(var(--wz,1));transform-origin:0 0}} /* same size as the page */
 #chatPane .cwait{position:absolute;inset:0;display:grid;place-items:center;color:var(--grey);font-size:13.5px}
 #chatPane .cgrip{position:absolute;z-index:1;left:-6px;top:0;bottom:0;width:11px;cursor:col-resize;touch-action:none}
 #chatPane .cgrip::after{content:"";position:absolute;left:4px;top:calc(50% - 20px);width:3px;height:40px;border-radius:2px;background:var(--grey);opacity:.4}
@@ -561,8 +578,8 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
   /* little room (small window or a wide chat): the switch goes back up, the status gets its own line */
   html.chatslim .status{order:3;width:100%}
   html.chatmid .top{column-gap:10px}html.chatmid .tools{gap:2px}html.chattight .lvl button{padding:4px 7px}html.chattight .tools .icon{width:34px}
-  html.chatopen #more{left:calc(var(--cpr,0px) + (100vw - 2*var(--cpr,0px) - var(--cpw,360px))/2)}
-  html.chatopen #toTop{right:calc(max(0px,(100vw - 1240px)/2) + var(--cpw,360px) + 20px)}
+  html.chatopen #more{left:calc((100% - var(--cpw,360px))/2)}
+  html.chatopen #toTop{right:calc(var(--cpw,360px) + 20px)}
 }
 /* "More" (only while the chat is open): the other pages' own icons, as a list under it */
 .search .mtpk{display:inline-flex}
@@ -572,7 +589,7 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 #moreBtn[aria-expanded=true]{background:var(--chip)}
 #moreBtn .rdot{display:none}
 .mtpk:has(.morep .rdot:not([hidden])) #moreBtn .rdot{display:block} /* something new behind it */
-@media(min-width:1001px) and (max-width:1200px){html.chatopen .dhint{display:none}} /* no room beside the date chip */
+html.chatmid .dhint{display:none!important} /* no room beside the date chip */
 /* Phones (owner, 24 Dec, "slides up from below"): the same panel as a sheet over the lower half, headlines running above it;
    full screen (dragged up, or while typing) covers the page, and the chat then shows the newest headline on top. Heights: sheetFit(). */
 html.chatsheet #chatPane{z-index:16;top:auto;left:0;right:0;bottom:0;width:auto;height:55%;border:0;border-radius:18px 18px 0 0;overflow:hidden;box-shadow:0 -8px 34px rgba(0,0,0,.24);transition:height .2s ease;animation:sheetIn .22s ease-out}
@@ -611,7 +628,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .day.today .dchip{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
 .day.today .dchip .dw{font-weight:700}
 .day .dn{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.item{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
+.item{zoom:var(--iz,1);position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);border-left:4px solid transparent}
 @media(hover:hover){.item:hover{background:var(--chip)}}
 .item.hot{border-left-color:var(--red);background:var(--hot)}
 .t{color:var(--grey);font-variant-numeric:tabular-nums;padding-top:1px}
@@ -796,6 +813,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 }
 /* ---------- Reading density: large / normal / compact / headlines only ---------- */
 .aa{font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:16px;letter-spacing:-.01em;line-height:1;font-stretch:normal}
+.fsz{display:grid;gap:10px;padding:12px 2px 14px;border-bottom:1px solid var(--line)}
+.fsz b{display:flex;align-items:center;gap:10px;font-size:14px;min-height:26px}.fsz output{margin-left:auto;font-variant-numeric:tabular-nums}
+.fsz [data-fs="100"]{border:0;background:none;color:light-dark(#1f6feb,#6ea0f0);font:inherit;font-size:13px;font-weight:600;padding:2px 4px;cursor:pointer}.fsz [hidden]{display:none}
+.fsz span{display:flex;align-items:center;gap:12px}.fsz input{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--ink)}
+.fsz span button{width:44px;height:38px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer}.fsz span button:last-child{font-size:17px}
+@media(hover:hover){.fsz span button:hover{background:var(--chip)}}
+.fsz small,.fsh{color:var(--grey);font-size:12.5px}.fsh{font-weight:600;padding:12px 2px 0}
+@media(min-width:1001px){#viewPanel{zoom:calc(1/var(--wz,1))}} /* the slider must not move while you drag it */
 .vopts{display:grid;gap:6px;padding:12px 0 4px}
 .vopt{display:grid;grid-template-columns:22px 1fr;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:none;cursor:pointer}
 @media(hover:hover){.vopt:hover{background:var(--chip)}}
@@ -920,10 +945,8 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   .search{padding:10px 0 4px}
   .search > .filters{padding:0;border:0;flex:none}
 }
-@media(min-width:721px) and (max-width:1150px){
-  /* Medium screens: the header clock shows the time only (the date is above the headlines) */
-  .cdate{display:none}
-}
+html.laymid .cdate{display:none} /* Medium screens: the header clock shows the time only (the date is above the headlines) */
+@media(min-width:721px) and (max-width:1000px){.cdate{display:none}}
 @media(min-width:721px) and (max-width:1000px){
   /* Tablets / small laptops: the status line gets its own row under the logo */
   .status{order:3;width:100%}
@@ -943,9 +966,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .secpk{display:none!important}
 /* Two icon groups (owner, 20 Dec): Search Archive Notebook centred on the screen, the other pages at the right edge,
    the filters (computers ≥1001 px) at the left. A grid with equal outer columns keeps the middle group truly centred. */
-@media(min-width:601px) and (max-width:1150px){.search > .tmore{margin-left:4px}.search > .tmore::before{content:"";width:1px;height:26px;background:var(--line);margin-right:6px}}
+@media(min-width:601px) and (max-width:1000px){.search > .tmore{margin-left:4px}.search > .tmore::before{content:"";width:1px;height:26px;background:var(--line);margin-right:6px}}
+html.laymid .search > .tmore{margin-left:4px}html.laymid .search > .tmore::before{content:"";width:1px;height:26px;background:var(--line);margin-right:6px}
 @media(min-width:601px) and (max-width:760px){.search .tile{min-width:0;padding:4px 5px 3px}.search .tiles{gap:3px}}
-@media(min-width:1001px) and (max-width:1150px){.search .tile{min-width:0;padding:4px 6px 3px}.search .tiles{gap:4px}}
+html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .tiles{gap:4px}
 @media(min-width:1001px){
   .search{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:16px}
   .search > .filters{grid-column:1;justify-self:start}
@@ -1766,7 +1790,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   function scrollToEl(el) {
     if (sheetOn()) { // phones, chat open: into the part above it
       if (sheetMode === "full") sheetSet("half");
-      return scrollBy(0, el.getBoundingClientRect().top - $(".top").getBoundingClientRect().bottom - ($("#feed .day")?.offsetHeight || 0));
+      return scrollBy(0, el.getBoundingClientRect().top - $(".top").getBoundingClientRect().bottom - ($("#feed .day")?.getBoundingClientRect().height || 0));
     }
     const far = Math.abs(el.getBoundingClientRect().top) > 3 * innerHeight;
     el.scrollIntoView({ block: "center", behavior: far || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -2196,9 +2220,27 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const currentView = () => document.documentElement.dataset.view || "normal";
   function renderViewPanel() {
     $("#viewPanel").innerHTML = `<div class="tp-grip"></div><div class="tp-head"><span class="tp-title">Text size</span><button data-tp="done">Done</button></div>` +
-      `<div class="tp-body">${installTop()}<div class="vopts">${VIEWS.map(([v, name, desc]) =>
+      `<div class="tp-body">${installTop()}${sizeRow()}<div class="vopts">${VIEWS.map(([v, name, desc]) =>
         `<button class="vopt" data-v="${v}" aria-pressed="${currentView() === v}"><b>${name}</b><small>${desc}</small></button>`).join("")}</div></div>`;
   }
+  // Size slider: everything together on computers, the headlines on phones. Not offered where the browser counts zoomed
+  // positions its own way (Safari and Chrome from before 2024-25): jumps would land beside the headline.
+  const SIZE_OK = (() => { const e = document.createElement("div"); e.style.cssText = "position:absolute;width:100px;height:1px;zoom:.5"; document.documentElement.append(e); const w = e.getBoundingClientRect().width; e.remove(); return Math.abs(w - 50) < 1; })();
+  const sizeRow = () => { if (!SIZE_OK) return ""; const { v } = MKTSize(), wide = matchMedia("(min-width:1001px)").matches;
+    return `<div class="fsz"><b>Size on this device<button type="button" data-fs="100"${v === 100 ? " hidden" : ""}>Reset</button><output>${v}%</output></b><span><button type="button" data-fs="-5" aria-label="Smaller">A−</button><input type="range" min="70" max="130" step="5" value="${v}" aria-label="Size in percent"><button type="button" data-fs="+5" aria-label="Bigger">A+</button></span><small>${wide ? "Headlines, icons and chat change together." : "Changes the headlines."}</small></div><div class="fsh">How much to show</div>`; };
+  function setSize(v) {
+    v = Math.min(130, Math.max(70, v)); store("fontSize", String(v));
+    const panel = $("#viewPanel"), was = panel.getBoundingClientRect(), pos = readingPos();
+    placePane();
+    const el = pos && itemEl(pos.id); if (el) scrollBy(0, el.getBoundingClientRect().top - pos.top);
+    if (wideRow.matches) { // the menu stays under the pointer while the page changes around it
+      const now = panel.getBoundingClientRect(), [x, y] = (panel.style.translate || "0px 0px").split(" ").map(parseFloat);
+      panel.style.translate = `${x + was.left - now.left}px ${(y || 0) + was.top - now.top}px`;
+    }
+    panel.querySelector(".fsz output").textContent = v + "%"; panel.querySelector(".fsz input").value = v; panel.querySelector('[data-fs="100"]').hidden = v === 100;
+  }
+  $("#viewPanel").addEventListener("input", e => { if (e.target.type === "range") setSize(+e.target.value); });
+  $("#viewPanel").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (b) setSize(b.dataset.fs === "100" ? 100 : MKTSize().v + +b.dataset.fs); });
   function setView(v) {
     if (v === "normal") delete document.documentElement.dataset.view;
     else document.documentElement.dataset.view = v;
@@ -2218,13 +2260,13 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const [b, p] = PICKERS[name];
     const panel = $(p);
     if (name === "topic") { renderTopicPanel(); panel.querySelector("#topicFind").value = topicSearch; }
-    else if (name === "view") { renderViewPanel(); if (!inApp) instSeen(); }
+    else if (name === "view") { panel.style.translate = ""; renderViewPanel(); if (!inApp) instSeen(); }
     else if (name === "sec") renderSecPanel();
     else if (name === "bell") renderBellPanel();
     else if (name === "inst") { renderInstPanel(); instSeen(); }
     else if (name === "site") { renderSitePanel(); panel.querySelector("#siteFind").value = siteSearch; }
     panel.classList.remove("right");
-    if ($(b).getBoundingClientRect().left + panel.offsetWidth > innerWidth - 16) panel.classList.add("right");
+    if ($(b).getBoundingClientRect().left + panel.getBoundingClientRect().width > innerWidth - 16) panel.classList.add("right");
     // Type straight away with a mouse; on touch screens don't pop up the keyboard.
     if ((name === "topic" || name === "site") && matchMedia("(pointer: fine)").matches) panel.querySelector(name === "topic" ? "#topicFind" : "#siteFind").focus({ preventScroll: true });
   }
@@ -2304,7 +2346,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   let moreTile = null;
   function chatTop(on, room) {
     const slim = on && room < 780, box = $(".search .tmore"), sw = $("#imp"), html = document.documentElement;
-    html.classList.toggle("chatslim", slim); html.classList.toggle("chatmid", on && room < 860); html.classList.toggle("chattight", on && room < 600);
+    html.classList.toggle("chatslim", slim); html.classList.toggle("chatmid", on && room < 940); html.classList.toggle("chattight", on && room < 665);
     const home = on && !slim ? $(".filters") : $(".tools");
     if (sw.parentNode !== home) on && !slim ? home.append(sw) : home.prepend(sw);
     if (on === !!moreTile?.isConnected) return;
@@ -2370,10 +2412,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const row = [...$(".search").children].find(e => !e.hidden);
     const q = (row?.firstElementChild || row || $(".search")).getBoundingClientRect(), bar = $(".top").getBoundingClientRect();
     const from = bar.left + 20, to = q.left - 12;
-    if (innerWidth <= 720 || to - from < el.offsetWidth) return;
+    const z = MKTSize().z; // the pill sits inside the page, which may be drawn smaller or bigger
+    if (innerWidth <= 720 || to - from < el.offsetWidth * z) return;
     el.classList.add("beside");
-    el.style.setProperty("--more-x", (from + to) / 2 + "px");
-    el.style.setProperty("--more-y", q.top + q.height / 2 - el.offsetHeight / 2 + "px");
+    el.style.setProperty("--more-x", (from + to) / 2 / z + "px");
+    el.style.setProperty("--more-y", (q.top + q.height / 2) / z - el.offsetHeight / 2 + "px");
   }
   addEventListener("resize", placeMore);
 
@@ -3356,10 +3399,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   const paneWide = matchMedia("(min-width: 1001px)"), paneOn = () => document.documentElement.classList.contains("chatopen");
   const paneSmall = matchMedia("(max-width: 600px)");
   let paneFrame = null, paneTimer = 0;
-  const paneW = w => Math.round(Math.min(480, Math.max(300, w || 360)));
+  // Widths are in the page's own px (before the text size); a big screen allows a wider chat
+  const paneW = w => { const all = innerWidth / MKTSize().z; return Math.round(Math.min(Math.max(480, Math.min(640, all * .4)), Math.max(300, w || Math.min(480, Math.max(360, all * .26))))); };
   function placePane() {
     const s = document.documentElement.style;
-    s.setProperty("--cpr", Math.max(0, (document.documentElement.clientWidth - 1240) / 2) + "px");
     s.setProperty("--cpw", paneW(+store("chatPaneW")) + "px");
     const beside = paneOn() && paneWide.matches;
     chatTop(beside, $(".wrap").clientWidth - paneW(+store("chatPaneW")));
@@ -3367,7 +3410,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     setTopH();
   }
   // The page starts with a 4 px red line that scrolls away: the panel starts under it, then at the very top.
-  const paneTop = () => { if (paneOn()) document.documentElement.style.setProperty("--cpt", Math.max(0, 4 - scrollY) + "px"); };
+  const paneTop = () => { if (paneOn()) document.documentElement.style.setProperty("--cpt", Math.max(0, 4 * MKTSize().z - scrollY) + "px"); };
   addEventListener("scroll", paneTop, { passive: true });
   const paneApi = window.MKTChatPane = {
     draft: "", auto: false, mode: "", // mode: "" beside the feed, "half" / "full" = the sheet on phones
@@ -3467,9 +3510,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   {
     const pane = $("#chatPane"), grip = pane.querySelector(".cgrip"), width = w => { const pos = readingPos(); store("chatPaneW", String(paneW(w))); placePane(); const el = pos && itemEl(pos.id); if (el) scrollBy(0, el.getBoundingClientRect().top - pos.top); };
     grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); pane.classList.add("drag"); });
-    grip.addEventListener("pointermove", e => { if (pane.classList.contains("drag")) width(pane.getBoundingClientRect().right - e.clientX); });
+    grip.addEventListener("pointermove", e => { if (pane.classList.contains("drag")) width((pane.getBoundingClientRect().right - e.clientX) / MKTSize().z); });
     for (const t of ["pointerup", "pointercancel"]) grip.addEventListener(t, () => pane.classList.remove("drag"));
-    grip.addEventListener("keydown", e => { const d = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (d) { e.preventDefault(); width(pane.offsetWidth + d); } });
+    grip.addEventListener("keydown", e => { const d = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (d) { e.preventDefault(); width(pane.offsetWidth / MKTSize().z + d); } });
     const fit = () => { if (sheetMode && paneWide.matches) paneSet(false); paneSet(paneWide.matches && store("chatPane") === "1", { auto: true, keep: true }); };
     fit(); paneWide.addEventListener("change", fit); addEventListener("resize", placePane);
     pane.querySelector(".cx").addEventListener("click", paneApi.close);

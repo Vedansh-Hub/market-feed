@@ -52,7 +52,7 @@ const wide = page => page.evaluate(() => document.documentElement.scrollWidth - 
 
 const only = process.argv[3]; // "wide" or "phone": just that half
 if (only !== "phone") {
-for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [1001, "light"]]) {
+await Promise.all([[1920, "light"], [1366, "dark"], [1280, "light"], [1001, "light"]].map(async ([w, theme]) => {
   const { page, ctx, seen } = await open(w, { theme });
   const h0 = await box(page, ".item h3"), top0 = await box(page, ".top"), icon0 = await box(page, "#chatBtn");
   check(seen.chat === 0 && !await page.locator("#chatFrame").count(), `${w}: chat isn't loaded until opened`);
@@ -84,7 +84,7 @@ for (const [w, theme] of [[1920, "light"], [1366, "dark"], [1280, "light"], [100
   const t2 = await box(page, ".top"), i2 = await box(page, "#chatBtn");
   check(t2.width === top0.width && Math.abs(t2.height - top0.height) < 1 && Math.abs(i2.x - icon0.x) < 2 && await page.locator("#moreBtn").count() === 0 && await page.locator(".tools > #imp").count() === 1, `${w}: closing brings the normal top bar back ${[t2.width, top0.width, t2.height, top0.height, i2.x, icon0.x].map(Math.round)}`);
   await ctx.close();
-}
+}));
 // A small window or a chat dragged wide: the top bar keeps its parts on two or three lines, nothing cut off
 await Promise.all([[1366, 480], [1366, 420], [1280, 300], [1100, 360], [1001, 480]].map(async ([w, cw]) => {
   const { page, ctx } = await open(w, { ls: { chatPane: "1", chatPaneW: String(cw), adminKey: "x" } });

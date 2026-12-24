@@ -958,6 +958,14 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   there; Search open (html.sopen) shows the box in the frozen top bar. `bnavScroll`: down >12 px = bar slides away, up = back,
   always shown above 120 px. --bnh = visible bar height: #toTop, #toast, #trayBack sit above it. Wider screens: tiles go back
   in their old order with their `.ssep` lines. Pill chevrons hidden ≤380 px.
+- **Full screen + text size (owner, 24 Dec; picked draft B, project files chat/full-screen/):** computers ≥1001 px: the live feed fills the
+  screen (no 1,240 cap), text lines stop at 1,100 px, share/flags/save in ONE line (rows as tall as their text; a narrow feed beside a wide
+  chat keeps the column). Aa menu = "Size on this device" slider 70-130% (localStorage "fontSize", never synced) above the four choices
+  ("How much to show"). `MKTSize()` in <head>: computers = CSS zoom on `.wrap` (--wz) + the chat frame scaled the same; never bigger than leaves
+  1,001 px of layout; phones/tablets = zoom on `.item` (--iz). LESSON: inside `.wrap` px are the page's own; getBoundingClientRect,
+  innerWidth and scrollY are screen px: divide by `MKTSize().z` before writing a style. "Little room" = html.laymid (layout ≤1,150), not a
+  media query. Hidden in old browsers that count zoomed positions differently (`SIZE_OK`). Chat default 26% of the page (360-480), drag up to
+  640 on big screens. Test: test/check-size.mjs (Playwright, local). Notes saying "inside the 1,240 page" are history.
 - **Page widths on computers (19 Dec, owner: "streamlined"):** `.wrap` max-width 1,240 px on Live feed, Archive, Notebook,
   PIB and Policy (wide view); Chat stays 900 px (bubbles). Keep new pages at 1,240. Phones unchanged.
 - **Tapping a headline on phones (owner, 24 Dec: "doesn't feel like clicking a link"; picked "Press + arrow" from a try-it page,
@@ -1578,6 +1586,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
+node test/check-size.mjs           # Playwright: full-width page, size slider on computers + phones, jumps, chat
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
