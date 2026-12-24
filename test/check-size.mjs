@@ -74,6 +74,7 @@ await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 10
   const pane = await box(page, "#chatPane"), msg = await f.locator("#msgIn").boundingBox(), ttop = await box(page, ".top"), day = await box(page, ".day");
   check(Math.abs(ttop.x + ttop.width - pane.x) < 1.5 && Math.abs(pane.x + pane.width - w) < 1.5, n + `chat beside it, up to the edge (${Math.round(pane.width)} px)`);
   check(msg.y + msg.height <= height + 1 && msg.x + msg.width <= w + 1, n + "the message box is in view");
+  const sw = await box(page, "#imp"); check(Math.abs(sw.x + sw.width / 2 - pane.x / 2) < 3, n + `All / Important / Notable in the middle (${Math.round(sw.x + sw.width / 2)} of ${Math.round(pane.x)})`);
   check(await wide(page) <= 0, n + "no sideways scroll"); await shot(page, `size-${w}-chat`);
   await f.locator(".lc").click(); await page.waitForTimeout(400);
   check(await page.evaluate(id => { const r = [...document.querySelectorAll(".item")].find(e => e.dataset.id === id)?.getBoundingClientRect(), t = document.querySelector(".top").getBoundingClientRect().bottom; return !!r && r.top > t && r.bottom < innerHeight; }, linked.id), n + "a jump to a headline lands on it");

@@ -86,6 +86,17 @@ html.mmenu{--pgh:63px}html.mmenu:not(.mchat){scroll-padding-top:var(--pgh)}
 html.mmenu header{position:sticky;top:0;z-index:12;background:var(--pgbar,var(--panel));box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{top:-4px;height:67px;padding-top:16px}
 html.mmenu header>.brand{margin-right:auto}
 html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
+/* Chat beside a side page (owner, 24 Dec: "when chat is on on any page, we go to full screen"): full width only while it's open. The
+   header keeps its place across the whole screen (the icons never move), the chat stands under it, the page gets the rest. */
+html.pgchat body .wrap{max-width:none;padding-right:var(--cpw)}html.pgchat body header{margin:0 calc(var(--pgo) - var(--cpw)) 0 var(--pgo)}
+html.pgchat :is(.item h3,.item p,.item .aisum,.kv .v){max-width:1100px}
+html.pgchat body :is(#toast,.toast,.devpill){left:calc(50% - var(--cpw)/2)}
+html.pgchat body #toTop{right:calc(var(--cpw) + 20px)}html.pgchat body .fab{right:calc(var(--cpw) + 18px)}
+.pg-chat{position:fixed;z-index:11;top:var(--cpt,67px);right:0;bottom:0;width:var(--cpw);background:var(--panel);border-left:1px solid var(--line);color:var(--grey);font-size:13.5px}
+.pg-chat>span{position:absolute;inset:0;display:grid;place-items:center}.pg-chat iframe{position:relative;display:block;width:100%;height:100%;border:0}.pg-chat.drag iframe{pointer-events:none}
+.pg-chat>i{position:absolute;z-index:1;left:-6px;top:0;bottom:0;width:11px;cursor:col-resize;touch-action:none}
+.pg-chat>i::after{content:"";position:absolute;left:4px;top:calc(50% - 20px);width:3px;height:40px;border-radius:2px;background:var(--grey);opacity:.4}.pg-chat>i:is(:hover,:focus-visible)::after{opacity:1}
+@media print{.pg-chat{display:none}}
 html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
 @media(min-width:821px) and (max-width:1130px){html.mchat header>.adm{display:none!important}} /* no room beside the row; the Console is one tap from the live feed */
 html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
@@ -115,7 +126,7 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
     }
     for (const a of document.querySelectorAll('.pg-mi[data-m="pib"],.pg-mi[data-m="chat"]')) {
       const b = a.querySelector(".pg-mb"), isChat = a.dataset.m === "chat", n = isChat ? chatN : 0;
-      b.hidden = a.dataset.m === page || !(isChat ? n || chatDot : pibDay);
+      b.hidden = a.dataset.m === page || (isChat && side) || !(isChat ? n || chatDot : pibDay);
       b.classList.toggle("n", !!n); b.textContent = n || "";
       if (!isChat && !home) a.href = pibDay && page !== "pib" ? `pib?d=${pibDay}#brief` : "pib";
     }
@@ -132,8 +143,75 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
     html.classList.toggle("mflat", !parseFloat(getComputedStyle(head.parentElement).borderTopWidth));
   } else html.classList.add("mhome");
 
+  // ---- computers: chat beside the page (the live feed has its own, in index.html; the same device settings "chatPane" = open,
+  // "chatPaneW" = width, so an open chat stays open from page to page until you close it) ----
+  let btn = null, side = null;                              // its panel while open
+  if (!home && !chat) {
+    const wide = matchMedia("(min-width:1001px)"), save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    const width = () => { const w = html.clientWidth, most = Math.max(480, Math.min(640, w * .4)); // the page keeps at least 721 px
+      return Math.round(Math.min(most, w - 721, Math.max(300, +store("chatPaneW") || Math.min(480, Math.max(360, w * .26))))); };
+    // The page's own "little room" rules (@media … 721-1300 px) look at the window; beside the chat the page has less, so they count from there.
+    const own = [];
+    function rules(by) {
+      if (by) for (const st of document.querySelectorAll("style")) if (st !== css) (function walk(list) {
+        for (const x of list) if (x.media) { if (/width:\s*\d/.test(x.media.mediaText) && !own.some(o => o[0] === x.media)) own.push([x.media, x.media.mediaText, ""]); walk(x.cssRules); }
+      })(st.sheet?.cssRules || []);
+      for (const o of own) { const t = o[1].replace(/(width:\s*)([\d.]+)px/g, (m, a, n) => n > 720 && n < 1300 ? a + (+n + by) + "px" : m); if (t !== (o[2] || o[1])) o[0].mediaText = o[2] = t; }
+    }
+    const lay = () => { const w = side ? width() : 0; if (side) { html.style.setProperty("--cpw", w + "px"); html.style.setProperty("--pgo", Math.min(0, (html.offsetWidth - Math.min(1240, innerWidth)) / 2) + "px"); } rules(w); };
+    const top = () => side && html.style.setProperty("--cpt", 67 - Math.min(4, Math.max(0, scrollY)) + "px"); // the 4 px line on top scrolls away
+    const still = change => {                   // what you're reading stays where it is
+      const stuck = e => { for (; e && e !== html; e = e.parentElement) if (/sticky|fixed/.test(getComputedStyle(e).position)) return true; }; // pinned headings don't scroll
+      let el = null;
+      for (let y = innerHeight / 4; scrollY > 5 && !el && y < innerHeight; y += 40) el = document.elementsFromPoint(Math.min(300, innerWidth / 4), y).find(e => e.closest(".wrap") && e.clientHeight < innerHeight / 2 && e.textContent.trim().length > 12 && !stuck(e));
+      const y = el && el.getBoundingClientRect().top;
+      html.style.overflowAnchor = "none";       // or the browser would correct it a second time
+      const text = el?.textContent, kind = el?.tagName;
+      change(); dispatchEvent(new Event("resize")); // charts and lists that measure themselves (Policy draws its list again)
+      if (el && !el.isConnected) el = [...document.querySelectorAll(kind)].find(e => e.textContent === text && e.getClientRects().length && !stuck(e));
+      if (el) scrollBy(0, el.getBoundingClientRect().top - y);
+      setTimeout(() => { html.style.overflowAnchor = ""; }, 100);
+    };
+    const api = window.MKTChatPane = { draft: "", auto: false, mode: "", close: () => { save("chatPane", "0"); set(false); row.querySelector('[data-m="chat"]').focus({ preventScroll: true }); },
+      full: () => { location.href = "chat"; }, has: () => false, show: () => false, toggle() {}, typing() {}, drag() {}, ready() {}, toNews() {} };
+    function load(auto) {
+      if (!side) return;
+      if (auto && document.readyState !== "complete") return addEventListener("load", () => setTimeout(load, 300, true), { once: true }); // the page itself first
+      if (side.querySelector("iframe")) return;
+      api.auto = !!auto;
+      const f = document.createElement("iframe"); f.id = "chatFrame"; f.title = "Chat"; f.src = "chat"; side.append(f);
+    }
+    function set(on, auto) {
+      if (on === !!side) return;
+      still(() => {
+        if (on) {
+          side = document.createElement("aside"); side.className = "pg-chat"; side.setAttribute("aria-label", "Chat");
+          side.innerHTML = '<span>Opening the chat…</span><i role="separator" aria-orientation="vertical" aria-label="Chat width" tabindex="0"></i>';
+          const grip = side.querySelector("i"), to = w => { save("chatPaneW", String(Math.round(w))); lay(); };
+          grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); side.classList.add("drag"); });
+          grip.addEventListener("pointermove", e => { if (side?.classList.contains("drag")) to(side.getBoundingClientRect().right - e.clientX); });
+          for (const t of ["pointerup", "pointercancel"]) grip.addEventListener(t, () => { side?.classList.remove("drag"); dispatchEvent(new Event("resize")); });
+          grip.addEventListener("keydown", e => { const d = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (d) { e.preventDefault(); to(side.offsetWidth + d); } });
+          document.body.append(side);
+        } else { try { api.draft = side.querySelector("iframe")?.contentWindow.MKTDraft?.() || ""; } catch {} side.remove(); side = null; }
+        html.classList.toggle("pgchat", on); lay(); top();
+      });
+      row.querySelector('[data-m="chat"]').setAttribute("aria-expanded", String(on)); paint();
+      if (on) load(auto);
+    }
+    row.querySelector('[data-m="chat"]').addEventListener("click", e => {
+      if (!wide.matches || e.ctrlKey || e.metaKey || e.shiftKey) return; // little room: the full page
+      e.preventDefault(); e.stopPropagation(); const on = !side; save("chatPane", on ? "1" : "0"); set(on);
+    });
+    const start = () => set(wide.matches && store("chatPane") === "1", true);
+    start(); wide.addEventListener("change", start); addEventListener("scroll", top, { passive: true });
+    let w0 = 0; addEventListener("resize", () => { if (side && html.clientWidth !== w0) { w0 = html.clientWidth; lay(); } });
+    document.addEventListener("DOMContentLoaded", lay); // styles that came after this script
+    window.MKTRoom = () => innerWidth - (side ? width() : 0); // the page's own width, for scripts that ask
+  }
+
   // ---- phones: the round button and its list ----
-  let btn = document.createElement("button"), veil = null, list = null;
+  btn = document.createElement("button"); let veil = null, list = null;
   btn.type = "button"; btn.className = "pg-mbtn" + (inHead ? " top" : "");
   btn.title = "All pages"; btn.setAttribute("aria-label", "All pages"); btn.setAttribute("aria-expanded", "false");
   btn.innerHTML = `<svg class="g" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><i class="pg-mb" hidden></i>`;
