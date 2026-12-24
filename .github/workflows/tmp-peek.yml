@@ -1,0 +1,14 @@
+name: Temp page look
+on:
+  push:
+    branches: ["claude/project-thread-gnuukj"]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node test/tmp-peek.mjs
