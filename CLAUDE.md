@@ -1478,6 +1478,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   {type:"open"} or openWindow); badge docs/badge-96.png (white bolt, transparent). GET /push/status = counts, today's
   sent/failed/gone, last error. Test: test/check-push.mjs (decrypts with node:crypto like a phone, VAPID verify, rules; in
   deploy-worker.yml). Headless Chromium can't register real push (no Google keys): the real end-to-end check is on a phone.
+- **manifest.json theme_color = the page's dark #171a1e, not the logo red (owner, 24 Dec: a red line at the very bottom of his installed app; screenshots leave it out):** Android colours its own navigation strip with it (one colour for light and dark); the page's theme-color tag doesn't reach that strip. Installed apps pick it up a day or more later, or after a reinstall.
 - **Installable app (PWA)**: docs/manifest.json, icons (icon-*.png incl.
   maskable), docs/sw.js. The service worker is **network-first** (saved copy
   only when offline) and never touches the Worker's requests — keep it that
