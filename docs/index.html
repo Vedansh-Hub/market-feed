@@ -2258,8 +2258,29 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   const partOn = (n, p) => siteOn(n) && !offParts.has(partKey(n, p));
   const siteState = n => !siteOn(n) ? "false" : partsOf(n).some(p => offParts.has(partKey(n, p))) ? "mixed" : "true";
   const allParts = (n, on) => PARTS.forEach(p => on ? offParts.delete(partKey(n, p)) : offParts.add(partKey(n, p)));
+  // The reader's choice is remembered and follows them to their other devices (owner, 24 Dec): "srcPick", synced by docs/sync.js.
+  // Whichever is shorter is kept: what is off (a source we add later then shows by itself) or the few that are on.
+  // "Deselect all" is a step on the way to a choice, so it isn't kept: nobody should open an empty feed.
+  const allSites = () => [...new Set([...SOURCE_GROUPS.flatMap(([, n]) => n), ...knownSites, ...Object.keys(siteCounts)])];
+  function savePick() {
+    if (sites.has(NO_SITES)) return;
+    const off = sites.size ? allSites().filter(n => !sites.has(n)) : [], pick = {};
+    if (off.length) off.length <= sites.size ? pick.off = off : pick.on = [...sites];
+    if (offParts.size) pick.parts = [...offParts];
+    store("srcPick", JSON.stringify(pick));
+    window.MKTSync?.now();
+  }
+  function loadPick() {
+    let v = null;
+    try { v = JSON.parse(store("srcPick")); } catch {}
+    const names = x => Array.isArray(x) ? x.filter(n => typeof n === "string") : [];
+    const off = names(v?.off), on = names(v?.on);
+    sites = new Set(on.length ? on : off.length ? allSites().filter(n => !off.includes(n)) : []);
+    offParts = new Set(names(v?.parts));
+  }
+  loadPick();
   function tickSite(x, on) {
-    const all = [...new Set([...knownSites, ...Object.keys(siteCounts)])];
+    const all = allSites();
     allParts(x, true);
     if (on === siteOn(x)) return;
     if (sites.has(NO_SITES)) sites.clear(), sites.add(x); // after "Deselect all": the first tick = only that source
@@ -2284,7 +2305,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const listed = grouped.flatMap(([, n]) => n);
     const other = all.filter(n => !listed.includes(n));
     if (other.length) grouped[0][1].push(...other);
-    const shut = shutSites(), open = n => !shut.includes(n); // folded sources, on this device
+    const shut = shutSites(), open = n => !shut.includes(n); // folded sources
     grouped.unshift(["Big sources, with their sections", BIG_SITES.filter(n => all.includes(n))]);
     for (const g of grouped.slice(1)) g[0] = g[0].replace(/^Indian/, "Other Indian"), g[1] = g[1].filter(n => !BIG_SITES.includes(n));
     const row = n => `<button class="srow" data-site="${esc(n)}" aria-pressed="${siteState(n)}">
@@ -2390,7 +2411,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     sbtn.innerHTML = sites.size === 0 ? `<span class="pl">Sources</span>`
       : sites.has(NO_SITES) ? `<span class="pl">No sources</span>`
       : sites.size === 1 ? `<span class="pl">${esc([...sites][0])}</span>`
-      : `<span class="pl">Sources</span> <span class="n">${sites.size}</span>`;
+      : `<span class="pl">Sources</span> <span class="n">${knownSites.size ? [...sites].filter(n => knownSites.has(n)).length : sites.size}</span>`;
     if (!$("#sitePanel").hidden) renderSitePanel();
   }
 
@@ -2676,7 +2697,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   }
   // Add headlines we haven't seen before; returns the new ones.
   function ingest(data) {
-    for (const x of data.sites || []) knownSites.add(x);
+    const fresh = (data.sites || []).filter(x => !knownSites.has(x));
+    for (const x of fresh) knownSites.add(x);
+    if (fresh.length && sites.size && !sites.has(NO_SITES)) loadPick(); // a source this page didn't know yet: on, unless switched off
     const incoming = [], reRated = [];
     let floor = Infinity, regrouped = false;
     for (const it of byId.values()) if (!it.dateOnly && it.date.getTime() < floor) floor = it.date.getTime();
@@ -3032,7 +3055,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!byId.size) return;
     const pos = readingPos();
     const copy = {
-      t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites], offParts: [...offParts],
+      t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites],
       pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY, allFrom: allFromIso(), inTouch,
       items: [...byId.values()].map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))),
     };
@@ -3048,8 +3071,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   function restoreReturnCopy(c) {
     sel = "All"; q = c.q || ""; $("#q").value = q; if (q) openSearch(true);
     for (const t of c.topics || []) topics.add(t);
-    for (const s of c.sites || []) sites.add(s);
-    for (const s of c.offParts || []) offParts.add(s);
+    if (c.sites?.includes(NO_SITES)) { sites = new Set([NO_SITES]); offParts.clear(); } // any other choice: "srcPick"
     items.push(...ingest({ items: c.items, allFrom: c.allFrom }));
     inTouch = c.inTouch || 0;
     renderFilters(); renderFeed();
@@ -3201,11 +3223,11 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (chip) {
       if (chip.dataset.part) tickPart(chip.dataset.part);
       else tickSite(chip.dataset.site, siteState(chip.dataset.site) !== "true"); // some sections off: a tap brings them all back
-      renderFilters(); renderFeed(); return;
+      savePick(); renderFilters(); renderFeed(); return;
     }
     const b = e.target.closest("[data-tp]");
     if (b?.dataset.tp === "parts") { store("srcShut", JSON.stringify(BIG_SITES.every(n => shutSites().includes(n)) ? [] : BIG_SITES)); renderSitePanel(); $("#sitePanel .tp-body").scrollTop = 0; }
-    if (b?.dataset.tp === "all") { sites.clear(); offParts.clear(); renderFilters(); renderFeed(); } // all sources = no source filter
+    if (b?.dataset.tp === "all") { sites.clear(); offParts.clear(); savePick(); renderFilters(); renderFeed(); } // all sources = no source filter
     if (b?.dataset.tp === "none") { sites.clear(); offParts.clear(); sites.add(NO_SITES); renderFilters(); renderFeed(); }
     if (b?.dataset.tp === "done") openPicker("site", false);
   });
@@ -3988,6 +4010,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
       paintTheme();
     }
+    if (e.changed.settings.includes("srcPick")) { loadPick(); renderFilters(); renderFeed(); } // sources / sections ticked on another device
+    else if (e.changed.settings.includes("srcShut") && !$("#sitePanel").hidden) renderSitePanel();
   }));
   tick();
   setInterval(tick, 1000);

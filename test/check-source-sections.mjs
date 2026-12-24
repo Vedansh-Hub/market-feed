@@ -74,8 +74,49 @@ await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [1280, "light"]
   check(await p.locator("#sitePanel [data-part]").count() === 0, w + "closed stays closed after a reload");
   await tap('[data-fold="Livemint"]'); check(await inSite("Livemint") === 1 && await inSite("NDTV Profit") === 0, w + "with all closed, an arrow opens just one");
   await tap(".sectog"); await tap(".sectog"); check(await p.locator("#sitePanel [data-part]").count() === listed.length, w + "switch opens them all again");
+  // The choice is remembered: after a reload, and as a synced setting another device takes over.
+  check(await state('[data-site="Economic Times"]') === "mixed" && (await shown()).length === n0 - 1, w + "a section switched off stays off after a reload");
+  await tap('[data-site="The Hindu"]');
+  const pick = await p.evaluate(() => JSON.parse(localStorage.srcPick));
+  check(pick.off?.join() === "The Hindu" && pick.parts?.join() === "Economic Times|World", w + "kept as what is off, so a new source shows by itself");
+  await tap('[data-tp="none"]'); await p.reload(); await p.waitForSelector("#feed .item");
+  check((await shown()).length === n0 - 2, w + "Deselect all alone is not kept: no empty feed on opening");
+  await p.click("#siteBtn"); await tap('[data-tp="none"]'); await tap('[data-site="Livemint"]'); await p.reload(); await p.waitForSelector("#feed .item");
+  check((await shown()).join() === idsOf("Livemint").join() && /Livemint/.test(await p.textContent("#siteBtn")), w + "only one source: kept, named on the button");
+  await p.click("#siteBtn"); await tap('[data-tp="all"]'); await p.reload(); await p.waitForSelector("#feed .item");
+  check((await shown()).length === n0, w + "Select all is kept too");
   await ctx.close();
 }));
+{ // Two devices with one sync code (worker/sync.js on node:sqlite): a tick on one shows on the other, already open.
+  const { DatabaseSync } = await import("node:sqlite"), { syncAnswer } = await import("../worker/sync.js");
+  const sql = new DatabaseSync(":memory:"), db = {
+    all: async (q, ...a) => sql.prepare(q).all(...a),
+    batch: async l => l.map(([q, a]) => ({ meta: { changes: Number(sql.prepare(q).run(...a).changes) } })) };
+  const device = async width => {
+    const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+    await ctx.addInitScript(() => Object.assign(localStorage, { tourBanOff: "1", instBanOff: String(Date.now()), lastSeen: String(Date.now()), syncCode: "K7QF-2M9X-PR4T-8HZW" }));
+    await ctx.route("https://api.mktflash.in/**", async r => {
+      const q = r.request(), u = new URL(q.url()), headers = { "access-control-allow-origin": "*" };
+      if (u.pathname === "/") return r.fulfill({ json: { updated: new Date().toISOString(), code: 1, feeds: 5, sections: [], sites: Object.keys(HOSTS), errors: [], v: "a", items }, headers });
+      if (u.pathname !== "/sync") return r.fulfill({ status: 503, body: "" });
+      const a = await syncAnswer(db, new Request(u, { method: q.method(), body: q.postData() || undefined }), u);
+      return r.fulfill({ status: a.status, body: await a.text(), headers });
+    });
+    const p = await ctx.newPage(); p.on("pageerror", e => errors.push("sync " + e.message));
+    await p.goto(url); await p.waitForSelector("#feed .item"); return p;
+  };
+  await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify({ k: [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("mktflash-sync:K7QF2M9XPR4T8HZW")))].map(x => x.toString(16).padStart(2, "0")).join(""), create: true, f: {} }) }), new URL("https://x/sync"));
+  const pc = await device(1280), phone = await device(360), count = p => p.locator("#feed .item[data-id]").count();
+  await pc.waitForTimeout(2500);
+  await pc.click("#siteBtn"); await pc.locator('#sitePanel [data-part="NDTV Profit|Life & sport"]').click(); await pc.locator('#sitePanel [data-fold="Livemint"]').click();
+  await pc.waitForTimeout(2500);
+  await phone.evaluate(() => MKTSync.now()); await phone.waitForTimeout(300); // (live: the room tells it at once)
+  check(await count(pc) === MADE.length - 2 && await count(phone) === MADE.length - 2, "synced: switched off on the computer, gone on the open phone page");
+  await phone.click("#siteBtn");
+  check(await phone.locator('#sitePanel [data-part^="Livemint|"]').count() === 0, "synced: the closed source is closed there too");
+  await phone.locator('#sitePanel [data-tp="all"]').click(); await phone.waitForTimeout(1000); await pc.evaluate(() => MKTSync.now()); await pc.waitForTimeout(300);
+  check(await count(pc) === MADE.length, "synced: Select all on the phone brings them back on the computer");
+}
 check(!errors.length, "no page errors " + errors.join(" | "));
 await browser.close(); server.close();
 console.log(failed ? `${failed} failed` : "All passed"); process.exit(failed ? 1 : 0);
