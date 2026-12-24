@@ -1,4 +1,4 @@
-// Full-width page + size slider in the Aa menu (owner, 24 Dec): computers resize everything together, phones the headlines.
+// Full screen while the chat is open + size slider in the Aa menu (owner, 24 Dec): computers resize everything together, phones the headlines.
 //   node test/check-size.mjs [folder for screenshots]   (Playwright, local; made-up chat room, no real connection)
 import { createRequire } from "module";
 import fs from "fs";
@@ -58,8 +58,7 @@ const topOf = (page, id) => page.evaluate(id => [...document.querySelectorAll(".
 await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 1000, 1, "light"], [2560, 1300, 1, "dark"]].map(async ([w, height, scale, theme]) => {
   const { page, ctx } = await open(w, { theme, height, scale }), n = `${w}: `;
   const top = await box(page, ".top"), acts = await page.locator(".item .acts").first().evaluate(e => getComputedStyle(e).flexDirection);
-  check(top.x === 0 && top.width >= w - 20 && acts === "row", n + `page fills the screen (${top.width} px), icons in one line`);
-  check((await box(page, ".item h3")).width <= 1101, n + "lines of text stop at a comfortable length");
+  check(Math.abs(top.width - Math.min(w, 1240)) < 1 && Math.abs(top.x - (w - top.width) / 2) < 1 && acts === "column", n + `chat closed: the page as before (${top.width} px in the middle)`);
   const full = await h3(page), txt = await page.locator(".item").first().innerText();
   await page.waitForTimeout(1300); await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(300);
   await page.click("#viewBtn"); const p0 = await box(page, "#viewPanel"), [id, y0] = await at(page);
@@ -71,6 +70,7 @@ await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 10
   await page.keyboard.press("Escape"); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
   check(await page.locator(".item").first().innerText() === txt, n + "nothing left out of the headline");
   await page.click("#chatBtn"); const f = page.frameLocator("#chatFrame"); await f.locator("#msgIn").waitFor(); await page.waitForTimeout(400);
+  check((await box(page, ".top")).x === 0 && (await box(page, ".item h3")).width <= 1101 && await page.locator(".item .acts").first().evaluate(e => getComputedStyle(e).flexDirection) === "row", n + "chat open: full screen, icons in one line");
   const pane = await box(page, "#chatPane"), msg = await f.locator("#msgIn").boundingBox(), ttop = await box(page, ".top"), day = await box(page, ".day");
   check(Math.abs(ttop.x + ttop.width - pane.x) < 1.5 && Math.abs(pane.x + pane.width - w) < 1.5, n + `chat beside it, up to the edge (${Math.round(pane.width)} px)`);
   check(msg.y + msg.height <= height + 1 && msg.x + msg.width <= w + 1, n + "the message box is in view");
@@ -82,6 +82,8 @@ await Promise.all([[1428, 700, 1.33, "dark"], [1280, 800, 1, "light"], [1920, 10
   await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(200);
   const [tb, db, tt] = await page.evaluate(() => { const t = document.querySelector(".top").getBoundingClientRect(); return [t.bottom, Math.min(...[...document.querySelectorAll(".day")].map(e => Math.abs(e.getBoundingClientRect().top - t.bottom))), document.querySelector("#toTop").getBoundingClientRect().right]; });
   check(db < 2, n + `the date bar sticks right under the top bar (${db})`); check(tt < pane.x, n + "↑ stays left of the chat");
+  await f.locator("#paneClose").click(); await page.waitForTimeout(200); const t2 = await box(page, ".top"), up = await box(page, "#toTop");
+  check(Math.abs(t2.width - Math.min(w, 1240)) < 1.5 && Math.abs(up.x + up.width - t2.x - t2.width) < 24, n + `chat closed again: 1,240 px back, ↑ in its corner (${Math.round(t2.width)})`);
   await page.reload(); await page.waitForSelector(".item"); check(Math.abs(await h3(page) / full - .8) < .03, n + "still 80% after a reload");
   await page.click("#viewBtn"); await page.locator('#viewPanel [data-fs="100"]').click(); check(Math.abs(await h3(page) - full) < .6, n + "Reset = 100%");
   for (let i = 0; i < 8; i++) await page.locator('#viewPanel [data-fs="+5"]').click();

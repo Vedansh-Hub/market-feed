@@ -43,7 +43,8 @@ window.MKTSize = () => {
   let v = 100; try { v = +localStorage.getItem("fontSize") || 100; } catch {}
   v = Math.min(130, Math.max(70, v));
   const wide = matchMedia("(min-width:1001px)").matches, z = wide ? Math.min(v / 100, Math.max(1, innerWidth / 1001)) : 1, d = document.documentElement.style;
-  d.setProperty("--wz", z); d.setProperty("--iz", wide ? 1 : v / 100);
+  const max = Math.round(1240 / Math.min(1, z)); // smaller text: the page keeps its width on the screen, bigger: it grows
+  d.setProperty("--wz", z); d.setProperty("--wmax", max + "px"); d.setProperty("--iz", wide ? 1 : v / 100);
   document.documentElement.classList.toggle("laymid", wide && innerWidth / z <= 1150); // little room, counted in the page's own px
   return { v, z };
 };
@@ -67,10 +68,11 @@ MKTSize();
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;background:var(--panel);min-height:calc(100vh/var(--wz,1));border-top:4px solid var(--red);zoom:var(--wz,1)}
-/* Computers: the page fills the screen, lines of text stop at a comfortable length, share/flags/save in one line so a row is
-   only as tall as its text (owner, 24 Dec, draft B, project files chat/full-screen/). A very narrow feed keeps the column. */
-@media(min-width:1001px){.wrap{max-width:none}.item h3,.item p{max-width:1100px}html:not(.chatslim) .item .acts{flex-direction:row;gap:4px}}
+.wrap{max-width:var(--wmax,1240px);margin:0 auto;background:var(--panel);min-height:calc(100vh/var(--wz,1));border-top:4px solid var(--red);zoom:var(--wz,1)}
+/* Computers: full screen ONLY while the chat is open beside the feed; without it the page is 1,240 px in the middle, as before (owner,
+   24 Dec: "making it full screen was a bad idea"). With chat: lines of text stop at a comfortable length, share/flags/save in one
+   line, so a row is only as tall as its text (a very narrow feed keeps the column). */
+@media(min-width:1001px){html.chatopen .wrap{max-width:none}html.chatopen :is(.item h3,.item p){max-width:1100px}html.chatopen:not(.chatslim) .item .acts{flex-direction:row;gap:4px}}
 
 /* Top bar */
 .top{position:sticky;top:0;z-index:5;background:var(--panel);display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
@@ -544,7 +546,7 @@ html.tourblue #guideBtn{color:light-dark(#1f6feb,#3b82f6)}
 .older{margin:0;padding:18px 20px;font-size:13px;color:var(--grey);text-align:center}.older a{color:inherit;font-weight:700}.older.sparse{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 20px}.older.sparse b{color:var(--ink)}
 .since{display:flex;align-items:center;gap:12px;margin:0;padding:10px 20px;font-size:13px;font-weight:700;color:light-dark(#2f5d9e,#93b5e6);background:light-dark(#eef3fb,#18202b);text-align:center}
 .since::before,.since::after{content:"";flex:1;min-width:16px;height:2px;border-radius:1px;background:currentColor;opacity:.45}
-#toTop{position:fixed;right:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
+#toTop{position:fixed;right:max(20px,calc((100vw/var(--wz,1) - var(--wmax,1240px))/2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);
   background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .2s,transform .2s}
 #toTop[hidden]{display:grid;opacity:0;transform:translateY(12px);pointer-events:none}
 #toTop svg{width:22px;height:22px}
