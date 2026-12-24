@@ -49,7 +49,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 
 main{padding:22px 20px 90px}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
-/* the top: rings spreading from the logo, big title, one line of news, the cost card */
+/* the top: rings spreading from the logo, big title, one line of news */
 .hero{position:relative;overflow:hidden;margin:-22px -20px 0;padding:30px 20px 26px;text-align:center}
 .rg{position:absolute;left:50%;top:64px;width:0;height:0}.rg i{position:absolute;left:0;top:0;border:1.5px solid var(--red);border-radius:50%;width:1300px;height:1300px;margin:-650px;opacity:0;animation:rip 8s linear infinite}.rg i:nth-child(2){animation-delay:-2s}.rg i:nth-child(3){animation-delay:-4s}.rg i:nth-child(4){animation-delay:-6s}
 @keyframes rip{0%{transform:scale(.05);opacity:.55}100%{transform:scale(1);opacity:0}}@keyframes sp{to{transform:rotate(1turn)}}
@@ -65,10 +65,6 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 15px;border-radius:19px;border:1px solid var(--line);font-weight:600;font-size:14px;white-space:nowrap;background:var(--card)}
 .btn:hover{background:var(--soft)}.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.btn.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}.btn.main:hover{opacity:.88}.btn[disabled]{opacity:.5;cursor:default}
 .btn.ico{width:38px;padding:0;flex:none}.btn.ico[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-.cost{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:inline-grid;grid-template-columns:210px repeat(3,auto);text-align:left;margin-top:12px;border:1px solid var(--line);border-radius:15px;background:var(--card);font-size:13px;line-height:1.35;color:var(--grey);font-variant-numeric:tabular-nums}.cost:hover{border-color:var(--faint)}.cost:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.cost>span{padding:11px 18px;border-left:1px solid var(--line)}.cost>span:first-child{border:0}.cost b{display:block;font-size:18px;color:var(--ink);letter-spacing:-.02em}.cost .f{display:flex;justify-content:space-between;align-items:baseline}
-.trk{display:block;height:7px;margin-top:6px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 14%,transparent)}.trk i{display:block;height:100%;border-radius:4px;background:var(--red)}
-.more{position:relative;max-width:640px;margin:10px auto 0;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13.5px;color:var(--grey)}.more p{margin:3px 0}.more pre{white-space:pre-wrap;font:inherit;color:var(--ink);margin:8px 0 0}
 .note{max-width:760px;margin:0 auto 18px;text-align:center;padding:9px 14px;border-radius:12px;background:var(--soft);font-size:14px}
 /* main tabs, then the quieter row under them: where from, and which days */
 .vt{display:flex;width:max-content;margin:0 auto;padding:5px;gap:3px;border-radius:18px;background:var(--soft)}.vt button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:14px;font-size:16px;font-weight:650;color:var(--grey);white-space:nowrap}.vt button:hover{color:var(--ink)}.vt button[aria-pressed=true]{background:light-dark(#fff,#3b3b3b);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.16)}.vt button[aria-pressed=true] svg{color:var(--red)}.vt button:focus-visible{outline:2px solid var(--ink)}.vt em.nn{background:#c0392f!important;color:#fff!important}.vt em{font:650 12px/18px Inter;padding:0 7px;border-radius:9px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--grey)}
@@ -113,7 +109,7 @@ input.tx,textarea.tx{width:100%;border:1px solid var(--line);border-radius:10px;
 h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .sts{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.45}.sts li{padding:6px 0;border-top:1px solid var(--line)}.sts a{text-decoration:none}.sts a:hover{text-decoration:underline}
 /* the drawing board needs the screen: on the Company tab the top is only the title and the two lines under it */
-.slim{padding:14px 20px 14px}.slim .rg,.slim .lo,.slim .wi,.slim br,.slim .cost,.slim .more{display:none}.slim h1{margin:0;font-size:30px}.slim .say{margin-top:4px;font-size:15px}.slim .adv{margin-top:2px}.slim #adm{top:14px}
+.slim{padding:14px 20px 14px}.slim .rg,.slim .lo,.slim .wi{display:none}.slim h1{margin:0;font-size:30px}.slim .say{margin-top:4px;font-size:15px}.slim .adv{margin-top:2px}.slim #adm{top:14px}
 @media(min-width:821px){.slim.one{padding:12px 20px 10px}.slim.one h1,.slim.one .say{display:inline-block;margin:0;min-height:0;vertical-align:baseline}.slim.one h1{font-size:26px;margin-right:12px}}
 /* 3 company = waves (owner, 24 Dec, picked from eight drafts, project files radar/company-board/round2/): the company is the source, every day
    with news a wave round it, newest closest; the cards hang from their wave by a chain. Computers: sideways. Phones: downwards. */
@@ -159,7 +155,6 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
 @media(max-width:1080px){.vt button{padding:0 13px}}
 @media(max-width:820px){main{padding:16px 14px 100px}
 .hero{margin:-16px -14px 0;padding:16px 14px 18px}.hero h1{font-size:50px}.hero.slim{padding:12px 14px}.hero.slim h1{font-size:28px}.say{font-size:15.5px}.lo{width:58px;height:58px}.rg{top:46px}#adm{left:14px;top:20px}
-.cost{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.cost>span{padding:10px 13px}.cost>span:first-child{grid-column:1/-1;border-bottom:1px solid var(--line)}.cost>span:nth-child(2){border-left:0}.cost b{font-size:16px}
 .vt{width:100%;padding:4px;gap:0}.vt button{position:relative;flex:1;flex-direction:column;gap:4px;height:58px;padding:0 2px;font-size:12px}.vt em{position:absolute;top:4px;left:calc(50% + 9px);font-size:10.5px;line-height:15px;padding:0 5px}
 .sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding-bottom:16px}.cs{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.ef{order:3;flex:none;margin-top:-6px}.dt>svg.i{display:none}.dt button{flex:1;height:36px;padding:0 4px}
 .wt{flex-wrap:wrap;padding-top:18px}.wt h2{font-size:18px}.fi{order:3;flex:1 0 100%}.rw{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.rw .ds{grid-column:1/-1}.rw .ib{grid-row:1;grid-column:2}.rw.hd{display:none}
@@ -188,9 +183,7 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
       <h1>Radar</h1>
       <p class="say" id="say"></p>
       <p class="adv"><b>Not investment advice.</b> Reasons are written by AI and can be wrong.</p>
-      <button type="button" class="wi" id="ifBtn" title="Ask which of your companies something would reach, and how"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4"/><path d="M12 17.4v.1"/></svg><span><b>What if</b> copper prices double?</span><em>Ask</em></button><br>
-      <button type="button" class="cost" id="meter" aria-expanded="false" title="What the AI behind Radar has cost. Tap for details."><span>Loading…</span></button>
-      <div class="more" id="more" hidden></div>
+      <button type="button" class="wi" id="ifBtn" title="Ask which of your companies something would reach, and how"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4"/><path d="M12 17.4v.1"/></svg><span><b>What if</b> copper prices double?</span><em>Ask</em></button>
     </div>
     <div class="note" id="note" role="status" hidden></div>
     <div class="vt" id="views" role="group" aria-label="View"></div>
@@ -230,18 +223,10 @@ if (!window.MKTDevLocked) {
   const dayOf = t => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(t));
   const when = s => { const d = dayOf(s.t), day = ist(s.t, { day: "numeric", month: "short" }); if (s.base) return "tracker of " + day; if (s.src === "policy" || s.src === "signals" || s.src === "paper") return d === dayOf(Date.now()) ? "today" : day;
     const tm = ist(s.t, { hour: "numeric", minute: "2-digit" }).toUpperCase(); return d === dayOf(Date.now()) ? tm : `${day}, ${tm}`; };
-  const usd = v => "$" + (v < 10 ? v.toFixed(2) : v.toFixed(1)), big = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " million" : n >= 1000 ? Math.round(n / 1000) + ",000" : String(n || 0);
-  function paintMeter() {
-    const m = D.money, el = $("#meter"), n0 = Object.keys(todayBy()).length, all = D.cos.length;
+  function paintTop() {
+    const m = D.money, n0 = Object.keys(todayBy()).length, all = D.cos.length;
     $("#say").innerHTML = !all ? "Add the companies you follow to begin." : n0 ? `<b>${n0} of your ${all} companies</b> ${n0 === 1 ? "has" : "have"} something new today.` : `Nothing new for your ${all} companies today yet.`;
-    const num = n => (n || 0).toLocaleString("en-IN");
-    el.innerHTML = `<span><span class="f"><b>${usd(m.today)}</b>of $${m.limit} today</span><span class="trk"><i style="width:${m.capped ? 100 : Math.min(100, m.today / m.limit * 100).toFixed(1)}%"></i></span></span><span><b>${usd(m.month)}</b>this month</span><span><b>${num(D.readToday)}</b>stories read</span><span><b>${num(D.waiting)}</b>waiting</span>`;
-    const L = D.learn, g = L.guide, nx = L.from > dayOf(Date.now()) ? new Date(L.from + "T00:00:00+05:30") : (() => { const d = new Date(Date.parse(dayOf(Date.now()) + "T00:00:00+05:30")), w = new Date(+d + 5.5 * 36e5).getUTCDay(); return new Date(+d + ((8 - w) % 7 || 7) * 864e5); })();
-    $("#more").innerHTML = `<p>AI text used: ${big(m.tokensToday)} tokens today, ${big(m.tokensMonth)} this month.${m.open ? ` ${m.open} requests are being answered now (about ${usd(m.openUsd)} more).` : ""}</p>
-      <p>${D.waiting ? `${D.waiting} new stories are waiting for the next round. ` : ""}${D.readAt ? `Last answers: ${when({ t: D.readAt })}.` : "No answers yet."}</p>
-      <p>You marked ${L.yes} correct and ${L.no} wrong. The AI learns from your marks once a week, next on ${ist(nx, { weekday: "long", day: "numeric", month: "long" })}.</p>
-      ${D.error && Date.now() - Date.parse(D.error.slice(0, 24)) < 864e5 ? `<p>Last problem: ${esc(D.error.slice(25))}</p>` : ""}${g ? `<pre><b>What it has learned (${esc(g.day)}, from ${g.marks} marks)</b>\n${esc(g.text)}</pre>` : ""}`;
-    const n = $("#note"), t = m.capped ? `Today's $${m.limit} is used up. New stories wait and are read after midnight.` : "";
+    const n = $("#note"), t = m.capped ? `Today's $${m.limit} is used up. New stories wait and are read after midnight.` : D.error && Date.now() - Date.parse(D.error.slice(0, 24)) < 864e5 && !(D.readAt > D.error.slice(0, 24)) ? `Radar couldn't read new stories at the last try: ${D.error.slice(25)}` : "";
     n.hidden = !t; n.textContent = t;
   }
 
@@ -432,7 +417,7 @@ if (!window.MKTDevLocked) {
     $(".hero").classList.toggle("slim", view === "company" || view === "new"); $(".hero").classList.toggle("one", view === "new");
     $("#view").innerHTML = V[view](); // first: the Company view settles which company is open
     if ($(".wv")) { layWaves(at); if (cl !== undefined) $("#cos").scrollLeft = cl; if (cl === undefined || co !== +wavesOf.split(",")[0]) middle($("#cos"), $("#cos [aria-pressed=true]")); wavesOf = [co, src, chan, per].join(); paintDay(); }
-    paintMeter(); paintViews(); if (view === "new") afterNew();
+    paintTop(); paintViews(); if (view === "new") afterNew();
     $("#sub").hidden = view === "watch";
     const np = priceCount(), of = o => (view === "new" ? pool(o) : events({ ...o, ...(view === "company" ? { cid: co } : {}) })).length || "";
     $("#chips").innerHTML = ["all", ...LIVE].map(k => `<button type="button" data-a="chip" data-id="${k}" aria-pressed="${src === k}">${ICON[k] ? S(ICON[k]) : ""}${k === "all" ? "All" : SRC[k]}<em>${of({ src: k })}</em></button>`).join("") + (np ? `<button type="button" data-a="price" aria-pressed="${showPrice}" title="Broker calls and share-price talk are hidden unless you want them">Share-price talk<em>${np}</em></button>` : "");
@@ -446,8 +431,8 @@ if (!window.MKTDevLocked) {
     if (busy) return; busy = true;
     try {
       const j = await call("feed", { days: +per === 0 ? 0 : 30 }), text = JSON.stringify(j);
-      if (text !== last) { last = text; D = j; if (text.length < 1.5e6) store("radarCopy", text); $("#meter").hidden = false; if (!typing() && !(why && quiet)) render(); }
-    } catch (e) { if (!D) { $("#meter").hidden = true; $("#view").innerHTML = none(/key|unlocked/i.test(e.message) ? 'This device isn\'t unlocked. Open the <a href="console">Console</a> and enter the master key.' : "Radar can't be reached right now. It tries again by itself."); } }
+      if (text !== last) { last = text; D = j; if (text.length < 1.5e6) store("radarCopy", text); if (!typing() && !(why && quiet)) render(); }
+    } catch (e) { if (!D) { $("#view").innerHTML = none(/key|unlocked/i.test(e.message) ? 'This device isn\'t unlocked. Open the <a href="console">Console</a> and enter the master key.' : "Radar can't be reached right now. It tries again by itself."); } }
     finally { busy = false; }
   }
 
@@ -615,7 +600,6 @@ if (!window.MKTDevLocked) {
   document.fonts?.ready.then(() => { if (D && (view === "company" || view === "new") && !typing()) render(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
   $("#bell").hidden = false; $("#ifBtn").addEventListener("click", ifBox); $("#bell").addEventListener("click", bellBox);
-  $("#meter").addEventListener("click", () => { const m = $("#more"); m.hidden = !m.hidden; $("#meter").setAttribute("aria-expanded", String(!m.hidden)); });
   navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "open") load(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(true); });
   setInterval(() => { if (!document.hidden) load(true); }, 2 * 60e3);

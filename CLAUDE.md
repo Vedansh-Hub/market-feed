@@ -1427,10 +1427,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Order (`pool`): about a company itself, then what reaches the most companies. A tap on a dot opens the Company tab (the full history). Page only, no AI. Test: test/check-radar-new.mjs (Playwright, local).
   Copying Screener.in's About texts was asked and turned down: its terms allow personal, non-commercial viewing only.
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** the Red sweep logo itself, no red tile (owner, 23 Dec: ink ring, turning red wedge, as in the menu) and spreading rings, "N of
-  your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), cost card (tap = details), big main tabs (`.vt`),
+  your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), big main tabs (`.vt`),
   under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both).
   Same evening (owner): bell in the header beside light/dark, no Add stocks button at the top (it is in the Watchlist), Watchlist = FIRST tab (opens on What's new),
-  "What if" = a wide question bar under the title. "Share-price talk" hidden until tapped. Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
+  "What if" = a wide question bar under the title. "Share-price talk" hidden until tapped. No cost card on the page since 24 Dec (owner: Radar has its own key; `#note` still says when the day's limit is used up or the AI fails). Costs show in Console → AI costs as "Radar". Vars RADAR_OFF, RADAR_MODEL.
   Tests: test/check-radar.mjs (deploy-worker.yml); real-AI rehearsal = workflow "Important AI check", models = radar-e2e (~$1.20).
   Later, after this works: YouTube business channels, exchange filings (owner, 22 Dec).
   **Company tab = Waves (owner, 24 Dec: companies stay the same, stories are hundreds a day, so look company first; picked from 8 clickable drafts, project files
