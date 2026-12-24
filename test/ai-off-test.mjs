@@ -30,7 +30,7 @@ async function screen(list, key, sys) {
       const it = list[i++];
       for (let t = 0; t < 3 && !it[key]; t++) try {
         const r = await screenOne(client, it.title, it.site, SCREEN_MODEL, sys), u = r?.usage || {};
-        if (r) it[key] = r.screen;
+        if (r) { it[key] = r.screen; }
         tok.i += u.input_tokens || 0; tok.w += u.cache_creation_input_tokens || 0; tok.r += u.cache_read_input_tokens || 0; tok.o += u.output_tokens || 0;
       } catch (e) { if (fails < 5) console.log("error", e.status, e.message); await new Promise(r => setTimeout(r, 2000)); }
       if (!it[key]) fails++;
@@ -47,10 +47,15 @@ const near = set.filter(x => x.s && x.s !== "off" && x.s !== "politics" && WORDS
 const line = x => `- [${x.pub.slice(0, 10)} · ${x.site}${x.l === "major" || x.l === "notable" ? " · **" + x.l + "**" : ""}] ${x.title}`;
 const pass = s => s && ["major", "notable", "unsure"].includes(s);
 const by = {}; for (const x of off) by[x.site] = (by[x.site] || 0) + 1;
+// Speed on the same headlines, one after the other: old wording, new wording, old, new…
+const lap = { o: [], n: [] };
+for (const it of set.slice(0, 60)) for (const [k, sys] of [["o", OLD], ["n", NEW]]) { const t0 = Date.now(); try { await screenOne(client, it.title, it.site, SCREEN_MODEL, sys); lap[k].push(Date.now() - t0); } catch {} }
+const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 const cost = ((tok.i + tok.w * 2 + tok.r * 0.1) * 0.10 + tok.o * 0.50) / 1e6;
 console.log(`=====REPORT=====
 ${set.length} headlines, ${set.at(-1)?.pub} to ${set[0]?.pub}; ${fails} without an answer; about $${cost.toFixed(2)}
 off: ${off.length} (${(100 * off.length / set.length).toFixed(1)}%); said again when asked twice: ${off.filter(x => x.s2 === x.s).length}
+Haiku answer time (median, 60 headlines each): old wording ${med(lap.o)} ms, new wording ${med(lap.n)} ms
 by site: ${JSON.stringify(by)}
 Important/Notable: ${hot.length}; passed to Opus old wording ${hot.filter(x => pass(x.s0)).length}, new wording ${hot.filter(x => pass(x.s)).length}; called off: ${hot.filter(x => x.s === "off" || x.s === "politics").length}
 all answers: ${JSON.stringify(set.reduce((a, x) => (a[x.s] = (a[x.s] || 0) + 1, a), {}))}
