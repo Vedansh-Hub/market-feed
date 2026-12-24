@@ -165,5 +165,33 @@ for (const [w, theme] of [[360, "light"], [412, "dark"]]) {
   await page.click("#chatBtn"); await page.waitForURL(/\/chat$/); check(true, "900: Chat opens the full page"); await ctx.close();
 }
 }
+// The message menu under a finger (owner, 24 Dec: Edit / Delete couldn't be reached in the half-height sheet).
+if (only !== "wide") for (const [w, height, lying] of [[320, 560], [360, 740], [360, 740, true], [412, 915]]) {
+  const name = `${w}${lying ? " (phone that says it has a mouse)" : ""}`, { page, ctx, seen } = await open(w, { height });
+  if (lying) await ctx.addInitScript(() => { const mm = window.matchMedia.bind(window); window.matchMedia = q => q === "(hover:none)" ? { matches: false, addEventListener() {} } : mm(q); });
+  await page.locator(".pg-mbtn, #chatBtn").first().waitFor({ state: "attached" });
+  await page.evaluate(() => document.querySelector("#chatBtn").click());
+  const f = page.frameLocator("#chatFrame"), mine = () => f.locator(".m.mine .bub").last(), menu = f.locator("#room .menu");
+  await f.locator("#msgIn").waitFor(); await page.waitForTimeout(700);
+  const cut = () => f.locator("body").evaluate(() => [...document.querySelectorAll("#room .menu button")].filter(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !(b === e || b.contains(e)); }).map(b => b.textContent));
+  const place = () => f.locator("body").evaluate(() => Math.round(document.querySelector(".m.mine .bub").getBoundingClientRect().bottom));
+  const away = async () => page.touchscreen.tap(5, (await menu.boundingBox()).y - 15);
+  const y0 = await place(); await mine().tap(); await menu.waitFor(); await away(); await page.waitForTimeout(300); const y1 = await place();
+  check(!await menu.count() && Math.abs(y0 - y1) <= 1, `${name}: opened and closed, the message is back where it was (${y0}, ${y1})`);
+  await mine().tap(); await menu.waitFor(); const c = await cut();
+  check(!c.length && await menu.locator("button").count() === 13, `${name}: tapping my message shows every choice, none cut off ${c.join(", ")}`);
+  check(await f.locator("body").evaluate(() => document.querySelector(".m.sel .bub").getBoundingClientRect().bottom <= document.querySelector("#room .menu").getBoundingClientRect().top), `${name}: the message stays readable above its menu`);
+  await shot(page, `menu-${w}`);
+  await menu.locator("[data-act=edit]").tap(); await f.locator("#msgIn").fill("Agreed fully"); await f.locator("#sendMsg").tap(); await page.waitForTimeout(200);
+  check(seen.sent.some(x => /"t":"edit"/.test(x) && /Agreed fully/.test(x)), `${name}: Edit works`);
+  await page.waitForTimeout(500); await mine().tap(); await menu.locator("[data-act=delOwn]").tap(); await menu.locator("[data-act=delOwn]").tap(); await page.waitForTimeout(200);
+  check(seen.sent.some(x => /"t":"del"/.test(x)), `${name}: Delete works (two taps)`);
+  const b = await mine().boundingBox(), cdp = await ctx.newCDPSession(page), pt = [{ x: b.x + 20, y: b.y + b.height / 2 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await page.waitForTimeout(650);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(300);
+  check(await menu.isVisible(), `${name}: holding a message opens the menu and it stays`);
+  await away(); await page.waitForTimeout(200); check(!await menu.count(), `${name}: a tap elsewhere closes it`);
+  await ctx.close();
+}
 check(!errors.length, "no script errors " + errors.join(" | "));
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

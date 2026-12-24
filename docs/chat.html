@@ -264,6 +264,12 @@ button:disabled{opacity:.55;cursor:default}
 .menu button{display:block;width:100%;text-align:left;border:0;border-radius:8px;min-height:40px;font-weight:500}
 .menu button:hover{background:var(--chip)}
 .menu button.danger{color:var(--red)}
+/* Fingers: the menu is a card at the bottom of the chat, over the message box, so no choice is ever cut off (24 Dec: in the
+   half-height sheet its top half was hidden behind the title). The message it belongs to gets a ring. */
+.touch .menu,.touch .m.mine .menu,.touch .menu.up{position:fixed;z-index:40;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}
+.touch .menu>.mjoin,.touch .menu>.rrow,.touch .menu>[data-act=report],.touch .menu>[data-act=hideUser],.touch .menu>.danger{grid-column:1/-1}
+.touch .m.sel .bub{outline:2px solid var(--grey)}
+.touch #room .bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .menu .rrow{display:flex;gap:4px;padding:2px 2px 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .menu .rrow button{width:auto;flex:1;justify-content:center;font-size:20px;min-height:42px;padding:0;text-align:center}
 .menu .rrow button.on{background:var(--chip);box-shadow:inset 0 0 0 1.5px var(--grey)}
@@ -940,8 +946,17 @@ html.inpanel{overscroll-behavior:contain}
         ${adminKey() && !ownDel ? `<button type="button" class="danger" data-act="delAdmin">${delArm === m.id ? "Tap again: delete (admin)" : "Delete for everyone (admin)"}</button>` : ""}</div>` : "";
     const q = m.reply, quote = q ? `<button type="button" class="rq" data-act="jump" data-to="${q.id}" style="--qh:${q.official ? 0 : hueOf(q.u)}"><b>${esc(q.official ? "MKT Flash" : q.name)}</b>${q.gone ? `<i>Message deleted</i>` : `<span>${esc(q.text)}</span>`}</button>` : "";
     const re = m.re && Object.keys(m.re).length ? `<div class="rx">${Object.keys(m.re).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
-    const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc", re && "hasrx"].filter(Boolean).join(" ");
+    const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc", re && "hasrx", menuFor === m.id && "sel"].filter(Boolean).join(" ");
     return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text, m.ats)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
+  }
+  // Fingers: the message whose menu is open moves up just enough to stay readable above it, and back again afterwards.
+  let lifted = 0;
+  function liftMsg(mn) {
+    const room = $("#room");
+    if (!mn || !TOUCH) { if (lifted) { const by = lifted; lifted = 0; scrollBy(0, -by); room.style.paddingBottom = ""; } return; }
+    const by = Math.ceil(mn.closest(".m").querySelector(".bub").getBoundingClientRect().bottom - mn.getBoundingClientRect().top + 10);
+    if (by <= 0) return;
+    lifted += by; room.style.paddingBottom = parseFloat(getComputedStyle(room).paddingBottom) + by + "px"; scrollBy(0, by);
   }
   function renderRoom() {
     const shown = msgs.filter(m => m.official || !hidden.has(m.u));
@@ -956,6 +971,7 @@ html.inpanel{overscroll-behavior:contain}
     // A menu near the box at the bottom opens upwards.
     const mn = $("#room .menu"), box = $("#compose");
     if (mn && mn.getBoundingClientRect().bottom > (box.hidden ? innerHeight : box.getBoundingClientRect().top) - 8) mn.classList.add("up");
+    liftMsg(mn);
     const n = hidden.size, note = $("#hiddenNote");
     note.hidden = !n; note.innerHTML = n ? `You've hidden ${n} ${n === 1 ? "person" : "people"}. <button class="link" type="button" id="unhide">Show everyone again</button>` : "";
   }
@@ -1287,8 +1303,21 @@ html.inpanel{overscroll-behavior:contain}
     else if (e.key === "Escape" && (replyTo || editOf) && e.target.id === "msgIn") { if (editOf) { editOf = null; e.target.value = ""; grow(e.target); count(); } replyTo = null; renderReply(); }
   });
 
-  const TOUCH = matchMedia("(hover:none)").matches;
+  // Finger or mouse is read from the tap itself: some Android phones say they have a mouse.
+  let TOUCH = matchMedia("(hover:none)").matches, holdT = 0, held = false;
+  const setTouch = on => { TOUCH = on; document.documentElement.classList.toggle("touch", on); };
+  setTouch(TOUCH);
+  document.addEventListener("pointerdown", e => { const on = e.pointerType !== "mouse"; if (on !== TOUCH) setTouch(on); }, { capture: true, passive: true });
+  // Holding a message opens the same menu as tapping it (as in WhatsApp).
+  document.addEventListener("touchstart", e => {
+    clearTimeout(holdT); held = false;
+    const m = e.touches.length === 1 && e.target.closest("#room .bub") && !e.target.closest("a,button") && e.target.closest(".m");
+    if (m) holdT = setTimeout(() => { held = true; sw = null; menuFor = +m.dataset.id; delArm = 0; renderRoom(); }, 450);
+  }, { passive: true });
+  for (const t of ["touchmove", "touchend", "touchcancel"]) document.addEventListener(t, () => clearTimeout(holdT), { passive: true });
+  document.addEventListener("contextmenu", e => { if (TOUCH && e.target.closest("#room .bub") && !e.target.closest("a")) e.preventDefault(); });
   document.addEventListener("click", async e => {
+    if (held) { held = false; return; } // the finger that opened the menu by holding, lifting again
     if ($("#emo") && !$("#emo").hidden && !e.target.closest("#emo,#emoBtn")) emoOpen(false);
     // Phones: a tap on a message bubble (not on its links or buttons) opens its menu.
     if (TOUCH && !menuFor && e.target.closest("#room .bub") && !e.target.closest("a,button")) {
