@@ -355,9 +355,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   the screen, so keep it at the end.
 - `?v=<code>` → `{"same":true,"v":…}` (32 bytes) if nothing changed.
 - `?since=<ISO time>` → only headlines published after it (plus SEBI's
-  date-only items from the last 2 days). Also older ones CHANGED after it (owner's mark, rating, summary, `g`;
-  by `rev`, code 199): before, a phone page that had been asleep kept a headline plain after it was marked on the PC. The page asks for 2 hours before
+  date-only items from the last 2 days). The page asks for 2 hours before
   its newest headline (`OVERLAP`) because sites add stories late.
+- `?changed=<ISO time>` → older headlines that CHANGED after it (owner's mark, rating, summary, `g`; by `rev`). Step 2 of waking up
+  (`changesSoon`, 1.2 s after any catch-up; code 200; owner, 24 Dec: must not slow the wake-up). Before 24 Dec a phone page that had been asleep
+  kept a headline plain after it was marked on the PC. Test: check-opening.mjs, check-wake.mjs (Playwright, local).
 - No parameters → the opening list: newest 300 + Important/Notable of 3 days (`allFrom`); then `?rest=<allFrom>` → the rest of the last 24 h.
 - **Cloudflare Workers Paid plan since 16 Dec 2026** ($5/month, owner's
   account): up to 30 s CPU per request, 10M requests/month included. So the
@@ -1629,6 +1631,7 @@ node test/check-tray.mjs      # Playwright, 360/412/1280: late headlines on top 
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
+node test/check-wake.mjs      # Playwright + real Hub: a waking page gets new headlines first, then marks on older ones
 node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)

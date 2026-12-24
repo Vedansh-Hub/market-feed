@@ -355,7 +355,8 @@ export async function fetchFeed(f) {
 // (`seen`), and PUSHES new headlines to open pages over a live connection
 // (WebSocket). Pages that can't keep a live connection ask over HTTP as before:
 //   ?v=<code>      "I already have this version" -> {"same":true,"v":…}
-//   ?since=<time>  only headlines that reached us, or changed, after that time (+ recent date-only ones)
+//   ?since=<time>  only headlines that reached us after that time (+ recent date-only ones)
+//   ?changed=<time> older headlines that got a mark, rating, summary or repeat link after that time
 //   ?rest=<time>   the rest of the last 24 hours: what the opening list left out, from that time back
 //   (nothing)      the newest FULL_LIST headlines + Important / Notable ones of HOT_DAYS days
 // Needs the Workers Paid plan (Durable Objects; plenty of CPU per request).
@@ -364,7 +365,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "10 · 2026-12-24 (Radar: a new or changed policy is dated by the day the Policy page was updated)"; // shown by /reads/status
-const CODE = "2026-12-24e (a page that was asleep also gets marks and summaries of older headlines)";
+const CODE = "2026-12-24f (waking page: new headlines first, then marks and summaries of older ones)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -372,7 +373,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 199; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 200; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1012,10 +1013,14 @@ export class Hub {
 
   since(t) {
     const recent = Date.now() - DATE_ONLY_DAYS * 864e5;
-    // + older ones that CHANGED after that time (24 Dec, owner: marked Important on the PC at 5 PM, a 9:23 headline stayed
-    // plain on the phone, whose page had been asleep): the owner's mark, a rating, a summary, a repeat link. `rev` = when written.
-    const changed = new Set(this.sql.exec("SELECT id FROM items WHERE rev > ?", Math.max(t, Date.now() - MEM_DAYS * 864e5)).toArray().map(r => r.id));
-    return this.sorted().filter(it => { const p = Date.parse(arrivedAt(it)); return (it.dateOnly && !it.seen ? p > recent : p > t) || changed.has(it.id); });
+    return this.sorted().filter(it => { const p = Date.parse(arrivedAt(it)); return it.dateOnly && !it.seen ? p > recent : p > t; });
+  }
+  // Older headlines that CHANGED after `t` (24 Dec: marked Important on the PC, a 9:23 headline stayed plain on the phone, whose
+  // page had been asleep): the owner's mark, a rating, a summary, a repeat link. `rev` = when written. Asked for on its own
+  // (?changed=), after the new headlines are on screen (owner: must not slow the wake-up).
+  changedAfter(t) {
+    const ids = new Set(this.sql.exec("SELECT id FROM items WHERE rev > ?", Math.max(t, Date.now() - MEM_DAYS * 864e5)).toArray().map(r => r.id));
+    return this.sorted().filter(it => ids.has(it.id) && Date.parse(arrivedAt(it)) <= t);
   }
 
   answer(url) {
@@ -1024,6 +1029,8 @@ export class Hub {
     const base = { updated: new Date().toISOString(), code: `${CODE_SEQ} · ${CODE}`, feeds: this.feeds.length, sections: SECTIONS, sites: SITES, errors: this.errors() };
     const rest = Date.parse(url.searchParams.get("rest") || "");
     if (!isNaN(rest)) return JSON.stringify({ ...base, rest: true, ...this.restOfDay(rest) });
+    const changed = Date.parse(url.searchParams.get("changed") || "");
+    if (!isNaN(changed)) return JSON.stringify({ ...base, changed: true, items: this.changedAfter(changed) });
     const since = Date.parse(url.searchParams.get("since") || "");
     if (isNaN(since)) return (this.full ||= JSON.stringify({ ...base, v: this.v, ...this.opening() }));
     return JSON.stringify({ ...base, v: this.v, since: new Date(since).toISOString(), items: this.since(since) });
@@ -1387,7 +1394,7 @@ async function viaEdgeCache(request, env, ctx, url) {
   const key = request.method !== "GET" || url.pathname !== "/" ? null
     : v ? `https://edge-cache.mktflash.in/same?v=${encodeURIComponent(v)}`
     : rest ? `https://edge-cache.mktflash.in/rest?t=${encodeURIComponent(rest)}`
-    : !since ? "https://edge-cache.mktflash.in/full" : null;
+    : !since && !url.searchParams.has("changed") ? "https://edge-cache.mktflash.in/full" : null;
   if (!key) return toHub(env, request);
   const cache = caches.default;
   const hit = await cache.match(key).catch(() => null);

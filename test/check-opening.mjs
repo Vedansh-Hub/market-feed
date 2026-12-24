@@ -60,17 +60,16 @@ check(s.items.length === 900 && !s.allFrom, "?since is unchanged: everything aft
   const ask = u => JSON.parse(h.answer(new URL("https://hub/" + u))).items.map(x => x.id);
   check(ask("").indexOf("late5d") <= 1 && ask("?since=" + encodeURIComponent(t(2))).includes("late5d"), "…on top of the opening list, and in a catch-up from 2 minutes ago");
 }
-{ // a mark on an older headline reaches a page that was asleep (owner, 24 Dec: Important on the PC, plain on the phone)
+{ // a mark on an older headline reaches a page that was asleep, in a second step (owner, 24 Dec: Important on the PC, plain on the phone)
   const h = hubWith(mk(400)), t = new Date(now - 60 * 60e3).toISOString();
-  const ask = () => JSON.parse(h.answer(new URL("https://hub/?since=" + encodeURIComponent(t)))).items;
-  const before = ask().length;
-  h.applyAi([{ id: "h301", ai: { l: "major" } }], true);
-  const it = ask().find(x => x.id === "h301");
-  check(before < 60 && ask().length === before + 1 && it?.ai.l === "major" && it.ai.by === "owner", "?since: an older headline marked Important after that time comes along, nothing else does");
-  let m = ""; h.webSocketMessage({ deserializeAttachment: () => null, serializeAttachment() {}, send: x => m = x }, JSON.stringify({ since: t }));
-  check(JSON.parse(m).items.some(x => x.id === "h301" && x.ai.l === "major"), "…and over the live connection too");
+  const ask = k => JSON.parse(h.answer(new URL("https://hub/?" + k + "=" + encodeURIComponent(t))));
+  check(ask("changed").changed === true && !ask("changed").items.length, "?changed: nothing changed = an empty answer");
+  h.applyAi([{ id: "h301", ai: { l: "major" } }, { id: "h2", ai: { l: "major" } }], true);
+  const c = ask("changed").items;
+  check(c.length === 1 && c[0].id === "h301" && c[0].ai.l === "major" && c[0].ai.by === "owner", "?changed: an older headline marked Important after that time, and only that one");
+  check(!ask("since").items.some(x => x.id === "h301"), "?since stays small: only the new headlines");
   h.applyAi([{ id: "h301", ai: { l: "normal" } }], true);
-  check(ask().find(x => x.id === "h301")?.ai.l === "normal", "…taking the mark off reaches it as well");
+  check(ask("changed").items[0]?.ai.l === "normal", "?changed: taking the mark off reaches it as well");
 }
 let ws = ""; hubWith(all).webSocketMessage({ deserializeAttachment: () => null, serializeAttachment() {}, send: m => ws = m }, "{}");
 await 0; ws = JSON.parse(ws);

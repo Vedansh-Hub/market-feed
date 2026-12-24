@@ -2784,6 +2784,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (d.v) liveVersion = d.v;
       newArrivals(ingest(d));
       setLive(true);
+      if (d.initial) changesSoon(); else if (!changesTimer) inTouch = Date.now();
     };
     ws.onclose = () => {
       ws = null;
@@ -2821,6 +2822,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (newest) params.set("since", new Date(newest - OVERLAP).toISOString());
       const data = await getJSON(LIVE_URL + "?" + params);
       lastGood = Date.now();
+      if (data.updated) clockOff = Date.parse(data.updated) - Date.now();
       liveVersion = data.v || "";
       noteWorkerCode(parseInt(data.code));
       if (data.same) workerSettled = true;
@@ -2832,6 +2834,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
         else {
           newArrivals(incoming);
         }
+        if (newest) changesSoon(); else inTouch = Date.now();
       }
       setLive(true);
       return true;
@@ -2841,6 +2844,30 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       setLive(false);
       return false;
     }
+  }
+
+  // Step 2 of waking up (owner, 24 Dec: "so that it doesn't slow our wake up"): the new headlines are on screen; now quietly
+  // ask what CHANGED on older ones while this page was asleep (Important / Notable marks, Highlights, repeats).
+  let inTouch = 0;       // until when this page had every change (this device's clock; 0 = not known)
+  let clockOff = 0;      // our server's clock minus this device's
+  let changesTimer = 0;
+  function changesSoon(wait = 1200, tries = 0) {
+    if (changesTimer) return;
+    changesTimer = setTimeout(async () => {
+      const asked = Date.now(), from = inTouch ? inTouch + clockOff - 2 * 60e3 : (newestTime() || asked) - OVERLAP;
+      let again = false;
+      try {
+        const data = await getJSON(LIVE_URL + "?changed=" + encodeURIComponent(new Date(from).toISOString()));
+        if (data.changed) { // an older Worker doesn't know the question
+          // One this page doesn't hold is only added if it's Important or Notable now.
+          const more = ingest({ items: data.items.filter(it => byId.has(it.id) || it.ai?.l === "major" || it.ai?.l === "notable") });
+          if (more.length) { items.push(...more); renderFilters(); renderFeed(); }
+          inTouch = asked;
+        }
+      } catch { again = tries < 3; }
+      changesTimer = 0;
+      if (again) changesSoon(5000 * (tries + 1), tries + 1);
+    }, wait);
   }
 
   // Step 2 of opening (owner, 24 Dec): the newest 300 + Important and Notable are on screen; now quietly add the
@@ -2928,7 +2955,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const pos = readingPos();
     const copy = {
       t: Date.now(), v: liveVersion, sel, q, topics: [...topics], sites: [...sites],
-      pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY, allFrom: allFromIso(),
+      pos: pos ? { id: pos.id, top: pos.top } : null, y: window.scrollY, allFrom: allFromIso(), inTouch,
       items: [...byId.values()].map(it => Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))),
     };
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify(copy)); } catch {} // too big / private mode: plain start
@@ -2945,6 +2972,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     for (const t of c.topics || []) topics.add(t);
     for (const s of c.sites || []) sites.add(s);
     items.push(...ingest({ items: c.items, allFrom: c.allFrom }));
+    inTouch = c.inTouch || 0;
     renderFilters(); renderFeed();
     // Back to the same headline at the same height (the browser can't: the list wasn't there yet).
     const el = c.pos && itemEl(c.pos.id);
