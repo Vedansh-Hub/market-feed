@@ -16,4 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node test/probe-feeds.mjs "${{ inputs.file }}" --detail
+      # A file ending in .mjs is a check of its own; anything else is a list of feeds.
+      - run: |
+          case "$FILE" in *.mjs) node "$FILE";; *) node test/probe-feeds.mjs "$FILE" --detail;; esac
+        env:
+          FILE: ${{ inputs.file }}
