@@ -1344,12 +1344,13 @@ html.ixopen{overflow:hidden}
   function applyTheme() { document.documentElement.dataset.theme = getT(THEME_KEY) || "light"; paintTheme(); }
   paintTheme();
   darkQuery.addEventListener("change", paintTheme);
-  $("#themeBtn").addEventListener("click", () => {
+  const flipTheme = () => {
     const next = isDark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem(THEME_KEY, next); } catch {}
     paintTheme();
-  });
+  };
+  $("#themeBtn").addEventListener("click", e => window.MKTFlip ? MKTFlip(e.currentTarget, flipTheme) : flipTheme()); // the circle: docs/flip.js
   addEventListener("storage", e => { if (e.key === THEME_KEY) applyTheme(); });
   addEventListener("pageshow", e => { if (e.persisted) applyTheme(); });
 
@@ -1401,6 +1402,7 @@ html.ixopen{overflow:hidden}
   });
 }
 </script>
+<script src="flip.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
 <script src="share.js" defer></script>
 <script src="sync.js" defer></script>

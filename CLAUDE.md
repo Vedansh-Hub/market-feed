@@ -1000,6 +1000,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   choice in localStorage "theme:<page>" (not synced); its <head> script reads that first, then the live page's "theme",
   then the device setting. So a page never flipped follows the home page. Archive/Notebook/Chat done; /pib and /policy
   should use "theme:pib" / "theme:policy" the same way (their threads).
+- **Light/dark change = a circle (owner, 24 Dec; picked from a try-it page with six, project files theme-switch/, "just a little slower" than its 550 ms):**
+  docs/flip.js, `MKTFlip(button, change)` on all ten pages (index.html, theme.js, policy.html call it): the new colours grow in a circle from the
+  button in 750 ms (`T`) while sun and moon turn into each other (browser View Transitions, nothing drawn by us). `change()` works out the next
+  mode itself and runs once per tap. html[data-flip] = no other colour transitions (the red/bronze rows' 0.8 s one used to lag behind the page). A tap
+  during the circle ends it and is passed on. Reduced motion / old browser = at once. Test: test/check-flip.mjs (Playwright, local); the Safari check flips too.
 - **Policy Tracker page (19 Dec, owner; docs/policy.html at plain /policy):** shows the owner's monthly "Govt. policy
   tracker" (made in a separate claude.ai project with the policy-tracker skill; keep that routine as it is, no API
   automation). Round button with a government-building icon after Chat in the search row (`#policyBtn`, own `.ssep`,
@@ -1554,6 +1559,7 @@ node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (no
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed on computers, phones unchanged
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
+node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with

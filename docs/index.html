@@ -3595,13 +3595,14 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   };
   paintTheme();
   darkQuery.addEventListener("change", paintTheme);
-  $("#themeBtn").addEventListener("click", () => {
+  const flipTheme = () => {
     const next = isDark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     store("theme", next);
     paintTheme();
     window.MKTSync?.now();
-  });
+  };
+  $("#themeBtn").addEventListener("click", e => window.MKTFlip ? MKTFlip(e.currentTarget, flipTheme) : flipTheme()); // the circle: docs/flip.js
   // Personal sync (docs/sync.js, 18 Dec): the cloud next to Refresh shows a green check while sync is on and a red cross
   // while it's off with saved headlines (docs/syncpanel.js paints it; it was on the book button until 18 Dec evening).
   // Bookmarks and the theme changed on another device show here at once (other settings: next open).
@@ -3830,6 +3831,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script src="menu.js" defer></script><!-- phones: the round Pages button (owner, 22 Dec) -->
 <script src="sync.js" data-delay="2500" defer></script>
 <script src="fresh.js" defer></script><!-- force update orders from the Console (owner, 19 Dec); the dot itself is this page's own -->
+<script src="flip.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
 <script src="share.js" defer></script><!-- share menu + picture cards (owner, 20 Dec) -->
 <script src="syncpanel.js" defer></script><!-- the cloud next to Refresh: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->

@@ -45,6 +45,13 @@ for (const [name, opts] of [
   await page.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-aa.png` });
   await page.keyboard.press("Escape").catch(() => {});
   await page.mouse.click(5, 300).catch(() => {});
+  // Light / dark circle (24 Dec, docs/flip.js): each tap changes the colours once and the page is usable again afterwards.
+  const mode = () => page.evaluate(() => document.documentElement.classList.contains("is-dark"));
+  const was = await mode(); await page.click("#themeBtn"); await page.waitForTimeout(350);
+  await page.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-flip.png` }).catch(() => {});
+  await page.waitForTimeout(1200); const turned = await mode(); await page.click("#themeBtn"); await page.waitForTimeout(1200);
+  const flip = await page.evaluate(() => ({ circle: !!document.startViewTransition, left: document.documentElement.dataset.flip || "" }));
+  ok(turned !== was && await mode() === was && !flip.left, `light / dark switch works both ways (${flip.circle ? "with the circle" : "at once: this Safari has no circle"})`);
   const sw = await page.evaluate(async () => !!(await navigator.serviceWorker?.getRegistration()));
   ok(sw, "app helper (service worker) registered");
   // Archive: opens in the same tab everywhere (22 Dec)

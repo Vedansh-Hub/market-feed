@@ -372,6 +372,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (r.origin === location.origin && /\/(index\.html)?$/.test(r.pathname) && (() => { try { return sessionStorage.getItem("returnCopy"); } catch { return null; } })()) { e.preventDefault(); history.back(); }
   });
 </script>
+<script src="flip.js" defer></script>
 <script src="theme.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
 <script src="share.js" defer></script>
