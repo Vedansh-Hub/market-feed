@@ -644,12 +644,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 @media(max-width:720px){.item.hot{background:light-dark(#fbf3f1,#211a1c)}} /* phones: a little more red tint on Important (owner, 19 Dec) */
 @media(min-width:721px){.item.soft{background:light-dark(#faf4ec,#1f1a15)}} /* PC dark: a little less bronze tint on Notable (owner, 19 Dec); light unchanged */
 .icon.flag svg path:last-child{fill:none}
-.acts .icon.flag{border:1.5px solid;opacity:1}
-.icon.flag.r{color:var(--red);border-color:var(--red)}
-.icon.flag.y{color:var(--amberText);border-color:var(--amber)}
+.acts .icon.flag{opacity:1} /* no border (owner, 24 Dec: takes space) */
+.icon.flag.r{color:var(--red)}
+.icon.flag.y{color:var(--amberText)}
 .icon.flag.r.on{color:var(--red)}.icon.flag.r.on svg path:last-child{fill:var(--red)}
 .icon.flag.y.on{color:var(--amberText)}.icon.flag.y.on svg path:last-child{fill:var(--amber)}
-.icon.flag.mine{border-width:2.5px}
 .item p{margin:6px 0 0;color:var(--grey);line-height:1.65;overflow-wrap:anywhere}
 .item p.aisum{color:var(--ink)}
 .aitag{font-size:.74em;font-weight:700;letter-spacing:.02em;color:light-dark(#1f5fc4,#8db8f5);background:light-dark(#e6eefc,#1b2a42);border-radius:999px;padding:1px 7px 1px 6px;margin-right:4px;white-space:nowrap;vertical-align:1px}
@@ -689,7 +688,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .acts{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;align-self:center;opacity:.55} /* one centred column on every screen (owner, 18 Dec) */
 /* :has(:focus-visible), not :focus-within: after a mouse click the icons fade back at once when the
    cursor leaves (owner, 18 Dec); keyboard users still see them while tabbing. */
-.acts.two{display:grid;grid-auto-flow:column;grid-template-rows:var(--ar,auto auto);gap:2px 4px} /* owner's devices: flags in their own column, left of share + bookmark (owner, 24 Dec); --ar:auto = views with the icons in one line */
+.acts.two{display:grid;grid-auto-flow:column;grid-template-rows:var(--ar,auto auto);gap:2px 0} /* owner's devices: flags in their own column, left of share + bookmark (owner, 24 Dec); --ar:auto = views with the icons in one line */
 .acts:has(:focus-visible){opacity:1}@media(hover:hover){.item:hover .acts{opacity:1}}
 .acts .icon{width:36px;height:36px}
 .acts .icon svg{width:18px;height:18px}
@@ -3737,7 +3736,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const one = (lv, cls, name) => {
       const on = l === lv;
       const tip = on ? `${who} ${name}${why}. Tap to make it plain` : `Mark ${name}`;
-      return `<button class="icon flag ${cls}${on ? " on" : ""}${on && mine ? " mine" : ""}" data-act="flag" data-lv="${lv}" title="${esc(tip)}" aria-label="Mark ${name}" aria-pressed="${on}">${ICON_TEACH}</button>`;
+      return `<button class="icon flag ${cls}${on ? " on" : ""}" data-act="flag" data-lv="${lv}" title="${esc(tip)}" aria-label="Mark ${name}" aria-pressed="${on}">${ICON_TEACH}</button>`;
     };
     return one("major", "r", "Important") + one("notable", "y", "Notable");
   }
