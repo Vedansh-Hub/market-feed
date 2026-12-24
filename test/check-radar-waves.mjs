@@ -31,7 +31,7 @@ await Promise.all([[1280, 900, "light"], [900, 800, "dark"], [1920, 1000, "light
   const tag = `${w} ${theme}: `, marks = [], c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, serviceWorkers: "block" }), p = await c.newPage();
   p.on("pageerror", e => ok(0, tag + e.message));
   await c.route("https://api.mktflash.in/**", q => { const u = q.request().url(); if (/radar\/mark/.test(u)) marks.push(q.request().postDataJSON()); return q.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, contentType: "application/json", body: JSON.stringify(/radar\/feed/.test(u) ? feed : { ok: true }) }); });
-  await c.addInitScript(t => { localStorage.setItem("adminKey", "x"); localStorage.setItem("theme:radar", t); localStorage.setItem("radarView", "company"); localStorage.setItem("chatPane", "0"); }, theme);
+  await c.addInitScript(t => { localStorage.setItem("adminKey", "x"); localStorage.setItem("theme:radar", t); sessionStorage.setItem("radarView", "company"); localStorage.setItem("chatPane", "0"); }, theme);
   await p.goto(URL0); await p.waitForSelector(".wv .wc"); await p.waitForTimeout(500);
   const ph = w < 821, pic = async n => { if (out) await p.screenshot({ path: `${out}/${w}-${n}.png` }); };
   const sound = async t => { const r = await p.evaluate(() => { const B = [...document.querySelectorAll(".wv .wc,.wv .wd,.wv .hub")].map(e => [e.className, e.getBoundingClientRect()]), hit = [];
@@ -57,7 +57,7 @@ await Promise.all([[1280, 900, "light"], [900, 800, "dark"], [1920, 1000, "light
   await p.click('[data-a="sort"][data-v="busy"]'); { const r = await p.$$eval("#cos button", l => l.map(x => +(x.querySelector("i")?.textContent || 0))); ok(r[0] > 0 && r.every((x, i) => !i || r[i - 1] >= x), tag + "busiest first: " + r); } await sound("busiest first"); await pic("busy"); await p.click('[data-a="sort"][data-v=""]');
   for (let i = 1; i <= names.length; i++) { await p.click(`#cos [data-id="${i}"]`); ok(await p.textContent(".cn") === names[i - 1], tag + "company " + i); await sound(names[i - 1]); if (i === 1) { await p.waitForTimeout(300); await pic("few"); } }
   await p.click(".abt summary"); ok(await p.locator(".abt .mv").isVisible(), tag + "About opens"); await sound("about"); await p.click('#cos [data-id="3"]'); ok(await p.locator(".abt .mv").isVisible(), tag + "About stays open"); await pic("about");
-  for (const v of ["new", "watch", "company"]) { await p.click(`#views [data-id="${v}"]`); ok((await p.$eval("#view", e => e.textContent.length)) > 200, tag + v); }
+  for (const v of ["live", "watch", "company"]) { await p.click(`#views [data-id="${v}"]`); ok((await p.$eval("#view", e => e.textContent.length)) > 200, tag + v); }
   await c.close();
 }));
 await b.close(); srv.close(); console.log(bad ? bad + " problems" : "Radar waves OK"); process.exit(bad ? 1 : 0);

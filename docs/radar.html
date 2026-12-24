@@ -17,14 +17,14 @@
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
-/* Newsreader (SIL Open Font License): only the Live tab uses it, so it is only loaded there */
+/* Newsreader (SIL Open Font License): only the News tab uses it, so it is only loaded there */
 @font-face{font-family:Newsreader;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/newsreader-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
 @font-face{font-family:Newsreader;font-style:italic;font-weight:400;font-display:swap;src:url(fonts/newsreader-italic-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
 </style>
 <script src="radar-teaser.js"></script><!-- the real page is admin only for now; readers get the moving teaser (owner, 22 Dec) -->
 <style>
 /* Radar (owner, 22 Dec): the companies you follow and everything new in the five sources that touches their business.
-   Tabs: the Watchlist itself, Live (three columns, made to be left open), What's new (the page opens on it), Table, Company (waves).
+   Tabs: the Watchlist itself, News (three columns, made to be left open; the page opens on it), Company (waves).
    The top = owner's pick "B, big title" (22 Dec, drafts in project files radar/redesign/). Data: POST /ai/radar/feed (worker/radar.js). */
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -87,24 +87,6 @@ h2{margin:0 0 12px;font-size:17px;font-weight:700;letter-spacing:-.01em}
 input.tx,textarea.tx{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:8px 11px;font:15px/1.4 Inter,system-ui,sans-serif}
 .why input.tx{font-size:14px;padding:6px 10px}.why .btn{min-height:34px;padding:0 13px;font-size:13.5px}
 @media(pointer:coarse){input.tx,textarea.tx,.why input.tx,select.per{font-size:16px}.tch button{width:36px;height:34px}}
-/* 1 what's new (owner, 24 Dec; replaced Events and Circle): one story at a time on the preview page's radar, with your own companies; the
-   place seen on this device is kept (localStorage "radarSeen"), so it holds only what you haven't had yet */
-.nw{--sz:clamp(330px,100svh - 478px,600px);margin:0 -20px;padding:8px 20px 26px;background:var(--bg);border-block:1px solid var(--line)}
-.nwr{position:relative;width:min(100%,var(--sz));aspect-ratio:1;margin:0 auto;container-type:inline-size}.nwr>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.nk text{fill:var(--grey);font:600 16px Inter,system-ui,sans-serif;text-anchor:middle}.nk{color:var(--grey)}.nk.on{color:var(--red)}.nk.on text{fill:var(--ink);font-weight:750}
-.nk g g>*{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.nk .rd{fill:#c0392f;stroke:none}.nk .rl{stroke:#c0392f;stroke-width:2.8}
-.nln{fill:none;stroke:var(--red);stroke-width:2.6;stroke-linecap:round}
-.nd{all:unset;cursor:pointer;position:absolute;width:30px;height:30px;margin:-15px;display:grid;place-items:center}.nd i{width:8px;height:8px;border-radius:50%;background:light-dark(#aaa59b,#6f6b70)}.nd b{position:absolute;left:50%;top:22px;transform:translateX(-50%);width:max-content;max-width:112px;font:600 12px/1.15 Inter;text-align:center;color:var(--grey);text-wrap:balance;pointer-events:none;text-shadow:0 0 4px var(--fc),0 0 3px var(--fc),0 0 2px var(--fc)}.nd b.up{top:auto;bottom:22px}.nd b.hid{visibility:hidden}.nwr{--fc:light-dark(#fff,#1f1f1f)}
-.nd:hover{z-index:3}.nd:hover b{visibility:visible;color:var(--ink)}.nd:focus-visible{outline:2px solid var(--ink);border-radius:50%}
-.nd.met i{background:color-mix(in srgb,var(--red) 55%,var(--card))}.nd.lit{z-index:2}.nd.lit i{width:15px;height:15px;background:var(--red)}.nd.lit b{color:var(--ink);font-weight:750;font-size:13px;top:25px}.nd.lit b.up{top:auto;bottom:25px}
-.nd i.ct{width:24px;height:24px;display:grid;place-items:center;background:var(--red);color:light-dark(#fff,#181818);font:750 12.5px Inter;font-style:normal}
-.nws .nwc{flex-wrap:wrap}.nwc{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto 0;max-width:520px}.nwc .pg{flex:1;max-width:210px;font-size:13.5px;font-weight:600;color:var(--grey);text-align:center;font-variant-numeric:tabular-nums;line-height:1.3}.nwc .pg u{display:block;height:4px;margin-top:5px;border-radius:2px;background:var(--line);overflow:hidden}.nwc .pg u i{display:block;height:100%;background:var(--red);border-radius:2px}
-.nws{max-width:1040px;margin:14px auto 0;text-align:center}.nws h3{margin:0 auto 4px;max-width:30em;font-size:22px;line-height:1.25;letter-spacing:-.016em;font-weight:750;text-wrap:balance;overflow-wrap:anywhere}.nws .sts{max-width:620px;margin:8px auto 0;text-align:left}.nws>p{margin:4px auto 12px;color:var(--grey);max-width:44em}
-.nwm{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px;text-align:left}.nwm .mt{flex:0 1 330px}
-.go .nln{stroke-dasharray:1;stroke-dashoffset:1;animation:ndr .55s ease-out var(--d) forwards}@keyframes ndr{to{stroke-dashoffset:0}}.go .nd.lit i{animation:npt .45s calc(var(--d) + .4s) both}@keyframes npt{from{transform:scale(.4);background:var(--faint)}60%{transform:scale(1.5)}}.go .nws h3{animation:nup .35s both}.go .nwm .mt{animation:nup .4s calc(var(--d) + .4s) both}@keyframes nup{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){.go *{animation:none!important}.go .nln{stroke-dashoffset:0}}
-.nlh{display:flex;align-items:center;gap:12px;padding:24px 0 8px}.nlh h2{margin:0 auto 0 0}
-.nl{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,330px);gap:4px 14px;width:100%;padding:12px 10px;border-top:1px solid var(--line);font-size:15px;line-height:1.4}.nl b{font-weight:650}.nl:hover,.nl.on{background:var(--soft)}.nl:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}.nl::before{content:"";width:8px;height:8px;margin-top:7px;border-radius:50%}.nl.un::before{background:var(--red)}.nl em{font-style:normal;font-size:14px;color:var(--grey)}.nl .src{display:block;font-weight:400}
 h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .sts{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.45}.sts li{padding:6px 0;border-top:1px solid var(--line)}.sts a{text-decoration:none}.sts a:hover{text-decoration:underline}
 /* the drawing board needs the screen: on the Company tab the top is only the title and the two lines under it */
@@ -132,7 +114,8 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .wno{position:relative;padding:56px 24px 60px 260px;min-height:680px;display:grid;align-content:center;color:var(--grey)}.v .wno{min-height:0;padding:200px 10px 30px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.puls{animation:pu 6s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pu{from{transform:scale(.2);opacity:.75}to{transform:scale(1);opacity:0}}}
 @media(prefers-reduced-motion:reduce){.puls{display:none}}
-/* live (owner, 24 Dec, draft "Switchboard", project files radar/three-columns/): stories by time | what they touch | only the companies of the lit one */
+.vt em[hidden]{display:none}
+/* news (owner, 24 Dec, draft "Switchboard", project files radar/three-columns/): stories by time | what they touch | only the companies of the lit one */
 .lv{position:relative;margin:0 -20px;padding:0 20px;background:var(--panel);border-top:1px solid var(--line);overflow:clip}.lv:fullscreen{margin:0;padding:0 2.4vw;border:0}
 .lvb{display:flex;align-items:center;gap:12px;height:52px}.lvw{display:flex;gap:12px;margin-right:auto;font-size:15px;font-weight:600;color:var(--grey);white-space:nowrap}.lvw span{overflow:hidden;text-overflow:ellipsis}.lvw button{flex:none;color:var(--red)}.lv.sm .btn{display:none}.lvc{font-size:24px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}.lv .btn{min-height:34px;padding:0 13px;font-size:13.5px}
 .lvs{position:relative;overflow:hidden}.lvs>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.lvs>:not(canvas){position:absolute;top:0;left:0;transform-origin:0 0}
@@ -140,6 +123,7 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .lvl{height:100%;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:transparent transparent;outline:0;-webkit-mask:linear-gradient(#000 calc(100% - 40px),transparent);mask:linear-gradient(#000 calc(100% - 40px),transparent)}.lvl:hover,.lvl:focus-visible{scrollbar-color:var(--faint) transparent}.lvi{position:relative}.lvi>*{position:absolute;top:0;left:0;transform-origin:0 0}
 .lvl .ld{right:0;pointer-events:none}.ldh{position:sticky;top:0;z-index:3;height:36px;background:var(--panel);pointer-events:auto}.ldh.open{z-index:6}.ldh>button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;font-size:14.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}.ldh i{font-style:normal}.ldh>button span{color:var(--grey);font-weight:500}.ldh>button svg{width:14px;height:14px;color:var(--grey)}.ldh>button:focus-visible,.ldm button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .ldm{position:absolute;top:34px;left:0;width:230px;max-height:min(380px,60vh);overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.22)}.ldm button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;width:100%;padding:8px 10px;border-radius:8px;font-size:14.5px;font-weight:600}.ldm button:hover{background:var(--chip)}.ldm button[aria-current]{color:var(--red)}.ldm em{font-style:normal;font-weight:500;color:var(--grey);font-variant-numeric:tabular-nums}
+.lvl .lleft{width:var(--w1);height:24px;display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:650;color:var(--grey);white-space:nowrap}.lvl .lleft[hidden]{display:none}.lleft::before,.lleft::after{content:"";flex:1;height:1px;background:var(--faint)}
 .lvl .lend{font-size:14px;color:var(--grey)}.lv .lvp{margin-right:auto;background:var(--ink);color:var(--panel);border-color:var(--ink)}.lvp:not([hidden])~.lvc{margin-left:0}.lvw:empty{display:none}.lvc{margin-left:auto}
 .lv.sm .lvs{overflow:visible}.lv.sm .lvl{height:auto;overflow:visible;-webkit-mask:none;mask:none}.lv.sm canvas{display:none}.lv.sm .ldh{top:var(--pgh,0px)}.lv.sm .lvp:not([hidden]){display:flex;position:fixed;z-index:7;top:calc(var(--pgh,0px) + 3px);right:14px;margin:0;min-height:29px;padding:0 11px;font-size:13px}.lv.sm .ldh{height:36px}.lv.sm .ldh i{display:none}
 .ls{width:var(--w1)}.ls .t{display:flex;gap:9px;font-size:var(--ts);line-height:1.4;font-weight:600;color:var(--grey);font-variant-numeric:tabular-nums}.ls .t a{display:none;color:inherit;text-underline-offset:2px}.ls.on .t{color:var(--red)}.ls.on .t a{display:inline}
@@ -174,7 +158,6 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
 .vt{width:100%;padding:4px;gap:0}.vt button{position:relative;flex:1;flex-direction:column;gap:4px;height:58px;padding:0 2px;font-size:12px}.vt em{position:absolute;top:4px;left:calc(50% + 9px);font-size:10.5px;line-height:15px;padding:0 5px}
 .sub{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding-bottom:16px}.cs{order:2;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px}.ef{order:3;flex:none;margin-top:-6px}.dt>svg.i{display:none}.dt button{flex:1;height:36px;padding:0 4px}
 .wt{flex-wrap:wrap;padding-top:18px}.wt h2{font-size:18px}.fi{order:3;flex:1 0 100%}#rows{gap:10px}.rw{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:16px}.rw .ib{grid-column:2}.rw .ds{grid-column:1/-1;grid-row:2}
-.nw{--sz:min(100vw - 66px,clamp(230px,100svh - 400px,520px));margin:0 -14px;padding:10px 14px 20px}.nws h3{font-size:19px}.nwm{gap:8px}.nwm .mt{flex:1 1 100%}.nwc{gap:6px}.nl{grid-template-columns:10px minmax(0,1fr);gap:2px 10px;padding:12px 4px}.nl em{grid-column:2}
 .lv{margin:0 -14px;padding:0 14px}.lvb{height:48px;gap:8px}.lvc{font-size:20px}.cob{margin:0 -14px 12px;padding:0 10px}.cob .btn{display:none}.cn{font-size:25px}.abt .hd2{padding-top:8px}.cot{position:relative}.cot .srt{position:absolute;right:0;top:calc(100% + 2px);z-index:1}.srt button{height:30px;padding:0 10px}.dts,.wbd{margin:0 -14px}.dts{padding:7px 10px}.dts .btn{display:none}#days button{min-width:54px;padding:5px 7px 6px}.mv .r{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px}.mv .r .tw{grid-column:1/-1}.dl{padding:16px 16px 18px}}
 @media(max-width:600px){#adm{display:none}}
 @media(max-width:340px){.vt em{display:none}.dt button{font-size:12.5px}}
@@ -222,13 +205,15 @@ if (!window.MKTDevLocked) {
   const ICON = { h: '<path class="rd" d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#c0392f" stroke="none"/><path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', policy: '<path d="M3 21h18M4 10h16M12 3 4 7.5V10h16V7.5zM6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/>', reads: '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/>',
     paper: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path class="rd" d="M5.4 6.4h13.2v3.8H5.4z" fill="#c0392f" stroke="none"/><path d="M6.5 13.2h5M6.5 16.4h5M14.5 13.2h3M14.5 16.4h3"/>', pib: '<path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0M7.5 14.6h5"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/>', signals: '<path d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/>' };
   const CH = { self: "About it", demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans", competition: "Competition" };
-  const VIEWS = [["watch", "Watchlist", '<path d="m12 3 2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z"/>'], ["live", "Live", '<path d="M3 5.5h7M3 12h7M3 18.5h7M14.5 12H21"/><path d="M10 5.5c3 0 1.5 6.5 4.5 6.5"/>'], ["new", "What's new", '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'], ["company", "Company", '<path d="M4 21V5l8-2v18M12 9h8v12M2.5 21h19M8 8v.1M8 12v.1M8 16v.1M16 13v.1M16 17v.1"/>']];
+  const VIEWS = [["watch", "Watchlist", '<path d="m12 3 2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z"/>'], ["live", "News", '<path d="M3 5.5h7M3 12h7M3 18.5h7M14.5 12H21"/><path d="M10 5.5c3 0 1.5 6.5 4.5 6.5"/>'], ["company", "Company", '<path d="M4 21V5l8-2v18M12 9h8v12M2.5 21h19M8 8v.1M8 12v.1M8 16v.1M16 13v.1M16 17v.1"/>']];
   const PER = [["1", "Today"], ["7", "7 days"], ["30", "30 days"], ["0", "All"]], CAL = '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8V7M16 2.8V7"/>';
   const X = '<path d="M6 6l12 12M18 6 6 18"/>', OK = '<path d="m4.5 12.5 5 5 10-11"/>';
   const WHY = { 0: ["Doesn't affect it", "Too far-fetched", "True for every company", "Nothing new here", "Wrong company"], 1: ["Good catch", "Important for it", "More like this"] };
 
   let D = null, last = "", per = store("radarPer") || "7", src = "all", chan = "all", co = +store("radarCo") || 0, busiest = store("radarSort") === "busy", showPrice = false, showAll = {}, openEv = new Set(), why = null, busy = false, q = "";
-  let view = VIEWS.some(v => v[0] === store("radarView")) ? store("radarView") : "new";
+  // a fresh opening starts on News; a reload in the same tab stays where it was
+  const here = v => { try { if (!v) return sessionStorage.getItem("radarView"); sessionStorage.setItem("radarView", v); } catch { return null; } };
+  let view = VIEWS.some(v => v[0] === here()) ? here() : "live";
   const call = (what, b) => MKTAdmin.call("ai/radar/" + what, b);
   let tt; const toast = (t, undo) => { let e = $(".toast"); if (!e) { e = document.createElement("div"); e.className = "toast"; e.setAttribute("role", "status"); document.body.append(e); } e.textContent = t; if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.onclick = () => { e.remove(); undo(); }; e.append(b); } clearTimeout(tt); tt = setTimeout(() => e.remove(), undo ? 8000 : 3200); };
 
@@ -263,7 +248,7 @@ if (!window.MKTDevLocked) {
     for (const c of Object.keys(o)) if (!D.cos.some(x => x.cid === +c)) delete o[c];
     return o;
   }
-  const priceCount = () => { const was = showPrice, all = view === "new" ? pool : events; showPrice = false; const a = all().reduce((n, e) => n + e.cs.length, 0); showPrice = true; const b = all().reduce((n, e) => n + e.cs.length, 0); showPrice = was; return b - a; };
+  const priceCount = () => { const was = showPrice; showPrice = false; const a = events().reduce((n, e) => n + e.cs.length, 0); showPrice = true; const b = events().reduce((n, e) => n + e.cs.length, 0); showPrice = was; return b - a; };
   const WORD = { h: ["headline", "headlines"], policy: ["policy", "policies"], reads: ["Insights piece", "Insights pieces"], paper: ["in the paper", "in the paper"], pib: ["PIB release", "PIB releases"], signals: ["official figure", "official figures"] };
   function srcLine(e, bare) { // bare = the time stands elsewhere on the card
     if (e.s.length === 1) { const s = e.s[0]; return `<div class="src">${[s.src === "h" ? "" : SRC[s.src], s.src === "policy" ? "" : esc(s.site), bare ? "" : when(s)].filter((x, i, l) => x && x !== l[i - 1]).join(" · ")}</div>`; }
@@ -280,7 +265,6 @@ if (!window.MKTDevLocked) {
   }
   const mt = (e, c, inner, head, cl = "", st = "") => `<div class="mt${cl}"${st ? ` style="${st}"` : ""} data-mt="${mid(e, c)}"><div class="h">${head}${why?.id === mid(e, c) && !why.v ? "" : teachBtns(e, c)}</div>${inner}${whyBox(e, c)}</div>`;
   const nm = c => `<button type="button" class="lk nm" data-a="co" data-id="${c.cid}">${esc(name(c.cid))}</button>`;
-  const cut = (k, list, n, f) => { const l = showAll[k] ? list : list.slice(0, n); return l.map(f).join("") + (list.length > l.length ? `</div><button type="button" class="all" data-a="all" data-k="${k}">Show all ${list.length}</button><div>` : ""); };
   const none = t => `<div class="empty">${t}</div>`;
   const waitLine = () => { // why it can be empty: stories not read yet
     if (D.asking) return "<br>The AI is reading stories right now. New matches appear here by themselves.";
@@ -289,24 +273,6 @@ if (!window.MKTDevLocked) {
   const nothing = () => !D.cos.length ? none('Add the companies you follow, and everything new about them or their business shows up here.<br><button type="button" class="btn main" data-a="add" style="margin-top:14px">+ Add stocks</button>') : none((src !== "all" || chan !== "all" ? "Nothing here with this filter." : "Nothing new for your companies in this period yet.") + waitLine());
 
   const V = {
-    new() {
-      if (!D.cos.length) return nothing();
-      const l = queue(), n = l.length, e = done || !n ? null : l[at = Math.min(at, n - 1)], P = (a, r) => [300 + r * Math.sin(a), 300 - r * Math.cos(a)], R = 256, deg = Math.PI / 180;
-      const k = e ? (e.s.find(s => LIVE.includes(s.src)) || {}).src : "", from = P(LIVE.indexOf(k) * 72 * deg, R), lit = e ? e.cs.map(c => c.cid) : [], times = {}; if (done) for (const x of l) for (const c of x.cs) times[c.cid] = (times[c.cid] || 0) + 1;
-      const met = new Set(e ? l.slice(0, at).flatMap(x => x.cs.map(c => c.cid)) : []), z = q => q.map(v => v.toFixed(1)).join(" "), dl = i => `--d:${(i * .22).toFixed(2)}s`;
-      // every company has its own place, the same as long as the watchlist is the same: A to Z, spread evenly like seeds in a sunflower
-      const seats = [...D.cos].sort((a, b) => a.name.localeCompare(b.name)).map((c, i, all) => ({ c, p: P(i * 137.508 * deg + .6, R * .85 * Math.sqrt((i + .6) / all.length)) })), seat = Object.fromEntries(seats.map(x => [x.c.cid, x.p]));
-      const lines = lit.map((cid, i) => { const b = seat[cid], f = .3 * Math.min(1, Math.hypot(from[0] - b[0], from[1] - b[1]) / 260), m = [0, 1].map(v => (from[v] + b[v]) / 2 * (1 - f) + 300 * f); return `<path class="nln" pathLength="1" style="${dl(i)}" d="M${z(from)}Q${z(m)} ${z(b)}"/>`; }).join("");
-      const mark = (x, i) => { const [a, b] = i ? P(i * 72 * deg, R + (i === 1 || i === 4 ? 34 : 48)) : [300, 18]; return `<g class="nk${x === k ? " on" : ""}" transform="translate(${a.toFixed(1)} ${(i === 1 || i === 4 ? b - 34 : b).toFixed(1)})"><g><g transform="${i ? "translate(0 -14) scale(1.25)" : "translate(-42 0) scale(.96)"} translate(-12 -12)">${ICON[x]}</g><text x="${i ? 0 : 13}" y="${i ? 21 : 6}">${SRC[x]}</text></g></g>`; };
-      const radar = `<div class="nwr" id="nwr"><svg viewBox="0 0 600 600" aria-hidden="true"><circle cx="300" cy="300" r="${R}" fill="var(--fc)"/><g fill="none" stroke="var(--line)" stroke-width="1.5">${[1, .68, .36].map(r => `<circle cx="300" cy="300" r="${R * r}"/>`).join("")}${[36, 108, 180, 252, 324].map(a => `<path d="M300 300 ${z(P(a * deg, R))}"/>`).join("")}</g>${LIVE.map(mark).join("")}${e ? `${lines}<circle cx="${from[0]}" cy="${from[1]}" r="8" fill="var(--red)"/>` : ""}</svg>${seats.map(({ c, p }) => { const i = lit.indexOf(c.cid), t = times[c.cid]; return `<button type="button" class="nd${i >= 0 || t ? " lit" : met.has(c.cid) ? " met" : ""}" data-a="co" data-id="${c.cid}"${i >= 0 || t ? "" : ' tabindex="-1"'} aria-label="${esc(c.name)}${t ? `, ${t}` : ""}" title="${esc(c.name)}" style="left:${(p[0] / 6).toFixed(2)}%;top:${(p[1] / 6).toFixed(2)}%;${i >= 0 ? dl(i) : ""}">${t ? `<i class="ct">${t}</i>` : "<i></i>"}<b>${esc(short(c.name))}</b></button>`; }).join("")}</div>`;
-      const btn = (a, t, icon, cl = "", dis) => `<button type="button" class="btn ${cl}" data-a="${a}"${dis ? " disabled" : ""}${t ? "" : ` aria-label="Previous story" title="Previous story"`}>${t}${icon ? S(icon) : ""}</button>`, week = btn("wk", "Show the last 7 days");
-      const ctl = n ? `<div class="nwc">${btn("prev", "", "m15 5-7 7 7 7".replace(/^/, '<path d="') + '"/>', "ico", !at && !done)}<div class="pg">${done ? `All ${n} shown` : `${at + 1} of ${n}`}<u><i style="width:${done ? 100 : (at + 1) / n * 100}%"></i></u></div>${btn("play", playing ? "Stop" : "Play", "", "", done)}${btn("next", "Next", '<path d="m9 5 7 7-7 7"/>', "main", done)}</div>` : "";
-      const reached = Object.keys(times).length, story = e ? `<h3>${lnk(e.s[0], e.title)}</h3>${srcLine(e)}<div class="nwm">${e.cs.map((c, i) => mt(e, c, `<p>${esc(c.top.w)}</p>`, nm(c) + chTag(c.top.c), "", dl(i))).join("")}</div>`
-        : done ? `<h3>That's everything</h3><p>${n === 1 ? "One story" : `${n} stories`} reached ${reached === 1 ? "one" : reached} of your ${D.cos.length} companies.</p><div class="nwc">${btn("again", "Go through them again")}${nper === "new" ? week : ""}</div>`
-        : `<h3>${nper === "new" ? "You're up to date" : "Nothing here"}</h3><p>${src !== "all" || chan !== "all" ? "Nothing here with this filter." : nper === "new" ? "Nothing new for your companies since you last looked." : "Nothing new for your companies in this period."}${waitLine()}</p>${nper === "7" || nper === "30" ? "" : `<div class="nwc">${week}</div>`}`;
-      const g = go ? " go" : ""; go = false;
-      return `<div class="nw${g}" id="nw">${radar}${ctl}<div class="nws">${story}</div></div>${n ? `<div class="nlh"><h2>${n === 1 ? "1 story" : `All ${n} stories`}</h2>${l.some(x => fresh(x, seen)) ? btn("allseen", "Mark all as seen") : ""}</div><div>${cut("new", l, 40, x => `<button type="button" class="nl${fresh(x, seen) ? " un" : ""}${x === e ? " on" : ""}" data-a="goto" data-id="${x.id}"><span><b>${esc(x.title)}</b><span class="src">${esc([x.s[0].src === "h" ? "" : SRC[x.s[0].src], x.s[0].src === "policy" ? "" : x.s[0].site, when(x.s[0])].filter((y, i, a) => y && y !== a[i - 1]).join(" · "))}</span></span><em>${esc(x.cs.map(c => short(name(c.cid))).join(", "))}</em></button>`)}</div>` : ""}`;
-    },
     live: () => nothing(), // only without companies: the rest is Live, below
     company() {
       if (!D.cos.length) return nothing();
@@ -328,21 +294,35 @@ if (!window.MKTDevLocked) {
       return `<div class="wt"><h2>Companies you follow</h2><label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="q" value="${esc(q)}" placeholder="Search your watchlist" aria-label="Search your watchlist" autocomplete="off"></label><button type="button" class="btn main" data-a="add">+ Add stocks</button></div><div id="rows">${rows()}</div>`;
     },
   };
-  // ---- Live: made to be left open on a screen. Stories run down by time, the middle holds everything a story can touch, the right only the companies of
+  // ---- News (called Live until 24 Dec): made to be left open on a screen. Stories run down by time, the middle holds everything a story can touch, the right only the companies of
   // the story that is lit. A new story lights up when it comes in; between news it steps down the list by itself. Tap a story, a word or a company to stay on it.
-  // Scrolling the stories (30 days, the day pinned on top) = reading: nothing steps or moves, the story at the top is the lit one, news waits behind "Back to live";
+  // Scrolling the stories (30 days, the day pinned on top) = reading: nothing steps or moves, the story at the top is the lit one, news waits behind "Back to newest";
   // back at the top, a tap on that button or 60 s without a touch = live again (owner, 24 Dec). Phones: the page itself scrolls; there a tap opens a story, not the scrolling.
+  // It also remembers where you were (owner, 24 Dec: What's new did only that, so that tab is gone): a line "You left here", and on the tab the number of
+  // stories above it that haven't been on the screen yet. Leaving = 10 minutes away; kept on this device ("radarLeft").
   const Live = (() => {
     const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar.js + About it
     const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
     const STEP = 7e3, HOLD = 60e3, UP = 1.24, ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    let box = null, st, sl, li, g, days = [], HD = 36, reading = false, held = 0, auto = 0, picked = 0, pt = 0, lastTop = 0, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0;
+    let box = null, st, sl, li, g, days = [], HD = 36, LN = 38, reading = false, held = 0, auto = 0, picked = 0, pt = 0, lastTop = 0, B = [], N = {}, O = [], act = null, trail = [], only = null, P = 0, due = 0, last = 0, raf = 0, tm = 0, W, R, sm, x2, x3, w1, ks, K = {}, lock = null, clock = 0, ln, after = null, since = 0;
+    const AWAY = 6e5, LOOK = 1e4, shown = new Set(); // at = the newest match you were shown, from = where the line stands, t = when you last looked
+    const been = (() => { try { const x = JSON.parse(store("radarLeft")); if (x?.at) return x; } catch {} try { const x = JSON.parse(store("radarSeen")); if (x?.from) return { at: x.from, from: x.from, t: 0 }; } catch {} return { at: "", from: "", t: 0 }; })();
+    const place0 = () => { const now = Date.now(); if (now - been.t > AWAY) { been.from = been.at; been.t = now; } return been.from; };
+    const isNew = e => !!been.from && e.got > been.from;
+    const unseen = () => { place0(); return stories().filter(e => isNew(e) && !shown.has(e.id)).length; };
+    function look() { // once a second while the page is in view: what has been on the screen, and how far you are
+      if (!box || document.hidden || !B.length) return; const y = li.getBoundingClientRect().top, a = (sm ? pin() : sl.getBoundingClientRect().top) + HD, z = sm ? innerHeight : Math.min(innerHeight, sl.getBoundingClientRect().bottom); let more = false;
+      for (const b of B) { const m = y + b.y + b.h * b.s / 2; if (!b.show || m < a || m > z) b.n = 0; else if ((b.n = (b.n || 0) + 1) > 1 && !shown.has(b.e.id)) { shown.add(b.e.id); more ||= isNew(b.e); } }
+      if (more) { const n = $("#views .nn"), v = unseen(); if (n) { n.textContent = v; n.hidden = !v; } }
+      if (performance.now() - since > LOOK) { been.at = B.reduce((m, b) => b.e.got > m ? b.e.got : m, been.at); been.t = Date.now(); store("radarLeft", JSON.stringify(been)); }
+    }
     const eye = new ResizeObserver(() => box && st.clientWidth !== W && size());
     function stories() { // newest first: each with the story that brought the match (not another site's later copy), one word per company
       const l = []; for (const e of D.events) { const m = e.m.filter(x => !x.p), ks = new Set(m.map(x => x.k)), s = e.s.find(x => ks.has(x.k) && !x.base); if (!s) continue;
         const by = new Map(); for (const x of m) if (D.cos.some(c => c.cid === x.cid) && (!by.has(x.cid) || x.a)) by.set(x.cid, x); if (!by.size) continue;
-        const at = ["policy", "signals"].includes(s.src) ? m.reduce((a, x) => x.at > a ? x.at : a, "") : s.t; // those two carry their own old dates
-        l.push({ id: e.id, at, s, m: [...by.values()].map(x => ({ cid: x.cid, k: x.a ? "About it" : LINKS.includes(x.t) ? x.t : OF[x.c] || "Demand", w: x.w })).sort((a, b) => LINKS.indexOf(a.k) - LINKS.indexOf(b.k)) }); }
+        const at = ["policy", "signals"].includes(s.src) ? m.reduce((a, x) => x.at > a ? x.at : a, "") || s.t : s.t; // those two carry their own old dates
+        const got = [...by.keys()].map(c => m.filter(x => x.cid === c).reduce((a, x) => !a || x.at < a ? x.at : a, "")).reduce((a, x) => x > a ? x : a, ""); // when it last reached a company it hadn't reached before; another site's copy isn't new
+        l.push({ id: e.id, at, got, s, m: [...by.values()].map(x => ({ cid: x.cid, k: x.a ? "About it" : LINKS.includes(x.t) ? x.t : OF[x.c] || "Demand", w: x.w })).sort((a, b) => LINKS.indexOf(a.k) - LINKS.indexOf(b.k)) }); }
       return l.sort((a, b) => a.at < b.at ? 1 : -1);
     }
     const time = e => ist(e.at, { hour: "numeric", minute: "2-digit" }).toUpperCase();
@@ -362,10 +342,10 @@ if (!window.MKTDevLocked) {
       for (const b of had.values()) { b.el.remove(); trail = trail.filter(t => t !== b); if (act === b) act = null; }
       let none = $(".lvs .empty"); if (!B.length !== !!none) none ? none.remove() : st.insertAdjacentHTML("beforeend", `<div class="empty" style="position:static;margin-top:20px">Nothing for your companies in the last 30 days yet.${waitLine()}</div>`);
       if (only && !list().length) only = null;
-      for (const c of LINKS) N[c].el.hidden = !B.length || sm; if (!B.length) { O.forEach(o => o.el.remove()); O = []; act = null; days.forEach(d => d.el.remove()); days = []; $(".lend").hidden = true; return; }
+      for (const c of LINKS) N[c].el.hidden = !B.length || sm; if (!B.length) { O.forEach(o => o.el.remove()); O = []; act = null; days.forEach(d => d.el.remove()); days = []; after = null; ln.el.hidden = $(".lend").hidden = true; return; }
       if (!first && fresh.length && !(only && due > performance.now())) { only = null; go(fresh[0]); due = performance.now() + STEP + 5e3; } else { const same = !!act; go(act || list()[0], first || same); if (same) P = 9; }
     }
-    const back = () => { const p = $(".lvp"); if (!p) return; p.hidden = !reading; p.textContent = held ? `${held} new · Back to live` : "Back to live"; const a = $('.lvw [data-lv="all"]'); if (a) a.hidden = reading; };
+    const back = () => { const p = $(".lvp"); if (!p) return; p.hidden = !reading; p.textContent = held ? `${held} new · Back to newest` : "Back to newest"; const a = $('.lvw [data-lv="all"]'); if (a) a.hidden = reading; };
     const menu = () => { const m = $(".ldm"); if (m) { m.parentNode.classList.remove("open"); m.parentNode.firstChild.setAttribute("aria-expanded", "false"); m.remove(); } };
     function live(keep) { // back to the newest story, with whatever waited
       const far = top() > R; menu(); reading = false; held = 0; if (!keep) only = null; setTop(0); if (far) B.forEach(b => b.o = 0);
@@ -379,7 +359,7 @@ if (!window.MKTDevLocked) {
       if (now - picked > 200) pick(); else pt = setTimeout(pick, 90); // a fast scroll doesn't light every story it passes
     }
     function jump(d) { // to one day: its newest story on top
-      const L = list(), b = L.find(b => b.d === d); if (!b) return; menu(); if (b === L[0]) return live(!!only); reading = true; back(); go(b); const x = days.find(x => x.d === d); B.forEach(b => { b.y = b.ty; b.s = b.ts; }); days.forEach(d => d.y = d.ty); paint(true); setTop(x.ty + 1); lastTop = top(); due = performance.now() + HOLD;
+      const L = list(), b = L.find(b => b.d === d); if (!b) return; menu(); if (b === L[0]) return live(!!only); reading = true; back(); go(b); const x = days.find(x => x.d === d); B.forEach(b => { b.y = b.ty; b.s = b.ts; }); days.forEach(d => d.y = d.ty); if (after) ln.y = ln.ty; paint(true); setTop(x.ty + 1); lastTop = top(); due = performance.now() + HOLD;
     }
     const list = () => only ? B.filter(b => only.k ? b.hit.includes(only.k) : b.e.m.some(m => m.cid === only.c)) : B;
     function size() {
@@ -406,8 +386,9 @@ if (!window.MKTDevLocked) {
     function place(snap) {
       const L = list(), gap = sm ? 18 : Math.max(13, R * .024), hit = act.hit.filter(c => !only?.k || c === only.k);
       for (const b of B) { const on = b === act; if (b.lit !== on) { b.lit = on; b.el.classList.toggle("on", on); b.h = 0; } b.show = false; } for (const b of B) { b.h ||= b.el.offsetHeight; b.ts = b === act && !sm && !reading ? UP : 1; }
+      after = only ? null : L.findLast(b => isNew(b.e)) || null; if (after === L.at(-1)) after = null; ln.el.hidden = !after;
       let y = 0, d = null; const ds = [], was = new Map(days.map(d => [d.d, d]));
-      L.forEach(b => { if (b.d !== d?.d) { if (d) { d.h = y - d.ty; y += 6; } d = was.get(b.d) || { d: b.d, el: Object.assign(document.createElement("div"), { className: "ld" }), y: y }; if (!was.delete(b.d)) { d.el.innerHTML = `<div class="ldh"><button type="button" data-lv="days" aria-expanded="false" title="Go to another day"></button></div>`; li.append(d.el); } d.ty = y; d.n = 0; ds.push(d); y += HD; } d.n++; b.ty = y; b.show = true; y += b.h * b.ts + gap; });
+      L.forEach(b => { if (b.d !== d?.d) { if (d) { d.h = y - d.ty; y += 6; } d = was.get(b.d) || { d: b.d, el: Object.assign(document.createElement("div"), { className: "ld" }), y: y }; if (!was.delete(b.d)) { d.el.innerHTML = `<div class="ldh"><button type="button" data-lv="days" aria-expanded="false" title="Go to another day"></button></div>`; li.append(d.el); } d.ty = y; d.n = 0; ds.push(d); y += HD; } d.n++; b.ty = y; b.show = true; y += b.h * b.ts + gap; if (b === after) { ln.ty = y; if (snap || ln.of !== b) ln.y = y; ln.of = b; y += LN; } });
       if (d) d.h = y - d.ty; for (const x of was.values()) x.el.remove(); days = ds; for (const x of days) { if (snap) x.y = x.ty; const t = `${dayName(x.d)}<span>${x.n}<i> ${x.n === 1 ? "story" : "stories"}</i></span>${S('<path d="m6 9 6 6 6-6"/>')}`; if (x.html !== t) x.el.firstChild.firstChild.innerHTML = x.html = t; }
       const end = $(".lend"); end.hidden = false; end.style.transform = `translate(0,${y + 4}px)`; const H = y + 44; li.style.height = (sm ? H : Math.max(R, H, L.at(-1).ty + R - HD)) + "px"; if (sm) st.style.height = H + "px"; // the last story can reach the top too
       const cnt = {}; for (const b of B) for (const m of b.e.m) cnt[m.k] = (cnt[m.k] || 0) + 1;
@@ -427,6 +408,7 @@ if (!window.MKTDevLocked) {
     function paint(all) { // the stories and days where they are now; only what is on or near the screen is touched
       const v = top(), a = v - 400, z = v + (sm ? innerHeight : R) + 400;
       for (const b of B) { const see = b.o > .02 && b.y + b.h * b.s > a && b.y < z, k = see ? `${b.y.toFixed(2)}|${b.s.toFixed(4)}|${b.o.toFixed(3)}` : ""; if (k === b.k) continue; b.k = k; b.el.style.visibility = see ? "" : "hidden"; if (see) { b.el.style.transform = `translate(0,${b.y.toFixed(2)}px) scale(${b.s.toFixed(4)})`; b.el.style.opacity = b.o.toFixed(3); } }
+      if (after) ln.el.style.transform = `translate(0,${ln.y.toFixed(1)}px)`;
       for (const d of days) { const k = d.y.toFixed(1) + "|" + d.h.toFixed(0); if (k !== d.k) { d.k = k; d.el.style.top = d.y.toFixed(1) + "px"; d.el.style.height = d.h.toFixed(0) + "px"; } }
     }
     function line(a, b, to = 1) { // a soft curve between two points, drawn up to "to"
@@ -441,10 +423,10 @@ if (!window.MKTDevLocked) {
     }
     function frame(now) {
       raf = 0; if (!box || !act) return; const dt = Math.min(.05, (now - last) / 1000 || 0), still = calm(), k = still ? 1 : 1 - Math.exp(-dt * 5.5); last = now; P = still ? 99 : P + dt * (reading ? 1.8 : 1); let move = P < 2 + O.length * .07;
-      if (now >= due && !dlg.open) { if (reading) { live(); return wake(); } if (only) { only = null; go(list()[0]); } else { menu(); let y = 0, d; const L = B.filter((b, i) => { if (b.d !== d) { y += HD + (d ? 6 : 0); d = b.d; } const ok = i < 2 || y + b.h * (sm ? 1 : UP) < (sm ? R * .6 : R - 36); y += (b === act && sm ? 90 : b.h) + 18; return ok; }); go(L[(L.indexOf(act) + 1) % L.length]); } // only the ones on the screen
+      if (now >= due && !dlg.open) { if (reading) { live(); return wake(); } if (only) { only = null; go(list()[0]); } else { menu(); let y = 0, d; const L = B.filter((b, i) => { if (b.d !== d) { y += HD + (d ? 6 : 0); d = b.d; } const ok = i < 2 || y + b.h * (sm ? 1 : UP) < (sm ? R * .6 : R - 36); y += (b === act && sm ? 90 : b.h) + 18 + (b === after ? LN : 0); return ok; }); go(L[(L.indexOf(act) + 1) % L.length]); } // only the ones on the screen
          due = now + STEP; move = true; }
       const to = (o, a, v, eps) => { o[a] += (v - o[a]) * k; if (Math.abs(v - o[a]) > eps) move = true; else o[a] = v; };
-      B.forEach((b, i) => { to(b, "y", b.ty, .2); to(b, "s", b.ts, .001); to(b, "o", !b.show ? 0 : b === act ? 1 : reading ? .78 : Math.max(.5, .88 - i * .04), .01); }); for (const d of days) to(d, "y", d.ty, .2); paint();
+      B.forEach((b, i) => { to(b, "y", b.ty, .2); to(b, "s", b.ts, .001); to(b, "o", !b.show ? 0 : b === act ? 1 : reading ? .78 : Math.max(.5, .88 - i * .04), .01); }); for (const d of days) to(d, "y", d.ty, .2); if (after) to(ln, "y", ln.ty, .2); paint();
       if (!sm) {
         for (const c of LINKS) { const q = N[c]; to(q, "y", q.ty, .2); to(q, "s", q.ts, .001); q.el.classList.toggle("on", q.on && P > .42); q.el.style.transform = `translate(${x2}px,${(q.y - q.hh * q.s / 2).toFixed(2)}px) scale(${q.s.toFixed(4)})`; }
         for (const o of O) { if (o.to) { to(o, "y", o.ty, .2); o.o = ease((P - .95 - o.i * .07) / .5); } else { o.o -= still ? 1 : dt * 3.5; move = true; } o.el.style.transform = `translate(${x3}px,${o.y.toFixed(2)}px)`; o.el.style.opacity = Math.max(0, o.o).toFixed(3); o.el.style.pointerEvents = o.to ? "" : "none"; }
@@ -457,10 +439,10 @@ if (!window.MKTDevLocked) {
     async function awake() { const on = document.fullscreenElement === box && box; try { if (on && !lock && navigator.wakeLock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => lock = null); } else if (!on && lock) await lock.release(); } catch {} } // full screen: the computer doesn't dim
     function show() {
       if (!box || !box.isConnected) {
-        stop(); $("#view").innerHTML = `<div class="lv"><div class="lvb"><span class="lvw" role="status"></span><button type="button" class="btn lvp" data-lv="live" hidden></button><span class="lvc"></span>${document.fullscreenEnabled ? '<button type="button" class="btn" data-lv="full">Full screen</button>' : ""}</div><div class="lvs"><canvas aria-hidden="true"></canvas><div class="lvl" aria-label="Stories by time"><div class="lvi"><div class="lend" hidden>No older stories</div></div></div></div></div>`;
-        box = $(".lv"); st = $(".lvs"); sl = $(".lvl"); li = $(".lvi"); sl.addEventListener("scroll", scrolled, { passive: true }); reading = false; held = lastTop = 0; days = []; g = $(".lvs canvas").getContext("2d"); W = undefined;
+        stop(); $("#view").innerHTML = `<div class="lv"><div class="lvb"><span class="lvw" role="status"></span><button type="button" class="btn lvp" data-lv="live" hidden></button><span class="lvc"></span>${document.fullscreenEnabled ? '<button type="button" class="btn" data-lv="full">Full screen</button>' : ""}</div><div class="lvs"><canvas aria-hidden="true"></canvas><div class="lvl" aria-label="Stories by time"><div class="lvi"><div class="lleft" hidden><span>You left here</span></div><div class="lend" hidden>No older stories</div></div></div></div></div>`;
+        box = $(".lv"); st = $(".lvs"); sl = $(".lvl"); li = $(".lvi"); ln = { el: $(".lleft"), y: 0 }; place0(); since = performance.now(); sl.addEventListener("scroll", scrolled, { passive: true }); reading = false; held = lastTop = 0; days = []; g = $(".lvs canvas").getContext("2d"); W = undefined;
         for (const c of LINKS) { const el = document.createElement("button"); el.type = "button"; el.className = "lk2"; el.dataset.lv = "k"; el.dataset.id = c; el.textContent = c; st.append(el); N[c] = { el, y: 0, s: 1 }; }
-        size(); eye.observe(st); tick2(); clock = setInterval(tick2, 5e3); due = performance.now() + STEP + 2e3;
+        size(); eye.observe(st); tick2(); clock = setInterval(() => { tick2(); look(); }, 1e3); due = performance.now() + STEP + 2e3;
         document.fonts?.load("500 20px Newsreader").then(() => document.fonts.load("italic 400 20px Newsreader")).then(() => box && size()).catch(() => {});
       }
       sync();
@@ -476,49 +458,15 @@ if (!window.MKTDevLocked) {
       else { only = a === "k" ? { k: id } : { c: +id }; trail = []; menu(); if (reading) live(true); go(list()[0]); setTop(0); lastTop = 0; hold(); }
     });
     document.addEventListener("fullscreenchange", () => { if (!box) return; const b = $('[data-lv="full"]'); if (b) b.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen"; size(); awake(); });
-    document.addEventListener("visibilitychange", () => { if (box && !document.hidden) { awake(); wake(); } });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) return; place0(); if (box) { since = performance.now(); awake(); wake(); if (B.length) { place(); } } });
     addEventListener("scroll", () => box && sm && scrolled(), { passive: true });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && box) menu(); });
     addEventListener("resize", () => box && !(sm && st.clientWidth === W) && size()); // a phone's address bar sliding away is not a new size
-    return { show, stop };
+    return { show, stop, unseen };
   })();
 
-  // ---- What's new: which stories, in which order, which one is on the radar ----
-  let nper = "new", Q = [], at = 0, done = false, go = false, playing = 0, seenT = 0;
-  // seen: {from, ids: {event: [companies it was shown with]}}. A story comes back as new only when it reaches a company it hadn't reached before,
-  // not each time another site repeats it. First visit on a device: the last 24 hours.
-  let seen = (() => { try { const x = JSON.parse(store("radarSeen")); if (x?.from && x.ids) return x; } catch {} return { from: new Date(Date.now() - 864e5).toISOString(), ids: {} }; })(), seen0 = structuredClone(seen);
-  const fresh = (e, was) => !e.s[0].base && e.cs.some(c => !was.ids[e.id]?.includes(c.cid) && c.l.some(m => m.at > was.from));
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   const short = t => { const x = t.replace(/\s*\(.*?\)/g, "").replace(/\s+(&\s+)?(limited|ltd|industries|technologies|enterprises|corporation|company|india)\b\.?/gi, "").trim(); return x.length > 3 ? x : t; };
-  // policies and official figures carry their own old dates: for them the day we matched them counts
-  const came = e => ["policy", "signals"].includes(e.s[0].src) ? e.cs.flatMap(c => c.l).reduce((a, m) => m.at > a ? m.at : a, "") || e.t : e.t;
-  function pool(o = {}) {
-    const fr = dayOf(Date.now() - ((+nper || 30) - 1) * 864e5), l = events({ per: +nper || 30, ...o }).filter(e => !e.s[0].base && (nper === "new" ? fresh(e, seen0) : dayOf(came(e)) >= fr));
-    const own = e => +e.cs.some(c => c.a); return l.sort((a, b) => own(b) - own(a) || b.cs.length - a.cs.length || (a.t < b.t ? 1 : -1)); // about a company itself first, then what reaches the most
-  }
-  function queue() { const by = new Map(pool().map(e => [e.id, e])), had = new Set(Q); Q = [...Q.filter(i => by.has(i)), ...[...by.keys()].filter(i => !had.has(i))]; return Q.map(i => by.get(i)); } // what comes in meanwhile goes to the end
-  const restart = () => { seen0 = structuredClone(seen); Q = []; at = 0; done = false; stop(); };
-  const unseen = () => { const was = [nper, seen0]; nper = "new"; seen0 = seen; const n = pool({ src: "all", chan: "all" }).length; [nper, seen0] = was; return n; };
-  function keep(list) { for (const e of list) seen.ids[e.id] = [...new Set([...(seen.ids[e.id] || []), ...e.cs.map(c => c.cid)])]; const live = new Set(D.events.map(e => String(e.id))); for (const k of Object.keys(seen.ids)) if (!live.has(k)) delete seen.ids[k]; store("radarSeen", JSON.stringify(seen)); paintViews(); }
-  function stop() { clearTimeout(playing); playing = 0; }
-  function show(i) { why && finishWhy(); done = i >= Q.length; if (!done) at = Math.max(0, i); else stop(); go = !calm(); paintNew(); inSight(); }
-  function paintNew() { const f = document.activeElement?.closest?.("#view .nwc [data-a]")?.dataset.a; $("#view").innerHTML = V.new(); afterNew(); if (f) $(`#view .nwc [data-a="${f}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
-  function afterNew() { // names that would sit on each other are left out (lit ones first); a story counts as seen after a moment on the screen
-    const box = $("#nwr"); clearTimeout(seenT); if (!box) return;
-    const end = box.getBoundingClientRect().bottom + 4, wide = box.clientWidth > 380 && D.cos.length < 36, put = [], hit = r => put.some(p => r.left < p.right + 3 && p.left < r.right + 3 && r.top < p.bottom && p.top < r.bottom), L = [...box.querySelectorAll(".nd")].map(d => ({ b: d.querySelector("b"), on: d.classList.contains("lit"), i: d.querySelector("i") }));
-    for (const x of L) if (x.on) { const r = x.i.parentNode.getBoundingClientRect(), h = x.i.className ? 12 : 8, a = r.left + r.width / 2, y = r.top + r.height / 2; put.push({ left: a - h, right: a + h, top: y - h, bottom: y + h }); }
-    for (const x of [...L.filter(x => x.on), ...L.filter(x => !x.on)]) { let r; if (!x.on && !wide) { x.b.classList.add("hid"); continue; } for (const up of [false, true]) { x.b.classList.toggle("up", up); r = x.b.getBoundingClientRect(); if (!hit(r) && r.bottom < end && r.left > 2 && r.right < innerWidth - 2) { put.push(r); r = null; break; } } if (r) x.b.classList.add("hid"); }
-    const id = done ? null : Q[at]; if (id != null) seenT = setTimeout(() => { if (view !== "new" || document.hidden || Q[at] !== id) return; const e = pool({ src: "all" }).find(x => x.id === id); if (e) { keep([e]); $(`.nl[data-id="${id}"]`)?.classList.remove("un"); } }, 1200);
-  }
-  function inSight() { // after a tap the radar and its story are brought on the screen together
-    const a = $("#nw"), head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pgh")) || 0, r = a.getBoundingClientRect(); if (r.top >= head && r.bottom <= innerHeight) return;
-    if (r.top < head - 4 || r.top > head + 12) scrollTo({ top: Math.max(0, r.top + scrollY - head), behavior: calm() ? "auto" : "smooth" });
-  }
-  function playOn() { // Play: each story stays as long as it takes to read it
-    const e = pool({ src: "all" }).find(x => x.id === Q[at]), w = e ? [e.title, ...e.cs.map(c => c.top.w)].join(" ").split(/\s+/).length : 10;
-    playing = setTimeout(() => { if (view !== "new") return stop(); if (document.hidden || why || dlg.open || typing()) return playOn(); show(at + 1); if (!done) playOn(); }, Math.max(4500, 1500 + w * 270));
-  }
   // ---- the Company view's waves ----
   let WV = [], wday = "", openAb = false, holdDay = 0, wavesOf = "";
   const narrow = () => innerWidth < 821;
@@ -580,19 +528,20 @@ if (!window.MKTDevLocked) {
     const w = q.toLowerCase().split(/\s+/).filter(Boolean); // only the companies, A to Z: news belongs in the other tabs (owner, 23 Dec)
     /* each has its number in the whole list, also while searching: later a reader buys places (owner, 24 Dec) */ return [...D.cos].sort((a, b) => a.name.localeCompare(b.name)).map((c, i) => [c, i + 1]).filter(([c]) => { const t = `${c.name} ${c.place} ${c.about}`.toLowerCase(); return w.every(x => t.includes(x)); }).map(([c, no]) => `<div class="rw"><div class="top"><div class="co1"><span class="no">${no}</span>${nm(c)}<div class="src">${esc(c.place)}</div></div><div class="ib"><button type="button" data-a="drop" data-id="${c.cid}" title="Take off my Radar" aria-label="Take ${esc(c.name)} off my Radar">${S('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20h9l1-13.5M10 10.5v6M14 10.5v6"/>')}</button></div></div><div class="ds">${desc(c)}${aboutLine(c)}</div></div>`).join("") || none("Not in your watchlist. To follow a new company, use Add stocks.");
   };
-  function paintViews() { const n = D.cos.length ? unseen() : 0; $("#views").innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-a="view" data-id="${k}" aria-pressed="${view === k}">${S(i)}${t}${k === "watch" ? `<em>${D.cos.length}</em>` : k === "new" && n ? `<em class="nn">${n}</em>` : ""}</button>`).join(""); }
+  function paintViews() { const n = D.cos.length ? Live.unseen() : 0; $("#views").innerHTML = VIEWS.map(([k, t, i]) => `<button type="button" data-a="view" data-id="${k}" aria-pressed="${view === k}">${S(i)}${t}${k === "watch" ? `<em>${D.cos.length}</em>` : k === "live" ? `<em class="nn"${n ? "" : " hidden"}>${n}</em>` : ""}</button>`).join(""); }
   function render() {
     if (!D) return;
     const key = [co, src, chan, per].join(), at = key === wavesOf ? $("#pan")?.scrollLeft : 0, cl = $("#cos")?.scrollLeft; if (key !== wavesOf) wday = "";
-    $(".hero").classList.toggle("slim", ["company", "new", "live"].includes(view)); $(".hero").classList.toggle("one", view === "new" || view === "live");
+    $(".hero").classList.toggle("slim", view !== "watch"); $(".hero").classList.toggle("one", view === "live");
+    history.scrollRestoration = view === "live" ? "manual" : "auto"; // a reload on News starts at the newest story
     if (view === "live" && D.cos.length) Live.show(); else { Live.stop(); $("#view").innerHTML = V[view](); } // first: the Company view settles which company is open
     if ($(".wv")) { layWaves(at); if (cl !== undefined) $("#cos").scrollLeft = cl; if (cl === undefined || co !== +wavesOf.split(",")[0]) middle($("#cos"), $("#cos [aria-pressed=true]")); wavesOf = [co, src, chan, per].join(); paintDay(); }
-    paintTop(); paintViews(); if (view === "new") afterNew();
+    paintTop(); paintViews();
     $("#sub").hidden = view === "watch" || view === "live"; if (view === "live") return;
-    const np = priceCount(), of = o => (view === "new" ? pool(o) : events({ ...o, ...(view === "company" ? { cid: co } : {}) })).length || "";
+    const np = priceCount(), of = o => events({ ...o, ...(view === "company" ? { cid: co } : {}) }).length || "";
     $("#chips").innerHTML = ["all", ...LIVE].map(k => `<button type="button" data-a="chip" data-id="${k}" aria-pressed="${src === k}">${ICON[k] ? S(ICON[k]) : ""}${k === "all" ? "All" : SRC[k]}<em>${of({ src: k })}</em></button>`).join("") + (np ? `<button type="button" data-a="price" aria-pressed="${showPrice}" title="Broker calls and share-price talk are hidden unless you want them">Share-price talk<em>${np}</em></button>` : "");
     $("#eff").innerHTML = ["all", ...Object.keys(CH)].map(k => [k, of({ chan: k })]).filter(([k, n]) => n || k === "all" || k === chan).map(([k, n]) => `<button type="button" data-a="eff" data-id="${k}" aria-pressed="${chan === k}">${k === "all" ? "Any effect" : `<i style="background:var(--${k === "self" ? "red" : k})"></i>${CH[k]}<em>${n}</em>`}</button>`).join("");
-    $("#per").innerHTML = S(CAL) + (view === "new" ? [["new", "New"], ...PER.slice(0, 3)] : PER).map(([v, t]) => `<button type="button" data-a="per" data-v="${v}" aria-pressed="${(view === "new" ? nper : per) === v}">${t}</button>`).join("");
+    $("#per").innerHTML = S(CAL) + PER.map(([v, t]) => `<button type="button" data-a="per" data-v="${v}" aria-pressed="${per === v}">${t}</button>`).join("");
   }
   // Repaints keep half-typed words, the cursor and the scroll place; while a "why" is being written nothing is redrawn.
   const typing = () => { const a = document.activeElement; return a?.matches?.("#view input,#view textarea") && a.value; };
@@ -708,25 +657,18 @@ if (!window.MKTDevLocked) {
   // ---- taps ----
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a, id = b.dataset.id;
-    if (a === "view") { if (id === "new" || view === "new") { nper = "new"; restart(); } view = id; q = ""; store("radarView", id); render(); }
-    else if (a === "chip" || a === "eff") { const r = b.parentNode; if (a === "eff") chan = id; else src = id; showAll = {}; if (view === "new") { Q = []; at = 0; done = false; stop(); } const x = r.scrollLeft; render(); r.scrollLeft = x; r.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }
+    if (a === "view") { view = id; q = ""; here(id); render(); }
+    else if (a === "chip" || a === "eff") { const r = b.parentNode; if (a === "eff") chan = id; else src = id; showAll = {}; const x = r.scrollLeft; render(); r.scrollLeft = x; r.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true }); }
     else if (a === "sort") { busiest = !!b.dataset.v; store("radarSort", b.dataset.v); render(); if (busiest) $("#cos").scrollLeft = 0; else middle($("#cos"), $("#cos [aria-pressed=true]")); $(`[data-a="sort"][data-v="${b.dataset.v}"]`).focus({ preventScroll: true }); }
-    else if (a === "wk") { nper = "7"; restart(); render(); }
-    else if (a === "per" && view === "new") { nper = b.dataset.v; restart(); render(); }
-    else if (a === "prev" || a === "next") { stop(); show(done ? Q.length - 1 : at + (a === "next" ? 1 : -1)); }
-    else if (a === "play") { if (playing) { stop(); paintNew(); } else { playing = 1; go = !calm(); paintNew(); inSight(); playOn(); } }
-    else if (a === "again") show(0);
-    else if (a === "goto") { stop(); show(Q.indexOf(+id)); }
-    else if (a === "allseen") { keep(pool({ src: "all", chan: "all" })); restart(); render(); scrollTo(0, 0); }
     else if (a === "per") { const was = per; per = b.dataset.v; store("radarPer", per); render(); if (per === "0" || was === "0") load(); }
     else if (a === "price") { showPrice = !showPrice; render(); }
     else if (a === "all") { showAll[b.dataset.k] = 1; render(); }
     else if (a === "ev") { const n = +id; openEv.has(n) ? openEv.delete(n) : openEv.add(n); render(); }
-    else if (a === "co") { stop(); co = +id; store("radarCo", id); if (view !== "company") { src = chan = "all"; scrollTo(0, 0); } view = "company"; store("radarView", view); render(); }
+    else if (a === "co") { co = +id; store("radarCo", id); if (view !== "company") { src = chan = "all"; scrollTo(0, 0); } view = "company"; here(view); render(); }
     else if (a === "day") goDay(id);
     else if (a === "newer" || a === "older") stepDay(a === "newer" ? -1 : 1);
     else if (a === "cop" || a === "con") stepCo(a === "cop" ? -1 : 1);
-    else if (a === "mark") { stop(); doMark(b.dataset.m, +b.dataset.v); }
+    else if (a === "mark") { doMark(b.dataset.m, +b.dataset.v); }
     else if (a === "undo") { const w = why; why = null; const x = find(w.id); x?.l.forEach(m => delete m.mark); send(w, null); render(); }
     else if (a === "why") saveWhy(b.textContent);
     else if (a === "desc") { const n = +id, o = !openD.has(n), p = b.previousElementSibling; o ? openD.add(n) : openD.delete(n); p.classList.toggle("cut", !o); b.textContent = o ? "Show less" : "Read more"; b.setAttribute("aria-expanded", o); }
@@ -755,13 +697,10 @@ if (!window.MKTDevLocked) {
     else if (k === "sug") sendSug(f, v);
   });
   document.addEventListener("toggle", e => { if (e.target.matches?.(".abt")) openAb = e.target.open; }, true);
-  document.addEventListener("keydown", e => { if (view !== "company" && view !== "new" || dlg.open || e.altKey || e.ctrlKey || e.metaKey || !/^Arrow(Left|Right)$/.test(e.key) || e.target.closest?.("input,textarea,select")) return; e.preventDefault(); const d = e.key === "ArrowLeft" ? -1 : 1; view === "new" ? $(`#view [data-a="${d < 0 ? "prev" : "next"}"]:not(:disabled)`)?.click() : stepDay(d); });
-  let tx = null; // phones: swipe the radar
-  document.addEventListener("touchstart", e => { tx = e.touches.length === 1 && e.target.closest?.("#nwr") ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-  document.addEventListener("touchend", e => { if (!tx) return; const t = e.changedTouches[0], x = t.clientX - tx[0], y = t.clientY - tx[1]; tx = null; if (Math.abs(x) > 50 && Math.abs(x) > 1.6 * Math.abs(y)) $(`#view [data-a="${x > 0 ? "prev" : "next"}"]:not(:disabled)`)?.click(); }, { passive: true });
+  document.addEventListener("keydown", e => { if (view !== "company" || dlg.open || e.altKey || e.ctrlKey || e.metaKey || !/^Arrow(Left|Right)$/.test(e.key) || e.target.closest?.("input,textarea,select")) return; e.preventDefault(); const d = e.key === "ArrowLeft" ? -1 : 1; stepDay(d); });
   addEventListener("scroll", seeDay, { passive: true });
-  let wide = innerWidth; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; if (D && (view === "company" || view === "new") && !typing()) render(); });
-  document.fonts?.ready.then(() => { if (D && (view === "company" || view === "new") && !typing()) render(); });
+  let wide = innerWidth; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; if (D && view === "company" && !typing()) render(); });
+  document.fonts?.ready.then(() => { if (D && view === "company" && !typing()) render(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
   $("#bell").hidden = false; $("#bell").addEventListener("click", bellBox);
   navigator.serviceWorker?.addEventListener("message", e => { if (e.data?.type === "open") load(); });
