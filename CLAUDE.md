@@ -964,7 +964,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   page-menu/; docs/menu.js):** computers ≥821 px = icon row `.pg-mrow` in the header of the 8 side pages (Live Insights Paper PIB
   Signals Policy Chat Archive Notebook; the live feed keeps its own icons; PINNED to the top on every page while scrolling, computers only (owner, 22 Dec evening): `--pgh` = 63px there, unset on phones; anything on a page that sticks to the top uses `top:var(--pgh,0px)` + its own offset (Archive month/day bars, Policy tabs/headings/pane, Radar's list, Signals' frozen months), jumps stop below it by `scroll-padding-top`). Phones/narrow = round button
   `.pg-mbtn` bottom right → list `.pg-mlist` of all nine; slides away scrolling down, back on scrolling up (--mfh / --bnh = its room,
-  so toasts sit above it); **exact middle of the screen on every page, ↑ beside it on its left, Notebook's + back in its corner
+  so toasts sit above it); **exact middle of the screen on every page, ↑ straight above it, joined into one shape (owner, 24 Dec, draft B, project files scroll-up-button/; both keep their own behaviour: the menu button slides away scrolling down, ↑ stays, then a full circle), Notebook's + back in its corner
   (owner, 22 Dec evening: in the corner it sat over share/bookmark and people pressed them by mistake; 118 px from the right was tried
   and he found it awkward, "neither on left nor on middle"; never put a floating button over that column)**; on Chat and Paper it sits in the header (`inHead`: their bottom corner is taken).
   It REPLACED the live feed's phone bottom bar (`#bnav` is gone; the class html.bnav still means "phone layout"); the five tiles stay
@@ -1545,6 +1545,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
+node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`

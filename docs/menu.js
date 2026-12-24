@@ -58,7 +58,7 @@
 .pg-ms{flex:0 12 39px;min-width:5px;align-self:center;height:26px;background:linear-gradient(var(--line,#8885),var(--line,#8885)) center/1px 100% no-repeat}
 .pg-mrow .pg-mi{flex:0 1 66px;min-width:0;flex-direction:column;gap:3px;padding:5px 4px 4px}
 .pg-mrow .pg-mn{font-size:11px;line-height:1.1;font-weight:600;color:var(--mg);white-space:nowrap}
-.pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:calc(50% - 26px);bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s;-webkit-tap-highlight-color:transparent}
+.pg-mbtn{all:unset;box-sizing:border-box;position:fixed;right:calc(50% - 26px);bottom:max(16px,env(safe-area-inset-bottom));z-index:13;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);box-shadow:0 6px 20px rgba(0,0,0,.28);transition:transform .22s ease,opacity .22s,border-radius .2s;-webkit-tap-highlight-color:transparent}
 .pg-mbtn svg{width:23px;height:23px}.pg-mbtn .x,.pg-mbtn[aria-expanded=true] .g{display:none}.pg-mbtn[aria-expanded=true] .x{display:block}
 .pg-mbtn>.pg-mb{top:1px;right:1px;width:13px;height:13px;border:2px solid light-dark(#fff,#171a1e)}
 .pg-mbtn.away{transform:translateY(90px);opacity:0;pointer-events:none}
@@ -87,10 +87,18 @@ html.mmenu header>.brand{margin-right:auto}
 html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
 html.mmenu:not(.mflat) header::before{content:"";position:absolute;left:0;right:0;top:-4px;height:4px;background:var(--red)}}
 @media(min-width:821px) and (max-width:1130px){html.mchat header>.adm{display:none!important}} /* no room beside the row; the Console is one tap from the live feed */
-html.mfab body #toTop{right:calc(50% + 38px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 3px)}
 html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inset-bottom)) + var(--mfh,0px))}
+/* ↑ stands straight above the menu button and joins it into one shape (owner, 24 Dec, draft B); both work as before: the menu button slides
+   away while reading down and ↑ stays, so ↑ alone is a full circle in the same place. */
+html.mfab body #toTop{right:calc(50% - 26px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px);width:52px;height:52px;border:0;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);transition:opacity .2s,transform .2s,border-radius .2s}
+html.mfab body #toTop .dot{border-color:light-dark(#24262a,#e4e6e9)}
+html.mfab:has(.pg-mbtn:not(.away):not([aria-expanded=true])) body #toTop{border-radius:26px 26px 0 0;box-shadow:inset 0 -1px light-dark(#4d5057,#b6bac0)}
+html.mfab:has(.pg-mbtn[aria-expanded=true]) body #toTop{opacity:0;pointer-events:none}
+html.mfab:has(#toTop:not([hidden])) .pg-mbtn:not(.away):not([aria-expanded=true]){border-radius:0 0 26px 26px}
+html.mfab:has(#toTop:not([hidden])) .pg-mbtn>.pg-mb{top:7px;right:7px;border-color:light-dark(#24262a,#e4e6e9)}
+html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px,env(safe-area-inset-bottom)) + 116px)} /* toasts sit above both */
 @media(max-width:600px){html.mtop header{padding:10px 12px}}
-@media(prefers-reduced-motion:reduce){.pg-mbtn,.pg-mlist,.pg-mwake .wln,.pg-mwake .wst{transition:none;animation:none}}`;
+@media(prefers-reduced-motion:reduce){html.mfab body #toTop,.pg-mbtn,.pg-mlist,.pg-mwake .wln,.pg-mwake .wst{transition:none;animation:none}}`;
   document.head.append(css);
 
   // ---- what's new: the same two signs as on the live feed (PIB brief waiting, unread chat messages) ----
