@@ -99,7 +99,7 @@ html.mcon{--mroom:150px}html.mcon header{gap:8px}html.mcon:has(.mkt-upd){--mroom
    stays in it, only Chat's own is away (it has its ✕). */
 html.pgchat body .wrap{max-width:none;padding-right:var(--cpw)}html.pgchat body header{margin:0}
 html.pgchat .pg-mrow{left:max(170px,50% - 313px);width:min(626px,100% - 170px - var(--mroom,122px))}html.pgchat .pg-mrow [data-m="chat"]{display:none}
-html.pgtight .pg-mrow{gap:0}html.pgtight .pg-mrow .pg-mi{padding-left:0;padding-right:0}
+html.pgtight .pg-mrow{gap:0}html.pgtight .pg-mrow .pg-mi{padding-left:0;padding-right:0}html.pgtight.mcon .pg-mrow .pg-mn{font-size:10.5px;letter-spacing:-.025em}
 html.pgchat :is(.item h3,.item p,.item .aisum,.kv .v){max-width:1100px}
 html.pgchat body :is(#toast,.toast,.devpill){left:calc(50% - var(--cpw)/2)}
 html.pgchat body #toTop{right:calc(var(--cpw) + 20px)}html.pgchat body .fab{right:calc(var(--cpw) + 18px)}
@@ -170,7 +170,7 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
   // ---- computers: chat beside the page (the live feed has its own, in index.html; the same device settings "chatPane" = open,
   // "chatPaneW" = width, so an open chat stays open from page to page until you close it) ----
   let btn = null, side = null;                              // its panel while open
-  if (!home && !chat && page !== "radar") { // Radar always has the whole page (owner, 24 Dec); its Chat icon opens the Chat page, an open panel is back on the next page
+  if (!home && !chat) { // Radar too since 25 Dec (owner)
     const wide = matchMedia("(min-width:1001px)"), save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
     const width = () => { const w = html.clientWidth, most = Math.max(480, Math.min(640, w * .4)); // the page keeps at least 721 px
       return Math.round(Math.min(most, w - 721, Math.max(300, +store("chatPaneW") || Math.min(480, Math.max(360, w * .26))))); };

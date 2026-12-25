@@ -53,7 +53,7 @@ const wide = page => page.evaluate(() => document.documentElement.scrollWidth - 
 
 
 
-const PAGES = ["archive", "notebook", "policy", "pib", "mustread", "signals"]; // Radar has no chat beside it (last check)
+const PAGES = ["archive", "notebook", "policy", "pib", "mustread", "signals", "radar"]; // Radar = the readers' preview here; the real one = last check
 const state = page => page.evaluate(() => { const R = s => document.querySelector(s)?.getBoundingClientRect(), h = R("header"), w = R(".wrap");
   return { icons: [...document.querySelectorAll(".pg-mrow a")].map(a => Math.round(a.getBoundingClientRect().left)).join(), head: Math.round(h.width), left: Math.round(w.left), wrap: Math.round(w.width), over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     media: [...document.querySelectorAll("style")].flatMap(s => [...s.sheet.cssRules].filter(r => r.media).map(r => r.media.mediaText)).join("|") }; });
@@ -95,13 +95,23 @@ for (const [w, pw] of [[1001, 300], [1100, 340], [1250, 370], [1428, 371], [1428
     return { w: Math.round(T.width), n: k.length, when: k.some(x => x.n === "when"), bad: k.filter((x, i) => x.l < T.left || x.r > T.right + 1 || (i && x.l < k[i - 1].r - 1)).map(x => x.n), cut: h.querySelector(".htext").getBoundingClientRect().right < k[0].r }; });
   check(t.n >= 8 && (t.when || t.w < 330) && !t.bad.length && !t.cut, `${w}: chat title row, admin, ${t.w} px wide: ${t.n} things in a row, "N online" ${t.when ? "shown" : "left out"} ${t.bad} ${t.cut}`); await shot(page, `title-${w}-${pw}`); await ctx.close();
 }
-{ // Radar: the whole page, for readers (preview) and the admin, even with the chat open on the page before
-  for (const ls of [{ chatPane: "1" }, { chatPane: "1", adminKey: "k" }]) { const { page, ctx } = await open(1428, { ls }), who = ls.adminKey ? "admin" : "reader";
-    await page.go("policy"); await page.locator(".pg-chat").waitFor(); await page.click('.pg-mrow [data-m="radar"]'); await page.waitForURL(/radar$/); await page.waitForTimeout(900); await shot(page, "radar-" + who);
-    check(!await page.locator(".pg-chat,html.pgchat").count() && await page.locator('.pg-mrow [data-m="chat"]').isVisible(), `Radar (${who}): no chat, whole page, Chat icon there`);
-    await page.click('.pg-mrow [data-m="signals"]'); await page.waitForURL(/signals$/); await page.locator(".pg-chat").waitFor(); check(true, `Radar (${who}): the chat is back on the next page`);
-    await page.go("radar"); await page.click('.pg-mrow [data-m="chat"]'); await page.waitForURL(/chat$/); check(true, `Radar (${who}): Chat icon opens the Chat page`); await ctx.close(); }
-}
+// The real Radar (admin device, made-up stories) beside the chat: every tab, nothing under the chat, menus stay beside it, closing gives the old page back
+await Promise.all([1001, 1280, 1428].map(async w => {
+  const src = fs.readFileSync(path.join(docs, "../test/check-radar-live.mjs"), "utf8"), stories = new Function(src.slice(src.indexOf("const names ="), src.indexOf("const srv =")) + ";return feed(evs)")();
+  for (const v of ["watch", "new", "company"]) {
+    const n = `${w} Radar ${v}: `, { page, ctx } = await open(w, { ls: { adminKey: "k", radarView: v } });
+    await ctx.route("https://api.mktflash.in/ai/radar/feed**", r => r.fulfill({ json: stories, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+    await ctx.addInitScript(v => { sessionStorage.radarView = v; }, v);
+    const see = () => page.evaluate(() => { const R = e => e.getBoundingClientRect(), P = document.querySelector(".pg-chat"), x = P ? R(P).left : innerWidth, held = q => { while ((q = q.parentElement) && q !== document.body) if (/auto|scroll|hidden|clip/.test(getComputedStyle(q).overflowX)) return true; };
+      const names = [...document.querySelectorAll(".pg-mrow .pg-mn")].filter(e => e.offsetWidth).map(e => { const g = document.createRange(); g.selectNodeContents(e); return R(g); }), st = [...document.querySelectorAll(".th > .st")].map(R);
+      return { wrap: document.querySelector(".wrap").clientWidth, main: Math.round(R(document.querySelector("main")).right), out: [...document.querySelectorAll("main *")].filter(e => e.getClientRects().length && R(e).right > x + 1 && !held(e)).length, over: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+        touch: names.filter((r, i) => i && r.left < names[i - 1].right + 1.5).length, cover: st.filter((a, i) => st.slice(i + 1).some(b => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length, news: document.querySelector(".lvs canvas")?.clientWidth }; });
+    await page.go("radar"); await page.waitForTimeout(500); const a = await see(); await page.click('.pg-mrow [data-m="chat"]'); await page.frameLocator("#chatFrame").locator("#adminBtn").waitFor(); await page.waitForTimeout(600);
+    const o = await see(), x = (await box(page, ".pg-chat")).x; check(Math.abs(o.main - x) < 2 && !o.out && !o.over && !o.touch && !o.cover && (v !== "new" || o.news < x), n + "chat beside it " + JSON.stringify(o)); await shot(page, `radar-${v}-${w}`);
+    if (v === "company") for (const k of ["per", "co"]) { await page.locator(`[data-a="pop"][data-id="${k}"]`).first().click(); const p = await box(page, ".pop"); check(p.x >= 0 && p.x + p.width <= x, n + `menu "${k}" beside the chat`); await page.keyboard.press("Escape"); }
+    await page.frameLocator("#chatFrame").locator("#paneClose").click(); await page.waitForTimeout(600); const c = await see(); check(JSON.stringify(c) === JSON.stringify(a), n + "closed: the old page again"); await ctx.close();
+  }
+}));
 { // little room: Chat is its own page, as before; phones untouched
   const { page, ctx } = await open(900); await page.go("pib"); await page.click('.pg-mrow [data-m="chat"]'); await page.waitForURL(/chat$/); check(true, "900: opens the full chat page"); await ctx.close();
   const m = await open(360, { ls: { chatPane: "1" } }); await m.page.go("pib"); check(!await m.page.locator(".pg-chat").count(), "360: no panel on phones"); await m.ctx.close();

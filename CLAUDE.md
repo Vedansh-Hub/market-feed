@@ -1015,7 +1015,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   move when the chat opens/closes, but stand in the same place on every page while it's open. All 8 other icons stay in the row (no "More" needed; html.pgtight = little
   room), Chat's own is hidden (✕ closes). It stays open from page to page and on the feed (same "chatPane"/"chatPaneW"). The pages' own @media width rules of
   721-1,300 px are moved by the chat's width while it's open (`rules()`), scripts ask `MKTRoom()`. In the chat's title "N online" is shown whole or not at all (needs
-  ~340 px with the admin menu). **Not on Radar (owner, 24 Dec: it shows a preview, "should display full page"):** no panel there, its Chat icon opens the Chat page; an open chat is back on the next page.
+  ~340 px with the admin menu). **On Radar too since 25 Dec (owner; on 24 Dec he had wanted it left out):** the real page and the readers' preview; radar.html's scripts ask `MKTRoom()` via `room()`.
   Under 1,001 px and phones: the full Chat page as before. Test: test/check-chat-side.mjs (Playwright, local).
 - **− / + in the chat's title (owner, 24 Dec: "3-4 messages is taking full chat"):** six steps for the messages ALONE, text + spacing together
   (`SIZES`, `--cz` = CSS zoom on `.bub`/`.av`; localStorage "chatSize", device only); everywhere the chat shows. Title, box and menus keep their size.

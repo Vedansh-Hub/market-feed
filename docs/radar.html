@@ -473,7 +473,7 @@ if (!window.MKTDevLocked) {
   const short = t => { const x = t.replace(/\s*\(.*?\)/g, "").replace(/\s+(&\s+)?(limited|ltd|industries|technologies|enterprises|corporation|company|india)\b\.?/gi, "").trim(); return x.length > 3 ? x : t; };
   // ---- the Company view: the thread ----
   let WV = [], TH = [], wday = "", holdDay = 0, shown = "";
-  const narrow = () => innerWidth < 821, topic = e => e.cs[0].a ? "self" : e.cs[0].top.c, dn = d => ist(d + "T12:00:00+05:30", { day: "numeric", month: "short" });
+  const room = () => window.MKTRoom?.() ?? innerWidth, narrow = () => room() < 821, topic = e => e.cs[0].a ? "self" : e.cs[0].top.c, dn = d => ist(d + "T12:00:00+05:30", { day: "numeric", month: "short" });
   function order() { // companies: new stories in the period, today's, and the order (the quiet ones always last)
     const n = {}; for (const e of events({ src: "all", chan: "all" })) if (!kept(e)) for (const c of e.cs) n[c.cid] = (n[c.cid] || 0) + 1;
     return { n, tb: todayBy(), list: [...D.cos].sort((a, b) => !n[a.cid] - !n[b.cid] || (busiest ? (n[b.cid] || 0) - (n[a.cid] || 0) : 0) || a.name.localeCompare(b.name)) };
@@ -528,7 +528,7 @@ if (!window.MKTDevLocked) {
   function pop(k, b) {
     const was = $(".pop")?.dataset.k; shut(); if (was === k) return; const e = document.createElement("div"); e.className = "pop" + (k === "per" ? " s" : ""); e.dataset.k = k;
     e.innerHTML = k === "per" ? PER.map(([v, t]) => `<button type="button" class="it" data-a="per" data-v="${v}" aria-pressed="${per === v}">${t}</button>`).join("") : `<label class="fi">${S('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}<input id="cq" placeholder="Find a company" aria-label="Find a company" autocomplete="off"></label><div class="sgm" role="group" aria-label="Order of the companies">${[["", "A to Z"], ["busy", "Busiest first"]].map(([v, t]) => `<button type="button" data-a="sort" data-v="${v}" aria-pressed="${busiest === !!v}">${t}</button>`).join("")}</div><div id="cl">${coList("")}</div>`;
-    document.body.append(e); b.setAttribute("aria-expanded", "true"); const r = b.getBoundingClientRect(), w = e.offsetWidth; e.style.top = r.bottom + scrollY + 8 + "px"; e.style.left = Math.max(10, Math.min(document.documentElement.clientWidth - w - 10, r.left + r.width / 2 - w / 2)) + "px"; if (k === "co" && !matchMedia("(pointer:coarse)").matches) $("#cq").focus();
+    document.body.append(e); b.setAttribute("aria-expanded", "true"); const r = b.getBoundingClientRect(), w = e.offsetWidth; e.style.top = r.bottom + scrollY + 8 + "px"; e.style.left = Math.max(10, Math.min(document.documentElement.clientWidth - innerWidth + room() - w - 10, r.left + r.width / 2 - w / 2)) + "px"; if (k === "co" && !matchMedia("(pointer:coarse)").matches) $("#cq").focus();
   }
   function aboutBox() { const c = D.cos.find(x => x.cid === co); box(esc(c.name), esc(c.place || ""), `<div class="hd2">${desc(c)}${aboutLine(c)}</div>${c.moves.length ? `<h2 class="m">What usually moves its business</h2><div class="mv">${c.moves.map(m => `<div class="r"><b>${esc(m.t)}</b>${chTag(m.c)}<span class="tw">${esc(m.w)}</span></div>`).join("")}</div>` : ""}<p class="act"><button type="button" class="lk" data-a="rm">Take off my Radar</button></p>`); }
   // ---- the Watchlist's lines: a dot for every new story of the last 15 days ----
@@ -717,7 +717,8 @@ if (!window.MKTDevLocked) {
   });
   document.addEventListener("keydown", e => { if (view !== "company" || dlg.open || e.altKey || e.ctrlKey || e.metaKey || !/^Arrow(Left|Right)$/.test(e.key) || e.target.closest?.("input,textarea,select")) return; e.preventDefault(); const d = e.key === "ArrowLeft" ? -1 : 1; stepDay(d); });
   addEventListener("scroll", seeDay, { passive: true });
-  let wide = innerWidth; addEventListener("resize", () => { if (innerWidth === wide) return; wide = innerWidth; if (D && view === "company" && !typing()) render(); });
+  let wide = room(); addEventListener("resize", () => { if (room() === wide) return; wide = room(); // the window, or the chat beside the page
+    if (D && view === "company" && !typing()) render(); });
   document.fonts?.ready.then(() => { if (D && view === "company" && !typing()) render(); });
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
   $("#bell").hidden = false; $("#bell").addEventListener("click", bellBox);

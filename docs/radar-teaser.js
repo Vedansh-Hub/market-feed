@@ -62,7 +62,7 @@ html.tzlock{color-scheme:dark!important}html.tzlock #themeBtn{display:none}html.
 @media(max-height:790px){.tz-a{--rest:362px;padding-top:8px}.tz h1{font-size:clamp(26px,2.7vw,33px);margin-top:4px}} /* about 30 px stays free under the reasons (owner, 22 Dec) */
 @media(max-width:350px){.tz h3{min-height:49px}}
 @media(max-width:820px){.tz-a{padding:14px 16px 22px}.tz h1{font-size:26px;margin-top:8px}.tz .tz-sub{display:none}.tz-tag{flex-wrap:wrap;justify-content:center;gap:5px 8px}.tz-lo{width:32px;height:32px;border-radius:9px}.tz-lo svg{width:22px;height:22px}
-.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-cs{gap:6px;margin-top:3px}.tz-cs span{padding:3px 10px}.tz-own{left:max(-34px,calc((100cqw - 100vw)/2 + 10px));font-size:11.5px}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
+.tz h3{font-size:20px}.tz-h{min-height:52px}.tz-r{margin:8px -4px 0}.tz-cs{gap:6px;margin-top:3px}.tz-cs span{padding:3px 10px}.tz-own{left:max(-34px,calc((100cqw - 100vw + var(--cpw,0px))/2 + 10px));font-size:11.5px}.tz-scr{width:min(100%,clamp(200px,100svh - 382px,560px))}.tz-s{min-height:291px;grid-template-columns:minmax(0,420px)}
 .tz-six{padding:32px 18px 0}.tz-ways{grid-template-columns:1fr}.tz-six h2{font-size:23px}.tz-w{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);font-size:15px;gap:0 10px}.tz-facts{grid-template-columns:1fr;gap:20px;padding:32px 18px 20px}.tz-end{padding:14px 18px 34px}}
 @media(max-width:820px) and (max-height:600px){.tz-l{font-size:14px;min-height:47px;padding:3px 0}.tz-s{min-height:262px}.tz-scr{width:clamp(200px,100svh - 353px,560px)}}
 @media(max-width:350px){.tz-cs{gap:5px}.tz-cs span{padding:2px 7px;font-size:12px}}
