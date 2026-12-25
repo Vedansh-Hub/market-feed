@@ -38,6 +38,7 @@ const open = async (w, h, o = {}) => {
   await p.goto(url); return p;
 };
 const jobs = [[320, 568], [360, 740], [412, 850], [740, 360], [768, 1024], [1100, 700], [1280, 800], [1920, 1080]].flatMap(([w, h]) => ["light", "dark"].map(c => [w, h, c]));
+if (process.env.ONLY) jobs.splice(0, jobs.length, ...jobs.filter(j => j[0] === +process.env.ONLY)); // ONLY=360
 jobs.sort((a, b) => [360, 1280].includes(b[0]) - [360, 1280].includes(a[0])); // the long ones first
 const one = async ([w, h, colorScheme]) => {
   const at = `${w}x${h} ${colorScheme}`, p = await open(w, h, { colorScheme }), up = w < h;
@@ -80,7 +81,7 @@ const one = async ([w, h, colorScheme]) => {
     // the end, and again
     await p.evaluate(() => { document.querySelector(".rv video.top").currentTime = 78.3; }); await p.waitForTimeout(1500); s = await state(p);
     ok(s.big === "Watch again" && s.still, `${at}: the end ${JSON.stringify(s)}`); if (shots) await p.screenshot({ path: `${shots}/end-${w}-${colorScheme}.png` });
-    await p.click("#themeBtn"); await p.waitForTimeout(500); await p.click(".rv-big"); await p.waitForTimeout(700); s = await state(p); ok(s.on && s.t < 1.2 && !s.m && !s.big, `${at}: again ${JSON.stringify(s)}`);
+    await p.click("#themeBtn"); await p.waitForTimeout(1100); await p.click(".rv-big"); await p.waitForTimeout(700); s = await state(p); ok(s.on && s.t < 1.2 && !s.m && !s.big, `${at}: again ${JSON.stringify(s)}`);
     await p.click("[data-a=full]"); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.fullscreenElement), `${at}: full screen`); if (shots) await p.screenshot({ path: `${shots}/full-${w}-${colorScheme}.png` });
   }
   if (up && w < 821) ok(await p.evaluate(() => { const b = document.querySelector(".pg-mbtn"); return !b || getComputedStyle(b).opacity === "0"; }), `${at}: menu button lies on the running film`);

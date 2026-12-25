@@ -27,6 +27,7 @@
 .rv:fullscreen{width:100%;max-width:none;margin:0;background:#000;color-scheme:dark;display:flex;flex-direction:column}.rv:fullscreen .rv-p{flex:1;min-height:0;aspect-ratio:auto;border-radius:0;box-shadow:none}.rv:fullscreen .rv-b{padding:4px 12px 8px;color:#fff}.rv:fullscreen .rv-t{color:#bbb}.rv.lt:fullscreen{background:#f3efe8;color-scheme:light}.rv.lt:fullscreen .rv-b{color:#1d1d1f}.rv.lt:fullscreen .rv-t{color:#5f5f63}
 @media(max-width:820px){.rv{--rvr:250px}.rv.up .rv-big{bottom:12%}
 html.rvrun .pg-mbtn:not([aria-expanded=true]){opacity:0;pointer-events:none}} /* phones: the round menu button would lie on the film; it is back on pause, at the end and further down */
+html.rvsee body #toTop{opacity:0;pointer-events:none}html.rvsee .pg-mbtn{border-radius:50%!important} /* "back to top" would lie on it too, and the film IS the top */
 @media(prefers-reduced-motion:reduce){.rv *{transition:none!important}}`;
   const I = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const PLAY = I('<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>'), PAUSE = I('<path d="M8 5v14M16 5v14" stroke-width="3.4"/>');
@@ -64,7 +65,7 @@ html.rvrun .pg-mbtn:not([aria-expanded=true]){opacity:0;pointer-events:none}} /*
       bSound.innerHTML = sound ? LOUD : MUTE; bSound.ariaLabel = bSound.title = sound ? "Sound off" : "Sound on";
       const label = done ? "Watch again" : sound && want ? "" : on || want ? "Play with sound" : !v.currentTime ? "Play the film" : "";
       big.hidden = !label; if (label && big.dataset.l !== label) { big.dataset.l = label; big.innerHTML = (label === "Play with sound" ? LOUD : PLAY) + `<span>${label}</span>`; }
-      root.classList.toggle("rvrun", on && seen);
+      root.classList.toggle("rvrun", on && seen); root.classList.toggle("rvsee", seen);
       box.classList.toggle("still", done || (!want && !v.currentTime));
     };
     const clock = () => {
@@ -140,7 +141,7 @@ html.rvrun .pg-mbtn:not([aria-expanded=true]){opacity:0;pointer-events:none}} /*
       else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
       else if (v.webkitEnterFullscreen) try { v.webkitEnterFullscreen(); } catch {}
     });
-    new IntersectionObserver(e => { const was = seen; seen = e.at(-1).intersectionRatio >= .25 || !!document.fullscreenElement; if (seen !== was) run(); }, { threshold: [0, .25] }).observe(pic);
+    new IntersectionObserver(e => { const was = seen; seen = e.at(-1).intersectionRatio >= .25 || !!document.fullscreenElement; if (seen !== was) { run(); paint(); } }, { threshold: [0, .25] }).observe(pic);
     new MutationObserver(swap).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     dark.addEventListener("change", swap); tall.addEventListener("change", swap);
 
