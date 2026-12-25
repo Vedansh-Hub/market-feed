@@ -2,7 +2,7 @@
 // One engine for every page: the Share menu (Picture | Picture + Link | Link, then "Send to") and the
 // picture itself, drawn on the reader's own device (canvas; no server, no AI, nothing on the headline path).
 // Every picture has the same frame as the headline card the owner picked (design "B v2"): red top line,
-// white banner with the MKT FLASH logo + one label pill, the card's own middle, footer "… · mktflash.in".
+// white banner with the MKT FLASH logo + one label pill, the card's own middle, footer "… · mktflash.in" (a publisher's story: "Full story · <publisher>").
 // Owner's rules: HD with no compromise (1440 px wide PNG; only a card too tall for iPhones' ~16.7 M pixel
 // limit drops to 1080 / 720 wide), and long cards are NEVER cut: the picture just gets longer.
 // A page calls MKTShare.open(button, item):
@@ -60,6 +60,9 @@
   // ---------- blocks: each draws (when d) and returns the new y ----------
   const BLOCKS = {
     gap: (x, d, b, y) => y + (b.h || 8),
+    by(x, d, b, y) { // who wrote it, right under the publisher's line
+      return para(x, d, "By " + b.t, P, y - 7, IN, { w: 600, s: 12.5, c: "#5b5f66" }, 18) + 8;
+    },
     meta(x, d, b, y) { // small grey caps line, optional coloured dot
       const left = P + (b.dot ? 14 : 0);
       if (d && b.dot) { x.fillStyle = b.dot; x.beginPath(); x.arc(P + 4, y + 7.5, 4, 0, 7); x.fill(); }
@@ -188,7 +191,7 @@
     if (d) {
       x.fillStyle = LINE; x.fillRect(0, H - 44, W, 1);
       x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL ?? "Get headlines first", P, H - 18);
-      x.font = `800 12px ${INTER}`; x.fillStyle = RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
+      x.font = `800 12px ${INTER}`; x.fillStyle = spec.footC || RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
     }
     return y;
   }
@@ -557,10 +560,15 @@ p.twdone{margin:0}
   const button = (attrs = "") => `<button type="button" class="shbtn" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false" ${attrs}>${ICON}</button>`;
   // Headline / article card (live feed, Archive, Notebook): the design the owner picked.
   const LEVELS = { hot: { t: "IMPORTANT", c: "#b83a34", edge: "#b83a34", fill: "#fff", box: "#f6f5f2" }, soft: { t: "NOTABLE", c: "#7a4a12", edge: "#a8681f", fill: "#f6e6cf", box: "#f8ecda" } };
-  function headlineSpec(h) { // h = {title, site, when, level ("hot"|"soft"|""), tags, ai (summary), desc}
+  // A publisher's story (owner, 25 Dec): the bottom sends people to the publisher ("Full story · Business Standard") instead of
+  // advertising mktflash.in on their work. Government releases (PIB, RBI, SEBI) and our own pages keep our address.
+  const OFFICIAL = /^(PIB|RBI|SEBI)\b/;
+  const storyFoot = site => site && !OFFICIAL.test(site) ? { footL: "Full story", footR: site, footC: "#2b2d31" } : null;
+  function headlineSpec(h) { // h = {title, site, au (author), when, level ("hot"|"soft"|""), tags, ai (summary), desc}
     const L = LEVELS[h.level];
-    return { name: h.title, label: L, blocks: [
+    return { name: h.title, label: L, ...storyFoot(h.site), blocks: [
       { k: "meta", t: [h.site, h.when].filter(Boolean).join(" · ") },
+      h.au ? { k: "by", t: h.au } : null,
       { k: "title", t: h.title },
       { k: "tags", t: (h.tags || []).slice(0, 4) },
       h.ai ? { k: "box", t: h.ai, c: L ? L.c : "#686c72", bg: L ? L.box : "#f6f5f2" }
@@ -575,7 +583,7 @@ p.twdone{margin:0}
     const level = ai.l === "major" ? "hot" : ai.l === "notable" ? "soft" : "";
     const sum = level && ai.s && ai.sv >= 2 ? String(ai.s).replace(/\s+/g, " ").trim() : "";
     const desc = !sum && it.summary && String(it.summary).trim() !== String(it.title).trim() ? String(it.summary).replace(/\s+/g, " ").trim() : "";
-    return headlineSpec({ title: it.title, site: it.site, when, level, tags: Array.isArray(ai.t) ? ai.t : it.tags || [], ai: sum, desc });
+    return headlineSpec({ title: it.title, site: it.site, au: it.au, when, level, tags: Array.isArray(ai.t) ? ai.t : it.tags || [], ai: sum, desc });
   }
   // PIB's daily brief (the PIB page's Share, and the Console's X queue, which draws it each morning): d = {day, n, b: [bullets]}.
   function briefSpec(d) {
@@ -589,5 +597,5 @@ p.twdone{margin:0}
       ] };
   }
   { const st = document.createElement("style"); st.textContent = CSS; document.head.append(st); } // the share icon is styled from the start
-  const api = window.MKTShare = { open, close, canvas, file, button, ICON, headlineSpec, storedHeadline, briefSpec, xImage, toast: null, openPage: null };
+  const api = window.MKTShare = { open, close, canvas, file, button, ICON, headlineSpec, storedHeadline, storyFoot, briefSpec, xImage, toast: null, openPage: null };
 })();

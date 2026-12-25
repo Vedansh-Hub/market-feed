@@ -1503,8 +1503,14 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
 - **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** a headline card
   drawn on the device (canvas, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze)
   outline pill, SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box or the site's description,
-  footer "Get headlines first · mktflash.in". No icons. Built synchronously (toDataURL) so the share sheet stays inside the
+  footer "Get headlines first · mktflash.in" (NOT on publishers' stories since 25 Dec, see below). No icons. Built synchronously (toDataURL) so the share sheet stays inside the
   tap; phones = share sheet; no file share (laptops) = copied to clipboard where allowed + downloaded.
+  **Publishers' stories: author + "Full story" (owner, 25 Dec, picked draft B, project files share-picture/publisher-credit/; Worker code 202, SIDE 21):** he doesn't
+  want publishers' attention, so a news or Insights card (also from Archive / Notebook) never carries mktflash.in: bottom = "Full story · <publisher>" (`storyFoot`), under the publisher's
+  line "By <author>" (block `by`). PIB, RBI, SEBI (`OFFICIAL`), Policy, Signals, PIB brief keep our address. Name = field `au` on headlines (and in RAW_KEYS, Notebook saves) and column `au` of
+  `reads`: from the feed (dc:creator / author), else from the article page we open ANYWAY (Highlights of Important/Notable, scoring of Insights; JSON-LD). worker/author.js: people only; desks,
+  agencies, user names and the publisher's own name = no line; never guessed. No AI, no extra page visits (don't open pages just for the name), only stories from `AU_FROM` on (owner: not for
+  old ones). ET mostly signs "ET Bureau" / "PTI" = publisher only. Tests: check-author.mjs, check-share-credit.mjs.
   **Share menu = layout 2 (owner, 20 Dec):** Picture | Picture + Link (caption "Read more: <link>") | Link (copies title +
   link), "SEND TO" row: WhatsApp / X / Chat (members, headlines only) / More (only where navigator.share exists).
   **One share engine for the whole site (owner, 20 Dec; plan https://claude.ai/artifact/N2QQtF1kiheMNH4KUhWo4L,
@@ -1688,6 +1694,8 @@ node test/check-opening.mjs   # opening list + rest of the day (real Hub on node
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
 node test/check-wake.mjs      # Playwright + real Hub: a waking page gets new headlines first, then marks on older ones
 node test/check-held.mjs      # a restart loses no held headline; /health sees when the AI stops (real Hub, node:sqlite)
+node test/check-author.mjs    # author names: people only, from feed or article page to headline and Insights pick
+node test/check-share-credit.mjs # Playwright: what share pictures say on the live feed, Archive, Notebook, Insights
 node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)

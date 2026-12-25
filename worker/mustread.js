@@ -52,6 +52,7 @@ export function parseBing(xml) {
   }
   return out;
 }
+import { cleanAuthor, pageAuthor } from "./author.js";
 import { SEED_21DEC } from "./reads-seed.js";
 export const READ_FEEDS = Object.freeze([
   { site: "Project Syndicate", url: "https://www.project-syndicate.org/rss" },
@@ -182,8 +183,9 @@ let schemaDone = false;
 // Added 20 Dec (the chain): txt = the article's opening (kept for the Opus batch), bst = key-points state
 // (null = not asked · ready · b:<batch id> · done · prev (from the free preview) · none · fail), full = article text waiting for Sonnet, bul = key points (JSON).
 // Added 21 Dec (owner's marks): own = the owner's own stars (0 = hidden, 1-3), wins over the score; owna = when
+// (au, 25 Dec = who wrote it, from the feed or the article page; for share pictures.)
 // marked (newest marks become Opus's examples); ownr = the owner's reason for hiding, if given.
-const COLUMNS = ["txt TEXT", "bst TEXT", "full TEXT", "bul TEXT", "own INTEGER", "owna TEXT", "ownr TEXT"];
+const COLUMNS = ["txt TEXT", "bst TEXT", "full TEXT", "bul TEXT", "own INTEGER", "owna TEXT", "ownr TEXT", "au TEXT"];
 export async function readsSchema(db) {
   if (schemaDone) return;
   for (const s of SCHEMA) await db.run(s);
@@ -225,8 +227,9 @@ export function parseReads(xml) {
     const full = clean(tag(x, ["content:encoded", "content"]));
     const descr = clean(tag(x, isAtom ? ["summary", "content"] : ["description", "content:encoded"]));
     if (!title || !/^https?:\/\//i.test(link)) continue;
+    const by = [...x.matchAll(/<(dc:creator|author)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(a => tag(a[2], ["name"]) || a[2]); // Atom: <author><name>
     out.push({ title: title.slice(0, 300), link: link.slice(0, 600), published: Number.isFinite(t) ? new Date(t).toISOString() : null,
-      descr: descr.slice(0, 600), words: words(full) });
+      descr: descr.slice(0, 600), words: words(full), ...(by.length ? { by } : {}) });
   }
   return out;
 }
@@ -392,8 +395,8 @@ export async function saveReads(db, site, items, now = new Date(), baseline = fa
     if (state !== "skip") added++;
     const why = baseline ? "first" : old ? "old" : it.why || (state === "skip" ? "rule" : null);
     const ai = it.words >= 300 ? JSON.stringify({ fw: it.words }) : null; // words of the full text in the feed (Substack etc.)
-    return ["INSERT INTO reads (id, site, title, link, descr, published, seen, day, state, why, ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [it.id, site, it.title, it.link, it.descr || "", new Date(when).toISOString(), iso, istDay(now), state, why, ai]];
+    return ["INSERT INTO reads (id, site, title, link, descr, published, seen, day, state, why, ai, au) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [it.id, site, it.title, it.link, it.descr || "", new Date(when).toISOString(), iso, istDay(now), state, why, ai, cleanAuthor(it.by || "", site) || null]];
   }));
   return added;
 }
@@ -425,7 +428,7 @@ export async function fetchArticleText(link) {
 }
 // ---- the paywall check (the article's own page, opened once) -------------------------------------------------
 // → { pay: "free" | "paid" | null, text (the article's opening, ≤1,500 chars), words (null if unknown) }
-export function articleCheck(status, html) {
+export function articleCheck(status, html, site = "") {
   if (status === 401 || status === 402) return { pay: "paid", text: "", words: null };
   if (!html) return { pay: null, text: "", words: null };
   const og = (html.match(/<meta\b[^>]*property=["']og:title["'][^>]*content=["']([^"']+)/i) || html.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*property=["']og:title["']/i) || [])[1];
@@ -440,10 +443,10 @@ export function articleCheck(status, html) {
   else if (body.length >= 2500) pay = "free";
   const n = words(body);
   return { pay, text: body.slice(0, 1500), words: pay === "free" && n >= 300 ? n : null,
-    title: og ? clean(og).slice(0, 300) : null, published: Number.isFinite(pt) ? new Date(pt).toISOString() : null };
+    title: og ? clean(og).slice(0, 300) : null, published: Number.isFinite(pt) ? new Date(pt).toISOString() : null, au: pageAuthor(html, site) };
 }
-export async function checkArticle(link) {
-  try { const r = await get(link); return articleCheck(r.status, r.text); }
+export async function checkArticle(link, site = "") {
+  try { const r = await get(link); return articleCheck(r.status, r.text, site); }
   catch { return { pay: null, text: "", words: null }; }
 }
 
@@ -631,14 +634,14 @@ export const starsFor = (r, c = [6, 7, 8]) => r.own != null ? Math.max(0, Math.m
 function pickOut(r, c) {
   const a = r.ai ? JSON.parse(r.ai) : {}; let b = []; try { b = r.bul ? JSON.parse(r.bul) : []; } catch {}
   return { id: r.id, site: r.site, title: r.title, link: r.link, published: r.published, pay: r.pay, score: r.score, stars: starsFor(r, c),
-    w: a.w || "", t: a.t || "", m: a.m || null, ...(r.own != null ? { o: r.own } : {}), ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) };
+    w: a.w || "", t: a.t || "", m: a.m || null, ...(r.au ? { au: r.au } : {}), ...(r.own != null ? { o: r.own } : {}), ...(b.length ? { b } : {}), ...(b.length && r.bst === "prev" ? { bp: 1 } : {}) };
 }
 
 // Open the article once: paywall mark, opening text, and for page/search pieces the article's own title and date.
 // → the check's answer, or null when the piece was dropped here (too old, or its real title is a clean-up rule).
 async function prepRow(db, r, t, check) {
     if (isGnews(r.link)) return { pay: PAY_OF[r.site] || null, text: "", words: null }; // the site blocks us: title only
-    const art = await check(r.link);
+    const art = await check(r.link, r.site);
     if (!art.pay && PAY_OF[r.site]) art.pay = PAY_OF[r.site];
     const pt = art.published ? Date.parse(art.published) : NaN;
     if (await tooOld(db, r.site, pt, t)) {
@@ -654,6 +657,7 @@ async function prepRow(db, r, t, check) {
       await db.batch(sets);
       if (skipTitle(r.title)) { await db.batch([["UPDATE reads SET state = 'skip', why = 'rule' WHERE id = ?", [r.id]]]); return null; }
     }
+    if (art.au) await db.batch([["UPDATE reads SET au = COALESCE(au, ?) WHERE id = ?", [art.au, r.id]]]); // the feed didn't name the author, the page does
     return art;
 }
 
@@ -1196,7 +1200,7 @@ export async function readsAnswer(db, params, env = {}) {
     .map(r => [r.day, r.n, r.top || 0]);
   const want = params.get("d");
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());
-  const items = (await db.all(`SELECT id, site, title, link, published, pay, score, own, ai, bul, bst FROM reads WHERE day = ? AND state = 'done' AND ${SHOWN} ORDER BY COALESCE(own, 0) DESC, score DESC, published DESC LIMIT 150`, day, c[0]))
+  const items = (await db.all(`SELECT id, site, title, link, published, pay, score, own, ai, bul, bst, au FROM reads WHERE day = ? AND state = 'done' AND ${SHOWN} ORDER BY COALESCE(own, 0) DESC, score DESC, published DESC LIMIT 150`, day, c[0]))
     .map(r => pickOut(r, c)).sort((a, b) => b.stars - a.stars || b.score - a.score).slice(0, 100);
   const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, feeds: READ_FEEDS.length + SWEEP_SITES.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
@@ -1213,7 +1217,7 @@ export async function readsSearch(db, q, c) {
   const where = `state = 'done' AND ${SHOWN} AND ` + ws.map(() => one).join(" AND ");
   const args = [c[0], ...ws.flatMap(w => [esc(w), esc(w), esc(w), esc(w)])];
   const total = (await db.all(`SELECT COUNT(*) AS n FROM reads WHERE ${where}`, ...args))[0]?.n || 0;
-  const items = (await db.all(`SELECT id, day, site, title, link, published, pay, score, own, ai, bul, bst FROM reads WHERE ${where} ORDER BY day DESC, COALESCE(own, 0) DESC, score DESC, published DESC LIMIT ${READS_SEARCH_CAP}`, ...args))
+  const items = (await db.all(`SELECT id, day, site, title, link, published, pay, score, own, ai, bul, bst, au FROM reads WHERE ${where} ORDER BY day DESC, COALESCE(own, 0) DESC, score DESC, published DESC LIMIT ${READS_SEARCH_CAP}`, ...args))
     .map(r => ({ day: r.day, ...pickOut(r, c) }));
   return { q: ws.join(" "), items, total, cap: READS_SEARCH_CAP };
 }

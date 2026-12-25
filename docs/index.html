@@ -1929,7 +1929,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (i >= 0) list.splice(i, 1);
     else list.unshift({ id: it.id, title: it.title, link: it.link, summary: it.summary || "", site: it.site,
       published: new Date(it.published).toISOString(), dateOnly: !!(it.dateOnly || it.noTime), tags: it.tags.slice(0, MAX_TAGS), savedAt: new Date().toISOString(),
-      ai: nbAi(it) }); // ai: the Notebook shows the Important/Notable mark + AI summary, and a share keeps its card
+      ai: nbAi(it), ...(it.au ? { au: it.au } : {}) }); // ai: the Notebook shows the Important/Notable mark + AI summary, and a share keeps its card
     try { localStorage.setItem(NB_KEY, JSON.stringify(list)); }
     catch { toast("Couldn't save: this browser's storage is full"); return; }
     nbIds = new Set(list.map(x => x.id));
@@ -2729,6 +2729,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
         if (it.ai && JSON.stringify(it.ai) !== JSON.stringify(had.ai)) { had.ai = it.ai; setLevel(had); setTags(had); reRated.push(had); }
         // Same story as an earlier headline (Haiku, a second or two later): fold it under that one.
         if (it.g && it.g !== had.g) { had.g = it.g; regrouped = true; }
+        if (it.au && !had.au) had.au = it.au; // who wrote it: only on share pictures, nothing to redraw
         if (it.summary && !had.summary) { had.summary = it.summary; regrouped = true; } // the site's description came a little later
         continue;
       }
@@ -3107,7 +3108,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
   const DEVICE_KEEP = 300; // …plus the Important and Notable ones: small, as it's saved every minute
-  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "noTime", "seenTime", "ai", "g"]; // g = the story it belongs to
+  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "noTime", "seenTime", "ai", "g", "au"]; // g = the story it belongs to, au = who wrote it (share pictures)
   function saveDeviceCopy() {
     if (!byId.size) return;
     const all = [...byId.values()].sort((a, b) => b.date - a.date), keep = (it, i) => i < DEVICE_KEEP || it.ownHot || it.ownSoft;
@@ -3932,7 +3933,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const pub = new Date(it.published); // a shared card carries the site's own time, not when it reached us
     const day = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(pub);
     const when = it.dateOnly || it.noTime ? day : day + ", " + new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(pub);
-    return MKTShare.headlineSpec({ title: it.title, site: it.site, when, level: it.hot ? "hot" : it.soft ? "soft" : "", tags: showTags(it), ai, desc });
+    return MKTShare.headlineSpec({ title: it.title, site: it.site, au: it.au, when, level: it.hot ? "hot" : it.soft ? "soft" : "", tags: showTags(it), ai, desc });
   }
 
   // Live IST clock.

@@ -430,7 +430,7 @@ article.hid{opacity:.45}
   const nbLoad = () => { try { const v = JSON.parse(store(NB)); return Array.isArray(v) ? v : []; } catch { return []; } };
   const nbSave = list => { try { localStorage.setItem(NB, JSON.stringify(list)); window.MKTSync?.now(); return true; } catch { toast("Couldn't save: this browser's storage is full"); return false; } };
   const nbId = it => "read:" + it.id;
-  const nbItem = it => ({ id: nbId(it), title: it.title, link: it.link, summary: it.w || "", site: it.site, published: it.published, tags: [], savedAt: new Date().toISOString(), labels: ["Insights"] });
+  const nbItem = it => ({ id: nbId(it), title: it.title, link: it.link, summary: it.w || "", site: it.site, published: it.published, tags: [], savedAt: new Date().toISOString(), labels: ["Insights"], ...(it.au ? { au: it.au } : {}) });
   const saved = () => new Set(nbLoad().map(x => x.id));
   let toastT = 0;
   function toast(text, more) {
@@ -506,9 +506,10 @@ article.hid{opacity:.45}
     MKTShare.toast = toast;
     const st = "★".repeat(Math.max(0, it.stars || 0));
     MKTShare.open(btn, { title: it.title, link: it.link, copied: "Title and link copied", card: () => ({ name: it.title, bg: "#fdfaf5",
-      footL: "Worth reading today", footR: "mktflash.in/mustread", label: { t: st ? "INSIGHT " + st : "INSIGHT", c: "#8a5a1c", fill: "#fdfaf5" },
+      footL: "Worth reading today", footR: "mktflash.in/mustread", ...MKTShare.storyFoot(it.site), label: { t: st ? "INSIGHT " + st : "INSIGHT", c: "#8a5a1c", fill: "#fdfaf5" },
       blocks: [
         { k: "meta", t: [it.site, it.t, it.published ? fCardDay.format(new Date(it.published)) : data?.day ? fCardDay.format(noon(data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },
+        it.au ? { k: "by", t: it.au } : null,
         { k: "title", t: it.title, serif: true },
         it.w ? { k: "text", t: it.w, serif: true, i: true, s: 15, lh: 24, c: "#4a4540" } : null,
         KP_ON && it.b?.length && it.bp ? { k: "meta", t: "Key points · from the free preview" } : null,

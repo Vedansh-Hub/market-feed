@@ -10,6 +10,7 @@ import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./cha
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer, humanOk, syncTidy, syncProblem } from "./sync.js";
+import { cleanAuthor } from "./author.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
@@ -295,6 +296,8 @@ export function parseFeed(xml, feed, limit = Infinity) {
       site: feed.site,
       sources: [feed.section],
     };
+    const au = cleanAuthor(tag(it, "dc:creator") || tag(it, "author"), feed.site); // who wrote it, for share pictures (some sites say it here)
+    if (au) item.au = au;
     if (dateOnly) item.dateOnly = true;
     if (feed.fast) item.fast = true; // from a breaking feed (the page shows BREAKING while it's new)
     items.push(item);
@@ -364,16 +367,17 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "20 · 2026-12-25 (human check before a new sync code, off until its site key is in)"; // shown by /reads/status
-const CODE = "2026-12-25a (headlines survive a restart, health check sees when the AI stops)";
+const SIDE = "21 · 2026-12-25 (author names on Insights picks)"; // shown by /reads/status
+const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
+const AU_FROM = "2026-12-25T14:32:00Z"; // authors are kept for headlines that arrive from here on (owner: "don't do for old headlines")
 const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work (owner, 18 Dec night)
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 201; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 202; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -640,7 +644,7 @@ export class Hub {
           if (!it.published) continue; // undated: skipped, never stamped "now"
           const same = this.stories.get(storyKey(it)); // this site's other feed had it, perhaps under another id
           if (same) it.id = same;
-          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (!h.summary && it.summary) h.summary = it.summary; waiting.add(it.id); continue; } // waiting for its AI work: not new again
+          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (!h.summary && it.summary) h.summary = it.summary; if (!h.au && it.au) h.au = it.au; waiting.add(it.id); continue; } // waiting for its AI work: not new again
           const had = this.items.get(it.id);
           // Older than the live list but already in the archive: not new (don't stamp it "seen now").
           if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
@@ -651,6 +655,7 @@ export class Hub {
           if (had) {
             let touched = false;
             if (!had.summary && it.summary) { had.summary = it.summary; touched = true; } // lists have no description, feeds do
+            if (!had.au && it.au && had.seen >= AU_FROM) { had.au = it.au; touched = true; } // nor the author
             for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
             // Keep the EARLIEST time seen. Sites (e.g. CNBC) re-stamp a story with a later time when they
             // update it; following that would push old stories back to the top (owner's rule: strict
@@ -859,6 +864,7 @@ export class Hub {
     for (const r of out || []) {
       const it = this.held.get(r?.id);
       if (!it) { if (r) lateSum.push(r); continue; }
+      if (r.au && !it.au) it.au = String(r.au).slice(0, 120);
       if (typeof r.s !== "string" || !it.ai) continue;
       it.ai = { ...it.ai, s: r.s.slice(0, 800), sv: SUMMARY_V };
       if (it.ai.l === "major") delete it.ai.sk; else it.ai.sk = 1;
@@ -932,7 +938,10 @@ export class Hub {
     const changed = [];
     for (const r of res || []) {
       const it = r && this.items.get(r.id);
-      if (!it || !it.ai || typeof r.s !== "string") continue;
+      if (!it || !it.ai) continue;
+      const named = !!r.au && !it.au && it.seen >= AU_FROM;
+      if (named) it.au = String(r.au).slice(0, 120); // the article page named its author
+      if (typeof r.s !== "string") { if (named) changed.push(it); continue; }
       it.ai = { ...it.ai, s: r.s.slice(0, 800), sv: SUMMARY_V };
       if (it.ai.l === "major") delete it.ai.sk; else it.ai.sk = 1; // sk = short (Notable) summary
       changed.push(it);

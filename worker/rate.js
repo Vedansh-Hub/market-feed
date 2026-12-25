@@ -11,6 +11,7 @@
 // Cost guard: at most env.AI_DAILY_MAX (default DAILY_MAX) ratings per UTC day; then nothing until
 // the next day. One Rater object for everyone, near India.
 
+import { pageAuthor } from "./author.js";
 import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 import { pickSame, GROUP_MODEL } from "./group.js";
 import { meterUse, meterBatch, useOf } from "./aicost.js";
@@ -345,12 +346,16 @@ export class Rater {
       return Response.json(out.filter(x => x.ai));
     }
     if (url.pathname === "/summary" && request.method === "POST") {
-      // [{id, title, link, site}] → [{id, s}] (only the ones summarised)
+      // [{id, title, link, site}] → [{id, s, au}] (s = the summary, au = the author the page names; at least one of them)
       if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
       let list = [];
       try { list = (await request.json()).slice(0, 30); } catch {}
-      const out = await Promise.all(list.map(async it => ({ id: it.id, s: await this.run({ kind: it.short ? "short" : "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60), summary: String(it.summary || "").slice(0, 1000) }) })));
-      return Response.json(out.filter(x => x.s));
+      const out = await Promise.all(list.map(async it => {
+        const note = { site: String(it.site || "").slice(0, 60) };
+        const s = await this.run({ note, kind: it.short ? "short" : "sum", title: String(it.title || "").slice(0, 500), link: String(it.link || ""), site: String(it.site || "").slice(0, 60), summary: String(it.summary || "").slice(0, 1000) });
+        return { id: it.id, ...(s ? { s } : {}), ...(note.au ? { au: note.au } : {}) };
+      }));
+      return Response.json(out.filter(x => x.s || x.au));
     }
     if (url.pathname === "/group" && request.method === "POST") {
       // [{id, title, site, cands: [{id, title, site}]}] → [{id, same}] (same = id of the earlier headline of the same event)
@@ -480,12 +485,14 @@ export function articleText(html) {
   const text = paras.join("\n");
   return text.length > best.length ? text.slice(0, 15000) : best;
 }
-export async function fetchArticle(link) {
+// note = {site}: gets `au`, the author the page names (for share pictures; worker/author.js).
+export async function fetchArticle(link, note = null) {
   if (!/^https:\/\//.test(link)) return "";
   const res = await fetch(link, { redirect: "follow", signal: AbortSignal.timeout(8e3), headers: {
     "User-Agent": "Mozilla/5.0 (compatible; MKTFlash/1.0; +https://mktflash.in)", Accept: "text/html,application/xhtml+xml" } });
   if (!res.ok || !/html/i.test(res.headers.get("content-type") || "")) return "";
   const html = (await res.text()).slice(0, 2e6);
+  if (note) { try { note.au = pageAuthor(html, note.site); } catch {} }
   return articleText(html);
 }
 export const SUMMARY_SYSTEM = `You write the summary shown under an important headline on MKT FLASH, a live news feed read by Indian stock market investors. The reader has already read the headline.
@@ -533,7 +540,7 @@ function finish(res, short, fromIndex = 0) {
 // canSearch() = may this one use web search (daily cap); false/absent = no search.
 export async function summarise(client, job, model = MODEL, read = fetchArticle, short = false, canSearch = null) {
   let text = "";
-  try { text = await read(job.link); } catch {}
+  try { text = await read(job.link, job.note); } catch {}
   const system = short ? SUMMARY_SHORT : SUMMARY_SYSTEM;
   const d = String(job.summary || "").replace(/\s+/g, " ").trim();
   if (text.length < 500) {
