@@ -9,7 +9,7 @@ import { radarNote } from "../worker/push.js";
 let fails = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) fails++; };
 const raw = new DatabaseSync(":memory:");
 const db = { all: async (q, ...p) => raw.prepare(q).all(...p).map(r => ({ ...r })), run: async q => { raw.exec(q); },
-  batch: async l => { raw.exec("BEGIN"); try { for (const [q, p] of l) { if (p.length > 100) throw new Error("D1 takes 100 values at most"); raw.prepare(q).run(...p); } raw.exec("COMMIT"); } catch (e) { raw.exec("ROLLBACK"); throw e; } } };
+  batch: async l => { raw.exec("SAVEPOINT b"); try { for (const [q, p] of l) { if (p.length > 100) throw new Error("D1 takes 100 values at most"); raw.prepare(q).run(...p); } raw.exec("RELEASE b"); } catch (e) { raw.exec("ROLLBACK TO b; RELEASE b"); throw e; } } };
 raw.exec(`CREATE TABLE items (id TEXT PRIMARY KEY, published TEXT, json TEXT, text TEXT); CREATE TABLE reads (id TEXT PRIMARY KEY, site TEXT, title TEXT, link TEXT, descr TEXT, seen TEXT, day TEXT, ai TEXT, bul TEXT, score REAL, state TEXT);
 CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT, title TEXT, ministry TEXT, seen TEXT, ai TEXT); CREATE TABLE paper_story (paper TEXT, id TEXT, day TEXT, p INTEGER, h TEXT, k TEXT, o TEXT, web TEXT, f TEXT, dup TEXT, s TEXT);
 CREATE TABLE alt (series TEXT, period TEXT, value REAL, at TEXT, PRIMARY KEY (series, period));
@@ -153,12 +153,12 @@ await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(
   ok((await add({ cid: 1 }))[1] === 200 && await count() === 17, "Undo puts a company back");
   ok((await add({ companies: [{ name: "Typed Ltd", about: "x" }] }))[1] === 400 && (await add({ ids: ["INE999Z"] }))[1] === 400 && (await add({ ids: ["INE002A", "nope"] }))[1] === 400 && await count() === 17, "nothing typed in and no unknown code gets in");
   await add({ ids: ["INE694D", "INE158B"] }); ok(await count() === 17, "a company that is already here isn't made twice, also under a slightly different name");
-  { // history belongs to everyone while somebody follows the company; nobody for 6 hours = deleted
-    const { brokenChains } = await import("../worker/radar.js"), n = q => raw.prepare("SELECT COUNT(*) AS n FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE " + q).get().n;
+  { // history belongs to everyone and is kept; nobody for 6 hours = no more reading, and the days until it is added again are a gap
+    const { noteGone, oldRule } = await import("../worker/radar.js"), n = q => raw.prepare("SELECT COUNT(*) AS n FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE " + q).get().n;
     const c = raw.prepare("SELECT m.cid FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE s.src = 'policy' AND m.mark IS NULL AND m.cid IN (SELECT m2.cid FROM radar_match m2 JOIN radar_story s2 ON s2.k = m2.k WHERE s2.src != 'policy' AND m2.mark IS NULL) LIMIT 1").get().cid, me = `m.cid = ${c} AND `, others = n(`m.cid != ${c}`), marks = n(me + "m.mark IS NOT NULL"), pol = n(me + "s.src = 'policy'"), had = n(me + "s.src != 'policy' AND m.mark IS NULL");
     const seen = async m => (await radarFeed(db, {}, at(m), 0)).events.flatMap(e => e.m.filter(x => x.cid === c).map(x => x.k)), before = (await seen(300)).length, off = () => radarAnswer(db, {}, "remove", { cid: c });
-    raw.prepare("INSERT INTO radar_follow (who, cid, at) VALUES ('other', ?, 'x')").run(c); await off(); await brokenChains(db, at(301)); await brokenChains(db, at(330)); ok(n(me + "s.src != 'policy' AND m.mark IS NULL") === had && !co("cid = " + c).gone, "someone else still follows it: the history stays");
-    raw.prepare("DELETE FROM radar_follow WHERE cid = ?").run(c); await brokenChains(db, at(331)); await brokenChains(db, at(680));
+    raw.prepare("INSERT INTO radar_follow (who, cid, at) VALUES ('other', ?, 'x')").run(c); await off(); await noteGone(db, at(301)); await noteGone(db, at(330)); ok(n(me + "s.src != 'policy' AND m.mark IS NULL") === had && !co("cid = " + c).gone, "someone else still follows it: the history stays");
+    raw.prepare("DELETE FROM radar_follow WHERE cid = ?").run(c); await noteGone(db, at(331)); await noteGone(db, at(680));
     const { notify } = await import("../worker/radar.js"), day = iso(680).slice(0, 10); // what arrives in those 6 hours is read, but rings no bell
     for (let i = 0; i < 10; i++) raw.prepare("INSERT INTO radar_story (k, src, day, t, title, body, ev, st) VALUES (?, 'headline', ?, ?, 'Gap story', 'x', 9999, 'new')").run("gap" + i, day, iso(680));
     const last = raw.prepare("SELECT COALESCE(MAX(id), 0) AS n FROM radar_req").get().n, fail = async () => { throw new Error("not in this check"); };
@@ -168,10 +168,25 @@ await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(
     await notify(db, ring, at(680)); ok(rang === 0, "but it doesn't ring the bell");
     raw.exec("DELETE FROM radar_match WHERE k LIKE 'gap%'; DELETE FROM radar_story WHERE k LIKE 'gap%'"); raw.prepare("DELETE FROM radar_req WHERE id > ?").run(last);
     await add({ cid: c }, 680); ok(had > 0 && (await seen(680)).length === before && !co("cid = " + c).gone && !co("cid = " + c).pol, "back within 6 hours: nothing lost, nothing read again");
-    await off(); await brokenChains(db, at(681)); await brokenChains(db, at(1042)); ok(!n(me + "s.src != 'policy' AND m.mark IS NULL") && n(me + "s.src = 'policy'") === pol && n(me + "m.mark IS NOT NULL") === marks && n(`m.cid != ${c}`) === others, "nobody for 6 hours: its history goes; Policy, marks and other companies stay");
-    const about = co("cid = " + c).about, lid = co("cid = " + c).lid; await add({ ids: [lid] }, 1500); const b = co("cid = " + c), s = await seen(1500); ok(b.since === iso(1500) && b.about === about && b.pol === 1 && b.polr > 0 && s.every(k => k.startsWith("policy")), "added again later: starts fresh, same description");
-    const old = s[0]; raw.prepare("UPDATE radar_story SET body = NULL WHERE k = ?").run(old); ok(s.length > 0 && !(await seen(1500)).includes(old) && (await seen(1500)).length === s.length - 1, "a policy that has changed or left the tracker isn't shown when a company comes back");
-    raw.prepare("UPDATE radar_co SET since = NULL WHERE cid = ?").run(c); ok((await seen(1500)).includes(old), "it stays for a company that was followed all along"); raw.prepare("UPDATE radar_co SET since = ? WHERE cid = ?").run(b.since, c);
+    await off(); await noteGone(db, at(681)); await noteGone(db, at(1042)); ok(n(me + "s.src != 'policy' AND m.mark IS NULL") === had && n(me + "s.src = 'policy'") === pol && n(me + "m.mark IS NOT NULL") === marks && n(`m.cid != ${c}`) === others, "nobody for 6 hours: nothing is deleted");
+    await radarTick(db, {}, at(1046), { client: { messages: { create: fail }, batches: { create: fail, get: fail, results: fail } }, getPolicy, getStocks }); ok(n(me + "s.src != 'policy' AND m.mark IS NULL") === had, "also after a whole round of the timer");
+    for (let i = 0; i < 10; i++) raw.prepare("INSERT INTO radar_story (k, src, day, t, title, body, ev, st) VALUES (?, 'h', ?, ?, 'Gap story', 'x', 9999, 'new')").run("gap" + i, iso(1050).slice(0, 10), iso(1050));
+    const last2 = raw.prepare("SELECT COALESCE(MAX(id), 0) AS n FROM radar_req").get().n; await radarTick(db, {}, at(1060), { client: { messages: { create: fail }, batches: { create: fail, get: fail, results: fail } }, getPolicy, getStocks });
+    { const q = raw.prepare("SELECT ks, cids FROM radar_req WHERE id > ?").all(last2).filter(r => r.ks.includes('"gap0"')); ok(q.length && q.every(r => !JSON.parse(r.cids).includes(c)), "after 6 hours nothing is read for it any more, for the others it is"); }
+    raw.exec("DELETE FROM radar_story WHERE k LIKE 'gap%'"); raw.prepare("DELETE FROM radar_req WHERE id > ?").run(last2);
+    const about = co("cid = " + c).about, lid = co("cid = " + c).lid, sent = async m => (await radarFeed(db, {}, at(m), 0)).cos.find(x => x.cid === c); await add({ ids: [lid] }, 1500); const b = co("cid = " + c), s = await seen(1500);
+    ok(!b.since && b.about === about && b.pol === 1 && b.polr > 0 && s.length === before && s.some(k => !k.startsWith("policy")), "added again later: everything we had shows again, same description");
+    ok(JSON.stringify((await sent(1500)).gaps) === JSON.stringify([[iso(681 + 360), iso(1500)]]), "the gap runs from when the reading stopped to when it was added again: " + JSON.stringify((await sent(1500)).gaps));
+    ok((await radarFeed(db, {}, at(1500), 0)).cos.filter(x => x.gaps).length === 1, "no other company has one");
+    let bells = 0; await notify(db, async l => { bells += l.filter(x => x.name === b.name).length; }, at(1501)); ok(!bells, "old stories that show again don't ring the bell");
+    const old = s.find(k => k.startsWith("policy")); raw.prepare("UPDATE radar_story SET body = NULL WHERE k = ?").run(old); ok(!(await seen(1500)).includes(old) && (await seen(1500)).length === s.length - 1, "a policy that has changed or left the tracker isn't shown when a company comes back");
+    raw.prepare("DELETE FROM radar_gap WHERE cid = ?").run(c); ok((await seen(1500)).includes(old), "it stays for a company that was followed all along");
+    await off(); await noteGone(db, at(1501)); await add({ cid: c }, 1501 + 359); ok(!(await sent(1860)).gaps, "off for under 6 hours: no gap"); await off(); await noteGone(db, at(1900)); await add({ cid: c }, 3000); await add({ cid: c }, 3001); await off(); await noteGone(db, at(3100)); await add({ ids: [lid] }, 9000);
+    ok((await sent(9000)).gaps.map(g => g.join()).join(" ") === [[iso(3460), iso(9000)], [iso(2260), iso(3000)]].map(g => g.join()).join(" "), "two gaps, newest first; adding twice makes none");
+    { // the switch from the old rule: only a company whose history was already deleted starts fresh
+      raw.exec("BEGIN"); raw.prepare("DELETE FROM radar_gap").run(); await off(); raw.prepare("UPDATE radar_co SET gone = ? WHERE cid = ?").run(iso(9001), c); await oldRule(db, at(9400)); ok(!co("cid = " + c).since, "switch: a company that still has its history keeps it");
+      raw.prepare("DELETE FROM radar_match WHERE cid = ? AND mark IS NULL AND k NOT LIKE 'policy%'").run(c); await oldRule(db, at(9300)); ok(!co("cid = " + c).since, "switch: not within the 6 hours");
+      await oldRule(db, at(9400)); ok(co("cid = " + c).since === iso(9361), "switch: history gone = it starts where the old rule deleted it"); await add({ cid: c }, 9500); ok(!(await sent(9500)).gaps && (await seen(9500)).every(k => k.startsWith("policy")), "and no gap line with nothing behind it"); raw.exec("ROLLBACK"); }
     const { policyLook } = await import("../worker/radar.js"); ok(await policyLook(db, at(1502)) === 0 && co("cid = " + c).pol === 0, "and the same policies aren't paid for twice");
   }
   await add({ ids: ["INE018A"] }); const lt = co("lid = 'INE018A'"); ok(lt.name === "Larsen & Toubro" && lt.about === "" && lt.place === "India · NSE, BSE", "a new company is added with its name from the list"); ok(raw.prepare("SELECT GROUP_CONCAT(lid) AS l FROM radar_co WHERE pol = 1").get().l === "INE018A", "only it still needs the Policy page");
