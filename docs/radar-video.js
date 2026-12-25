@@ -10,21 +10,22 @@
 (() => {
   const V = 3;
   const css = `
-.rv{--w:16/9;position:relative;width:min(100%,calc((100svh - var(--rvr,268px))*16/9));min-width:min(100%,400px);margin:12px auto 0;text-align:left}
-.rv.up{width:min(100%,calc((100svh - var(--rvr,268px))*9/16));min-width:min(100%,200px)}
-.rv-p{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;cursor:pointer;background:#111;box-shadow:0 0 0 1px light-dark(#d9d5ce,#3a373d)}.rv.up .rv-p{aspect-ratio:9/16}
+.rv{--fw:max(min(100%,400px),min(100%,(100svh - var(--rvr,268px))*16/9));position:relative;margin:12px auto 0;text-align:left}
+.rv.up{--fw:max(200px,min(100%,(100svh - var(--rvr,268px))*9/16))}
+.rv-p{position:relative;width:var(--fw);margin:0 auto;aspect-ratio:16/9;border-radius:14px;overflow:hidden;cursor:pointer;background:#111;box-shadow:0 0 0 1px light-dark(#d9d5ce,#3a373d)}.rv.up .rv-p{aspect-ratio:9/16}
 .rv.lt .rv-p{background:#f3efe8}
 .rv-p video,.rv-p img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}.rv-p video{opacity:0;transition:opacity .22s}.rv-p video.on{opacity:1}.rv-p video.top{z-index:1}
 .rv-p img{z-index:2;opacity:0;transition:opacity .35s;pointer-events:none}.rv.still .rv-p img{opacity:1}
 .rv button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}.rv button:focus-visible,.rv input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .rv svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
 .rv .rv-big{position:absolute;z-index:3;left:50%;bottom:7%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 20px 0 16px;border-radius:23px;background:#c0392f;color:#fff;font-size:15.5px;font-weight:650;white-space:nowrap;box-shadow:0 3px 16px rgba(0,0,0,.35)}.rv .rv-big[hidden]{display:none}.rv .rv-big:hover{background:#a93027}
-.rv-b{display:flex;align-items:center;gap:4px;padding:5px 0 0;color:var(--txt,var(--ink))}.rv-b button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;flex:none}.rv-b button:hover{background:light-dark(#efece6,#2e2b30)}
+.rv-b{width:max(var(--fw),min(100%,360px));margin:0 auto;display:flex;align-items:center;gap:4px;padding:5px 0 0;color:var(--txt,var(--ink))}.rv-b button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;flex:none}.rv-b button:hover{background:light-dark(#efece6,#2e2b30)}
 .rv-t{font-size:13px;font-variant-numeric:tabular-nums;color:var(--grey);white-space:nowrap;padding:0 4px 0 8px}
 .rv-b input{flex:1;min-width:0;height:28px;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
 .rv-b input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#c0392f var(--v,0%),light-dark(#d5d1ca,#4a464c) 0)}.rv-b input::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#c0392f var(--v,0%),light-dark(#d5d1ca,#4a464c) 0)}
 .rv-b input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#c0392f}.rv-b input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#c0392f}
-.rv:fullscreen{width:100%;max-width:none;margin:0;background:#000;color-scheme:dark;display:flex;flex-direction:column}.rv:fullscreen .rv-p{flex:1;min-height:0;aspect-ratio:auto;border-radius:0;box-shadow:none}.rv:fullscreen .rv-b{padding:4px 12px 8px;color:#fff}.rv:fullscreen .rv-t{color:#bbb}.rv.lt:fullscreen{background:#f3efe8;color-scheme:light}.rv.lt:fullscreen .rv-b{color:#1d1d1f}.rv.lt:fullscreen .rv-t{color:#5f5f63}
+.rv:fullscreen{width:100%;max-width:none;margin:0;background:#000;color-scheme:dark;display:flex;flex-direction:column}.rv:fullscreen .rv-p,.rv:fullscreen .rv-b{width:100%;box-sizing:border-box}.rv:fullscreen .rv-p{flex:1;min-height:0;aspect-ratio:auto;border-radius:0;box-shadow:none}.rv:fullscreen .rv-b{padding:4px 12px 8px;color:#fff}.rv:fullscreen .rv-t{color:#bbb}.rv.lt:fullscreen{background:#f3efe8;color-scheme:light}.rv.lt:fullscreen .rv-b{color:#1d1d1f}.rv.lt:fullscreen .rv-t{color:#5f5f63}
+@media(max-width:350px){.rv-t span{display:none}}
 @media(max-width:820px){.rv{--rvr:250px}.rv.up .rv-big{bottom:12%}
 html.rvrun .pg-mbtn:not([aria-expanded=true]){opacity:0;pointer-events:none}} /* phones: the round menu button would lie on the film; it is back on pause, at the end and further down */
 html.rvsee body #toTop{opacity:0;pointer-events:none}html.rvsee .pg-mbtn{border-radius:50%!important} /* "back to top" would lie on it too, and the film IS the top */
@@ -72,7 +73,7 @@ html.rvsee body #toTop{opacity:0;pointer-events:none}html.rvsee .pg-mbtn{border-
       const t = done ? dur() : v.currentTime;
       if (!drag) bar.value = Math.round(t / dur() * 1000);
       bar.style.setProperty("--v", bar.value / 10 + "%"); bar.setAttribute("aria-valuetext", mmss(t));
-      time.textContent = `${mmss(drag ? bar.value / 1000 * dur() : t)} / ${mmss(Math.round(dur()))}`;
+      time.innerHTML = `${mmss(drag ? bar.value / 1000 * dur() : t)}<span> / ${mmss(Math.round(dur()))}</span>`;
     };
     // Run or rest, whichever the reader's wish and the screen say. If the browser refuses sound, it goes on without.
     const run = (el = v) => {

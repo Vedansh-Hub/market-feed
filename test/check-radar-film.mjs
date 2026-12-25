@@ -37,7 +37,7 @@ const open = async (w, h, o = {}) => {
   await p.route(/api\.mktflash/, r => r.abort());
   await p.goto(url); return p;
 };
-const jobs = [[320, 568], [360, 740], [412, 850], [740, 360], [768, 1024], [1100, 700], [1280, 800], [1920, 1080]].flatMap(([w, h]) => ["light", "dark"].map(c => [w, h, c]));
+const jobs = [[320, 568], [360, 740], [390, 664], [412, 850], [740, 360], [768, 1024], [1100, 700], [1280, 800], [1920, 1080]].flatMap(([w, h]) => ["light", "dark"].map(c => [w, h, c]));
 if (process.env.ONLY) jobs.splice(0, jobs.length, ...jobs.filter(j => j[0] === +process.env.ONLY)); // ONLY=360
 jobs.sort((a, b) => [360, 1280].includes(b[0]) - [360, 1280].includes(a[0])); // the long ones first
 const one = async ([w, h, colorScheme]) => {
@@ -46,8 +46,9 @@ const one = async ([w, h, colorScheme]) => {
   ok(s.f === `${up ? "phone" : "computer"}-${colorScheme}`, `${at}: file ${s.f}`);
   ok(s.on && s.m && s.big === "Play with sound", `${at}: starts by itself, muted ${JSON.stringify(s)}`);
   ok(s.side <= 0, `${at}: sideways ${s.side}`);
-  const g = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { film: r(".rv-p").toJSON(), ctl: r(".rv-b").bottom, h1: r(".tz h1").bottom, scr: r(".tz-scr").top, six: r(".tz-six").top, facts: r(".tz-facts").top, h: innerHeight }; });
+  const g = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { film: r(".rv-p").toJSON(), ctl: r(".rv-b").bottom, line: r(".rv input").width, h1: r(".tz h1").bottom, scr: r(".tz-scr").top, six: r(".tz-six").top, facts: r(".tz-facts").top, h: innerHeight }; });
   ok(g.h1 < g.film.top && g.ctl < g.scr && g.scr < g.six && g.six < g.facts, `${at}: order`);
+  ok(g.line >= 90, `${at}: progress line only ${g.line} px`);
   if (h > 600) ok(g.ctl <= g.h, `${at}: film and its buttons fit the first screen (${Math.round(g.ctl)} of ${g.h})`);
   if (shots) await p.screenshot({ path: `${shots}/top-${w}-${colorScheme}.png` });
   await p.click(".rv-big"); await p.waitForTimeout(500); s = await state(p);
