@@ -15,7 +15,7 @@
 try { if (window.frameElement?.id === "chatFrame" && parent.MKTChatPane) {
   window.MKTPane = parent.MKTChatPane; const me = document.documentElement, up = parent.document.documentElement;
   me.classList.add("inpanel");
-  const follow = () => { const t = up.classList.contains("tzlock") ? "dark" : up.dataset.theme; if (t) me.dataset.theme = t; else delete me.dataset.theme; };
+  const follow = () => { const t = up.dataset.theme; if (t) me.dataset.theme = t; else delete me.dataset.theme; };
   follow(); new MutationObserver(follow).observe(up, { attributes: true, attributeFilter: ["data-theme"] });
 } } catch {}
 </script>
