@@ -976,6 +976,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (older notes about `.tools` / `#tright` rows on /chat are history). Title row = search · rules (book, `#rules`, opens a `.pop` card) · − / + · on devices with
   adminKey a four-squares menu (`#adminBtn` → `#adminMenu`: Post as MKT Flash switch, Slow mode Off/10 s/30 s/1 min, Start a poll, Starred). A new admin tool = one more
   `.arow` there. Members' "★ n" sits after search; slow mode shows to members as the message box's hint. Phones: search + rules also in half height.
+- **Chat in every Share menu (owner, 25 Dec: "why not on other pages?"; Worker SIDE 12):** approved members see it wherever Share is (share.js shows it by itself
+  from "chatOk"; `chat: false` = left out, only saved newspaper stories). It lands above the message box: beside the page on computers (menu.js `MKTChatShare`), the Chat page on phones.
+  The room now takes our own links too (worker/chatlinks.js `ownLink`): PIB releases, the day's brief, SHOWN Insights picks, policy#p=…, policy#new, signals(#id), the pages themselves;
+  each is looked up in our data and the card's title is ours, never the member's. Everything else stays blocked. Posts as MKT Flash become cards too (another link stays as typed).
+  A card to our own page opens in the same tab. A new page with Share = one more case in `ownLink`. Tests: check-chat-room.mjs, check-chat-share.mjs (Playwright, local).
 - **One search rule everywhere (owner, 24 Dec: "railway PLI" found nothing, "PLI" was only in our Highlights and tag):** every word,
   in any order, in the headline, the site's summary, our Highlights (only where the page shows them) and the tags. Live feed `searchIn`; Archive
   `searchText` (D1 column `text`; raise `TEXT_V` when it changes: `refreshTexts` updates stored rows, ~1,500 a minute, in the timer); PIB (page +
@@ -1669,6 +1674,7 @@ node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing sa
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
 node test/check-chat-switch.mjs    # Playwright: chat stays on screen from page to page
 node test/check-size.mjs           # Playwright: Aa menu's four steps, top row on one line, full screen with chat, jumps
+node test/check-chat-share.mjs     # Playwright: Share → Chat on every page, phones and computers
 node test/check-chat-side.mjs      # Playwright: chat beside the side pages: open, close, next page, place kept
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion

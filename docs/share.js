@@ -474,7 +474,10 @@ p.twdone{margin:0}
       const text = it.copy || [it.title, it.link].filter(Boolean).join("\n");
       if (k === "copy") { try { await navigator.clipboard.writeText(text); say(it.copied || "Link copied"); } catch { say("Couldn't copy"); } }
       else if (k === "pic" || k === "piclink") sharePicture(it, k === "piclink");
-      else if (k === "chat") (api.openPage || (u => location.assign(u)))("chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title));
+      else if (k === "chat") { // the live feed opens its own chat; side pages the one beside them (menu.js); no room = the Chat page
+        const u = "chat#discuss=" + encodeURIComponent(it.link) + "&t=" + encodeURIComponent(it.title);
+        if (api.openPage) api.openPage(u); else if (!window.MKTChatShare?.(u)) location.assign(u);
+      }
       else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent((it.waText || text) + "\n\nvia MKT Flash"), "_blank", "noopener");
       else if (k === "xpic" || k === "xpiclink") sharePicture(it, k === "xpiclink", true);
       else if (k === "xlink") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
@@ -531,6 +534,8 @@ p.twdone{margin:0}
     place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
     if (window.MKTAdmin?.is()) { paintTweet(); askTweet(cur.item); } // the picture is drawn after the menu shows
   }
+  // Approved chat members see Chat in every Share menu (owner, 25 Dec); item.chat = false leaves it out.
+  const chatMember = () => { try { return localStorage.getItem("chatOk") === "1"; } catch { return false; } };
   function paintMain() {
     const m = menu, item = cur.item;
     const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
@@ -541,7 +546,7 @@ p.twdone{margin:0}
       `<div class="shcap">SEND TO</div><div class="shapps">` + [
       app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
       app("x", "", XLOGO, "X"),
-      item.chat ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
+      item.link && (item.chat ?? chatMember()) ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
       navigator.share ? app("more", "", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', "More") : ""
     ].join("") + `</div>` +
       `<p class="shnote">Posting a picture on X? Tap X above: it fits the picture to X's size, so nothing gets cut off.</p>`;

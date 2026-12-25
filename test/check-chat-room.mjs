@@ -2,6 +2,7 @@
 // Node's SQLite for the room's database and for the archive (D1), and fake live connections.
 //   node test/check-chat-room.mjs
 import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
 import { ChatRoom, checkPost, linkVariants, cleanText } from "../worker/chat.js";
 
 let bad = 0;
@@ -24,9 +25,40 @@ c = await checkPost("www.livemint.com/market/sensex-jumps-800-11734.html?utm=x",
 ok(c.link?.site === "Livemint" && c.text === "", "…also typed without https:// and with tracking bits");
 c = await checkPost("https://www.ndtvprofit.com/entertainment/films-2026-12472074", db);
 ok(!!c.link, "…and NDTV links without #publisher");
-ok((await checkPost("join https://t.me/freetips now", db)).why?.includes("MKT Flash feed"), "other links are held");
-ok((await checkPost("join t.me/freetips now", db)).why?.includes("MKT Flash feed"), "Telegram/WhatsApp links without https are held");
-ok((await checkPost("https://www.livemint.com/some-other-page.html", db)).why?.includes("MKT Flash feed"), "a page of a news site that wasn't on our feed is held");
+// ---- our own pages (chatlinks.js): found in our data, titled by us ----
+arch.exec(`CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT, title TEXT, ministry TEXT); INSERT INTO pib VALUES (2208123, '2026-12-24', 'Cabinet approves container scheme', 'PMO');
+  CREATE TABLE pib_brief (day TEXT PRIMARY KEY, b TEXT, n INTEGER, at TEXT); INSERT INTO pib_brief VALUES ('2026-12-24', '[]', 5, '');
+  CREATE TABLE reads (id TEXT, site TEXT, title TEXT, link TEXT, day TEXT, state TEXT, score REAL, own INTEGER);
+  INSERT INTO reads VALUES ('r1', 'Mint', 'Why copper matters', 'https://www.livemint.com/opinion/copper-1.html', '2026-12-24', 'done', 7.5, NULL), ('r2', 'Mint', 'A weak one', 'https://www.livemint.com/opinion/weak-2.html', '2026-12-24', 'done', 4, NULL), ('r3', 'Mint', 'Hidden by the owner', 'https://www.livemint.com/opinion/hid-3.html', '2026-12-24', 'done', 9, 0);
+  CREATE TABLE alt (series TEXT, period TEXT, value REAL, at TEXT); INSERT INTO alt VALUES ('gst', '2026-10', 1.9, ''), ('gst', '2026-11', 1.957, '');
+  CREATE TABLE meta (k TEXT, v TEXT); INSERT INTO meta VALUES ('alt_pulse', '{"head":"Factories hum, exports cool"}');`);
+const P = JSON.parse(fs.readFileSync(new URL("../docs/policy.json", import.meta.url), "utf8")), own = { policyData: async () => P };
+const linkOf = async t => (await checkPost(t, db, own)).link;
+let l = await linkOf("https://www.pib.gov.in/PressReleasePage.aspx?PRID=2208123");
+ok(l?.title === "Cabinet approves container scheme" && l.site === "PIB · 24 Dec 2026" && l.url.endsWith("PRID=2208123"), "a PIB release becomes a card");
+ok(!await linkOf("https://www.pib.gov.in/PressReleasePage.aspx?PRID=999999") && !await linkOf("https://www.pib.gov.in/other.aspx"), "an unknown release or another PIB page is held");
+l = await linkOf("https://mktflash.in/pib?d=2026-12-24#brief"); ok(/24 Dec 2026/.test(l?.title) && l.url === "https://mktflash.in/pib?d=2026-12-24#brief", "the day's PIB brief");
+ok(!await linkOf("https://mktflash.in/pib?d=2026-01-01#brief"), "a day without a brief is held");
+l = await linkOf("Read this https://www.livemint.com/opinion/copper-1.html?utm=x"); ok(l?.title === "Why copper matters" && l.site === "Insights · Mint", "an Insights pick");
+ok(!await linkOf("https://www.livemint.com/opinion/weak-2.html") && !await linkOf("https://www.livemint.com/opinion/hid-3.html"), "pieces not shown on Insights are held");
+l = await linkOf("https://mktflash.in/signals#gst"); ok(l?.title === "GST collections (gross): 1.96 ₹ lakh crore" && l.site === "Signals · Nov 2026", "a signal, with its latest figure " + l?.title);
+ok((await linkOf("https://mktflash.in/signals"))?.title === "Factories hum, exports cool", "the economy pulse");
+{ // every entry the Policy page can share, exactly as it writes the link; and nothing made up
+  const plain = s => String(s ?? "").replace(/\*\*/g, "").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1$2"), ref = (n, p) => (p ? plain(p) + " › " : "") + plain(n).replace(/^[—–]\s*/, "").replace(/\s+/g, " ").trim();
+  let n = 0; const lost = [];
+  for (const s of P.sections) if (!["0", "8", "9"].includes(s.n)) for (const b of s.blocks) for (const r of b.rows || []) {
+    const key = ref(r.c[0], s.n === "10" ? "" : r.p), url = "https://mktflash.in/policy#p=" + encodeURIComponent(key).replace(/['()]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+    const c = await checkPost("look " + url, db, own); n++; if (c.link?.url !== url || c.text !== "look") lost.push(key);
+  }
+  ok(n > 300 && !lost.length, `all ${n} policy entries become cards ${lost.slice(0, 3)}`);
+}
+ok(!await linkOf("https://mktflash.in/policy#p=Buy%20this%20stock%20now"), "made-up words in our own address are held");
+ok(/November 2026/.test((await linkOf("https://mktflash.in/policy#new"))?.title), "the month's policy changes");
+ok((await linkOf("https://mktflash.in/archive"))?.url === "https://mktflash.in/archive" && !await linkOf("https://mktflash.in/console") && !await linkOf("https://mktflash.in.evil.com/pib") && !await linkOf("https://evil.com/pib") && !await linkOf("https://mktflash.in@evil.com/pib"), "our pages yes; the Console and look-alikes no");
+ok(/Try again/.test((await checkPost("https://mktflash.in/policy#new", db, { policyData: async () => { throw new Error("down"); } })).why), "policy data unreachable: try again");
+ok((await checkPost("join https://t.me/freetips now", db)).why?.includes("Only links from MKT Flash"), "other links are held");
+ok((await checkPost("join t.me/freetips now", db)).why?.includes("Only links from MKT Flash"), "Telegram/WhatsApp links without https are held");
+ok((await checkPost("https://www.livemint.com/some-other-page.html", db)).why?.includes("Only links from MKT Flash"), "a page of a news site that wasn't on our feed is held");
 ok((await checkPost("x".repeat(281), db)).why?.includes("280"), "281 characters are too many");
 ok((await checkPost("x".repeat(280), db)).text?.length === 280, "280 characters are fine");
 ok((await checkPost("   ", db)).why, "an empty message is held");
@@ -120,6 +152,10 @@ await adminPost({ action: "on", on: true });
 const pin = await adminPost({ action: "post", text: "Welcome! Market talk only. Not investment advice.", pin: true });
 ok(pin.ok && visitor.got.some(m => m.type === "msg" && m.m.official === 1) && visitor.got.some(m => m.type === "pin" && m.pinned?.id === pin.id), "the owner posts and pins as MKT Flash");
 ok((await join(null)).got[0].pinned?.id === pin.id, "newcomers see the pinned message");
+await adminPost({ action: "post", text: "Worth a look https://www.pib.gov.in/PressReleasePage.aspx?PRID=2208123" });
+{ const m = visitor.got.filter(m => m.type === "msg").at(-1).m; ok(m.official && m.text === "Worth a look" && m.link?.title === "Cabinet approves container scheme", "MKT Flash's own shares are cards too"); }
+await adminPost({ action: "post", text: "See https://example.com/x" });
+{ const m = visitor.got.filter(m => m.type === "msg").at(-1).m; ok(m.text === "See https://example.com/x" && !m.link, "…other links stay as typed"); }
 const fix = await adminPost({ action: "edit", id: pin.id, text: "Welcome! Market talk only." }), fixed = (await join(null)).got[0];
 ok(fix.ok && visitor.got.some(m => m.type === "edit" && m.m.id === pin.id && m.m.official === 1 && m.m.edited === 1) && fixed.msgs.find(m => m.id === pin.id).text === "Welcome! Market talk only." && fixed.pinned.text === "Welcome! Market talk only.", "MKT Flash's own message can be edited; the pinned copy follows");
 const theirs = fixed.msgs.find(m => !m.official);

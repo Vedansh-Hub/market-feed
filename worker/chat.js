@@ -15,6 +15,7 @@
 // answered by the Worker's front door: the headline hub is never involved.
 // Only functions are exported (a plain exported value would break the Worker).
 
+import { ownLink } from "./chatlinks.js";
 const SCHEMA = [
   // One row per chat code (its fingerprint k). status: pending | approved | rejected | revoked | banned
   "CREATE TABLE IF NOT EXISTS chat_codes (k TEXT PRIMARY KEY, rid TEXT NOT NULL UNIQUE, handle TEXT NOT NULL, hlc TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, created INTEGER NOT NULL, decided INTEGER)",
@@ -238,7 +239,7 @@ export async function adminAnswer(db, request, url, env) {
 //   the owner         (admin page, master key) delete, keep, mute, pause, post + pin as MKT Flash
 // Owner's rules (18 Dec): no word filters. Basic checks only: text, 1-280 characters, flood guard
 // (2 s between messages, at most 8 a minute), and links only to articles that were on the
-// MKT Flash feed (looked up in the archive; shown as a headline card). 3 reports from different
+// MKT Flash feed (looked up in the archive; shown as a headline card) or to our own pages (chatlinks.js). 3 reports from different
 // members hide a message until the owner looks at it.
 // =====================================================================================
 const KEEP_MS = 30 * 864e5;          // history: 30 days (owner, 18 Dec; was 7)
@@ -295,15 +296,18 @@ export async function feedArticle(db, raw) {
   return { url: it.link, title: String(it.title || "").slice(0, 300), site: String(it.site || "").slice(0, 60), published: it.published || null };
 }
 // Check a member's message. Returns { text, link } or { why } (shown only to the writer).
-export async function checkPost(raw, db) {
+const ONLY_OURS = "Only links from MKT Flash can be shared: headlines, or anything with a Share button.";
+export async function checkPost(raw, db, opts = {}) {
   const text0 = cleanText(raw);
   const urls = text0.match(URL_RE) || [];
-  if (SNEAKY_RE.test(text0.replace(URL_RE, ""))) return { why: "Only links to articles from the MKT Flash feed can be shared." };
+  if (SNEAKY_RE.test(text0.replace(URL_RE, ""))) return { why: ONLY_OURS };
   if (urls.length > 1) return { why: "One link per message, please." };
   let link = null, text = text0;
   if (urls.length) {
     link = await feedArticle(db, urls[0]).catch(() => null);
-    if (!link) return { why: "Only links to articles from the MKT Flash feed can be shared." };
+    if (!link && db) try { link = await ownLink(db, urls[0], { ...opts, variants: linkVariants(urls[0]) }); } // our other pages (owner, 25 Dec)
+      catch { return { why: "Couldn't check that link just now. Try again in a minute." }; }
+    if (!link) return { why: ONLY_OURS };
     text = cleanText(text0.replace(urls[0], ""));
   }
   if (!text && !link) return { why: "Type a message first." };
@@ -547,7 +551,7 @@ export class ChatRoom {
         else if (a.posts.length && now - a.posts.at(-1) < GAP_MS) held("Slow down a little: one message every 2 seconds.");
         else if (a.posts.length >= PER_MIN) held("That's a lot of messages. Wait a minute.");
         else {
-          const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null);
+          const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null, { env: this.env });
           if (c.why) held(c.why);
           else {
             a.posts.push(now);
@@ -571,7 +575,7 @@ export class ChatRoom {
       if (!r || r.hlc !== a.hlc || r.official) held("You can only edit your own messages.");
       else if (now - r.at > EDIT_OWN_MS) held("Messages can be edited for 15 minutes after sending.");
       else {
-        const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null);
+        const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null, { env: this.env });
         if (c.why) held(c.why);
         else {
           const ats = this.mentions(c.text, b.at).filter(x => x.u !== this.uid(a.hlc));
@@ -663,7 +667,9 @@ export class ChatRoom {
         const c = cleanText(b.text);
         if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
         const to = +b.re ? this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", +b.re)[0] : null;
-        const m = this.add({ name: "MKT Flash", text: c, official: 1, reply: to ? this.quote(to) : null, ats: this.mentions(c, b.at) });
+        // One link that is ours = the same card as in members' messages; any other link stays as typed.
+        const own = (c.match(URL_RE) || []).length === 1 ? await checkPost(c, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null, { env: this.env }) : null;
+        const m = this.add({ name: "MKT Flash", text: own?.link ? own.text : c, link: own?.link || null, official: 1, reply: to ? this.quote(to) : null, ats: this.mentions(c, b.at) });
         if (b.pin) { this.meta("pinned", m); this.all({ type: "pin", pinned: m }); }
         return json({ ok: true, id: m.id });
       }
