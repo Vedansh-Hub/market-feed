@@ -133,6 +133,22 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .lns>span{display:grid;grid-template-columns:68px minmax(0,1fr);gap:10px;align-items:center;height:26px}.lns em{font:italic 400 17px/1 Newsreader,Georgia,serif;color:var(--q);text-align:right}.trk{position:relative;height:26px;container-type:inline-size;background:linear-gradient(color-mix(in srgb,var(--q) 38%,transparent) 0 0) 0 50%/100% 1.5px no-repeat}.trk u{position:absolute;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--q);left:calc(100cqw/15*(var(--d) + .5) + var(--o,0)*min(9px,(100cqw/15 - 7px)/var(--g,1)))}
 .lns .tod{position:absolute;right:0;top:0;bottom:calc(22px + var(--gp,0)*24px);width:calc((100% - 78px)/15);border-radius:6px;background:color-mix(in srgb,#c0392f 14%,transparent)}.lns .ax{height:22px;align-items:end}.lns .ax .trk{height:18px;background:none}.ax i{position:absolute;transform:translateX(-50%);left:calc(100cqw/15*(var(--d) + .5));font-style:normal;white-space:nowrap}
 @media(max-width:1080px){.lnz .rw{grid-template-columns:230px minmax(0,1fr) auto}.lnz .rw .ib{grid-column:3}.lns{grid-column:1/-1;grid-row:2;margin-top:14px}}
+/* costs (owner, 25 Dec: "too many costs, each working differently"; admin only, also once Radar opens to readers) */
+.cs1{display:flex;align-items:center;gap:12px;padding:22px 0 14px}.cs1 h2{margin:0 auto 0 0;font-size:21px;letter-spacing:-.02em}
+.ct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ct>div,.cc{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:15px 18px}.ct span,.ct small{display:block;font-size:13.5px;line-height:1.4;color:var(--grey)}.ct b{display:block;margin:2px 0 3px;font-size:28px;font-weight:750;letter-spacing:-.035em;line-height:1.2}
+.ct .mt{height:6px;margin:6px 0 7px;border-radius:3px;background:var(--soft);overflow:hidden}.ct .mt i{display:block;height:100%;border-radius:3px;background:var(--ink)}
+.cc{margin-top:14px}.cc h2{margin:2px 0 4px}.cc>p{margin:0 0 12px;font-size:14px;color:var(--grey);max-width:85ch}.cc>p b{color:var(--ink);font-weight:650}
+.jt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.4}.jt th{padding:8px 12px 8px 0;text-align:left;font-size:13px;font-weight:600;color:var(--grey);vertical-align:bottom}.jt td{padding:11px 14px 11px 0;border-top:1px solid var(--line);vertical-align:top}.jt td b{display:block;font-size:15px;font-weight:650}.jt td span{display:block;color:var(--grey);font-size:13.5px}.jt .m{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.jt th.m{white-space:normal}.jt tr>:last-child{padding-right:0}.jt .gr td{padding:18px 0 7px;border:0;font-weight:700;font-size:15px}.jt .gr td.m,.jt .tt td{font-weight:700}
+.jt .pu{white-space:normal}.jt th:nth-child(1){width:26%}.jt th:nth-child(2){width:25%}.jt th:nth-child(3){width:16%}
+.dc{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid var(--faint)}.dc button{all:unset;flex:1;max-width:34px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;cursor:pointer}.dc button:hover,.dc button[aria-pressed=true]{background:var(--soft)}.dc button:focus-visible{outline:2px solid var(--ink)}.dc i{display:block;width:72%;margin:0 auto;min-height:1px}.dc i:first-child{border-radius:4px 4px 0 0}.dx{display:flex;gap:3px;font-size:12.5px;color:var(--grey)}.dx span{flex:1;max-width:34px;text-align:center;white-space:nowrap;padding-top:4px}
+.dg{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 12px;font-size:13.5px;color:var(--grey)}.dg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}.dv{margin:10px 0 0;font-size:14px;min-height:1.5em}
+.cc{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888)}
+.pr{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.pr .btn{min-height:36px;font-size:13.5px}.pr .btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.pw{display:grid;grid-template-columns:minmax(0,1fr) 200px 200px 110px;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}.pw b{font-weight:650}.pw .m{text-align:right;font-variant-numeric:tabular-nums}.pw small{grid-column:1/-1;font-size:13px;color:var(--grey)}.pw select{width:100%;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:500 14px Inter}.pw select:disabled{opacity:.6}.pw input{width:100%;accent-color:var(--red)}.pw .wd2{grid-column:2/4}
+.po{margin-top:6px;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.55}.po b{font-size:20px;letter-spacing:-.02em}
+@media(max-width:820px){.ct{grid-template-columns:1fr 1fr;gap:10px}.ct>div,.cc{padding:13px 14px}.ct b{font-size:23px}
+.jt,.jt tbody{display:block}.jt thead{display:none}.jt tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 10px;padding:13px 0;border-top:1px solid var(--line)}.jt td{display:block;padding:0!important;border:0}.jt td:nth-child(n){width:auto}.jt td.w{grid-column:1/-1}.jt .m{text-align:left}.jt .pu{display:none!important}.jt td[data-t]::before{content:attr(data-t);display:block;font-size:12.5px;font-weight:500;color:var(--grey);white-space:normal}.jt .gr{display:flex;justify-content:space-between;padding:20px 0 9px;border:0}.jt .gr+tr{border-top:1px solid var(--line)}.jt .gr td:nth-child(2){display:none}.jt .tt td.w{grid-column:1}
+.pw{grid-template-columns:1fr 1fr}.pw>b{grid-column:1}.pw .m{grid-column:2;grid-row:1}.pw .wd2{grid-column:1/-1}.pw select{font-size:16px}.dc,.dx{gap:2px}}
 /* what Radar knows about a company, and suggesting a change */
 .ck{margin-top:8px}.ckr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.ckr>span{white-space:nowrap}.ck b{font-weight:600;color:var(--ink)}.ck .i{width:15px;height:15px;flex:none}.sgb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap}.sgb:hover{border-color:var(--ink)}.sgb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.sg{font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.ab.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.rm{font-size:13.5px;padding:4px 0}.hd2{margin:0 0 12px;max-width:80ch}.hd2 .ab{margin:0;font-size:14.5px;line-height:1.5;color:var(--grey)}
 .now{margin-top:14px;border:1px solid var(--line);border-radius:12px;font-size:14px;line-height:1.5}.now summary{cursor:pointer;padding:11px 13px;font-weight:600}.now summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:12px}.now p{margin:0;padding:0 13px 12px;max-height:28vh;overflow:auto;color:var(--grey)}
@@ -197,6 +213,7 @@ if (!window.MKTDevLocked) {
   const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
   const word = x => x.a ? "About it" : LINKS.includes(x.t) ? x.t : OF[x.c] || "Demand"; // the same word on News and Company (owner, 25 Dec)
   const VIEWS = [["watch", "Watchlist", '<path d="m12 3 2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z"/>'], ["live", "News", '<path d="M3 5.5h7M3 12h7M3 18.5h7M14.5 12H21"/><path d="M10 5.5c3 0 1.5 6.5 4.5 6.5"/>'], ["company", "Company", '<path d="M4 21V5l8-2v18M12 9h8v12M2.5 21h19M8 8v.1M8 12v.1M8 16v.1M16 13v.1M16 17v.1"/>']];
+  if (localStorage.getItem("adminKey")) VIEWS.push(["costs", "Costs", '<path d="M7 5h10M7 9.5h10M7 5h3.5a4.5 4.5 0 0 1 0 9H7l7.5 6"/>']); // the owner's only
   const PER = [["1", "Today"], ["7", "7 days"], ["30", "30 days"], ["0", "All"]];
   const X = '<path d="M6 6l12 12M18 6 6 18"/>', OK = '<path d="m4.5 12.5 5 5 10-11"/>';
   const WHY = { 0: ["Doesn't affect it", "Too far-fetched", "True for every company", "Nothing new here", "Wrong company"], 1: ["Good catch", "Important for it", "More like this"] };
@@ -261,6 +278,7 @@ if (!window.MKTDevLocked) {
   const nothing = () => !D.cos.length ? none('Add the companies you follow, and everything new about them or their business shows up here.<br><button type="button" class="btn main" data-a="add" style="margin-top:14px">+ Add stocks</button>') : none((src !== "all" || chan !== "all" ? "Nothing here with this filter." : "Nothing new for your companies in this period yet.") + waitLine());
 
   const V = {
+    costs: () => costPage(),
     live: () => nothing(), // only without companies: the rest is Live, below
     company() {
       if (!D.cos.length) return nothing();
@@ -611,7 +629,7 @@ if (!window.MKTDevLocked) {
     history.scrollRestoration = view === "live" ? "manual" : "auto"; // a reload on News starts at the newest story
     if (view === "live" && D.cos.length) Live.show(); else { Live.stop(); $("#view").innerHTML = V[view](); } // first: the Company view settles which company is open
     if ($(".th")) { document.fonts?.load("500 20px Newsreader").then(l => { if (l.length && !newsr) { newsr = true; layThread(); } }).catch(() => {}); layThread(); const e = at && document.querySelector(`.st[data-e="${at.dataset.e}"]`); scrollTo({ top: e ? scrollY + e.getBoundingClientRect().top - was : y0, behavior: "instant" }); shown = key(); paintDay(); seeDay(); }
-    paintTop(); paintViews();
+    paintTop(); paintViews(); if (view === "costs") { paintPlan(); loadCosts(); }
   }
   let newsr = false; // the thread's typeface has arrived
   // Repaints keep half-typed words, the cursor and the scroll place; while a "why" is being written nothing is redrawn.
@@ -625,6 +643,87 @@ if (!window.MKTDevLocked) {
     } catch (e) { if (!D) { $("#view").innerHTML = none(/key|unlocked/i.test(e.message) ? 'This device isn\'t unlocked. Open the <a href="console">Console</a> and enter the master key.' : "Radar can't be reached right now. It tries again by itself."); } }
     finally { busy = false; }
   }
+
+  // ---- costs (admin only): every AI job of Radar, what it does, when, with which model, and what it really costs ----
+  const RS = 93, SLOT = 300; let CD = null, cAsked = 0, cErr = "", cur = store("radarCur") || "rs", cDay = "", plan = null, cN = 0;
+  const usd = (v, est) => { const x = cur === "usd" ? v : v * RS, d = cur === "usd" ? (x && x < .1 ? 3 : 2) : x < 10 && x ? (x < 1 ? 2 : 1) : 0; return (est ? "≈ " : "") + (cur === "usd" ? "$" : "₹") + x.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  const MODEL = { "claude-opus-5-5": "Opus 5.5", "claude-sonnet-5-5": "Sonnet 5.5", "claude-haiku-5-5": "Haiku 5.5", deepseek: "DeepSeek V4 Pro" }, mname = m => MODEL[m] || m;
+  const dday = d => ist(d + "T12:00:00+05:30", { day: "numeric", month: "short" });
+  async function loadCosts(force) {
+    if (!force && Date.now() - cAsked < 60e3) return; cAsked = Date.now();
+    try { CD = await call("costs"); cErr = ""; } catch (e) { cErr = e.message; }
+    if (view === "costs" && !document.activeElement?.matches?.("#view select,#view input")) { const y = scrollY; $("#view").innerHTML = costPage(); paintPlan(); scrollTo({ top: y, behavior: "instant" }); }
+  }
+  const job = id => CD.jobs.find(j => j.id === id), one = id => job(id).one ?? job(id).est, guessed = id => job(id).one === null;
+  const looks = () => Math.ceil(CD.policies / CD.perReq), addOnce = () => one("first") + one("moves") + one("policy") * looks();
+  const rare = n => n * one("check") / 3 + one("guide") * 30.4 / 7; // the quarterly checks and the Monday lesson, a month
+  const pace = () => CD.base && (CD.base.read.usd + CD.base.group.usd) * 30.4 + rare(CD.cos);
+  function costPage() {
+    const head = `<div class="cs1"><h2>What Radar costs</h2><div class="sgm" role="group" aria-label="Currency">${[["rs", "₹"], ["usd", "$"]].map(([k, t]) => `<button type="button" data-a="cur" data-id="${k}" aria-pressed="${cur === k}">${t}</button>`).join("")}</div></div>`;
+    if (!CD) return head + none(cErr ? "The costs can't be loaded right now: " + esc(cErr) : "Adding up the costs…");
+    const C = CD, p = pace(), n = C.cos, tile = (t, v, s, bar = "") => `<div><span>${t}</span><b>${v}</b>${bar}<small>${s}</small></div>`, mon = ist(C.today + "T12:00:00+05:30", { month: "long" });
+    const tiles = `<div class="ct">${tile("Today", usd(C.sum.today), `${C.capped ? "Limit reached" : "of"} ${usd(C.limit)} ${C.capped ? "" : "a day at most"}`, `<div class="mt"><i style="width:${Math.min(100, C.sum.today / C.limit * 100)}%"></i></div>`)}${tile(mon + " so far", usd(C.sum.month), "since Radar's first day, 22 Dec".repeat(C.month === "2026-12") || "from the 1st")}${tile("A usual month", p ? usd(p, 1) : "Not yet", p ? `from the last ${C.base.days === 1 ? "whole day" : C.base.days + " whole days"}, new companies left out` : "needs one whole day")}${tile("Per company a month", p && n ? usd(p / n, 1) : "Not yet", `with ${n} companies · a slot sells for ₹${SLOT}`)}</div>`;
+    // the jobs
+    const row = (id, t, what, when, how, o = {}) => { const j = id === "old" ? null : job(id), a = j ? j.today : C.sum.old.today, m = j ? j.month : C.sum.old.month, c = j && one(id) * (o.x || 1);
+      return `<tr><td class="w"><b>${t}</b><span>${what}</span></td><td class="w"><span>${when}</span></td><td class="w">${j ? `<b>${esc(mname(j.model))}</b><span>${j.batch ? "in bulk, half price" : "at once, full price"}</span>` : "<span>Opus 5.5, at once</span>"}${how ? `<span>${how}</span>` : ""}</td><td class="m" data-t="${o.per || "One run"}">${j ? usd(c, guessed(id)) : "–"}<span class="pu">${o.per || ""}</span></td><td class="m" data-t="Today">${usd(a.usd)}<span>${a.n ? `${a.n} ${a.n === 1 ? "run" : "runs"}` : "none"}</span></td><td class="m" data-t="${mon}">${usd(m.usd)}<span>${m.n ? `${m.n.toLocaleString("en-IN")} ${m.n === 1 ? "run" : "runs"}` : "none"}</span></td></tr>`; };
+    const grp = (t, ids) => { const l = ids.map(i => i === "old" ? C.sum.old.month : job(i).month); return `<tr class="gr"><td colspan="5">${t}</td><td class="m">${usd(l.reduce((s, x) => s + x.usd, 0))}</td></tr>`; };
+    const old = C.sum.old.month.usd > 0, table = `<div class="cc"><h2>Every AI job</h2><p>≈ means expected: that job hasn't run yet since costs are kept per job${C.split ? ` (${dday(C.split)})` : ""}.</p><table class="jt"><thead><tr><th>Job</th><th>When it runs</th><th>Model</th><th class="m">One run</th><th class="m">Today</th><th class="m">${mon}</th></tr></thead><tbody>
+${grp("Every day", ["read", "group"])}
+${row("read", "Reading stories", `Checks every new story against your ${n} companies`, `As soon as ${C.perReq} stories wait, or after ${C.waitMin} minutes. Answers take minutes, at most about an hour`, "", { per: `for ${C.perReq} stories` })}
+${row("group", "Joining repeats", "Puts the same news from several sites together", "Right after stories were matched", "", { per: "for one round" })}
+${grp("When a company is added", ["first", "moves", "policy"])}
+${row("first", "First description", "Looks the company up on the web and writes what it does", "Once, within minutes. Shared by everyone who adds it", "+ web search", { per: "for one company" })}
+${row("moves", "What moves it", "The 3 to 5 things that matter most to it", "After a new or changed description", "", { per: "for one company" })}
+${row("policy", "Policy check", `Goes through all ${C.policies} entries of the Policy page for it`, "Once. Companies added together share it", "", { per: "for one company", x: looks() })}
+${grp("Now and then", ["check", "guide", ...(old ? ["old"] : [])])}
+${row("check", "Description check", "Looks for what changed at the company", `Every 3 months, next on ${dday(C.nextQ)} (all ${n} companies: ${usd(one("check") * n, 1)}). Also the night after a mistake is reported`, "+ web search", { per: "for one company" })}
+${row("guide", "Monday lesson", "Learns from your Correct and Wrong marks", `Once a week, next on ${dday(C.nextGuide)}, if there are new marks`, "", { per: "for one week" })}
+${old ? row("old", "Before the split", "Descriptions and what moves the companies, together", `Until ${C.split ? dday(C.split) : "now"} these were not counted apart`, "") : ""}
+<tr class="tt"><td class="w" colspan="4">All together</td><td class="m" data-t="Today">${usd(C.sum.today)}</td><td class="m" data-t="${mon}">${usd(C.sum.month)}</td></tr></tbody></table>
+<p style="margin:12px 0 0">Free: collecting the stories, the official figures from Signals, phone alerts and people opening the page. More readers on the same companies cost nothing extra.</p></div>`;
+    const add = `<div class="cc"><h2>One more company</h2><p style="margin:0"><b>${usd(addOnce(), ["first", "moves", "policy"].some(guessed))} once</b>: description ${usd(one("first"))}, what moves it ${usd(one("moves"))}, policy check ${usd(one("policy") * looks())}. ${W0() ? `Then <b>${usd(month(now(), n + 1).all - month(now(), n).all, 1)} a month</b> on top of today's ${n}: the stories are read anyway, the list only gets longer. Past every ${C.perCos} companies all stories are read one more time, a bigger jump.` : ""}</p></div>`;
+    return head + tiles + table + add + dayChart() + planner();
+  }
+  function dayChart() {
+    const l = CD.days, K = [["read", "Reading stories", "--c1"], ["group", "Joining repeats", "--c2"], ["other", "Companies, checks, lesson", "--c3"]], sum = d => d.read + d.group + d.other, max = Math.max(...l.map(sum), .01); if (!l.length) return "";
+    const d = l.find(x => x.d === cDay) || l.at(-1), step = Math.max(2, Math.ceil(l.length / (narrow() ? 5 : 12)));
+    return `<div class="cc"><h2>Day by day</h2><div class="dg">${K.map(([, t, c]) => `<span><i style="background:var(${c})"></i>${t}</span>`).join("")}</div>
+<div class="dc" role="group" aria-label="Cost of each day">${l.map(x => `<button type="button" data-a="cday" data-id="${x.d}" aria-pressed="${x === d}" aria-label="${dday(x.d)}: ${usd(sum(x))}" title="${dday(x.d)}: ${usd(sum(x))}">${[...K].reverse().filter(([k]) => x[k] > 0).map(([k, , c]) => `<i style="height:${x[k] / max * 94}%;background:var(${c})"></i>`).join("")}</button>`).join("")}</div>
+<div class="dx" aria-hidden="true">${l.map((x, i) => `<span>${(l.length - 1 - i) % step ? "" : dday(x.d)}</span>`).join("")}</div>
+<p class="dv" role="status"><b>${dday(d.d)}${d.d === CD.today ? " (so far)" : ""}: ${usd(sum(d))}</b> · ${K.map(([k, t]) => `${t} ${usd(d[k])}`).join(" · ")}</p></div>`;
+  }
+  // The calculator: the measured words of an ordinary day at other prices. Nothing here changes how Radar runs.
+  const DS = [1.3, 2.6, 0.1]; // DeepSeek V4 Pro at a US host (DeepInfra, 16 Nov 2026): input, output, remembered input, $ per million tokens
+  const LIVEX = 1.15; // asked within 15 minutes = more, smaller requests (assumption)
+  const SETUPS = [["As it is now", () => now()], ["Headlines + PIB live", () => ({ ...now(), h: ["claude-opus-5-5", 0] })], ["Headlines + PIB live on DeepSeek", () => ({ ...now(), h: ["deepseek", 0] })], ["Everything live", () => ({ ...now(), h: ["claude-opus-5-5", 0], r: ["claude-opus-5-5", 0] })]];
+  const now = () => ({ h: [job("read").model, job("read").batch], r: [job("read").model, job("read").batch], g: [job("group").model, job("group").batch] });
+  const W0 = () => { const s = CD.src, n = Object.values(s).reduce((a, b) => a + b, 0); return CD.base && n ? { h: ((s.h || 0) + (s.pib || 0)) / n, r: 1 - ((s.h || 0) + (s.pib || 0)) / n } : null; };
+  function cost(x, [m, bulk], share, n, read) { // one job for a month with n companies
+    const P = m === "deepseek" ? DS : CD.price[m], f = n / CD.cos, g = read ? Math.ceil(n / CD.perCos) / Math.ceil(CD.cos / CD.perCos) : 1, half = .5 * g + .5 * f; // half of the answer grows with the list (assumption)
+    const list = (1700 * g + CD.aboutTokens * f) / (1700 + CD.aboutTokens), c = read ? list : g; // the remembered part = instructions + the companies' descriptions
+    const v = (x.i * (read ? g : half) * P[0] + x.o * half * P[1] + x.cr * c * P[2] + (m === "deepseek" ? (x.cw5 + x.cw1) * P[0] : x.cw5 * P[0] * 1.25 + x.cw1 * P[0] * 2) * c) / 1e6;
+    return v * share * 30.4 * (bulk && m !== "deepseek" ? .5 : read ? LIVEX : 1);
+  }
+  function month(w, n) { const s = W0(), b = CD.base, o = { h: cost(b.read, w.h, s.h, n, 1), r: cost(b.read, w.r, s.r, n, 1), g: cost(b.group, w.g, 1, n, 0), x: rare(n) }; o.all = o.h + o.r + o.g + o.x; return o; }
+  const NOTE = { "claude-sonnet-5-5": "Sonnet, tested 22 Dec: about as many good links, but 28 weak ones where Opus had 2.", "claude-haiku-5-5": "Haiku has not been tested on Radar.", deepseek: "DeepSeek has not been tested on Radar. Priced at a host in the US, so your companies don't go to China. It has no bulk price." };
+  function planner() {
+    if (!W0()) return `<div class="cc"><h2>Try another setup</h2><p style="margin:0">Needs one whole day of reading to calculate from.</p></div>`;
+    plan ||= now(); cN ||= CD.cos; const s = W0(), pc = x => Math.round(x * 100) + "% of the stories", eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), cap = Math.max(300, CD.cos);
+    const sel = (k, i, l, v, label, dis) => `<select data-pl="${k}" data-i="${i}" aria-label="${label}"${dis ? " disabled" : ""}>${l.map(([a, t]) => `<option value="${a}"${String(a) === String(v) ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+    const line = (k, t, sub) => { const [m, b] = plan[k], read = k !== "g", note = NOTE[m]; return `<div class="pw"><b>${t}</b>${sel(k, 0, Object.entries(MODEL), m, t + ": model")}${sel(k, 1, read ? [[1, "In bulk, up to an hour"], [0, "Live, within 15 min"]] : [[0, "At once"], [1, "In bulk"]], m === "deepseek" ? 0 : b, t + ": speed", m === "deepseek")}<span class="m" data-pv="${k}"></span><small>${sub}${read && note ? ". " + note : k === "g" && m !== job("group").model ? ". Not tested for this job" : ""}</small></div>`; };
+    return `<div class="cc"><h2>Try another setup</h2><p>A calculator only: nothing on Radar changes. It takes the real amount of text of the last ${CD.base.days === 1 ? "whole day" : CD.base.days + " whole days"} and other prices, so every figure here is an estimate.</p>
+<div class="pr">${SETUPS.map(([t, f], i) => `<button type="button" class="btn" data-a="setup" data-id="${i}" aria-pressed="${eq(plan, f())}">${t}</button>`).join("")}</div>
+${line("h", "Headlines + PIB", pc(s.h))}${line("r", "Insights", pc(s.r))}${line("g", "Joining repeats", "After each round of reading")}
+<div class="pw"><b>Checks and Monday lesson</b><span class="wd2">Opus 5.5, stays as it is</span><span class="m" data-pv="x"></span></div>
+<div class="pw"><b>Different companies</b><input class="wd2" type="range" id="cn" min="5" max="${cap}" value="${cN}" aria-label="Number of different companies"><span class="m" id="cnv"></span></div>
+<div class="po" id="plr" role="status"></div></div>`;
+  }
+  function paintPlan() {
+    if (!$("#plr")) return; const v = month(plan, cN), a = month(now(), cN), d = v.all - a.all;
+    for (const e of document.querySelectorAll("[data-pv]")) e.textContent = usd(v[e.dataset.pv], 1); $("#cnv").textContent = cN;
+    $("#plr").innerHTML = `<b>${usd(v.all, 1)} a month</b>, ${usd(v.all / cN)} per company${Math.abs(d) < .01 ? "" : `. That is ${usd(Math.abs(d))} ${d > 0 ? "more" : "less"} than the setup of today`}.<br>With one ₹${SLOT} slot on each company, ${v.all / cN * RS > SLOT ? `the AI costs about ₹${Math.round(v.all / cN * RS - SLOT)} more than the slot brings in.` : `about ₹${Math.round(SLOT - v.all / cN * RS)} of it is left after AI.`}${v.all / 30.4 > CD.limit ? ` The daily limit of ${usd(CD.limit)} would have to go up.` : ""}`;
+  }
+  function repaintCosts(sel) { const y = scrollY; $("#view").innerHTML = costPage(); paintPlan(); scrollTo({ top: y, behavior: "instant" }); $(sel)?.focus({ preventScroll: true }); }
 
   // ---- Correct / Wrong ----
   const find = id => { const [e, c] = id.split("|").map(Number), ev = D.events.find(x => x.id === e); return ev && { ev, cid: c, l: ev.m.filter(m => m.cid === c) }; };
@@ -744,6 +843,9 @@ if (!window.MKTDevLocked) {
     else if (a === "mark") { doMark(b.dataset.m, +b.dataset.v); }
     else if (a === "undo") { const w = why; why = null; const x = find(w.id); x?.l.forEach(m => delete m.mark); send(w, null); render(); }
     else if (a === "why") saveWhy(b.textContent);
+    else if (a === "cur") { cur = id; store("radarCur", id); repaintCosts(`[data-a=cur][data-id="${id}"]`); }
+    else if (a === "cday") { cDay = id; repaintCosts(`[data-a=cday][data-id="${id}"]`); }
+    else if (a === "setup") { plan = SETUPS[+id][1](); repaintCosts(`[data-a=setup][data-id="${id}"]`); }
     else if (a === "desc") { const n = +id, o = !openD.has(n), p = b.previousElementSibling; o ? openD.add(n) : openD.delete(n); p.classList.toggle("cut", !o); b.textContent = o ? "Show less" : "Read more"; b.setAttribute("aria-expanded", o); }
     else if (a === "sug") sugBox(+id);
     else if (a === "add") addBox();
@@ -761,9 +863,10 @@ if (!window.MKTDevLocked) {
   });
   document.addEventListener("keydown", e => { if (e.target.id === "pk") return pickKey(e); if (e.key === "Escape" && $(".pop")) { const k = $(".pop").dataset.k; shut(); $(`[data-a=pop][data-id="${k}"]`)?.focus({ preventScroll: true }); } });
   document.addEventListener("change", e => {
+    const k = e.target.dataset.pl; if (k) { const i = +e.target.dataset.i; plan = { ...plan, [k]: plan[k].map((x, n) => n === i ? (i ? +e.target.value : e.target.value) : x) }; if (plan[k][0] === "deepseek") plan[k][1] = 0; return repaintCosts(`[data-pl="${k}"][data-i="${i}"]`); }
     if (e.target.name === "kind") sugWhen(D.cos.find(x => x.cid === +e.target.form.dataset.id));
   });
-  document.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; $("#rows").innerHTML = rows(); } else if (e.target.id === "cq") $("#cl").innerHTML = coList(e.target.value.trim()); else if (e.target.id === "pk") paintList(); else if (e.target.id === "sgt") { const n = e.target.value.trim().length; $("#sgn").textContent = `${e.target.value.length} / 300`; e.target.form.querySelector(".btn").disabled = n < 5; } });
+  document.addEventListener("input", e => { if (e.target.id === "cn") { cN = +e.target.value; paintPlan(); } else if (e.target.id === "q") { q = e.target.value; $("#rows").innerHTML = rows(); } else if (e.target.id === "cq") $("#cl").innerHTML = coList(e.target.value.trim()); else if (e.target.id === "pk") paintList(); else if (e.target.id === "sgt") { const n = e.target.value.trim().length; $("#sgn").textContent = `${e.target.value.length} / 300`; e.target.form.querySelector(".btn").disabled = n < 5; } });
   document.addEventListener("submit", async e => {
     e.preventDefault(); const f = e.target, k = f.dataset.f, v = f.querySelector(".tx").value.trim(); if (!v) return;
     if (k === "why") saveWhy(v);
@@ -782,7 +885,7 @@ if (!window.MKTDevLocked) {
   addEventListener("DOMContentLoaded", () => { // admin.js is deferred
     $("#adm").innerHTML = MKTAdmin.tag(); paintBell();
     try { const c = store("radarCopy"); if (c) { D = JSON.parse(c); last = c; render(); } } catch { D = null; last = ""; }
-    window.MKTSync?.on(e => { const c = e.changed?.settings || []; if (!c.some(k => /^radar/.test(k))) return; per = store("radarPer") || "7"; busiest = store("radarSort") === "busy"; lines = store("radarLines") !== "0"; if (!D) return; if (view === "watch" && c.includes("radarLines")) render(); if (c.includes("radarAt")) Live.synced(); if (view === "company" && (c.includes("radarPer") || c.includes("radarSort")) && !typing() && !why) { render(); load(); } });
+    window.MKTSync?.on(e => { const c = e.changed?.settings || []; if (!c.some(k => /^radar/.test(k))) return; per = store("radarPer") || "7"; busiest = store("radarSort") === "busy"; lines = store("radarLines") !== "0"; cur = store("radarCur") || "rs"; if (!D) return; if (view === "costs" && c.includes("radarCur")) repaintCosts(); if (view === "watch" && c.includes("radarLines")) render(); if (c.includes("radarAt")) Live.synced(); if (view === "company" && (c.includes("radarPer") || c.includes("radarSort")) && !typing() && !why) { render(); load(); } });
     load(); if (bellNow() && Date.now() - +(store("radarBellAt") || 0) > 864e5) setTimeout(async () => { try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await call("bell", { sub: s.toJSON(), x: bellNow() }); store("radarBellAt", String(Date.now())); } } catch {} }, 5000); // keeps the sign-up fresh, once a day
   });
 }

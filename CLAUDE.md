@@ -1463,6 +1463,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   lights up when it arrives (the page asks every 2 min), else it steps through the ones on the screen every 7 s; a tap on a story / word / company stays 60 s. "Full screen" uses the whole screen and keeps it from dimming. Code: `Live` in radar.html (rests between steps). The words = `LINKS` (worker/radar.js + radar.html, keep in step): field `t` of a match, asked in one line of `RADAR_SYSTEM`
   beside `c`, which still drives colours and the effect filter; matches from before 24 Dec show the word of their channel. Test: test/check-radar-live.mjs (Playwright, local).
   Copying Screener.in's About texts was asked and turned down: its terms allow personal, non-commercial viewing only.
+  **Costs tab (owner, 26 Dec: "too many costs, each working differently ... build me a dashboard on radar page, for admin only"; SIDE 23):** 4th tab, pushed to VIEWS only on devices with
+  adminKey (keep that when Radar opens to readers). Every AI job with when it runs, model, bulk or at once, one run, today, this month; one more company; day by day; "Try another setup" = a calculator
+  (models x speed x number of companies; changes nothing). Real tokens per job = table `radar_use` (`noteUse`, `as(client, db, t, "<job>")`; from 26 Dec, older days only per model: bulk = reading, Sonnet = grouping,
+  the rest "Before the split"); `ai_use` stays the total and the daily limit's source. NEW AI JOB IN RADAR = wrap its client with `as(…)`, add it to `jobs()` and one `row(…)` in radar.html. A usual month = whole days of
+  the last week (since 24 Dec, `BASE_FROM`). ₹93 per $; assumptions of the calculator (`LIVEX`, half of the answer grows with the list, DeepSeek price `DS`) stand in the code. POST /ai/radar/costs. Test: check-radar-costs.mjs.
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** the Red sweep logo itself, no red tile (owner, 23 Dec: ink ring, turning red wedge, as in the menu) and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), big main tabs (`.vt`),
   under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both).
@@ -1709,6 +1714,7 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-radar-live.mjs     # Playwright: Radar's News tab, 9 screen sizes, the place you left, 70 companies, made-up matches
+node test/check-radar-costs.mjs    # Radar's Costs tab: sums per job (node:sqlite) + Playwright, 6 screen sizes, made-up costs
 node test/check-radar-place.mjs    # Playwright: Radar's "You left here" on two synced devices
 node test/check-radar-thread.mjs   # Playwright: Radar's Company tab (thread) + Watchlist lines, 5 screen sizes, made-up matches
 node test/check-radar-film.mjs     # Playwright: the film on the Radar preview: right file, sound, switch midway, nothing moves by itself

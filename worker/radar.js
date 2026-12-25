@@ -12,7 +12,7 @@
 //   learn    Monday 00:00 IST: Opus turns the owner's Correct / Wrong marks into a guide used for the week (radar_guide)
 // Signals need no reading: when a company is added, Opus also says which monthly figures matter to it (radar_co.sig).
 // Spending stops at RADAR_DAY_USD (default $5) a day; stories wait and are read the next day. RADAR_OFF = "1" stops it all.
-import { costOf } from "./aicost.js";
+import { costOf, useOf, PRICE } from "./aicost.js";
 import { SERIES, istDay } from "./altdata.js";
 import { RADAR_SEED, RADAR_LONG, RADAR_IDS } from "./radar-seed.js";
 
@@ -60,6 +60,8 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS radar_rev_st ON radar_rev (st, rid)",
   // Stretches in which nobody followed a company, so no story was read for it (a = from, b = until it was added again). The page says so.
   "CREATE TABLE IF NOT EXISTS radar_gap (cid INTEGER NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (cid, a))",
+  // The real tokens of every AI answer, per job (the Costs tab). ai_use keeps the same per page and model; the daily limit still counts from there. n = answers, u = stories in them.
+  "CREATE TABLE IF NOT EXISTS radar_use (day TEXT NOT NULL, job TEXT NOT NULL, model TEXT NOT NULL, batch INTEGER NOT NULL, n INTEGER NOT NULL, u INTEGER NOT NULL, i INTEGER NOT NULL, o INTEGER NOT NULL, cr INTEGER NOT NULL, cw5 INTEGER NOT NULL, cw1 INTEGER NOT NULL, ws INTEGER NOT NULL, PRIMARY KEY (day, job, model, batch))",
   "CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)",
 ];
 let schemaDone = false;
@@ -264,6 +266,45 @@ export async function spent(db, t = new Date()) {
   const open = (await db.all("SELECT COUNT(*) AS n FROM radar_req WHERE bid IS NOT NULL"))[0].n;
   return { today: sum(td, costOf), month: sum(rows, costOf), tokensToday: sum(td, tok), tokensMonth: sum(rows, tok), open, openUsd: open * EST_REQ };
 }
+// ---- what each job costs (the Costs tab, owner, 25 Dec: "too many costs, each working differently") ------------------------
+const USE = ["n", "u", "i", "o", "cr", "cw5", "cw1", "ws"];
+async function noteUse(db, t, job, model, batch, usage, units = 0, n = 1) { // never throws: a meter must not break the work
+  const u = { n, u: units, ...usage };
+  try { await db.batch([[`INSERT INTO radar_use (day, job, model, batch, ${USE.join(", ")}) VALUES (?, ?, ?, ?, ${USE.map(() => "?").join(", ")}) ON CONFLICT (day, job, model, batch) DO UPDATE SET ${USE.map(k => `${k} = ${k} + excluded.${k}`).join(", ")}`,
+    [istDay(t), job, model, batch ? 1 : 0, ...USE.map(k => u[k] || 0)]]]); } catch {}
+}
+// The same client, with every direct answer noted under its job.
+const as = (client, db, t, job) => ({ ...client, messages: { create: async (b, opt) => { const r = await client.messages.create(b, opt); await noteUse(db, t, job, r?.model || b.model, false, useOf(r?.usage)); return r; } } });
+// Every AI job: model and way of asking as the code has them; est = dollars a run is expected to cost until a real one is recorded (tests of 23 Dec; policy and guide worked out).
+export const jobs = env => [
+  { id: "read", model: env?.RADAR_MODEL || OPUS, batch: 1, est: 0.007 }, { id: "group", model: SONNET, batch: 0, est: 0.004 },
+  { id: "first", model: OPUS, batch: 0, est: 0.09 }, { id: "moves", model: OPUS, batch: 0, est: 0.02 }, { id: "policy", model: env?.RADAR_MODEL || OPUS, batch: 1, est: 0.007 },
+  { id: "check", model: OPUS, batch: 0, est: 0.08 }, { id: "guide", model: OPUS, batch: 0, est: 0.1 },
+];
+export const BASE_FROM = "2026-12-24"; // first whole day with remembered instructions: older days cost more than now
+export async function costs(db, env, t = new Date()) {
+  const today = istDay(t), back = n => istDay(new Date(t.getTime() - n * 864e5)), month = today.slice(0, 7), from = [month + "-01", back(29)].sort()[0];
+  const own = await db.all("SELECT * FROM radar_use"), split = own.map(r => r.day).sort()[0] || null, rows = own.filter(r => r.day >= from);
+  // Days and answers from before the jobs were counted apart: known per model only. Bulk = reading (a new company's policies among it), Sonnet = grouping, the rest = descriptions and the like.
+  let all = []; try { all = await db.all("SELECT * FROM ai_use WHERE page = ? AND day >= ?", PAGE, from); } catch {}
+  for (const a of all) {
+    const mine = own.filter(r => r.day === a.day && r.model === a.model && r.batch === a.batch), left = { day: a.day, model: a.model, batch: a.batch, job: a.batch ? "read" : /sonnet/.test(a.model) ? "group" : "old", u: 0 };
+    for (const k of USE) if (k !== "u") left[k] = Math.max(0, (a[k] || 0) - mine.reduce((n, r) => n + r[k], 0));
+    if (left.n || left.i || left.o) rows.push(left);
+  }
+  const add = l => { const o = { usd: l.reduce((n, r) => n + costOf(r), 0) }; for (const k of USE) o[k] = l.reduce((n, r) => n + r[k], 0); return o; }, of = (l, id) => l.filter(r => r.job === id);
+  const td = rows.filter(r => r.day === today), mo = rows.filter(r => r.day.startsWith(month)), days = [];
+  for (let i = 29; i >= 0; i--) { const d = back(i), l = rows.filter(r => r.day === d), s = f => l.filter(f).reduce((n, r) => n + costOf(r), 0); if (l.length || days.length) days.push({ d, read: s(r => r.job === "read"), group: s(r => r.job === "group"), other: s(r => r.job !== "read" && r.job !== "group") }); }
+  const full = days.map(x => x.d).filter(d => d < today && d >= BASE_FROM && d >= back(7)), base = full.length ? { days: full.length } : null; // an ordinary day = the average of the last week's whole days
+  if (base) for (const id of ["read", "group"]) { const x = add(of(rows, id).filter(r => full.includes(r.day))); base[id] = Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v / full.length])); }
+  const slim = x => ({ usd: x.usd, n: x.n, u: x.u });
+  const src = Object.fromEntries((await db.all("SELECT src, COUNT(*) AS n FROM radar_story WHERE st = 'read' AND src NOT IN ('policy', 'signals') AND day >= ? AND day < ? GROUP BY src", back(2), today)).map(r => [r.src, r.n]));
+  const n = (await db.all("SELECT (SELECT COUNT(*) FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow)) AS cos, (SELECT COUNT(*) FROM radar_story WHERE src = 'policy' AND body IS NOT NULL) AS policies, (SELECT COALESCE(SUM(LENGTH(about)), 0) FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow)) AS chars, (SELECT COUNT(*) FROM radar_req WHERE bid IS NOT NULL) AS open"))[0];
+  const nextQ = [today.slice(0, 4), String(+today.slice(0, 4) + 1)].flatMap(y => QUARTERS.map(q => `${y}-${q}`)).find(d => d > today), mon = istDay(new Date(monday(t).getTime() + 7 * 864e5)), start = env?.RADAR_LEARN_FROM || LEARN_FROM;
+  return { today, month, split, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === today, cos: n.cos, policies: n.policies, aboutTokens: Math.round(n.chars / 4), open: n.open, perReq: PER_REQ, perCos: CO_PER_REQ, waitMin: WAIT_MAX / 60e3, nextQ, nextGuide: mon < start ? start : mon,
+    sum: { today: add(td).usd, month: add(mo).usd, old: { today: slim(add(of(td, "old"))), month: slim(add(of(mo, "old"))) } }, src, base, days, price: PRICE,
+    jobs: jobs(env).map(j => { const e = add(of(own, j.id)); return { ...j, today: slim(add(of(td, j.id))), month: slim(add(of(mo, j.id))), one: e.n && e.usd ? e.usd / e.n : null, runs: e.n }; }) };
+}
 const dayMax = env => +env?.RADAR_DAY_USD || DAY_USD;
 
 // Waiting stories → requests. Whole tens at once; fewer than ten wait for company, 30 minutes at most (owner, 22 Dec).
@@ -354,9 +395,10 @@ export async function poll(db, client, t) {
     if (info.processing_status !== "ended" && !stale) continue;
     const got = new Map();
     if (info.processing_status === "ended" && info.results_url) for (const line of (await client.batches.results(info.results_url)).split("\n")) { const x = line.trim() && parse(line); if (x) got.set(x.custom_id, x.result); }
-    const st = [];
+    const st = [], used = new Map();
     for (const r of await db.all("SELECT * FROM radar_req WHERE bid = ?", o.bid)) {
       const res = got.get("r" + r.id), ms = res?.type === "succeeded" ? readMatches(textOf(res.message), parse(r.ks, []), parse(r.cids, [])) : null;
+      if (res?.message?.usage) { const id = (r.back ? "policy" : "read") + "|" + (res.message.model || OPUS), u = useOf(res.message.usage), s = used.get(id) || { n: 0, u: 0 }; s.n++; s.u += parse(r.ks, []).length; for (const k in u) s[k] = (s[k] || 0) + u[k]; used.set(id, s); }
       if (!ms) { // unreadable or failed: asked again, then given up
         if (r.tries + 1 >= TRIES) { given++; st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]); }
         else { again++; st.push(["UPDATE radar_req SET bid = NULL, tries = tries + 1 WHERE id = ?", [r.id]]); }
@@ -366,6 +408,7 @@ export async function poll(db, client, t) {
       for (const m of ms) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [m.k, m.cid, m.w, m.a, m.c, m.p, m.r, t.toISOString(), r.back, m.t]]);
     }
     for (const p of chunk(st, 80)) await db.batch(p);
+    for (const [id, s] of used) { const [job, model] = id.split("|"); await noteUse(db, t, job, model, true, s, s.u, s.n); }
     if (done) await setMeta(db, "radar_read_at", t.toISOString());
   }
   if (readKs.size) { const d = istDay(t), was = parse(await getMeta(db, "radar_read_n"), {}); await setMeta(db, "radar_read_n", JSON.stringify({ d, n: (was?.d === d ? was.n : 0) + readKs.size })); } // the page's "stories read today"
@@ -526,7 +569,7 @@ export async function reviewDue(db, client, t, max = 6) {
     .filter(c => { const f = triesOf(c, t); return c.kind && f.n < TRIES && (!f.n || t.getTime() - f.at >= 10 * 60e3); }).slice(0, max);
   if (!due.length) return null;
   let bad = null, n = 0;
-  await Promise.all(due.map(async c => { try { await review(db, client, c.cid, t, c.kind); n++; } catch (e) { bad = e; await db.batch([["UPDATE radar_co SET rtry = ? WHERE cid = ?", [`${istDay(t)}|${triesOf(c, t).n + 1}|${t.toISOString()}`, c.cid]]]); } }));
+  await Promise.all(due.map(async c => { try { await review(db, as(client, db, t, c.kind === "first" ? "first" : "check"), c.cid, t, c.kind); n++; } catch (e) { bad = e; await db.batch([["UPDATE radar_co SET rtry = ? WHERE cid = ?", [`${istDay(t)}|${triesOf(c, t).n + 1}|${t.toISOString()}`, c.cid]]]); } }));
   if (bad) throw bad;
   return `${n} descriptions checked`;
 }
@@ -665,15 +708,15 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
     if (!await broke()) {
       await step("reviewed", () => reviewDue(db, client, t));
       const todo = (await db.all("SELECT cid, name, place, about, checked, rtry FROM radar_co WHERE about != '' AND moves IS NULL AND ptries < 3 AND cid IN (SELECT cid FROM radar_follow) LIMIT 60")).filter(c => described(c, t)).slice(0, 5);
-      if (todo.length) { await step("profiles", async () => { const r = await Promise.allSettled(todo.map(c => profile(db, client, c))); const bad = r.find(x => x.status === "rejected"); if (bad) throw bad.reason; return todo.length; }); cos = await ready(); }
-      await step("learned", () => learn(db, client, env, t));
+      if (todo.length) { await step("profiles", async () => { const r = await Promise.allSettled(todo.map(c => profile(db, as(client, db, t, "moves"), c))); const bad = r.find(x => x.status === "rejected"); if (bad) throw bad.reason; return todo.length; }); cos = await ready(); }
+      await step("learned", () => learn(db, as(client, db, t, "guide"), env, t));
     }
     if (m % 5 === 1 || log.profiles) await step("signals", () => collectSignals(db, t, cos));
     await step("polled", () => m % 2 === 0 ? poll(db, client, t) : null);
     let look = 0; await step("policyLook", async () => (look = await policyLook(db, t)));
     if (m % 5 === 1) await step("planned", () => plan(db, t, cos));
     if (look || log.planned || m % 10 === 2) await step("sent", () => submit(db, client, env, t)); // :x2 = what was asked again or waited for money
-    if (!await broke()) await step("grouped", () => group(db, client, t));
+    if (!await broke()) await step("grouped", () => group(db, as(client, db, t, "group"), t));
     await step("told", () => notify(db, send, t));
     if (m === 47) await step("tidied", async () => { // unmatched stories go after a few days; matched ones stay for good, without the text
       const old = istDay(new Date(t.getTime() - READ_DAYS * 864e5));
@@ -717,6 +760,7 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
 export async function radarAnswer(db, env, what, b, { client, bell, getStocks, t = new Date() } = {}) {
   await radarSchema(db);
   if (what === "feed") return [await radarFeed(db, env, t, b.days === 0 ? 0 : Math.min(366, +b.days || 30)), 200];
+  if (what === "costs") return [await costs(db, env, t), 200];
   if (what === "mark") { const r = await mark(db, b, t); return [r, r.error ? 400 : 200]; }
   if (what === "remove") { await db.batch([["DELETE FROM radar_follow WHERE who = 'admin' AND cid = ?", [+b.cid || 0]]]); return [{ ok: true }, 200]; }
   if (what === "add") {
@@ -730,7 +774,7 @@ export async function radarAnswer(db, env, what, b, { client, bell, getStocks, t
   if (what === "whatif" || what === "check") {
     if (!client) return [{ error: "AI not set up" }, 503];
     if ((await spent(db, t)).today >= dayMax(env)) return [{ error: "Today's AI limit is used up. It starts again at midnight." }, 429];
-    if (what === "check") { const r = await review(db, client, b.cid, t, "now"); return [r, r.error ? 400 : 200]; } // the Console's "Check now"
+    if (what === "check") { const r = await review(db, as(client, db, t, "check"), b.cid, t, "now"); return [r, r.error ? 400 : 200]; } // the Console's "Check now"
     const r = await whatIf(db, client, b.text); return [r, r.error ? 400 : 200];
   }
   return [{ error: "not here" }, 404];
