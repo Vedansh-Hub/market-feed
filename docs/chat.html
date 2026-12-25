@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="mkt-ver" data-page="chat" content="dev">
 <!-- Security: this page may only run its own code and talk to MKT Flash's Worker. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chat · MKT Flash</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -667,6 +667,7 @@ html.inpanel{overscroll-behavior:contain}
     if (autoTried || !member() || ls.get("syncCode") || !window.MKTSync) return;
     autoTried = true;
     await MKTSync.turnOn(); paintCloud();
+    if (MKTSync.human) return window.MKTSyncPanel?.open();
     toast("Sync is on, so your chat and Notebook follow you. Tap the cloud to save your sync code.");
   }
   addEventListener("load", () => {
@@ -1483,6 +1484,7 @@ html.inpanel{overscroll-behavior:contain}
       if (!ls.get("syncCode")) {
         if (!window.MKTSync) { b.disabled = false; return err("Still loading. Try again in a moment."); }
         await MKTSync.turnOn(); paintCloud();
+        if (MKTSync.human) window.MKTSyncPanel?.open(); // Cloudflare's box before the new code (syncpanel.js)
       }
       const c = code && me?.status === "none" ? code : newCode();
       try {

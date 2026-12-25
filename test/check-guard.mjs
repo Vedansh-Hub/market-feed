@@ -86,6 +86,26 @@ statsDown = false;
   const six = [await make(5, "2405:201:c00a:7812::1"), await make(6, "2405:201:c00a:78ff:aa:bb:cc:dd"), await make(7, "2405:201:c00a:7801:9::"), await make(8, "2405:201:c00a:7912::1")];
   ok(six.join() === "200,200,429,200", `newer addresses (IPv6): one home counts as one, the neighbour on its own (${six})`);
 }
+// 7c. "Are you human" before a new sync code: off without both keys; no or a wrong ticket = 403 with the site key; codes that exist never need it.
+{
+  const real = globalThis.fetch; let said = null, asked = [];
+  globalThis.fetch = async (u, o) => { if (!String(u).includes("siteverify")) return real(u, o); asked.push(JSON.parse(o.body)); if (said === "down") throw new Error("down"); return Response.json(said); };
+  env.SYNC_NEW_MAX = "50";
+  const send = async (c, h, create = true) => { const r = await w.fetch(new Request("https://api.mktflash.in/sync", { method: "POST", headers: { "CF-Connecting-IP": "5.5.5.5", ...ORIGIN }, body: JSON.stringify({ k: c.repeat(64), create, h, f: { "set:view": { v: "key", t: Date.now() } } }) }), env, ctx); await Promise.all(waits.splice(0)); return [r.status, await r.json()]; };
+  env.HUMAN_SITE = "SITE";
+  ok((await send("a"))[0] === 200, "human check: off while the secret key is missing");
+  env.TURNSTILE_SECRET = "SECRET";
+  const none = await send("b");
+  ok(none[0] === 403 && none[1].why === "human" && none[1].site === "SITE" && !asked.length, "no ticket: refused, the page gets the box's key");
+  said = { success: false, "error-codes": ["invalid-input-response"] };
+  ok((await send("b", "fake"))[0] === 403 && (await send("b", "x".repeat(3000)))[0] === 403 && asked.length === 1, "a made-up ticket is refused");
+  said = { success: true };
+  ok((await send("b", "good"))[0] === 200 && asked[1].secret === "SECRET" && asked[1].response === "good" && !asked[1].remoteip, "a real ticket makes the code (the reader's address isn't sent)");
+  ok((await send("a", undefined))[0] === 200 && asked.length === 2, "a code that exists syncs without the check");
+  said = "down"; const down = (await send("c", "t"))[0]; said = { success: false, "error-codes": ["invalid-input-secret"] };
+  ok(down === 200 && (await send("d", "t"))[0] === 200, "Cloudflare down or our key wrong: readers get through");
+  delete env.TURNSTILE_SECRET; delete env.HUMAN_SITE; globalThis.fetch = real;
+}
 // 8. Heavy users report: tags (never the address), counts per kind, capped and refused.
 const rep = S.report();
 const top = rep.heavy[0], all = JSON.stringify(rep.heavy);

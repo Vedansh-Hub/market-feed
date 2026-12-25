@@ -106,17 +106,33 @@ async function roomForNew(db, now, max) {
   return (+size[0]?.v || 0) >= FULL_AT ? "full" : n[0].n >= max ? "today" : null;
 }
 
-// GET /sync?k=&since=  ·  POST /sync  {k, since, f, create}
+// "Are you human" (25 Dec, owner: look B, always shown): Cloudflare Turnstile, only when a NEW code is made. The page's
+// box gives a ticket (`h`, good for one use), Cloudflare says here whether it is real. Cloudflare not answering, or our
+// own key being wrong = let through: the daily limits still hold, and readers never pay for our mistake.
+export async function humanOk(secret, ticket, ask = fetch) {
+  if (typeof ticket !== "string" || !ticket || ticket.length > 2048) return false;
+  try {
+    const r = await ask("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", signal: AbortSignal.timeout(5000),
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secret, response: ticket }) });
+    const a = await r.json();
+    if (a.success === true) return true;
+    const ours = (a["error-codes"] || []).filter(x => /-input-secret$|^internal-error$/.test(x));
+    if (ours.length) { console.log("human check not usable:", ours.join()); return true; }
+    return false;
+  } catch (e) { console.log("human check failed:", e.message); return true; }
+}
+
+// GET /sync?k=&since=  ·  POST /sync  {k, since, f, create, h}
 // `mayCreate` = the Worker's check that this address hasn't made too many new codes today. Only NEW codes are
-// limited: a code that exists always works.
-export async function syncAnswer(db, request, url, { mayCreate = null, newPerDay = NEW_PER_DAY } = {}) {
+// limited: a code that exists always works. `human` = { site, ok(ticket) }: the check above, null = off.
+export async function syncAnswer(db, request, url, { mayCreate = null, human = null, newPerDay = NEW_PER_DAY } = {}) {
   await ensure(db);
-  let k, since, patch = null, create = false, device = "";
+  let k, since, patch = null, create = false, device = "", ticket = "";
   if (request.method === "POST") {
     const text = await request.text();
     if (text.length > MAX_BODY) return reply({ error: "too big" }, 413);
     let b; try { b = JSON.parse(text); } catch { return reply({ error: "bad request" }, 400); }
-    k = b.k; since = +b.since || 0; patch = b.f && typeof b.f === "object" ? b.f : {}; create = b.create === true; device = String(b.d || "").slice(0, 40);
+    k = b.k; since = +b.since || 0; patch = b.f && typeof b.f === "object" ? b.f : {}; create = b.create === true; device = String(b.d || "").slice(0, 40); ticket = b.h;
   } else if (request.method === "GET") {
     k = url.searchParams.get("k"); since = +url.searchParams.get("since") || 0;
   } else return reply({ error: "method" }, 405);
@@ -129,7 +145,9 @@ export async function syncAnswer(db, request, url, { mayCreate = null, newPerDay
     const doc = row ? JSON.parse(row.doc) : { f: {}, m: 0 };
     const now = Date.now();
     if (!row && !attempt) {
-      const no = await roomForNew(db, now, newPerDay) || (mayCreate && !(await mayCreate()) ? "today" : null);
+      let no = await roomForNew(db, now, newPerDay);
+      if (!no && human && !(await human.ok(ticket))) return reply({ error: "One quick check first.", why: "human", site: human.site }, 403); // the page shows the box
+      if (!no && mayCreate && !(await mayCreate())) no = "today";
       if (no === "full") return reply({ error: "No room for new sync codes right now." }, 503);
       if (no) return reply({ error: "Too many new sync codes today. Please try again tomorrow.", why: "today" }, 429); // the page says so (docs/sync.js)
     }

@@ -89,6 +89,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `/status` give everyone only a SHORT answer (runs or not, last errors, code label, `side`); the long one needs the Console key (`hasKey`: Authorization Bearer),
   also `/reads/status?scored=1` and `?site=`. `?q=words` stays open (state, why, score of ≤10 pieces). `/health` stays open. (2) Sync: 100 NEW codes a day per home (was 40; `homeOf`: an IPv6 /56 block = one home; owner, same day, SIDE 19)
   (`SYNC_NEW_MAX`), 2,000 a day in all, none beyond 3 GB; a code unused for a year is deleted (`syncTidy`, 3:47 AM IST; reading counts as use); one with nothing saved (no bookmark, note or chat membership) that was only used on its first day after 30 days; a device that still has a deleted code makes it again by itself (`remade`). /health warns at half.
+  **"Are you human" before a NEW code (owner picked look B, always shown, 25 Dec; SIDE 20):** Cloudflare Turnstile. `HUMAN_SITE` (public key, worker.js) + Cloudflare secret
+  `TURNSTILE_SECRET`; either missing = off. No ticket = 403 {why "human", site} → `MKTSync.human` → the box in the sync panel (`askHuman`, syncpanel.js; Cloudflare's script loads only then) → `MKTSync.pass(ticket)`.
+  Existing codes never need it. Cloudflare down or our key wrong = let through (`humanOk`). CSP of index, notebook, chat allows challenges.cloudflare.com. Test: check-human.mjs.
   Codes that exist are never limited. Over the limit the panel says "Too many new sync codes today. It will connect by itself after midnight." (429 with why "today", `MKTSync.tooMany`; full = 503). (3) A feed is noted as read only once its held headlines are stored (`saveFeeds`): a restart no longer loses them. (4) `RAW_KEYS`
   includes `g`: any new field of a headline the page needs must go in there too. (5) No chat edits while muted, paused or hidden. (6) /health = 503 "AI has stopped" when the
   newest 5+ headlines over 15+ min have no rating (`aiProblem`). Tests: check-held.mjs, check-guard, check-sync, check-chat-room.
@@ -1706,6 +1709,7 @@ node test/check-menu-place.mjs     # Playwright: icon row in the same place on e
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
+node test/check-human.mjs           # Playwright: Cloudflare's box before a new sync code (stand-in): sizes, refused, passed, blocked script
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```

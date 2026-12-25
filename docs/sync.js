@@ -101,6 +101,9 @@
   const save = () => ls.set("syncState", JSON.stringify(st));
   let code = normalize(ls.get("syncCode")), key = null;
   let tooMany = false; // today's allowance of new codes is used up (worker/sync.js): this one connects after midnight IST
+  // A NEW code may need Cloudflare's "are you human" box first (25 Dec, owner). `human` = the box's key while it is asked for; the
+  // panel (syncpanel.js) shows it and hands its answer to pass(). `ticket` = that answer, good for one use.
+  let human = null, ticket = null, checked = false;
   let status = code ? "saving" : "off", lastOk = 0, busy = false, timer = 0;
   const listeners = new Set();
   const emit = what => { for (const fn of listeners) try { fn(what); } catch {} };
@@ -176,11 +179,15 @@
     key ||= await keyOf(code);
     const pending = st.p, names = Object.keys(pending);
     const res = names.length || create
-      ? await fetch(API, { method: "POST", body: JSON.stringify({ k: key, d: device, since: st.m, f: pending, create: !!create }),
+      ? await fetch(API, { method: "POST", body: JSON.stringify({ k: key, d: device, since: st.m, f: pending, create: !!create, ...(create && ticket ? { h: ticket } : {}) }),
         keepalive: document.hidden, headers: { "Content-Type": "text/plain" } }) // keepalive: still sent while the page closes
       : await fetch(`${API}?k=${key}&since=${st.m}`, { cache: "no-store" });
     if (res.status === 404) return "not found";
-    tooMany = res.status === 429 && (await res.json().catch(() => null))?.why === "today";
+    tooMany = false;
+    if (res.status >= 500) throw new Error("HTTP " + res.status);
+    const why = res.status === 429 || res.status === 403 ? await res.json().catch(() => null) : null;
+    tooMany = res.status === 429 && why?.why === "today";
+    human = res.status === 403 && why?.why === "human" ? why.site : null; ticket = null;
     if (!res.ok) throw new Error("HTTP " + res.status);
     const a = await res.json();
     for (const n of names) if (st.p[n] === pending[n]) delete st.p[n]; // sent (unless changed again meanwhile)
@@ -193,7 +200,7 @@
   let waiters = []; // now() callers waiting for the sync round to finish
   const settle = () => { const w = waiters; waiters = []; for (const f of w) f(); };
   async function cycle(create) {
-    if (!code) return;
+    if (!code || (human && !ticket)) return settle(); // (waiting for the box: nothing to send yet)
     if (busy) { again = true; return; } // one at a time; run once more right after
     busy = true; again = false;
     try {
@@ -210,6 +217,7 @@
       setStatus(Object.keys(st.p).length ? "saving" : "synced");
       if (Object.keys(st.p).length) soon(300);
     } catch {
+      if (human) { failures = 0; again = false; setStatus("human"); return; }
       failures++;
       setStatus(navigator.onLine === false ? "offline" : "error");
       soon(tooMany ? 600000 : Math.min(60000, 2000 * 2 ** failures)); // try again, slower each time (10 min while waiting for midnight)
@@ -278,13 +286,16 @@
     get code() { return code; },
     get status() { return status; },
     get tooMany() { return tooMany && status === "error"; },
+    get human() { return human; },     // the box's key while a new code waits for it
+    get checked() { return checked; }, // a box was passed: after "too many today" it has to be passed again
+    pass(t) { ticket = t; checked = true; setStatus("saving"); return cycle(true); },
     get lastOk() { return lastOk; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     normalize,
     tag,
     // Turn on: a new code for this device's Notebook and settings.
     async turnOn() {
-      code = normalize(newCode()); key = null;
+      code = normalize(newCode()); key = null; human = ticket = null;
       st = { ...blank(), create: true }; // create the record on the first successful send (even if offline now)
       ls.set("syncCode", code); save();
       setStatus("saving");
@@ -302,7 +313,7 @@
       if (res.status === 404) return "not found";
       if (!res.ok) return "error";
       const a = await res.json();
-      code = c; key = k;
+      code = c; key = k; human = ticket = null;
       st = blank();
       ls.set("syncCodeKept", "1"); // the code now lives on two devices: that counts as kept
       // Their settings and reading place win; bookmarks from both devices are kept.
@@ -323,7 +334,7 @@
     // Turn off on this device: keeps everything here, just stops syncing (other devices keep theirs).
     off() {
       disconnect();
-      code = null; key = null;
+      code = null; key = null; human = ticket = null;
       ls.set("syncCode", null); ls.set("syncState", null);
       // Sync is the chat's login (owner, 18 Dec): turning it off also signs this device out of the chat.
       // The membership stays on the code; "Use my sync code" on the chat page brings it back.
@@ -356,7 +367,7 @@
     if (e.key !== "syncCode" && e.key !== null) return;
     const c = normalize(ls.get("syncCode"));
     if (c === code) return;
-    code = c; key = null;
+    code = c; key = null; human = ticket = null;
     st = loadState();
     disconnect();
     if (code) { setStatus("saving"); started ? (cycle(), connect()) : start(0); } else setStatus("off");

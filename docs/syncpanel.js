@@ -64,6 +64,7 @@
 .sp .keep .kh{color:var(--grey,#777);font-size:12.5px}
 .sp .qr{margin-top:12px;display:inline-block;padding:10px;background:#fff;border-radius:10px;line-height:0}
 .sp .qr img{width:180px;height:180px;image-rendering:pixelated}
+.sp .human{margin-top:12px;min-height:65px;color:var(--grey,#666)}
 .sp .fine{font-size:12.5px}
 [data-sync-cloud].sp-point{animation:sp-pulse 1.2s ease-out 4}
 @keyframes sp-pulse{0%{box-shadow:0 0 0 0 light-dark(rgba(31,111,235,.45),rgba(59,130,246,.55))}100%{box-shadow:0 0 0 12px rgba(59,130,246,0)}}
@@ -78,20 +79,58 @@
   document.body.append(veil, box);
 
   let view = "", note = "", joinCode = "", confirmOff = false, anchor = null;
-  const TOO_MANY = "Too many new sync codes today. It will connect by itself after midnight.";
+  const tooMany = () => "Too many new sync codes today. " + (S().checked ? "Please open this again after midnight." : "It will connect by itself after midnight.");
   const STATUS = {
     synced: () => `<span class="ok">✓ Synced</span>${S().lastOk ? " · " + esc(fClock.format(new Date(S().lastOk))) : ""}`,
     saving: () => "Saving…",
     offline: () => `<span class="msg warn">You're offline: changes will sync when you're back online.</span>`,
-    error: () => `<span class="msg warn">${S().tooMany ? TOO_MANY : "Can't reach sync right now: trying again by itself."}</span>`,
+    error: () => `<span class="msg warn">${S().tooMany ? tooMany() : "Can't reach sync right now: trying again by itself."}</span>`,
     missing: () => `<span class="msg warn">This sync code no longer exists on the server.</span>`,
   };
   const X = `<button type="button" class="sp-x" data-do="close" aria-label="Close" title="Close">✕</button>`;
 
+  // Cloudflare's "are you human" box (25 Dec, owner: look B, always shown), only before a NEW code is made. Its script comes from
+  // Cloudflare and is loaded at that moment, never before. The box stays in place while the panel redraws.
+  let boxLoading = null, boxId = null, boxUsed = false;
+  function boxScript() {
+    boxLoading ||= new Promise((ok, fail) => {
+      const t = document.createElement("script"); t.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      t.onload = () => window.turnstile ? ok() : fail(); t.onerror = fail; document.head.append(t);
+    });
+    boxLoading.catch(() => { boxLoading = null; });
+    return boxLoading;
+  }
+  function askHuman() {
+    const el = $("#spHuman");
+    if (el) { // already there: a refused answer needs a fresh box
+      if (boxUsed && S().status === "human") { boxUsed = false; try { turnstile.reset(boxId); } catch {} }
+      return;
+    }
+    box.innerHTML = `${X}<h2>${CLOUD}Sync across your devices</h2>
+      <p>Use your Notebook, settings, chat and where you left off on your phone and laptop alike. No account needed: you get a private sync code.</p>
+      <p class="msg">One quick check before we make your code:</p>
+      <div class="human" id="spHuman">Loading…</div>
+      <div class="row"><button type="button" class="main" data-do="again" disabled>Turning on…</button><button type="button" data-do="join">I have a code</button></div>`;
+    boxUsed = false;
+    boxScript().then(() => {
+      const at = $("#spHuman"); if (!at || !S().human) return;
+      at.textContent = "";
+      const dark = (getComputedStyle(box).backgroundColor.match(/[\d.]+/g) || [255]).slice(0, 3).every(v => v < 100);
+      boxId = turnstile.render(at, { sitekey: S().human, theme: dark ? "dark" : "light", size: at.clientWidth < 300 ? "compact" : "normal", action: "sync",
+        "response-field": false, callback: t => { boxUsed = true; S().pass(t); } });
+      place();
+    }).catch(() => {
+      const at = $("#spHuman"); if (!at) return;
+      at.innerHTML = `<span class="warn">The check couldn't load. An ad blocker or your connection may be stopping it.</span>`;
+      const b = box.querySelector('[data-do="again"]'); b.disabled = false; b.textContent = "Try again";
+    });
+  }
+
   function render() {
     const s = S();
+    if (s?.human && view !== "join") return askHuman();
     if (!s) { box.innerHTML = `${X}<h2>${CLOUD}Sync</h2><p>Sync is loading…</p>`; return; }
-    if (s.code) {
+    if (s.code && !s.human) {
       box.innerHTML = `${X}<h2 class="on">${CLOUD}Sync is on</h2>
         <p>${(STATUS[s.status] || STATUS.saving)()}</p>
         ${`<div class="keep" role="note"><b>${kept() ? "Keep this code safe" : "Save this code now"}</b><span><i>What it is:</i> your personal key to MKT Flash. There are no accounts or passwords, so this code is how we know which Notebook, settings and chat are yours.</span><span><i>How it helps:</i> enter the same code on all your devices (phone, laptop, tablet, as many as you like) and they stay in sync: save a headline or write a note on one and it shows up on the others, along with your settings and chat.</span><span><i>Why save it:</i> if you lose this device or clear your browser, this code is the only way to get it all back. We don't know who you are, so nobody can recover it for you.</span><span class="kh">Copy it, save it as a file or keep the QR somewhere private.</span></div>`}
@@ -147,13 +186,13 @@
     tell({ open: false });
   }
   function paint() {
-    const st = S()?.code ? S().status || "saving" : "off", n = nudged();
+    const st = S()?.code && S().status !== "human" ? S().status || "saving" : "off", n = nudged() || S()?.status === "human"; // waiting for the box = not on yet
     for (const c of document.querySelectorAll("[data-sync-cloud]")) {
       c.dataset.state = st;
       if (n) c.dataset.nudge = "1"; else delete c.dataset.nudge;
       c.title = st === "off" ? "Sync is off: your Notebook, settings and chat are only on this device. Tap to turn it on."
         : { synced: "Synced across your devices: tap for your sync code", saving: "Saving…", offline: "Offline: will sync when you're back online",
-            error: S()?.tooMany ? TOO_MANY : "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
+            error: S()?.tooMany ? tooMany() : "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
     }
   }
   function changed() { paint(); tell({ changed: true }); }
@@ -193,6 +232,7 @@
     note = "";
     if (act === "on") { b.textContent = "Turning on…"; b.disabled = true; await s.turnOn(); view = ""; }
     else if (act === "join") view = "join";
+    else if (act === "again") { $("#spHuman")?.remove(); view = ""; }
     else if (act === "back") view = "";
     else if (act === "qr") { view = view === "qr" ? "" : "qr"; if (view) markKept(); }
     else if (act === "copy") { try { await navigator.clipboard.writeText(s.code); note = "Code copied. Keep it somewhere safe, like your notes or password app."; markKept(); } catch { note = "Couldn't copy: select the code and copy it by hand."; } }

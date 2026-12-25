@@ -9,7 +9,7 @@
 import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./chat.js";
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
-import { syncAnswer, syncTidy, syncProblem } from "./sync.js";
+import { syncAnswer, humanOk, syncTidy, syncProblem } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
@@ -364,7 +364,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "19 · 2026-12-25 (new sync codes counted per home, 100 a day; empty unused codes deleted after 30 days)"; // shown by /reads/status
+const SIDE = "20 · 2026-12-25 (human check before a new sync code, off until its site key is in)"; // shown by /reads/status
 const CODE = "2026-12-25a (headlines survive a restart, health check sees when the AI stops)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1406,6 +1406,9 @@ const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").spl
 const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/alt": "alt" };
 const ARCHIVE_DAY_MAX = 1500;
 const SYNC_NEW_MAX = 100; // new sync codes from one home per IST day (var SYNC_NEW_MAX; 40 until 25 Dec)
+// "Are you human" box before a NEW sync code (Cloudflare Turnstile, 25 Dec, owner). The site key is public; the secret one is the
+// Cloudflare secret TURNSTILE_SECRET. Either missing = no check. (var HUMAN_SITE: tests)
+const HUMAN_SITE = "";
 // One home connection = one address (25 Dec, owner). The newer kind of address (IPv6) gives every home a whole block
 // of them, so only the block counts (its first 56 bits, what providers usually hand out); the older kind stays as it is.
 function homeOf(ip) {
@@ -1630,7 +1633,9 @@ export default {
     if (url.pathname === "/sync") {
       if (!env.ARCHIVE) return refuse(503, "Sync is not available right now.", origin);
       try {
+        const site = env.HUMAN_SITE || HUMAN_SITE;
         const res = await syncAnswer(d1(env.ARCHIVE), request, url, { newPerDay: +env.SYNC_NEW_DAY || undefined,
+          human: site && env.TURNSTILE_SECRET ? { site, ok: ticket => humanOk(env.TURNSTILE_SECRET, ticket) } : null,
           // A small allowance of NEW codes per home a day (phone networks put many people behind one address). Stats down = allowed.
           mayCreate: env.STATS ? async () => {
             const n = await guardCount(env, homeOf(ip), "sync", request.cf).catch(() => 0);
