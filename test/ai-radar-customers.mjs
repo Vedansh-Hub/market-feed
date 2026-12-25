@@ -4,7 +4,6 @@ import { readParams, readMatches } from "../worker/radar.js";
 import { RADAR_SEED, RADAR_LONG } from "../worker/radar-seed.js";
 import { apiClient } from "../worker/rate.js";
 const NEW = "News about a main customer named in a company's description counts, also when it is about that customer's contracts, spending, accounts or investigations.";
-const AT = "and catch the link that a quick reader would miss."; // the sentence goes right after this one
 const client = apiClient(process.env.ANTHROPIC_API_KEY), from = new Date(Date.now() - 3 * 864e5).toISOString();
 const get = async q => (await (await fetch("https://api.mktflash.in/archive" + q, { headers: { Origin: "https://mktflash.in" } })).json()).items || [];
 const fresh = l => l.filter(x => !x.g && !x.ai?.off && x.seen > from && x.site !== "PIB");
@@ -16,7 +15,7 @@ console.log(`stories ${stories.length} (${named} about possible customers), comp
 let busy = 0, usd = 0; const queue = [];
 const ask = async p => { while (busy >= 4) await new Promise(r => queue.push(r)); busy++; try { for (let i = 0; ; i++) try { return await client.messages.create(p, { timeout: 180e3 }); } catch (e) { if (i >= 4) throw e; await new Promise(r => setTimeout(r, 15e3 * (i + 1))); } } finally { busy--; queue.shift()?.(); } };
 const one = async (b, on) => {
-  const st = stories.slice(b * 10, b * 10 + 10), p = readParams(st, cos); if (on) { const t = p.system[0].text; if (!t.includes(AT)) throw new Error("place not found"); p.system[0].text = t.replace(AT, AT + " " + NEW); }
+  const st = stories.slice(b * 10, b * 10 + 10), p = readParams(st, cos); if (!on) { const t = p.system[0].text; if (!t.includes(" " + NEW)) throw new Error("sentence not found"); p.system[0].text = t.replace(" " + NEW, ""); }
   const r = await ask(p), u = r.usage; usd += (u.input_tokens * 4 + u.output_tokens * 20 + (u.cache_read_input_tokens || 0) * .2 + (u.cache_creation_input_tokens || 0) * 8) / 1e6;
   const m = readMatches((r.content || []).filter(x => x.type === "text").map(x => x.text).join(""), st.map((_, i) => "s" + (b * 10 + i)), cids); if (!m) console.log("UNREADABLE", b, on); return m || []; };
 const run = async on => { const first = await one(0, on), rest = await Promise.all(Array.from({ length: Math.ceil(stories.length / 10) - 1 }, (_, b) => one(b + 1, on))); return [first, ...rest].flat(); }; // the first one alone: the others then reuse the remembered text

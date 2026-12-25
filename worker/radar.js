@@ -221,11 +221,12 @@ export async function collectSignals(db, t, cos) {
 // ---- 2. reading ----------------------------------------------------------------------------------------------------------
 // The instructions the owner agreed on 22 Dec (full freedom; three limits: explainable in one sentence, no link that holds for
 // nearly everyone or an ordinary daily move, never up or down). Tell the owner before changing the first two paragraphs.
+// The sentence about main customers: owner, 25 Dec (a story on Coal India's contracts wasn't linked to Eimco Elecon).
 // How reasons are worded (owner, 22 Dec: "yes"): news tracking, never advice. Only about the words, never about which stories match.
 export const WORDING = `Wording of "w": say what happened and which part of the business it touches, nothing more. Never say or hint buy, sell or hold; never give or repeat a price target or rating, not even a broker's; never call news good or bad for the company, or say that it helps, hurts, benefits or favours it. This is only about how "w" is written, never a reason to leave a match out.`;
 export const RADAR_SYSTEM = `Readers of MKT FLASH, a news site for Indian stock market investors, follow companies on a radar. For each story, on its own, decide which of these companies should see it.
 
-Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
+Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. News about a main customer named in a company's description counts, also when it is about that customer's contracts, spending, accounts or investigations. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
 Each link must still be real and explainable in one sentence: no match when it holds for nearly every company, the story says nothing changed, it is an ordinary daily move, or the reason has to stretch. Most stories match nobody.
 
 For each match:

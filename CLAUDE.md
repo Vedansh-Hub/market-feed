@@ -1478,6 +1478,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   a topic's last story on the newest day; a topic with nothing new still shows its last two ("Before that"). Tried and turned down: a "What it does" box, meanings beside topics, coloured thread,
   sides with a meaning, short past. Counts leave out the tracker's policies and official figures older than the period (`kept`). Policies new or changed after 24 Dec stand on the day the Policy page was
   updated, the rest come last ("Tracker"). A repaint keeps the story being read in place. Test: test/check-radar-thread.mjs (Playwright, local).
+  **A group shows a real headline (owner, 25 Dec):** the newest story that was linked to THIS company, with its own headline, time and reason (the group's AI title is never shown: it isn't renewed and
+  hid a story from him), the same topic word as News (`word`; colour and filter stay the channel's), and "+3 other sources" as on the live feed (`others`: other sites, each once; tap = all headlines of the group, with their site).
+  **Main customers count (owner, 25 Dec, SIDE 22):** one sentence more in `RADAR_SYSTEM`; test (87 stories, twice each way, $0.72; workflow models = radar-customers): 7 / 7 links without, 10 / 9 with, all new ones Eimco's coal customers.
+  A longer guide of 13 rules (attach / leave out) was drafted and waits for his word: not live.
   **The thread = Strands (owner, 25 Dec, second round of drafts, project files radar/thread-motion2/):** eleven fine red strands drift apart between stories and are tied at each dot,
   grey below the point you have scrolled to; dots fill as the thread reaches them. `Strands` in radar.html (one canvas; it replaced `pull` and the SVG line). Turned down: moving light, ping, running lights, unrolling, string, ribbon, lightning.
   Topic words on the thread are bold (owner, 25 Dec; filled labels, pills on the thread, bigger or upright words turned down; same day they looked at simpler tops and kept this one).
