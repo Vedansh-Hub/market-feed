@@ -1503,12 +1503,15 @@ html.inpanel{overscroll-behavior:contain}
     // devices: set it here too, and sync carries it on (owner: "no Admin button on my phone").
     if (k && ls.get("chatAdminHint") !== "1") ls.set("chatAdminHint", "1");
     if (!k && ls.get("chatAdminHint") !== "1") { a.hidden = true; return; }
-    a.hidden = false;
+    // With the key on this device the menu's shield is the way in (owner, 25 Dec): it carries the number, "Manage" steps aside.
+    const con = document.querySelector(".pg-con"), num = n => { if (con) con.querySelector("b").textContent = n || ""; };
+    a.hidden = !!(k && con);
     if (!k) { a.innerHTML = "Manage 🔒"; a.title = "Console: type your master key once on this device"; return; }
     try {
       const res = await fetch(API + "admin/list?view=requests", { cache: "no-store", headers: { Authorization: "Bearer " + k } });
-      if (res.status === 401) { a.innerHTML = "Manage 🔒"; a.title = "The master key on this device no longer works: unlock the Console again"; return; }
+      if (res.status === 401) { num(0); a.hidden = false; a.innerHTML = "Manage 🔒"; a.title = "The master key on this device no longer works: unlock the Console again"; return; }
       const n = res.ok ? (await res.json()).counts?.requests || 0 : 0;
+      num(n); if (con) con.title = n ? `Console: ${n} join request${n === 1 ? "" : "s"} waiting` : "Console";
       a.innerHTML = "Manage" + (n ? ` <b>${n}</b>` : "");
       a.title = n ? `Console: ${n} join request${n === 1 ? "" : "s"} waiting` : "Manage the chat in the Console";
     } catch { a.innerHTML = "Manage"; }

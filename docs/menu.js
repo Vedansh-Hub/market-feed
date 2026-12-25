@@ -76,6 +76,12 @@
 @keyframes pg-mln{from{stroke-dashoffset:calc(48px + var(--o,0px))}60%,to{stroke-dashoffset:var(--o,0px)}}
 @keyframes pg-mst{0%{opacity:0;transform:translateY(3px)}40%{opacity:1}100%{opacity:0;transform:translateY(-3px)}}
 html.mmenu header>.brand,html.mmenu header>.adm{flex:none}
+.pg-con{position:relative;box-sizing:border-box;flex:none;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.pg-con[hidden]{display:none}@media(max-width:345px){html.mcon:has(.mkt-upd) .pg-con{display:none}} /* 320 px: no room beside an update button */
+.pg-con svg{display:block;width:20px;height:20px}
+.pg-con:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
+@media(hover:hover){.pg-con:hover{background:light-dark(rgba(60,50,40,.07),rgba(255,255,255,.08))}}
+.pg-con b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font:700 10.5px/18px Inter,system-ui,sans-serif;text-align:center}.pg-con b:empty{display:none}
 html.mmenu header>a.back:not(.adm){display:none}
 /* The row stands in exactly the same place on every page (owner, 22 Dec: it moved a few pixels from page to page): centred on the header whatever
    sits at its right end, every header 63 px high and 4 px down (pages without the red top line get 4 px), room for the
@@ -85,12 +91,14 @@ html.mmenu header>a.back:not(.adm){display:none}
 html.mmenu{--pgh:63px}html.mmenu:not(.mchat){scroll-padding-top:var(--pgh)}
 html.mmenu header{position:sticky;top:0;z-index:12;background:var(--pgbar,var(--panel));box-sizing:border-box;height:63px;margin:0 min(0px,(100% - min(1240px,100vw))/2)}html.mflat header{top:-4px;height:67px;padding-top:16px}
 html.mmenu header>.brand{margin-right:auto}
-html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 297px);margin:0}
+html.mmenu .pg-mrow{position:absolute;left:max(175px,50% - 346px);width:min(692px,100% - 175px - var(--mroom,122px));margin:0}
+/* Console shield (admin devices): the row leaves room for one more button at the right end */
+html.mcon{--mroom:150px}html.mcon header{gap:8px}html.mcon:has(.mkt-upd){--mroom:196px}
 /* Chat beside a side page (owner, 24 Dec: "when chat is on on any page, we go to full screen"): full width only while it's open. The chat
    stands up to the very top, as beside the live feed (owner, same day); the header shares the page's narrower width, and every page icon
    stays in it, only Chat's own is away (it has its ✕). */
 html.pgchat body .wrap{max-width:none;padding-right:var(--cpw)}html.pgchat body header{margin:0}
-html.pgchat .pg-mrow{left:max(170px,50% - 313px);width:min(626px,100% - 292px)}html.pgchat .pg-mrow [data-m="chat"]{display:none}
+html.pgchat .pg-mrow{left:max(170px,50% - 313px);width:min(626px,100% - 170px - var(--mroom,122px))}html.pgchat .pg-mrow [data-m="chat"]{display:none}
 html.pgtight .pg-mrow{gap:0}html.pgtight .pg-mrow .pg-mi{padding-left:0;padding-right:0}
 html.pgchat :is(.item h3,.item p,.item .aisum,.kv .v){max-width:1100px}
 html.pgchat body :is(#toast,.toast,.devpill){left:calc(50% - var(--cpw)/2)}
@@ -145,6 +153,19 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
     html.classList.add("mmenu"); html.classList.toggle("mchat", chat);
     html.classList.toggle("mflat", !parseFloat(getComputedStyle(head.parentElement).borderTopWidth));
   } else html.classList.add("mhome");
+
+  // ---- the Console shield, last in the header of every side page (owner, 25 Dec); the live feed has its own. Only on devices
+  // where the Console was unlocked: the master key is kept there and never syncs. Chat puts its waiting join requests on it. ----
+  if (!home) {
+    const con = document.createElement("a");
+    con.className = "pg-con"; con.href = "console"; con.title = "Console"; con.setAttribute("aria-label", "Console");
+    con.innerHTML = S('<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/>') + "<b></b>";
+    // As on the live feed: beside the page on a computer, in the same view on a phone or in the installed app
+    if (!matchMedia("(display-mode: standalone), (pointer: coarse)").matches) { con.target = "_blank"; con.rel = "noopener"; }
+    head.append(con);
+    const mark = () => { const k = !!store("adminKey"); con.hidden = !k; html.classList.toggle("mcon", k); };
+    mark(); addEventListener("pageshow", mark); addEventListener("storage", e => { if (e.key === "adminKey" || e.key === null) mark(); });
+  }
 
   // ---- computers: chat beside the page (the live feed has its own, in index.html; the same device settings "chatPane" = open,
   // "chatPaneW" = width, so an open chat stays open from page to page until you close it) ----

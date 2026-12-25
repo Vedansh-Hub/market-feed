@@ -262,6 +262,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   reader identities. Main page: shield with a red (#c0392f) Flash bolt (owner picked "C" from a 10-option sheet; 20.2 px, 19 px ≤340) after the sync cloud,
   own `.vsep` (`.conbtn`, `consoleMark()`), only with adminKey on THIS device (key never syncs); fits at 320-412 with Live +
   count. chat.html header link "Manage" (+ waiting count) → console (was "Admin"). Lock = two taps, forgets the key.
+- **Console shield on every page (owner, 25 Dec: "make opening console easy", admins only; page-only):** docs/menu.js adds `.pg-con` (same shield as the
+  live feed's) as the LAST icon in the header of all 8 side pages, only with adminKey on this device; computers = Console in a new tab, phones/app = same
+  view. The icon row leaves room for it (`html.mcon`, `--mroom`). On Chat it carries the waiting join requests and replaces "Manage" (which still shows as
+  "Manage 🔒" on a synced device without the key). Test: check-menu-place.mjs (reader + admin).
 - **Console rework (20 Dec, owner picked look "A · calm cards" from 3 looks, project files console-mockup/redesign/sheet.png; page-only):**
   menu = five groups (`SECTIONS` [group, name, [[view, page name]…]]; menu look "A · quiet list", owner picked from 4 looks in
   console-mockup/redesign/menu-options.png: small grey group names, a thin icon per page (`PIC`, `pico`), soft highlight +
