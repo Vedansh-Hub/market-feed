@@ -18,10 +18,12 @@ const server = http.createServer(async (q, r) => {
   const path = q.url.split(/[?#]/)[0].slice(1); let f = docs + (path || "index.html"), type;
   const film = path.match(/^video\/radar-(.+)\.mp4$/);
   if (film) { asked.push(film[1]); f = `${tmp}${film[1]}.webm`; type = "video/webm"; const ms = +(/slow=(\d+)/.exec(q.headers.cookie) || [])[1]; if (ms) await new Promise(ok => setTimeout(ok, ms)); }
+  if (path === "versions.json") { r.writeHead(200, { "content-type": "application/json" }); return r.end('{"radar":"newer"}'); }
   if (!fs.existsSync(f)) f += ".html";
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   type ||= { html: "text/html", js: "text/javascript", jpg: "image/jpeg", png: "image/png", woff2: "font/woff2", svg: "image/svg+xml" }[f.split(".").pop()] || "text/plain";
-  const all = fs.readFileSync(f), m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || "");
+  let all = fs.readFileSync(f); if (path === "radar") all = Buffer.from(all.toString().replace(/(name="mkt-ver"[^>]*content=")dev"/, '$1live"')); // as published: with the refresh button
+  const m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || "");
   if (!m) { r.writeHead(200, { "content-type": type, "accept-ranges": "bytes" }); return r.end(all); }
   const a = +m[1], b = m[2] ? +m[2] : all.length - 1;
   r.writeHead(206, { "content-type": type, "accept-ranges": "bytes", "content-range": `bytes ${a}-${b}/${all.length}` }); r.end(all.subarray(a, b + 1));
@@ -85,7 +87,16 @@ const one = async ([w, h, colorScheme]) => {
     await p.click("#themeBtn"); await p.waitForTimeout(1100); await p.click(".rv-big"); await p.waitForTimeout(700); s = await state(p); ok(s.on && s.t < 1.2 && !s.m && !s.big, `${at}: again ${JSON.stringify(s)}`);
     await p.click("[data-a=full]"); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.fullscreenElement), `${at}: full screen`); if (shots) await p.screenshot({ path: `${shots}/full-${w}-${colorScheme}.png` });
   }
+  { // the way back to the live feed: always on the screen on phones (also with the refresh button there), not on computers (icon row)
+    const back = () => p.evaluate(() => { const a = document.querySelector("header>a.back"), r = a.getBoundingClientRect(), t = r.width && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { shown: !!t && a.contains(t) && r.left >= 0 && r.right <= innerWidth && r.height < 46, head: document.querySelector("header").offsetHeight, side: document.documentElement.scrollWidth - innerWidth }; });
+    await p.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(200);
+    for (const y of [0, 300, 99999]) { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(250); const b = await back(); ok(b.shown === w < 821 && b.side <= 0 && b.head < 70, `${at}: way back at ${y} ${JSON.stringify(b)}`); if (shots && y === 300) await p.screenshot({ path: `${shots}/back-${w}-${colorScheme}.png` }); }
+    if (w > 360 && w < 821) ok(/Live\s+feed/.test(await p.evaluate(() => document.querySelector("header>a.back").innerText)), `${at}: says Live feed`);
+    if (w < 821) { await p.waitForSelector(".mkt-upd", { timeout: 9000 }); const b = await back(); ok(b.shown && b.side <= 0 && b.head < 70, `${at}: way back with the refresh button ${JSON.stringify(b)}`); if (shots) await p.screenshot({ path: `${shots}/upd-${w}-${colorScheme}.png` }); }
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500);
+  }
   if (up && w < 821) ok(await p.evaluate(() => { const b = document.querySelector(".pg-mbtn"); return !b || getComputedStyle(b).opacity === "0"; }), `${at}: menu button lies on the running film`);
+  if (w === 390) { await p.click("header>a.back"); await p.waitForTimeout(300); ok(new URL(p.url()).pathname === "/", `${at}: the link opens ${p.url()}`); }
   await p.context().close();
 };
 await Promise.all([1, 2].map(async () => { while (jobs.length) await one(jobs.shift()); })); // two at a time: more would starve the film

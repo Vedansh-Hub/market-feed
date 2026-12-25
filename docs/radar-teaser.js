@@ -25,6 +25,9 @@
   const css = document.createElement("style");
   css.textContent = `
 html.tzlock main{padding:0}html.tzlock main>:not(.tz){display:none!important}html.tzlock .toast,html.tzlock dialog{display:none}
+@media(max-width:820px){html.tzlock header{position:sticky;top:0;z-index:12;background:var(--panel)}html.tzlock.mmenu header>a.back:not(.adm){display:inline-flex;gap:4px}}
+@media(min-width:350px) and (max-width:420px){html.tzlock header:not(:has(.mkt-upd)) .back .lf{display:inline}}
+@media(max-width:349px){html.tzlock header:has(.mkt-upd){padding-inline:10px;gap:5px!important}html.tzlock header:has(.mkt-upd) .back{padding-inline:8px}}
 .tz{--tr:light-dark(#c0392f,#e8655a)}
 .tz h1,.tz h2,.tz h3,.tz p{margin:0}
 .tz svg.tzi{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
@@ -75,6 +78,13 @@ html.tzlock main{padding:0}html.tzlock main>:not(.tz){display:none!important}htm
 @media(max-width:350px){.tz-cs{gap:5px}.tz-cs span{padding:2px 7px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){.tz *,.tz *::before,.tz *::after{animation:none!important;transition:none!important}.tz-lk{stroke-dashoffset:0}.tz-bar{display:none}.tz-p i{left:calc(100% - 10px)}}`;
   document.head.appendChild(css);
+  // Phones: "← Live feed" stays at the top all the time (owner, 25 Dec: no way back to the live feed; the round menu button is hidden while the
+  // film runs). As on the other side pages, it goes back to the same place in the feed when that is the page before this one.
+  addEventListener("click", e => {
+    const a = e.target.closest?.('a[href="./"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || history.length < 2) return;
+    try { const r = new URL(document.referrer); if (r.origin === location.origin && /\/(index\.html)?$/.test(r.pathname) && sessionStorage.getItem("returnCopy")) { e.preventDefault(); history.back(); } } catch {}
+  });
 
   // The pages' own icons (as in menu.js)
   const ICON = { Headlines: '<path class="rd" d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#c0392f" stroke="none"/><path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', Policy: '<path d="M3 21h18M4 10h16M12 3 4 7.5V10h16V7.5zM6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/>', Insights: '<path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16M8.2 3.5c-.7.9.7 1.6 0 2.6M11.8 3.5c-.7.9.7 1.6 0 2.6"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/>',

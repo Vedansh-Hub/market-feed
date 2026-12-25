@@ -1494,6 +1494,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   Four files, computer / phone x dark / light, the same film to the frame: a flipped light/dark switch or a turned phone opens the other file at the same second. Starts by itself without sound;
   "Play with sound" = from the beginning; waits out of sight; data saver / less motion = waits for a tap. Phones: the round menu button is hidden only while the film runs in sight (it lay on it).
   The page no longer moves by itself on opening. New film = same names + raise `V`; made with project files radar/video/source-v3/ (films the real radar.html). About 16 MB per full view, on GitHub Pages.
+  **Way back on phones (owner, 25 Dec: "no option to go to live feed"):** up to 820 px the preview's header stays at the top with "← Live feed" ("← Live" where there's no room); computers have the icon row.
   sw.js leaves .mp4 alone. Text: "Any company on NSE or BSE", never "anywhere else". Test: test/check-radar-film.mjs (Playwright, local, WebM stand-ins); the Safari check plays the real files.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
