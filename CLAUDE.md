@@ -1467,6 +1467,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   a topic's last story on the newest day; a topic with nothing new still shows its last two ("Before that"). Tried and turned down: a "What it does" box, meanings beside topics, coloured thread,
   sides with a meaning, short past. Counts leave out the tracker's policies and official figures older than the period (`kept`). Policies new or changed after 24 Dec stand on the day the Policy page was
   updated, the rest come last ("Tracker"). A repaint keeps the story being read in place. Test: test/check-radar-thread.mjs (Playwright, local).
+  Topic words on the thread are bold (owner, 25 Dec; filled labels, pills on the thread, bigger or upright words turned down; same day they looked at simpler tops and kept this one).
   **Watchlist lines (owner, same evening):** switch "Lines" on top (localStorage "radarLines", synced, on by default) = one line per topic in each card with a dot for every story of the last 15 days,
   no headlines (`lineBox`); a tap opens the company. This is the one kind of news allowed in the Watchlist.
 - **Radar teaser for readers (22 Dec, owner; docs/radar-teaser.js, Worker code 178):** the Radar icon is PUBLIC (menu.js, #radarBtn; "Red sweep", his
