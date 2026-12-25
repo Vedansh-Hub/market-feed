@@ -97,14 +97,15 @@ html.rvsee body #toTop{opacity:0;pointer-events:none}html.rvsee .pg-mbtn{border-
       if (!v.currentTime && v.paused || done) { // nothing on the screen but the still picture
         dress(f); delete spare.dataset.busy; v.src = url(f); clock(); if (want && !done) run(); return paint();
       }
-      const n = spare, old = v, wait = (ev, ok) => new Promise(r => { if (ok()) return r(); const h = () => { if (ok()) { n.removeEventListener(ev, h); r(); } }; n.addEventListener(ev, h); });
+      const n = spare, old = v, // asked again and again rather than by event: Safari says "canplay" before the jump is done, and not again after it
+        wait = ok => new Promise(r => { const look = () => ok() || me !== job ? r() : setTimeout(look, 40); look(); });
       n.dataset.busy = 1; n.classList.remove("on"); n.muted = true; n.preload = "auto"; n.src = url(f); n.load();
-      await wait("loadedmetadata", () => n.readyState >= 1); if (me !== job) return;
+      await wait(() => n.readyState >= 1); if (me !== job) return;
       n.currentTime = Math.min(DUR - .1, old.currentTime + (old.paused ? 0 : .5)); // a little ahead: the old one runs on while this one loads
-      await wait("canplay", () => n.readyState >= 3 && !n.seeking); if (me !== job) return;
+      await wait(() => n.readyState >= 3 && !n.seeking); if (me !== job) return;
       if (old.currentTime > n.currentTime + .15) { // loading took longer than that: hold the picture and take over from there
         old.pause(); n.currentTime = old.currentTime;
-        await wait("canplay", () => n.readyState >= 3 && !n.seeking); if (me !== job) return;
+        await wait(() => n.readyState >= 3 && !n.seeking); if (me !== job) return;
       }
       while (!old.paused && !old.ended && old.currentTime < n.currentTime - .02) { await new Promise(r => setTimeout(r, 12)); if (me !== job) return; }
       if (old.ended) { done = true; }
