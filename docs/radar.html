@@ -90,7 +90,7 @@ h3 a{text-decoration:none}h3 a:hover{text-decoration:underline;text-decoration-t
 .bar{display:flex;gap:3px;width:640px;max-width:100%;margin:14px auto 0;border-radius:12px;overflow:auto hidden;scrollbar-width:none}.big .bar button{flex:var(--n) 1 auto;height:42px;padding:0 11px;background:var(--q);color:light-dark(#fff,#161616);font-weight:650;font-size:14px;display:grid;place-items:center;white-space:nowrap;border-radius:0;transition:opacity .2s}.bar.has button[aria-pressed=false]{opacity:.3}.bar button:focus-visible{outline-offset:-4px!important;outline-color:currentColor!important}
 .dts{position:sticky;top:var(--pgh,0px);z-index:5;display:flex;align-items:center;gap:12px;margin:0 -20px;padding:7px 16px;background:var(--panel);border-block:1px solid var(--line)}
 #days{display:flex;flex:1;gap:2px;overflow-x:auto;scrollbar-width:none}#days button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;min-width:60px;padding:5px 10px 7px;border-radius:11px;text-align:center;font-size:12.5px;line-height:1.2;color:var(--grey);white-space:nowrap}#days b{display:block;font-size:16px;color:var(--ink);letter-spacing:-.02em}#days u{display:flex;gap:3px;justify-content:center;height:5px;margin-top:4px}#days u i{width:5px;height:5px;border-radius:50%}#days button:hover{background:var(--soft)}#days [aria-pressed=true]{background:var(--soft);box-shadow:inset 0 -3px #c0392f}#days button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.th{position:relative;margin:0 4px 40px}.th>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.th svg path{fill:none;stroke-width:2.4;stroke-linecap:round}.th .a0{stroke:var(--line)}.th .a1{stroke:#c0392f;visibility:hidden}
+.th{position:relative;margin:0 4px 40px}.th>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}.th svg path{fill:none;stroke-width:2.4;stroke-linecap:round}.th canvas{position:absolute;pointer-events:none;color:light-dark(#e0493c,#ff8d80);outline-color:var(--line)}.dt circle{transform-box:fill-box;transform-origin:center}.dt:not(.on) circle{fill:var(--panel);stroke:var(--faint);stroke-width:2;r:5.5px}.dt:not(.on) path{opacity:.25}.dt.hit circle{animation:dhit .55s cubic-bezier(.3,1.6,.5,1)}@keyframes dhit{0%{transform:scale(.4)}50%{transform:scale(1.55)}}@media(prefers-reduced-motion:reduce){.dt.hit circle{animation:none}}
 .wd{position:absolute;transform:translate(-50%,-50%);z-index:2;padding:8px 18px;background:var(--panel);text-align:center;font-size:14px;line-height:1.15;color:var(--grey);white-space:nowrap}.wd b{display:block;margin-top:4px;font:500 40px/1 Newsreader,Georgia,serif;letter-spacing:-.03em;color:var(--ink)}
 .st{position:absolute;width:var(--sw)}.st .k{display:flex;align-items:baseline;gap:9px;font-size:13.5px;color:var(--grey);white-space:nowrap}.st .k em{font:italic 700 20px/1.2 Newsreader,Georgia,serif;color:var(--q)}.st h3{margin:3px 0 6px;font:500 21px/1.22 Newsreader,Georgia,serif;letter-spacing:-.01em;text-wrap:pretty;overflow-wrap:anywhere}.st p{margin:0;color:var(--grey);line-height:1.45}.st .s{display:flex;align-items:center;gap:8px;min-height:30px;margin-top:3px}.st .tch{margin-right:-4px}
 .old{margin-top:8px;padding-top:9px;border-top:1px solid var(--line);font-size:14px;line-height:1.4;color:var(--grey)}.old>span{display:block;font-size:13px}.old a,.old>div{display:block;padding:3px 0;text-decoration:none;overflow-wrap:anywhere}.old a:hover{color:var(--ink)}.old a:focus-visible{outline:2px solid var(--ink)}.old b{margin-right:7px;font-weight:600;color:var(--ink)}.old .lk{margin-top:3px;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}.st.qt .old{margin:0;padding-top:4px;border:0}.th .all{margin:0}
@@ -473,7 +473,7 @@ if (!window.MKTDevLocked) {
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   const short = t => { const x = t.replace(/\s*\(.*?\)/g, "").replace(/\s+(&\s+)?(limited|ltd|industries|technologies|enterprises|corporation|company|india)\b\.?/gi, "").trim(); return x.length > 3 ? x : t; };
   // ---- the Company view: the thread ----
-  let WV = [], TH = [], wday = "", holdDay = 0, shown = "";
+  let WV = [], wday = "", holdDay = 0, shown = "";
   const room = () => window.MKTRoom?.() ?? innerWidth, narrow = () => room() < 821, topic = e => e.cs[0].a ? "self" : e.cs[0].top.c, dn = d => ist(d + "T12:00:00+05:30", { day: "numeric", month: "short" });
   function order() { // companies: new stories in the period, today's, and the order (the quiet ones always last)
     const n = {}; for (const e of events({ src: "all", chan: "all" })) if (!kept(e)) for (const c of e.cs) n[c.cid] = (n[c.cid] || 0) + 1;
@@ -501,25 +501,55 @@ if (!window.MKTDevLocked) {
   function layThread() { // the stories are measured, then placed: left and right in turn (phones: one column), the thread runs from dot to dot
     const t = $(".th"); if (!t || !WV.length) return; const ph = narrow(), W = t.clientWidth, C = ph ? 14 : W / 2, sw = ph ? W - 40 : Math.min(440, W / 2 - 90), pts = []; t.style.setProperty("--sw", sw + "px");
     let last = 0, side = 1, bot = [0, 0], bk = "", dots = "";
-    const el = [...t.children].filter(e => e.tagName !== "svg"), H = el.map(e => e.offsetHeight);
+    const el = [...t.children].filter(e => !["svg", "CANVAS"].includes(e.tagName)), H = el.map(e => e.offsetHeight);
     el.forEach((e, i) => {
       if (e.classList.contains("wd")) { const y = pts.length ? last + (ph ? 44 : 62) : ph ? 46 : 56; e.style.left = (ph ? 40 + e.offsetWidth / 2 - 18 : C) + "px"; e.style.top = y + "px"; WV[e.dataset.w].at = e; pts.push([C, y]); last = y + (ph ? 42 : 56); bot = [last, last]; return; }
       const h = H[i], r = ph ? 1 : side, pv = pts.at(-1), y = ph ? last : Math.max(bot[r], pv[2] ? pv[1] + 72 : 0), x = ph ? C + (pts.length % 2 ? 7 : -7) : r ? W - sw - 34 : sw + 34;
       e.style.left = (ph ? 40 : r ? W - sw : 0) + "px"; e.style.top = y + "px"; pts.push([x, y + 13, e]); bot[r] = y + h + (ph ? 20 : 34); last = Math.max(last, y + h + 20); side = 1 - side;
     });
-    t.style.height = last + "px"; t.querySelector(":scope>svg")?.remove();
-    const seg = pts.map((b, i) => { if (!i) return `M${b[0]} 0V${b[1]}`; const a = pts[i - 1], k = (b[1] - a[1]) * .55; return `M${a[0]} ${a[1]}C${a[0]} ${a[1] + k} ${b[0]} ${b[1] - k} ${b[0]} ${b[1]}`; });
-    for (const [x, y, e] of pts) if (e) { const q = e.style.getPropertyValue("--q") || "var(--faint)", hollow = e.classList.contains("qt"); dots += `<g style="--q:${q}">${ph ? "" : `<path d="M${x} ${y}H${x < C ? x - 20 : x + 20}" stroke="var(--q)" style="stroke-width:1.6"/>`}<circle cx="${x}" cy="${y}" r="${hollow ? 6 : 7}" fill="var(--${hollow ? "panel" : "q"})" stroke="var(--${hollow ? "q" : "panel"})" stroke-width="${hollow ? 2 : 3}"/></g>`; }
-    t.insertAdjacentHTML("afterbegin", `<svg aria-hidden="true"><path class="a0" d="${seg.join("")}"/>${seg.map(d => `<path class="a1" d="${d}"/>`).join("")}${dots}</svg>`);
-    TH = [...t.querySelectorAll(".a1")].map((p, i) => ({ p, L: p.getTotalLength(), a: i ? pts[i - 1][1] : 0, z: pts[i][1], d: -1 })); pull();
+    t.style.height = last + "px"; t.querySelectorAll(":scope>svg,:scope>canvas").forEach(e => e.remove());
+    for (const [x, y, e] of pts) if (e) { const q = e.style.getPropertyValue("--q") || "var(--faint)", hollow = e.classList.contains("qt"); dots += `<g class="dt" data-y="${y}" style="--q:${q}">${ph ? "" : `<path d="M${x} ${y}H${x < C ? x - 20 : x + 20}" stroke="var(--q)" style="stroke-width:1.6"/>`}<circle cx="${x}" cy="${y}" r="${hollow ? 6 : 7}" fill="var(--${hollow ? "panel" : "q"})" stroke="var(--${hollow ? "q" : "panel"})" stroke-width="${hollow ? 2 : 3}"/></g>`; }
+    t.insertAdjacentHTML("afterbegin", `<canvas aria-hidden="true"></canvas><svg aria-hidden="true">${dots}</svg>`); Strands.lay(t, pts, [co, src, chan, per].join());
   }
-  function pull() { // the thread is red as far down as you have scrolled
-    const t = $(".th"); if (!t || !TH.length) return; const y = innerHeight + scrollY > document.documentElement.scrollHeight - 4 ? 1e9 : innerHeight * .72 - t.getBoundingClientRect().top;
-    for (const s of TH) { let d = y >= s.z ? s.L : y <= s.a ? 0 : -1; if (d < 0) { let lo = 0, hi = s.L; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; s.p.getPointAtLength(m).y < y ? lo = m : hi = m; } d = lo; } if (d !== s.d) { s.d = d; s.p.style.visibility = d ? "visible" : ""; s.p.style.strokeDasharray = `${d} ${s.L + 9}`; } }
-  }
+  // The thread: fine red strands that drift apart between the stories and are tied together at each one, as far down as you have scrolled (owner's pick, 25 Dec). One canvas in
+  // the page's own coordinates, only as tall as the screen and a bit more, so it never lags behind the scroll. Reduced motion: all of it at once, standing still.
+  const Strands = (() => {
+    const N = 40, PI = Math.PI, still = matchMedia("(prefers-reduced-motion:reduce)"), clamp = (v, a, b) => Math.max(a, Math.min(b, v)); // N = points per piece between two dots
+    let t, cv, cx, S = [], key, Y = 0, raf = 0, last = 0, y0 = 0, speed = 0, top = 0, odd = false;
+    function lay(th, pts, k) {
+      t = th; cv = t.querySelector("canvas"); cx = cv.getContext("2d"); S = []; top = -1; if (k !== key) { key = k; Y = 0; }
+      const P = [[pts[0][0], 0], ...pts];
+      for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], b = (by - ay) * .55; for (let j = 0; j < N; j++) { const u = j / N, v = 1 - u, a = v * v * v, c = 3 * v * v * u, d = 3 * v * u * u, e = u * u * u; S.push({ x: ax * (a + c) + bx * (d + e), y: ay * a + (ay + b) * c + (by - b) * d + by * e, u, i }); } }
+      const e = P.at(-1); S.push({ x: e[0], y: e[1], u: 0, i: P.length }); S.forEach((s, j) => { const a = S[Math.max(0, j - 1)], b = S[Math.min(S.length - 1, j + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; s.nx = (a.y - b.y) / l; s.ny = (b.x - a.x) / l; });
+      reach(true); go();
+    }
+    function go() { if (!raf && t?.isConnected) raf = requestAnimationFrame(frame); }
+    const find = y => { let a = 0, b = S.length - 1; while (b - a > 1) { const m = a + b >> 1; S[m].y <= y ? a = m : b = m; } return a; };
+    function reach(quiet) { for (const g of t.querySelectorAll(".dt")) { const on = still.matches || Y >= g.dataset.y - 1; if (on !== g.classList.contains("on")) { g.classList.toggle("on", on); g.classList.toggle("hit", on && !quiet); } } }
+    function frame(now) {
+      raf = 0; if (!t.isConnected || document.hidden) return;
+      const dt = Math.min(.04, (now - last) / 1000), end = S.at(-1).y, b = t.getBoundingClientRect(), vh = innerHeight; last = now; speed += (clamp((scrollY - y0) / (dt || .016), -4000, 4000) - speed) * .2; y0 = scrollY;
+      const to = still.matches || vh + scrollY > document.documentElement.scrollHeight - 4 ? end : clamp(vh * .72 - b.top, 0, end), was = Y;
+      Y = still.matches ? end : Math.max(Y + (to - Y) * (1 - Math.exp(-dt / .19)), Math.min(to, -b.top - 150)); if (Math.abs(to - Y) < .3) Y = to; if (Y !== was) reach();
+      if (!still.matches) go(); odd = !odd; if (odd && Y === was && Math.abs(speed) < 20 && !still.matches) return; // nothing scrolls: half the drawing
+      const pad = Math.max(0, Math.floor(Math.min(60, b.left, document.documentElement.clientWidth - b.right))), W = Math.round(b.width) + pad * 2, r = Math.min(2, devicePixelRatio || 1), at = clamp(Math.floor((-b.top - 250) / 200) * 200, 0, Math.max(0, Math.floor(b.height / 200) * 200 - 200)), h = Math.min(vh + 900, Math.floor(b.height) - at); // never past the end: it would make the page longer
+      if (at !== top || cv.width !== Math.round(W * r) || cv.height !== Math.round(h * r)) { top = at; cv.width = Math.round(W * r); cv.height = Math.round(h * r); cv.style.cssText = `left:${-pad}px;top:${top}px;width:${W}px;height:${h}px`; }
+      cx.setTransform(r, 0, 0, r, pad * r, -top * r); cx.clearRect(-pad, top, W, h); const a = Math.max(0, -b.top - 60), z = Math.min(end, vh + 60 - b.top); if (z > a) draw(Math.max(0, find(a) - 1), Math.min(S.length - 1, find(z) + 2), still.matches ? 0 : now / 1000);
+    }
+    function draw(A, Z, sec) {
+      const css = getComputedStyle(cv), hot = css.color, j = find(Y), p = S[j], q = S[j + 1], k = clamp((Y - p.y) / (q.y - p.y || 1), 0, 1), hx = p.x + (q.x - p.x) * k, e = Math.min(Z, j + 1), phone = t.clientWidth < 700 ? .5 : 1, wide = Math.min(1, Math.abs(speed) / 2200) * 16;
+      cx.lineCap = cx.lineJoin = "round"; if (j < Z) { cx.beginPath(); cx.moveTo(hx, Y); for (let i = Math.max(A, j + 1); i <= Z; i++) cx.lineTo(S[i].x, S[i].y); cx.strokeStyle = css.outlineColor; cx.lineWidth = 2.4; cx.stroke(); }
+      if (Y <= 0) return;
+      for (let n = 0; n < 11 && e > A; n++) { const c = n / 5 - 1; cx.beginPath();
+        for (let i = A; i <= e; i++) { const s = S[i]; if (s.y > Y) { cx.lineTo(hx, Y); break; } const o = Math.pow(Math.sin(PI * s.u), 1.15) * Math.min(1, (Y - s.y) / 70) * phone * (c * (15 + wide) * Math.cos(s.u * PI * 1.5 + sec * .55 + s.i * 1.7) + Math.sin(s.u * 7 + sec * 1.3 + n * .9) * (4 + wide * .4)); cx.lineTo(s.x + s.nx * o, s.y + s.ny * o); }
+        cx.strokeStyle = n % 3 === 1 ? hot : "#c0392f"; cx.lineWidth = n === 5 ? 1.8 : 1.1; cx.globalAlpha = n === 5 ? 1 : .82 - .4 * Math.abs(c); cx.stroke(); }
+      cx.globalAlpha = 1; if (Y < S.at(-1).y) { cx.beginPath(); cx.arc(hx, Y, 3.4, 0, 7); cx.fillStyle = hot; cx.fill(); }
+    }
+    document.addEventListener("visibilitychange", go); return { lay, go };
+  })();
   const barH = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pgh")) || 0) + ($(".dts")?.offsetHeight || 0);
   function seeDay() { // the day you scrolled to is the one marked in the row of days
-    if (view !== "company" || !$(".th")) return; pull(); if (!WV.length || Date.now() < holdDay) return; let k = WV[0].k;
+    if (view !== "company" || !$(".th")) return; Strands.go(); if (!WV.length || Date.now() < holdDay) return; let k = WV[0].k;
     if (scrollY > 40 && innerHeight + scrollY > document.documentElement.scrollHeight - 4) k = WV.at(-1).k; else for (const w of WV) if (w.at?.getBoundingClientRect().top < innerHeight * .45) k = w.k;
     if (k !== wday) { wday = k; paintDay(); }
   }
