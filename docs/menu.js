@@ -198,6 +198,7 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
     };
     const api = window.MKTChatPane = { draft: "", auto: false, mode: "", close: () => { save("chatPane", "0"); set(false); row.querySelector('[data-m="chat"]').focus({ preventScroll: true }); },
       full: () => { location.href = "chat"; }, has: () => false, show: () => false, toggle() {}, typing() {}, drag() {}, ready() {}, toNews() {} };
+    let hash = "";                            // Share → Chat: what the chat opens with
     function load(auto) {
       if (!side) return;
       let copy = null; try { copy = sessionStorage.getItem("chatCopy"); } catch {}
@@ -205,7 +206,7 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
       if (auto && !copy && document.readyState !== "complete") return addEventListener("load", () => setTimeout(load, 300, true), { once: true }); // the page itself first
       if (side.querySelector("iframe")) return;
       api.auto = !!auto;
-      const f = document.createElement("iframe"); f.id = "chatFrame"; f.title = "Chat"; f.src = "chat"; side.append(f);
+      const f = document.createElement("iframe"); f.id = "chatFrame"; f.title = "Chat"; f.src = "chat" + hash; hash = ""; side.append(f);
     }
     function set(on, auto) {
       if (on === !!side) return;
@@ -229,6 +230,15 @@ html.mfab:has(#toTop:not([hidden])) body :is(#toast,.toast){bottom:calc(max(16px
       if (!wide.matches || e.ctrlKey || e.metaKey || e.shiftKey) return; // little room: the full page
       e.preventDefault(); e.stopPropagation(); const on = !side; save("chatPane", on ? "1" : "0"); set(on);
     });
+    // Share → Chat (share.js, owner 25 Dec): beside the page, above the message box; false = no room, the Chat page opens.
+    window.MKTChatShare = url => {
+      if (!wide.matches) return false;
+      const m = url.match(/^chat#discuss=([^&]+)&t=(.*)$/), into = side?.querySelector("iframe")?.contentWindow?.MKTShareIn;
+      if (into) { into(decodeURIComponent(m[1]), decodeURIComponent(m[2])); return true; }
+      hash = url.slice(4); save("chatPane", "1");
+      if (side) { side.querySelector("iframe")?.remove(); load(); } else set(true);
+      return true;
+    };
     const start = () => set(wide.matches && store("chatPane") === "1", true);
     start(); wide.addEventListener("change", start); addEventListener("scroll", top, { passive: true });
     let w0 = 0; addEventListener("resize", () => { if (side && html.clientWidth !== w0) { w0 = html.clientWidth; lay(); } });

@@ -626,7 +626,7 @@ html.ixopen{overflow:hidden}
   const watchRows = () => { const w = D.sections.find(x => x.n === "10"); return w ? tables(w).flatMap(b => b.rows.map(r => ({ head: b.head, c: r.c }))) : []; };
   const watchRow = key => watchRows().find(r => rowRef(r.c[0]) === key);
   // Opens that entry on the page (All policies, or Upcoming for a watchlist item); gone from the tracker since = What's new.
-  const entryUrl = key => "https://mktflash.in/policy" + (ENTRIES.some(e => e.key === key) || watchRow(key) ? "#p=" + encodeURIComponent(key) : "#new");
+  const entryUrl = key => "https://mktflash.in/policy" + (ENTRIES.some(e => e.key === key) || watchRow(key) ? "#p=" + encodeURIComponent(key).replace(/['()]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase()) : "#new");
   // One field of an updated entry: short values as "last month → now", long ones with the new words marked, like the page.
   function changeRich(was, now) {
     const a = plain(was), b = plain(now);

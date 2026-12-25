@@ -739,7 +739,7 @@ mark{background:light-dark(#fbe9a6,#5a4a14);color:inherit;border-radius:2px}
       if (act === "share") { // the headline card only, never your note (owner, 20 Dec)
         const it = load().find(x => x.id === id);
         if (it && it.link && window.MKTShare && (!isPaper(it) || window.MKTAdmin?.is())) { // newspaper stories: admins only (owner, 22 Dec)
-          MKTShare.toast = m => toast(m); MKTShare.open(a, { title: it.title, link: it.link, copied: "Headline and link copied", card: () => MKTShare.storedHeadline(it) }); }
+          MKTShare.toast = m => toast(m); MKTShare.open(a, { title: it.title, link: it.link, copied: "Headline and link copied", ...(isPaper(it) ? { chat: false } : {}), card: () => MKTShare.storedHeadline(it) }); }
         return;
       }
       if (act === "aisum") { if (!sumOpen.delete(id)) sumOpen.add(id); render(); return; }

@@ -474,7 +474,7 @@ html.inpanel{overscroll-behavior:contain}
     <div class="hbtns"><span id="tright"></span><details class="rules" id="rules"><summary title="Chat rules" aria-label="Chat rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 19V5.5A2.5 2.5 0 0 1 7 3h12.5v18H6.5a2 2 0 0 1 0-4h13M9 7.5h6.5M9 11h4.5"/></svg></summary><div class="pop"><h2>Chat rules</h2><ul>
     <li>Market talk only. Be civil.</li>
     <li>No buy, sell or target calls. Nothing here is investment advice.</li>
-    <li>Links: only articles from the MKT Flash feed.</li>
+    <li>Links: only MKT Flash headlines and pages.</li>
     <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
     <li id="hiddenNote" hidden></li></ul></div></details><span class="szb" role="group" aria-label="Size of the messages"><button type="button" id="szLess" title="Smaller messages: more of them fit" aria-label="Smaller messages">−</button><button type="button" id="szMore" title="Bigger messages" aria-label="Bigger messages">+</button></span><span id="aright"></span></div>
     <span class="pbtns"><button type="button" id="paneFull" title="Open the full chat page" aria-label="Open the full chat page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button type="button" id="paneClose" title="Close the chat" aria-label="Close the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
@@ -712,7 +712,7 @@ html.inpanel{overscroll-behavior:contain}
     const el = $("#welcome"), show = member() && !view && ls.get("chatWelcomeSeen") !== "1";
     el.hidden = !show;
     el.innerHTML = show ? `<b>👋 Welcome to the MKT Flash chat${me?.name ? ", " + esc(me.name) : ""}!</b>
-      <ul><li>Market talk only. Be civil.</li><li>No buy, sell or target calls. Nothing here is investment advice.</li><li>Links: only articles from the MKT Flash feed (use Share → Share in chat on a headline).</li><li>Tap a message (on a laptop: its ⋯) to reply, react, star or report.</li></ul>
+      <ul><li>Market talk only. Be civil.</li><li>No buy, sell or target calls. Nothing here is investment advice.</li><li>Links: only from MKT Flash (tap Share → Chat on a headline, a PIB release, a policy, an Insights pick or a signal).</li><li>Tap a message (on a laptop: its ⋯) to reply, react, star or report.</li></ul>
       <button type="button" class="main" id="welcomeOk">Got it</button>` : "";
   }
   let editOf = null, replyTo = null, myReacts = new Set(), here = 0, delArm = 0, leftId = 0;
@@ -955,6 +955,8 @@ html.inpanel{overscroll-behavior:contain}
   const hueOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return [200, 160, 280, 30, 330, 120, 240, 50][h % 8]; };
   const initial = n => (String(n || "?").trim().match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase();
   const BOLT = `<svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>`;
+  // A card that leads to one of our own pages opens in this tab, like every page (owner, 22 Dec).
+  const ownPage = u => /^https:\/\/mktflash\.in\//.test(u);
   const who = m => m.official ? "@mkt" : m.u;
   // Messages from one person within 5 minutes on the same day sit together (one name, one avatar).
   const joins = (a, b) => a && b && who(a) === who(b) && dayName(a.at) === dayName(b.at) && Math.abs(b.at - a.at) < 5 * 60000;
@@ -962,7 +964,7 @@ html.inpanel{overscroll-behavior:contain}
     const star = stars.some(x => x.id === m.id);
     const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST${mine(m) ? " · sent" : ""}">${star ? `<span class="st" aria-label="starred">★</span>` : ""}${m.edited ? `<span class="ed">edited</span>` : ""}${esc(fTime.format(m.at))}${mine(m) ? `<span class="tick" aria-hidden="true">✓</span>` : ""}</time>`;
     const inFeed = m.link && window.MKTPane?.has(m.link.url); // beside the live feed: tap = that headline there
-    const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" target="_blank" rel="noopener"><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b>${inFeed ? "<em>Show in the feed</em>" : ""}</a>` : "";
+    const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" ${ownPage(m.link.url) ? "" : `target="_blank" rel="noopener"`}><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b>${inFeed ? "<em>Show in the feed</em>" : ""}</a>` : "";
     const me = mine(m), cont = joins(prev, m), more = joins(m, next);
     const head = me || cont ? "" : `<div class="mh">${m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`}</div>`;
     const av = m.official ? `<span class="av offav" aria-hidden="true">${BOLT}</span>` : `<span class="av" aria-hidden="true">${esc(initial(m.name))}</span>`;
@@ -1075,7 +1077,7 @@ html.inpanel{overscroll-behavior:contain}
     let bar = $("#sbar");
     if (!share || !$("#msgIn")) { bar?.remove(); offMode(); return; }
     if (!bar) { bar = document.createElement("div"); bar.id = "sbar"; bar.className = "rbar sbar"; ($("#rbar") ? $("#rbar").after(bar) : inEl.prepend(bar)); }
-    bar.innerHTML = `<div><b>📰 Sharing a headline</b><span>${esc(share.title || share.url)}</span></div><button type="button" id="noShare" aria-label="Don't share this headline">✕</button>`;
+    bar.innerHTML = `<div><b>📰 Sharing in the chat</b><span>${esc(share.title || share.url)}</span></div><button type="button" id="noShare" aria-label="Don't share this">✕</button>`;
     offMode();
   }
   // Beside the live feed (index.html's chat panel, owner 24 Dec).
@@ -1126,7 +1128,14 @@ html.inpanel{overscroll-behavior:contain}
     window.MKTDraft = () => editOf ? "" : $("#msgIn")?.value || "";
     document.addEventListener("click", e => {
       const a = e.target.closest("a[href]"); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (a.matches(".lc")) { if (MKTPane.show(a.href)) e.preventDefault(); return; }
+      if (a.matches(".lc")) {
+        if (MKTPane.show(a.href)) e.preventDefault();
+        else if (ownPage(a.href)) { // beside the page it belongs to: only the #… changes, so load it again to jump there
+          e.preventDefault(); const p = parent.location, u = new URL(a.href), same = u.pathname === p.pathname && u.search === p.search;
+          p.href = p.origin + u.pathname + u.search + u.hash; if (same) p.reload();
+        }
+        return;
+      }
       if (a.target !== "_blank" && !a.getAttribute("href").startsWith("#")) { e.preventDefault(); parent.location.href = a.href; } // never another page inside the panel
     });
   }
@@ -1196,7 +1205,7 @@ html.inpanel{overscroll-behavior:contain}
     const c = $("#compose"), t = $("#msgIn"), on = official();
     c.classList.toggle("offmode", on);
     const slow = room.slow && !adminKey() ? ` (slow mode: one every ${room.slow === 60 ? "minute" : room.slow + " s"})` : "";
-    if (t) t.placeholder = on ? "Message as MKT Flash" : share ? "Say something about it (optional)" : "Message" + slow;
+    if (t) t.placeholder = on ? "Message as MKT Flash" : share ? "Add a message" : "Message" + slow;
   }
   // The title row: search (and ★ starred) for everyone; the admin's devices get one menu for the rest (owner, 24 Dec).
   const SLOW = [[0, "Off"], [10, "10 s"], [30, "30 s"], [60, "1 min"]];
