@@ -67,8 +67,8 @@ ok(/Try again/.test((await checkPost("https://mktflash.in/policy#new", db, { pol
 ok((await checkPost("join https://t.me/freetips now", db)).why?.includes("Only links from MKT Flash"), "other links are held");
 ok((await checkPost("join t.me/freetips now", db)).why?.includes("Only links from MKT Flash"), "Telegram/WhatsApp links without https are held");
 ok((await checkPost("https://www.livemint.com/some-other-page.html", db)).why?.includes("Only links from MKT Flash"), "a page of a news site that wasn't on our feed is held");
-ok((await checkPost("x".repeat(281), db)).why?.includes("280"), "281 characters are too many");
-ok((await checkPost("x".repeat(280), db)).text?.length === 280, "280 characters are fine");
+ok((await checkPost("x".repeat(1001), db)).why?.includes("1000"), "1,001 characters are too many");
+ok((await checkPost("x".repeat(1000), db)).text?.length === 1000, "1,000 characters are fine");
 ok((await checkPost("   ", db)).why, "an empty message is held");
 ok((await checkPost("Nifty target 26000 tomorrow, buy now", db)).text, "no word filters (owner's choice)");
 

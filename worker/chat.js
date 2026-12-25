@@ -237,13 +237,13 @@ export async function adminAnswer(db, request, url, env) {
 //   anyone            read (the last 100 messages on arrival, older ones on request)
 //   approved member   + post (owner's rules below) and report
 //   the owner         (admin page, master key) delete, keep, mute, pause, post + pin as MKT Flash
-// Owner's rules (18 Dec): no word filters. Basic checks only: text, 1-280 characters, flood guard
+// Owner's rules (18 Dec): no word filters. Basic checks only: text, 1-1000 characters, flood guard
 // (2 s between messages, at most 8 a minute), and links only to articles that were on the
 // MKT Flash feed (looked up in the archive; shown as a headline card) or to our own pages (chatlinks.js). 3 reports from different
 // members hide a message until the owner looks at it.
 // =====================================================================================
 const KEEP_MS = 30 * 864e5;          // history: 30 days (owner, 18 Dec; was 7)
-const MAX_LEN = 280;
+const MAX_LEN = 1000;              // owner, 25 Dec (was 280); the page folds a message after 500
 const GAP_MS = 2000, PER_MIN = 8;    // flood guard per member
 const REPORTS_TO_HIDE = 3;
 const FIRST = 100;                   // messages sent on arrival / per "older" page
@@ -666,7 +666,7 @@ export class ChatRoom {
       }
       case "post": {
         const c = cleanText(b.text);
-        if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
+        if (!c || c.replace(URL_RE, "").length > MAX_LEN) return json({ error: `1 to ${MAX_LEN} characters` }, 400);
         const to = +b.re ? this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND hidden = 0", +b.re)[0] : null;
         // One link that is ours = the same card as in members' messages; any other link stays as typed.
         const own = (c.match(URL_RE) || []).length === 1 ? await checkPost(c, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null, { env: this.env }) : null;
@@ -677,7 +677,7 @@ export class ChatRoom {
       case "edit": { // MKT Flash's own messages, any time (owner's device); members' words are never changed
         const c = cleanText(b.text), r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0 AND official = 1", id)[0];
         if (!r) return json({ error: "no such message" }, 404);
-        if (!c || c.length > 1000) return json({ error: "1 to 1000 characters" }, 400);
+        if (!c || c.replace(URL_RE, "").length > MAX_LEN) return json({ error: `1 to ${MAX_LEN} characters` }, 400);
         const ats = this.mentions(c, b.at);
         this.edited(this.q("UPDATE msgs SET text = ?, ats = ?, edited = 1 WHERE id = ? RETURNING *", c, ats.length ? JSON.stringify(ats) : null, id)[0]);
         return json({ ok: true });

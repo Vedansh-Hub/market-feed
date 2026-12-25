@@ -124,5 +124,21 @@ await Promise.all([[360, 740], [412, 860], [1280, 800]].map(async ([w, height]) 
   }));
   hello.msgs.length = keep;
 }
+{ // messages up to 1,000 characters; longer than 500 = "Read more" (owner, 25 Dec)
+  const W = "Rates stayed the same and banks rose today. ", L = W.repeat(30).slice(0, 994).trim() + " END", keep = hello.msgs.length;
+  hello.msgs.push(said(50, "Meera", "u2", L, 4), said(51, "Arjun", "u1", "z".repeat(499) + "😀" + "z".repeat(300), 3), said(52, "Me", "me", W.repeat(20).slice(0, 500), 2));
+  await Promise.all([[360, 740, "light"], [412, 860, "dark"], [1280, 800, "light"]].map(async ([w, height, theme]) => {
+    const { page, ctx, seen } = await open(w, { height, theme, ls: { "theme:pib": theme, chatPane: "1" } }), n = `${w} long message: `; await page.go(w > 1000 ? "pib" : "chat");
+    const f = w > 1000 ? page.frameLocator("#chatFrame") : page, t = id => f.locator(`.m[data-id="${id}"] .mt`), b = t(50).locator(".mtm"); await t(52).waitFor(); await page.waitForTimeout(400); await shot(page, `long-${w}`);
+    const a = await t(50).innerText(), z = await t(51).innerText(); check(/\w…/.test(a) && a.indexOf("…") <= 501 && a.indexOf("…") > 480 && !a.includes("END") && !/[\ud800-\udbff](?![\udc00-\udfff])/.test(z), n + `folded after ${a.indexOf("…")} characters`);
+    check(!await t(52).locator(".mtm").count(), n + "exactly 500: no button");
+    check(await f.locator("#room").evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), n + "no sideways scroll");
+    await b.click(); check((await t(50).innerText()).includes("END") && await b.innerText() === "Show less" && !await f.locator(".menu").count(), n + "opens whole"); await shot(page, `long-open-${w}`);
+    await b.click(); check(!(await t(50).innerText()).includes("END"), n + "closes again");
+    await f.locator("#msgIn").fill("y".repeat(1001)); check(await f.locator("#n").innerText() === "1001/1000", n + "counter over the limit");
+    await f.locator("#msgIn").fill("y".repeat(1000)); await f.locator("#sendMsg").click(); await page.waitForTimeout(150); check(JSON.parse(seen.sent.filter(x => x.includes('"say"')).at(-1) || "{}").text?.length === 1000, n + "1,000 characters go out"); await ctx.close();
+  }));
+  hello.msgs.length = keep;
+}
 check(!errors.length, "no page errors " + errors.slice(0, 3));
 await browser.close(); server.close(); console.log(failed ? `\n${failed} FAILED` : "\nall share-to-chat checks passed"); process.exit(failed ? 1 : 0);

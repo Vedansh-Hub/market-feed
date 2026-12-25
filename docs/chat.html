@@ -275,7 +275,7 @@ button.arow{cursor:pointer}button.arow:hover{background:var(--chip)}
 .lcs{margin:0 0 2px;padding:0 11px 8px;border-left:3px solid light-dark(#9aa1a9,#5b626b);border-radius:0 0 10px 6px;background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.18));font-size:13.5px;line-height:1.45;color:var(--grey)}
 .lcs p{margin:0;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .lcs.open p{display:block}
-.lcs button{all:unset;cursor:pointer;padding:5px 12px 3px 0;font-size:12.5px;font-weight:600;color:var(--ink)}.lcs button[hidden]{display:none}.lcs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.lcs button,.mtm{all:unset;cursor:pointer;padding:5px 12px 3px 0;font-size:12.5px;font-weight:600;color:var(--ink)}.lcs button[hidden]{display:none}.mtm{display:block;width:max-content}.lcs button:focus-visible,.mtm:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .lc b{display:block;font-size:14.5px;font-weight:600;line-height:1.4}
 .more{flex:none;align-self:center;width:32px;height:32px;border:0;border-radius:16px;background:none;color:var(--grey);font-size:18px;line-height:1;padding:0;min-height:0;opacity:0}
 .m:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:.8}
@@ -521,7 +521,7 @@ html.inpanel{overscroll-behavior:contain}
   const WS = API.replace(/^http/, "ws") + "ws";
   const MKT_X = "mktFlashfeed";     // MKT Flash's X account for join DMs and complaints (owner, 18 Dec; no @)
   const POLL_WAITING = 15000;       // while waiting for approval, ask again every 15 s (only while the page is visible)
-  const MAX_LEN = 280;
+  const MAX_LEN = 1000, FOLD = 500; // owner, 25 Dec (was 280): longer than 500 = "Read more"
   const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford base 32, same as sync codes
   const TZ = "Asia/Kolkata";
   const $ = s => document.querySelector(s);
@@ -710,6 +710,7 @@ html.inpanel{overscroll-behavior:contain}
       : `<p class="snone">${found.length === 50 ? "Newest 50 matches" : found.length + " match" + (found.length === 1 ? "" : "es")}</p>` + found.map(m => `<div class="si"><button type="button" class="sgo" data-fgo="${m.id}"><small>${esc(m.official ? "MKT Flash" : m.name)} · ${esc(fWhen.format(m.at))}</small>${mark(m.text || "")}${m.link ? `${m.text ? "<br>" : ""}<b>${mark(m.link.title)}</b>` : ""}</button></div>`).join("");
   }
   function findGo(id) {
+    openTexts.add(id); renderRoom(); // the word may stand in the folded part
     renderFind(false);
     if (msgs.some(m => m.id === id) || noOlder || ws?.readyState !== 1 || !msgs.length) return jumpTo(id);
     wantId = id; wantTries = 0; ws.send(JSON.stringify({ t: "older", before: msgs[0].id })); toast("Finding it…");
@@ -970,6 +971,13 @@ html.inpanel{overscroll-behavior:contain}
   const openSums = new Set(); // Highlights opened in full
   const fitSums = () => { for (const e of document.querySelectorAll("#room .lcs:not(.open)")) { const p = e.firstElementChild; e.lastElementChild.hidden = p.scrollHeight <= p.clientHeight + 1; } }; // short ones need no "Read more"
   if (window.ResizeObserver) { let w = 0; new ResizeObserver(([x]) => { if (x.contentRect.width !== w) { w = x.contentRect.width; fitSums(); } }).observe($("#room")); }
+  const openTexts = new Set(); // long messages opened in full
+  const folded = t => { // the first 500 characters, up to a whole word (an unbroken run of letters is cut without halving an emoji)
+    const s = t.slice(0, FOLD + 1), i = s.search(/\s\S*$/);
+    return (i > FOLD - 100 ? s.slice(0, i) : s.slice(0, FOLD).replace(/[\ud800-\udbff]$/, "")).trimEnd() + "…";
+  };
+  const textHtml = m => m.text.length <= FOLD ? fmt(m.text, m.ats)
+    : fmt(openTexts.has(m.id) ? m.text : folded(m.text), m.ats) + `<button type="button" class="mtm" data-act="text" aria-expanded="${openTexts.has(m.id)}">${openTexts.has(m.id) ? "Show less" : "Read more ›"}</button>`;
   function msgHtml(m, prev, next) {
     const star = stars.some(x => x.id === m.id);
     const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST${mine(m) ? " · sent" : ""}">${star ? `<span class="st" aria-label="starred">★</span>` : ""}${m.edited ? `<span class="ed">edited</span>` : ""}${esc(fTime.format(m.at))}${mine(m) ? `<span class="tick" aria-hidden="true">✓</span>` : ""}</time>`;
@@ -996,7 +1004,7 @@ html.inpanel{overscroll-behavior:contain}
     const q = m.reply, quote = q ? `<button type="button" class="rq" data-act="jump" data-to="${q.id}" style="--qh:${q.official ? 0 : hueOf(q.u)}"><b>${esc(q.official ? "MKT Flash" : q.name)}</b>${q.gone ? `<i>Message deleted</i>` : `<span>${esc(q.text)}</span>`}</button>` : "";
     const re = m.re && Object.keys(m.re).length ? `<div class="rx">${Object.keys(m.re).map(e => `<button type="button" data-act="react" data-e="${e}" class="${myReacts.has(m.id + "|" + e) ? "on" : ""}"${member() ? "" : " disabled"} aria-label="${e} ${m.re[e]}">${e} ${m.re[e]}</button>`).join("")}</div>` : "";
     const cls = ["m", me && "mine", cont && "cont", more && "next", m.official && "offc", re && "hasrx", menuFor === m.id && "sel"].filter(Boolean).join(" ");
-    return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${fmt(m.text, m.ats)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
+    return `<div class="${cls}" data-id="${m.id}" style="--h:${m.official ? 0 : hueOf(m.u)}">${av}<div class="bub">${head}${quote}${card}${m.text ? `<div class="mt">${textHtml(m)}${time}</div>` : time}${re}</div><button class="more" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="${menuFor === m.id}" data-act="menu">⋯</button>${menu}</div>`;
   }
   // Fingers: the message whose menu is open moves up just enough to stay readable above it, and back again afterwards.
   let lifted = 0;
@@ -1254,7 +1262,7 @@ html.inpanel{overscroll-behavior:contain}
     if (!boss && !room.on) inEl.innerHTML = `<p class="cnote">Chat is paused by MKT Flash for now.</p>`;
     else if (!boss && room.muted > Date.now()) inEl.innerHTML = `<p class="cnote">You're muted until ${esc(fWhen.format(room.muted))}.</p>`;
     else if ($("#msgIn") && c.dataset.mode === `${boss}${member()}`) return;
-    else inEl.innerHTML = `<div class="emo" id="emo" hidden></div><div class="crow"><button type="button" class="emobtn" id="emoBtn" aria-label="Emoji" title="Emoji" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button><textarea id="msgIn" rows="1" maxlength="1000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
+    else inEl.innerHTML = `<div class="emo" id="emo" hidden></div><div class="crow"><button type="button" class="emobtn" id="emoBtn" aria-label="Emoji" title="Emoji" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2 4 2 4-2 4-2"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg></button><textarea id="msgIn" rows="1" maxlength="2000" placeholder="${official() ? "Message as MKT Flash" : "Message"}" aria-label="Message"></textarea><button class="main send" type="button" id="sendMsg" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button></div>
       <div class="cinfo"><span class="why" id="why"></span><span class="n" id="n"></span></div>`;
     c.dataset.mode = `${boss}${member()}`;
     requestAnimationFrame(showPill); // keeps --cbh (the box's height) right for the ↓ button and toasts
@@ -1410,9 +1418,9 @@ html.inpanel{overscroll-behavior:contain}
       if (!m) return;
       if (act === "menu") { menuFor = menuFor === m.id ? 0 : m.id; delArm = 0; renderRoom(); return; }
       if (act === "jump") return jumpTo(+b.dataset.to);
-      if (act === "sum") { // the card opens in place; "Show less" keeps its button under the finger
-        const y = b.getBoundingClientRect().top, less = openSums.delete(m.id); if (!less) openSums.add(m.id);
-        renderRoom(); if (less) { const n = document.querySelector(`#room .m[data-id="${m.id}"] [data-act=sum]`); if (n) scrollBy(0, n.getBoundingClientRect().top - y); }
+      if (act === "sum" || act === "text") { // the card / long message opens in place; "Show less" keeps its button under the finger
+        const y = b.getBoundingClientRect().top, open = act === "sum" ? openSums : openTexts, less = open.delete(m.id); if (!less) open.add(m.id);
+        renderRoom(); if (less) { const n = document.querySelector(`#room .m[data-id="${m.id}"] [data-act=${act}]`); if (n) scrollBy(0, n.getBoundingClientRect().top - y); }
         return;
       }
       if ((act === "delOwn" || act === "delAdmin") && delArm !== m.id) { delArm = m.id; renderRoom(); return; } // two taps
