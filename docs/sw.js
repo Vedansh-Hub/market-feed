@@ -20,6 +20,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return; // only our own files
+  if (url.pathname.endsWith(".mp4")) return; // films are read in pieces and are far too big for the saved copy
   // One saved copy per file: the page adds ?t=… to feed.json to avoid caches.
   // Only the app itself is saved as "./"; other pages (the archive) keep their own entry.
   const isApp = url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");

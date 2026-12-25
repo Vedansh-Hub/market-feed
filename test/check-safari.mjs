@@ -127,6 +127,18 @@ for (const [name, opts] of [
   const nOld = await pp.locator(".rel").count();
   const pibWide = await pp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   ok(nOld > 0 && !pibWide, `PIB previous day: ${nOld} releases, no sideways scrolling`);
+  // The Radar film on the readers' preview (25 Dec): starts by itself without sound, sound on a tap, light / dark flipped midway
+  const rp = await ctx.newPage(); rp.on("pageerror", e => errors.push("radar page error: " + e.message));
+  await rp.goto(new URL("radar", SITE).href);
+  const film = () => rp.evaluate(() => { const v = document.querySelector(".rv video.top"); return { file: (v?.currentSrc.match(/radar-(\w+-\w+)\./) || [])[1], t: +v?.currentTime.toFixed(2), on: !v?.paused, muted: v?.muted, big: document.querySelector(".rv-big")?.innerText.trim(), err: v?.error?.message, wide: document.documentElement.scrollWidth > innerWidth }; });
+  await rp.waitForFunction(() => document.querySelector(".rv video.top")?.currentTime > 1, null, { timeout: 15000 }).catch(() => {});
+  const f1 = await film(); ok(f1.file === (name === "Desktop Safari" ? "computer-light" : "phone-light") && f1.on && f1.t > 1 && f1.muted && !f1.wide, `Radar film runs by itself, silent: ${JSON.stringify(f1)}`);
+  await rp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-radar-film.png` });
+  await rp.locator(".rv-big").click({ timeout: 4000 }).catch(() => {}); await rp.waitForTimeout(1500);
+  const f2 = await film(); ok(f2.on && !f2.muted && f2.t < 3, `Radar film with sound from the start: ${JSON.stringify(f2)}`);
+  await rp.click("#themeBtn"); await rp.waitForTimeout(4000);
+  const f3 = await film(); ok(f3.file?.endsWith("dark") && f3.on && !f3.muted && f3.t > f2.t + 2 && f3.t < f2.t + 6, `Flipped to dark, it carries on: ${JSON.stringify(f3)}`);
+  await rp.screenshot({ path: `safari-shots/${name.replace(/\W+/g, "-")}-radar-film-dark.png` }); await rp.close();
   ok(errors.length === 0, `no errors${errors.length ? ": " + errors.join(" | ") : ""}`);
   await ctx.close();
 }

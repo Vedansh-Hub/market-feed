@@ -1480,6 +1480,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   enough). Phones/tablets ≤820 px (owner, 22 Dec): ~2 s after opening the page moves by itself until radar + all companies fill the screen (`settle`; not with a finger down). Mouse over the story = pause; off screen = waits; reduced motion = still. The story panel sits UNDER the big radar, not beside it (owner: attention must not be divided); light and dark since 25 Dec (owner; was always
   dark): the header's switch, own choice "theme:radar", never flipped = the live feed's choice, else the device's; colours = `light-dark()` pairs in the script's CSS; "Premium Feature" pill beside "Under development" (owner, 22 Dec). Below: six ways a story reaches a company. Example companies only, NEVER the owner's own list. To open Radar to everyone:
   remove the script tag. Readers on /radar count in Visitors since code 178 (STATS_PAGES + fresh.js). Drafts: project files radar/teaser/.
+- **Radar film on top of that preview (25 Dec, owner; docs/radar-video.js + docs/video/):** title, then the film (79 s, sound), below it the moving radar, "Six ways", the facts.
+  Four files, computer / phone x dark / light, the same film to the frame: a flipped light/dark switch or a turned phone opens the other file at the same second. Starts by itself without sound;
+  "Play with sound" = from the beginning; waits out of sight; data saver / less motion = waits for a tap. Phones: the round menu button is hidden only while the film runs in sight (it lay on it).
+  The page no longer moves by itself on opening. New film = same names + raise `V`; made with project files radar/video/source-v3/ (films the real radar.html). About 16 MB per full view, on GitHub Pages.
+  sw.js leaves .mp4 alone. Text: "Any company on NSE or BSE", never "anywhere else". Test: test/check-radar-film.mjs (Playwright, local, WebM stand-ins); the Safari check plays the real files.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
@@ -1682,6 +1687,7 @@ node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (no
 node test/check-radar-live.mjs     # Playwright: Radar's News tab, 9 screen sizes, the place you left, 70 companies, made-up matches
 node test/check-radar-place.mjs    # Playwright: Radar's "You left here" on two synced devices
 node test/check-radar-thread.mjs   # Playwright: Radar's Company tab (thread) + Watchlist lines, 5 screen sizes, made-up matches
+node test/check-radar-film.mjs     # Playwright: the film on the Radar preview: right file, sound, switch midway, nothing moves by itself
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
 node test/check-chat-switch.mjs    # Playwright: chat stays on screen from page to page
