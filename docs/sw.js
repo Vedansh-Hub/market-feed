@@ -23,7 +23,8 @@ self.addEventListener("fetch", e => {
   // One saved copy per file: the page adds ?t=… to feed.json to avoid caches.
   // Only the app itself is saved as "./"; other pages (the archive) keep their own entry.
   const isApp = url.pathname.endsWith("/") || url.pathname.endsWith("/index.html");
-  const key = url.pathname.endsWith("feed.json") ? new Request(url.origin + url.pathname)
+  // Scripts carry their version in the address (menu.js?v=…, tools/stamp-versions.mjs): one saved copy each, the newest.
+  const key = /(feed\.json|\.js)$/.test(url.pathname) ? new Request(url.origin + url.pathname)
     : req.mode === "navigate" ? new Request(isApp ? new URL("./", self.registration.scope) : url.origin + url.pathname)
     : req;
   // Pages (navigations) always ask GitHub "has this changed?" (a tiny 304 answer if not) instead of
