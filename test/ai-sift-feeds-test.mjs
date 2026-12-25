@@ -24,7 +24,7 @@ KEEP everything else, and KEEP whenever you can't tell (the next step reads the 
 
 Answer with only JSON: {"keep": [the numbers of the pieces to keep]}`;
 
-const d = await (await fetch("https://api.mktflash.in/reads/status?scored=1")).json();
+const d = await (await fetch("https://api.mktflash.in/reads/status?scored=1", { headers: { Authorization: `Bearer ${process.env.ADMIN_KEY || ""}` } })).json();
 const sifted = new Set([...READ_FEEDS.filter(f => f.sift).map(f => f.site), ...SWEEP_SITES.map(s => s.site)]);
 const direct = new Set(READ_FEEDS.filter(f => !f.sift).map(f => f.site)); direct.add("Swarajya");
 const rows = (d.scored || []).filter(([site]) => direct.has(site) && !sifted.has(site))

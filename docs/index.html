@@ -3107,7 +3107,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // saved every minute and on leaving. Used only when neither the hub nor the Worker's saved
   // copy can be reached (no internet), shown with the usual "saved headlines from…" label.
   const DEVICE_KEEP = 300; // …plus the Important and Notable ones: small, as it's saved every minute
-  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "noTime", "seenTime", "ai"];
+  const RAW_KEYS = ["id", "title", "link", "summary", "published", "site", "sources", "seen", "dateOnly", "noTime", "seenTime", "ai", "g"]; // g = the story it belongs to
   function saveDeviceCopy() {
     if (!byId.size) return;
     const all = [...byId.values()].sort((a, b) => b.date - a.date), keep = (it, i) => i < DEVICE_KEEP || it.ownHot || it.ownSoft;

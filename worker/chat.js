@@ -574,6 +574,9 @@ export class ChatRoom {
       const id = +b.id || 0, r = this.q("SELECT * FROM msgs WHERE id = ? AND deleted = 0", id)[0];
       const cid = String(b.cid || "").slice(0, 40), held = why => this.send(ws, { type: "held", cid, why });
       if (!r || r.hlc !== a.hlc || r.official) held("You can only edit your own messages.");
+      else if (this.meta("on") === false) held("Chat is paused by MKT Flash for now.");
+      else if (this.mutedUntil(a.hlc)) held("You're muted for now.");
+      else if (r.hidden) held("This message is hidden while MKT Flash looks at it.");
       else if (now - r.at > EDIT_OWN_MS) held("Messages can be edited for 15 minutes after sending.");
       else {
         const c = await checkPost(b.text, this.env?.ARCHIVE ? d1Of(this.env.ARCHIVE) : null, { env: this.env });

@@ -9,7 +9,7 @@
 import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./chat.js";
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
-import { syncAnswer } from "./sync.js";
+import { syncAnswer, syncTidy, syncProblem } from "./sync.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls } from "./aicost.js";
 import { tweetAnswer } from "./tweet.js";
@@ -364,8 +364,8 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "16 · 2026-12-25 (Radar: a company's history is kept; days nobody followed it are marked)"; // shown by /reads/status
-const CODE = "2026-12-24f (waking page: new headlines first, then marks and summaries of older ones)";
+const SIDE = "17 · 2026-12-25 (status pages locked, new sync codes limited, muted members can't edit)"; // shown by /reads/status
+const CODE = "2026-12-25a (headlines survive a restart, health check sees when the AI stops)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -373,7 +373,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 200; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 201; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -387,6 +387,7 @@ const FULL_LIST = 300;         // headlines in an answer without ?since (800 unt
 const HOT_DAYS = 3;            // …every Important / Notable one of today and the 2 days before (IST; owner, 24 Dec)
 const FULL_DAY = 864e5;        // …and, asked for right after (?rest=), everything of the last 24 hours
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
+const AI_QUIET_N = 5, AI_QUIET_MIN = 15; // /health: this many newest headlines without a rating, over this many minutes = the AI has stopped
 const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
 // Smarter reading: a feed that hasn't changed for a while is read less often,
 // and goes back to full speed the moment it changes.
@@ -399,7 +400,11 @@ const feedsFor = env => env?.MOCK_FEEDS ? FEEDS.map(f => ({ ...f, url: `${env.MO
 async function download(f, prev, env) {
   if (f.pib) { // PIB's Important releases: read from our own database, same answer shape as a web feed
     if (!env?.ARCHIVE) throw new Error("no archive database");
-    const bytes = new TextEncoder().encode(await pibFeedXml(d1(env.ARCHIVE))).buffer;
+    // The same time limit as a web feed: a stuck database must not hold up the round.
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout (own database)")), FEED_TIMEOUT); });
+    const xml = await Promise.race([pibFeedXml(d1(env.ARCHIVE)), late]).finally(() => clearTimeout(timer));
+    const bytes = new TextEncoder().encode(xml).buffer;
     return { bytes, hash: new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).join(","), etag: null, modified: null };
   }
   const headers = { "User-Agent": f.ua || "Mozilla/5.0 (personal RSS reader)" };
@@ -435,6 +440,7 @@ export class Hub {
     this.items = new Map();     // id -> headline (with `seen`)
     this.stories = new Map();   // story key -> id: one story in a site's feed and in its whole-site list (worker/lists.js)
     this.held = new Map();      // id -> new headline waiting for its AI work (shown once final; owner, 18 Dec)
+    this.unsaved = new Map();   // feed url -> { d, ids }: read, but some of its new headlines are still held (saveFeeds)
     this.v = "";                // version code of the list
     this.full = null;           // cached full answer (text)
     this.running = null;        // the refresh in progress
@@ -558,6 +564,19 @@ export class Hub {
     return JSON.stringify({ rows });
   }
 
+  // A feed is noted as read ("nothing new until it changes") only once every headline it brought is stored.
+  // Until 25 Dec it was noted at once: a restart during the AI work lost the held headlines until that feed
+  // changed again (hours for a quiet one such as RBI). Now the restarted hub simply reads the feed again.
+  saveFeeds() {
+    if (this.bundling) return; // a feed was just read and its news isn't stored yet (the next flush, within 50 ms)
+    for (const [url, { d, ids }] of this.unsaved) {
+      for (const id of ids) if (!this.held.has(id)) ids.delete(id);
+      if (ids.size) continue;
+      this.unsaved.delete(url);
+      this.sql.exec("INSERT OR REPLACE INTO feeds (url, etag, modified, hash) VALUES (?, ?, ?, ?)", url, d.etag || "", d.modified || "", d.hash);
+    }
+  }
+
   bump() { this.v = Date.now().toString(36) + this.items.size.toString(36); this.full = null; }
 
   // Newest arrival first (arrivedAt); arrived together = newest published first.
@@ -586,9 +605,11 @@ export class Hub {
         const list = [...(this.env.RATER ? [] : outFresh), ...outChanged, ...outQuiet];
         outFresh = []; outChanged = []; outQuiet = [];
         if (hold.length) this.holdUntilFinal(hold);
-        if (!list.length) return;
+        if (!list.length) { this.bundling = false; return this.saveFeeds(); }
         const rev = this.rev = Math.max(Date.now(), this.rev + 1); // always rising, even if the clock steps back
         for (const it of list) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+        this.bundling = false;
+        this.saveFeeds();
         this.trimMemory(); // the database keeps them for the archive
         this.bump();
         // Send everything that changed, quiet ones included: the version code covers them all,
@@ -605,7 +626,10 @@ export class Hub {
           return;
         }
         this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
-        this.sql.exec("INSERT OR REPLACE INTO feeds (url, etag, modified, hash) VALUES (?, ?, ?, ?)", f.url, d.etag || "", d.modified || "", d.hash);
+        this.bundling = true;
+        // Noted in the database by saveFeeds(), once what it brought is stored (headlines still held from its last read count too).
+        const waiting = this.unsaved.get(f.url)?.ids || new Set();
+        this.unsaved.set(f.url, { d: { etag: d.etag, modified: d.modified, hash: d.hash }, ids: waiting });
         const seenAt = new Date(Date.now()).toISOString(); // when THIS feed's news arrived
         if (f.pick && !this.listFrom.has(f.url)) {
           this.listFrom.set(f.url, now);
@@ -616,7 +640,7 @@ export class Hub {
           if (!it.published) continue; // undated: skipped, never stamped "now"
           const same = this.stories.get(storyKey(it)); // this site's other feed had it, perhaps under another id
           if (same) it.id = same;
-          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (!h.summary && it.summary) h.summary = it.summary; continue; } // waiting for its AI work: not new again
+          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (!h.summary && it.summary) h.summary = it.summary; waiting.add(it.id); continue; } // waiting for its AI work: not new again
           const had = this.items.get(it.id);
           // Older than the live list but already in the archive: not new (don't stamp it "seen now").
           if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
@@ -644,8 +668,8 @@ export class Hub {
           it.seen = fillIn || (firstRead && !f.pick) || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
           timeFromSeen(it); // SEBI (date only): its time = when we first saw it
           delete it.fast;
-          if (fillIn && this.env.RATER) { this.held.set(it.id, it); (this.back ??= []).push(it); continue; } // rated like any other, then added in its place
-          if (it.seen && this.env.RATER) this.held.set(it.id, it); // shown once final (holdUntilFinal)
+          if (fillIn && this.env.RATER) { this.held.set(it.id, it); waiting.add(it.id); (this.back ??= []).push(it); continue; } // rated like any other, then added in its place
+          if (it.seen && this.env.RATER) { this.held.set(it.id, it); waiting.add(it.id); } // shown once final (holdUntilFinal)
           else this.items.set(it.id, it);
           if (it.seen) { fresh.push(it); outFresh.push(it); } else { quiet.push(it); outQuiet.push(it); } // new feed's old headlines: "seen": null, added quietly
         }
@@ -688,6 +712,18 @@ export class Hub {
   // when news has stopped (no new headline for longer than the quietest normal gap, measured
   // on real headlines: <=8 min 7am-midnight IST, up to ~1 h at night) or when a source has
   // been failing for over an hour; the body says what's wrong.
+  // Also 503 when the AI has stopped (key out of credit, daily cap used up, Anthropic down): headlines then go out
+  // plain. Sign: the newest AI_QUIET_N headlines all came out without a rating, over at least AI_QUIET_MIN minutes
+  // (repeats aside, they are never rated; in normal running every headline has one: 442 of 442 on 25 Dec).
+  aiProblem(now) {
+    if (!this.env.RATER) return null;
+    const since = new Date(now - 6 * 3600e3).toISOString(), until = new Date(now - 2 * 60e3).toISOString(); // a late answer may still come
+    const list = [...this.items.values()].filter(it => it.seen && it.seen > since && it.seen < until && !it.g).sort((a, b) => (a.seen < b.seen ? 1 : -1));
+    const n = list.findIndex(it => it.ai?.l), plain = n < 0 ? list : list.slice(0, n);
+    if (plain.length < AI_QUIET_N) return null;
+    const mins = Math.round((now - Date.parse(plain.at(-1).seen)) / 60000);
+    return mins >= AI_QUIET_MIN ? `AI has stopped: the newest ${plain.length} headlines have no rating (${mins} min). Check the credit and limits in the Anthropic Console` : null;
+  }
   healthAnswer() {
     const now = Date.now(), ist = new Date(now + 5.5 * 3600e3), h = ist.getUTCHours(), weekend = [0, 6].includes(ist.getUTCDay());
     const limitMin = +this.env.HEALTH_LIMIT_MIN || (h < 7 ? 120 : weekend ? 60 : 30);
@@ -700,7 +736,8 @@ export class Hub {
       const mins = st.failedSince ? Math.round((now - st.failedSince) / 60000) : 0;
       const name = `${f.site} ${f.pick ? "whole site" : f.section} (${mins} min)`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
     const stale = ageMin !== null && ageMin > limitMin;
-    const problems = [...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];
+    const ai = this.aiProblem(now);
+    const problems = [...(ai ? [ai] : []), ...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];
     return new Response(JSON.stringify({ ok: !problems.length, problems, newestHeadlineSeenMinAgo: ageMin, limitMin, failingNow, feeds: this.feeds.length, code: `${CODE_SEQ} · ${CODE}`, checkedAt: new Date(now).toISOString() }, null, 1),
       { status: problems.length ? 503 : 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
   }
@@ -744,7 +781,8 @@ export class Hub {
   // readers only ever see "+1 source"; it is never rated or summarised; (3) Opus rating + Haiku tags; (4) red/bronze:
   // the article summary (Sonnet / Haiku). Released with `seen` = release time (⚡ stays honest). Safety limit
   // HOLD_MAX (30 s): whatever isn't finished goes out as it is and later answers update it live (applyAi/applySummary).
-  // A hub restart loses held ones; they aren't stored yet, so the next feed read finds them again as new.
+  // A hub restart loses held ones; they aren't stored yet and their feed isn't noted as read (saveFeeds), so the
+  // next feed read finds them again as new.
   holdUntilFinal(list, max = +this.env.HOLD_MAX_MS || HOLD_MAX) {
     for (const it of list) this.held.set(it.id, it);
     const limit = setTimeout(() => this.release(list), max);
@@ -857,6 +895,7 @@ export class Hub {
     if (!out.length && !off.length) return 0;
     const rev = this.rev = Math.max(Date.now(), this.rev + 1);
     for (const it of [...out, ...off]) this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    this.saveFeeds();
     if (!out.length) return 0;
     this.trimMemory();
     this.bump();
@@ -1366,6 +1405,7 @@ const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").spl
 // Bulk data addresses → their kind for the scraping guard (see the entry's fetch).
 const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/alt": "alt" };
 const ARCHIVE_DAY_MAX = 1500;
+const SYNC_NEW_MAX = 40; // new sync codes from one address per IST day (var SYNC_NEW_MAX)
 async function guardCount(env, ip, kind, cf) {
   const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "" });
   const r = await statsDO(env).fetch("https://stats/guard?" + q, { method: "POST", headers: { "CF-Connecting-IP": ip } });
@@ -1408,6 +1448,13 @@ async function viaEdgeCache(request, env, ctx, url) {
   }
   return new Response(body, res);
 }
+// The long status answers (scores, every feed's timing, device counts) need the Console's key; everyone else gets a
+// short one, enough to see that things run (25 Dec, Opus 5.6 review). Wrong keys count against the admin limit.
+async function hasKey(request, env, ip) {
+  if (!request.headers.get("Authorization") || await overLimit(env.LIMIT_ADMIN, ip)) return false;
+  return (await adminOk(request, env)) === "ok";
+}
+const pick = (o, test) => Object.fromEntries(Object.entries(o).filter(([k]) => test.test(k)));
 const refuse = (status, text, origin) => stamp(new Response(text, { status, headers: { "Cache-Control": "no-store", "Retry-After": "60" } }), origin);
 
 export default {
@@ -1446,6 +1493,16 @@ export default {
           }
         } else if (!url.searchParams.has("last")) ctx.waitUntil(guardCount(env, ip, bulk, request.cf).catch(() => {}));
       }
+    }
+    if (url.pathname === "/stats") {
+      const st = await (await toHub(env, new Request("https://hub/stats"))).json().catch(() => ({}));
+      return stamp(json(JSON.stringify(await hasKey(request, env, ip) ? st : pick(st, /^(code|collectingSince|rounds|slowestFeedBehindFastOnes_ms|roundsWithASlowFeed_pct)$/), null, 1)), origin);
+    }
+    if (url.pathname === "/health") { // the hub's answer + the shared database's sync records
+      const h = await (await toHub(env, new Request("https://hub/health"))).json();
+      const p = env.ARCHIVE ? await syncProblem(d1(env.ARCHIVE)).catch(() => null) : null;
+      if (p) { h.ok = false; h.problems.push(p); }
+      return stamp(new Response(JSON.stringify(h, null, 1), { status: h.ok ? 200 : 503, headers: { "Content-Type": "application/json; charset=utf-8" } }), origin);
     }
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     // Site analytics (20 Dec, worker/stats.js): side pages keep a sleeping connection (/live/ws?p=), the live feed
@@ -1493,7 +1550,10 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try {
         const db = d1(env.ARCHIVE);
-        if (url.pathname === "/pib/status") return stamp(json(JSON.stringify(await pibStatus(db))), origin);
+        if (url.pathname === "/pib/status") {
+          const st = await pibStatus(db);
+          return stamp(json(JSON.stringify(await hasKey(request, env, ip) ? st : pick(st, /^(releases|important|summaries|briefs|pib_last_\w+|pib_\w+_error)$/))), origin);
+        }
         // Open /pib pages ask every minute (19 Dec): one D1 read per location per 30 s, the rest from the edge cache.
         const sq = url.searchParams.get("q");
         const key = `https://edge-cache.mktflash.in/pib?${url.searchParams.has("brief") ? "brief=1" : sq != null ? "q=" + encodeURIComponent(sq.slice(0, 100).trim().toLowerCase()) : "d=" + encodeURIComponent(url.searchParams.get("d") || "")}`;
@@ -1511,7 +1571,7 @@ export default {
       try {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/reads/status") {
-          const st = await readsStatus(db, url.searchParams);
+          const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
           st.side = SIDE; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
           return stamp(json(JSON.stringify(st)), origin);
@@ -1531,7 +1591,10 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try {
         const db = d1(env.ARCHIVE);
-        if (url.pathname === "/alt/status") return stamp(json(JSON.stringify(await altStatus(db))), origin);
+        if (url.pathname === "/alt/status") {
+          const st = await altStatus(db);
+          return stamp(json(JSON.stringify(await hasKey(request, env, ip) ? st : { series: Object.keys(st.series).length, ...pick(st, /^alt_(err_\w+|changed)$/) })), origin);
+        }
         const last = url.searchParams.has("last"); // tiny "anything new?" answer for the live page's Signals icon (21 Dec)
         const key = "https://edge-cache.mktflash.in/alt" + (last ? "?last=1" : "");
         const hit = await caches.default.match(key).catch(() => null);
@@ -1558,7 +1621,14 @@ export default {
     if (url.pathname === "/sync") {
       if (!env.ARCHIVE) return refuse(503, "Sync is not available right now.", origin);
       try {
-        const res = await syncAnswer(d1(env.ARCHIVE), request, url);
+        const res = await syncAnswer(d1(env.ARCHIVE), request, url, { newPerDay: +env.SYNC_NEW_DAY || undefined,
+          // A small allowance of NEW codes per address a day (phone networks put many people behind one address). Stats down = allowed.
+          mayCreate: env.STATS ? async () => {
+            const n = await guardCount(env, ip, "sync", request.cf).catch(() => 0);
+            if (n <= (+env.SYNC_NEW_MAX || SYNC_NEW_MAX)) return true;
+            ctx.waitUntil(guardCount(env, ip, "capped", request.cf).catch(() => {}));
+            return false;
+          } : null });
         // Something was saved: tell this code's other open devices at once (instant sync rooms).
         const m = res.headers.get("X-Sync-Changed");
         if (m && env.SYNCROOM) {
@@ -1619,7 +1689,11 @@ export default {
     if (url.pathname.startsWith("/push/")) {
       if (!env.PUSH) return refuse(503, "Notifications are not available right now.", origin);
       try {
-        if (url.pathname === "/push/key" || url.pathname === "/push/status") return stamp(await pusher(env).fetch("https://push" + url.pathname.slice(5)), origin);
+        if (url.pathname === "/push/status") {
+          const st = await (await pusher(env).fetch("https://push/status")).json();
+          return stamp(json(JSON.stringify(await hasKey(request, env, ip) ? st : { waiting: st.waiting, lastError: st.lastError })), origin);
+        }
+        if (url.pathname === "/push/key") return stamp(await pusher(env).fetch("https://push" + url.pathname.slice(5)), origin);
         if (request.method !== "POST" || !["/push/sub", "/push/unsub", "/push/test"].includes(url.pathname)) return refuse(404, "not here", origin);
         const text = await request.text();
         if (text.length > 4000) return refuse(413, "too big", origin);
@@ -1651,6 +1725,9 @@ export default {
     const minute = new Date(event.scheduledTime).getUTCMinutes();
     if (minute % SAVE_EVERY === 0) ctx.waitUntil(saveCopy(env).catch(() => {}));
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
+    // Sync records: once a day (3:47 AM IST) forget codes unused for a year and note the total size (worker/sync.js).
+    if (env.ARCHIVE && minute === 17 && new Date(event.scheduledTime).getUTCHours() === 22)
+      ctx.waitUntil(syncTidy(d1(env.ARCHIVE)).then(l => console.log("sync records:", JSON.stringify(l))).catch(e => console.log("sync tidy failed:", e.message)));
     // PIB (19 Dec): today's releases every 5 min by day / 30 min at night, else one past day of the
     // backfill. Switch off with the var PIB_OFF = "1". The AI (Haiku: Important + tags, summaries, daily brief) is ON
     // since 19 Dec (owner: "build 1 to 5"); var PIB_AI = "0" switches it off.

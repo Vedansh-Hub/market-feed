@@ -48,6 +48,20 @@ for (const p of ["/pib/status", "/reads/status", "/alt/status", "/pib/rss"]) {
   const r = await call(p);
   ok(r.status !== 403, `${p} without Origin → still open (${r.status})`);
 }
+// 3b. Without the Console's key the status pages give only a short answer; the long one needs it.
+{
+  const KEY = "k".repeat(24); env.ADMIN_KEY = KEY;
+  sql.exec("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
+  sql.exec("INSERT OR REPLACE INTO meta VALUES ('reads_secret', 'x'), ('pib_last_ok', 'now'), ('pib_secret', 'x'), ('alt_pdf_used', 'x')");
+  const auth = { Authorization: "Bearer " + KEY }, text = async (p, h) => (await call(p, h)).text();
+  for (const [p, secret] of [["/reads/status", "reads_secret"], ["/pib/status", "pib_secret"], ["/alt/status", "alt_pdf_used"]]) {
+    const open = await text(p), wrong = await text(p, { Authorization: "Bearer " + "z".repeat(24) }), full = await text(p, auth);
+    ok(!open.includes(secret) && !wrong.includes(secret) && full.includes(secret), `${p}: details only with the key`);
+  }
+  const s = JSON.parse(await text("/reads/status?scored=1"));
+  ok(!s.scored && !!s.side && Array.isArray(JSON.parse(await text("/reads/status?scored=1", auth)).scored), "/reads/status?scored=1 lists the scores only with the key; the code label stays public");
+  ok(!JSON.parse(await text("/reads/status?site=X")).rows, "/reads/status?site= needs the key too");
+}
 // 4. Other sites stay refused as before.
 ok((await call("/archive", { Origin: "https://copycat.example" })).status === 403, "another website's Origin → 403 (as before)");
 // 5. robots.txt on the API host: no crawling.
@@ -62,6 +76,14 @@ ok((await call("/archive", ORIGIN, "8.8.8.8")).status !== 429, "another address 
 statsDown = true;
 ok((await call("/archive", ORIGIN, "9.9.9.9")).status !== 429, "Stats unreachable → Archive answered anyway (no cap)");
 statsDown = false;
+// 7b. New sync codes: an allowance per address a day; codes that exist always work.
+{
+  env.SYNC_NEW_MAX = "2";
+  const make = async (i, ip, create = true) => { const r = await w.fetch(new Request("https://api.mktflash.in/sync", { method: "POST", headers: { "CF-Connecting-IP": ip, ...ORIGIN }, body: JSON.stringify({ k: String(i).repeat(64), create, f: { "set:view": { v: "key", t: Date.now() + i } } }) }), env, ctx); await Promise.all(waits.splice(0)); return r.status; };
+  const got = [await make(1, "7.7.7.7"), await make(2, "7.7.7.7"), await make(3, "7.7.7.7")];
+  ok(got.join() === "200,200,429", `new sync codes: 2 made, the 3rd refused (${got})`);
+  ok(await make(1, "7.7.7.7", false) === 200 && await make(4, "6.6.6.6") === 200, "a code that exists still syncs from there; another address can still make one");
+}
 // 8. Heavy users report: tags (never the address), counts per kind, capped and refused.
 const rep = S.report();
 const top = rep.heavy[0], all = JSON.stringify(rep.heavy);

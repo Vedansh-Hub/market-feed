@@ -15,12 +15,16 @@ const SCHEMA = "CREATE TABLE IF NOT EXISTS sync (k TEXT PRIMARY KEY, doc TEXT NO
 const MAX_BODY = 300_000;          // one upload (characters)
 const MAX_DOC = 1_500_000;         // a whole synced record (~2,000 bookmarks)
 const KEEP_DELETED_DAYS = 90;      // forgotten bookmarks are remembered this long, so old copies can't bring them back
+const NEW_PER_DAY = 2000;          // new sync codes a day from everybody together (var SYNC_NEW_DAY); a safety stop, not a target
+const FULL_AT = 3e9;               // all records together (characters): no new codes beyond this (the database holds 10 GB at most)
+const UNUSED_DAYS = 365;           // a code no device has used for a year is deleted (owner, 25 Dec)
+const TOUCH_EVERY = 7 * 864e5;     // a device that only reads still counts as use: noted at most once a week
 const PAPER_DAYS = 14;             // reading place kept for this many papers (the same number in docs/sync.js)
 const FIELD = /^(set:[a-zA-Z]{1,30}|nb:.{1,600}|read|paper:\d{4}-\d{2}-\d{2}|paperDone)$/;
 
 let schemaReady = false;
 async function ensure(db) {
-  if (!schemaReady) { await db.batch([[SCHEMA, []]]); schemaReady = true; }
+  if (!schemaReady) { await db.batch([[SCHEMA, []], ["CREATE INDEX IF NOT EXISTS sync_created ON sync (created)", []], ["CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)", []]]); schemaReady = true; }
 }
 
 // Today's paper (23 Dec, owner): one field per day, { at: card you're on, p: its number, t: when you moved there,
@@ -79,8 +83,29 @@ export function changesSince(doc, since) {
 
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
+// Once a day (the Worker's timer): forget codes nobody used for a year, and note how much is stored.
+export async function syncTidy(db, now = Date.now()) {
+  await ensure(db);
+  await db.batch([["DELETE FROM sync WHERE touched < ?", [now - UNUSED_DAYS * 864e5]]]);
+  const size = (await db.all("SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(doc)), 0) AS size FROM sync"))[0];
+  await db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('sync_size', ?)", [String(size.size)]]]);
+  return size;
+}
+// For /health: a warning well before new codes are refused.
+export async function syncProblem(db) {
+  const v = +(await db.all("SELECT v FROM meta WHERE k = 'sync_size'"))[0]?.v || 0;
+  return v > FULL_AT / 2 ? `sync records use ${(v / 1e9).toFixed(1)} GB (no new codes beyond ${FULL_AT / 1e9} GB)` : null;
+}
+async function roomForNew(db, now, max) {
+  const day = Math.floor((now + 330 * 60e3) / 864e5) * 864e5 - 330 * 60e3; // midnight IST
+  const [n, size] = await Promise.all([db.all("SELECT COUNT(*) AS n FROM sync WHERE created >= ?", day), db.all("SELECT v FROM meta WHERE k = 'sync_size'")]);
+  return n[0].n < max && (+size[0]?.v || 0) < FULL_AT;
+}
+
 // GET /sync?k=&since=  ·  POST /sync  {k, since, f, create}
-export async function syncAnswer(db, request, url) {
+// `mayCreate` = the Worker's check that this address hasn't made too many new codes today. Only NEW codes are
+// limited: a code that exists always works.
+export async function syncAnswer(db, request, url, { mayCreate = null, newPerDay = NEW_PER_DAY } = {}) {
   await ensure(db);
   let k, since, patch = null, create = false, device = "";
   if (request.method === "POST") {
@@ -95,10 +120,12 @@ export async function syncAnswer(db, request, url) {
 
   for (let attempt = 0; attempt < 4; attempt++) {
     let wrote = false;
-    const row = (await db.all("SELECT doc, rev FROM sync WHERE k = ?", k))[0];
+    const row = (await db.all("SELECT doc, rev, touched FROM sync WHERE k = ?", k))[0];
     if (!row && !create) return reply({ error: "not found" }, 404);
     const doc = row ? JSON.parse(row.doc) : { f: {}, m: 0 };
     const now = Date.now();
+    if (!row && !attempt && (!(await roomForNew(db, now, newPerDay)) || (mayCreate && !(await mayCreate()))))
+      return reply({ error: "Too many new sync codes today. Please try again tomorrow." }, 429);
     if (patch && Object.keys(patch).length || !row) {
       const changed = mergeFields(doc, patch || {}, now);
       if (changed || !row) {
@@ -116,6 +143,7 @@ export async function syncAnswer(db, request, url) {
         }
       }
     }
+    if (row && !wrote && now - row.touched > TOUCH_EVERY) await db.batch([["UPDATE sync SET touched = ? WHERE k = ?", [now, k]]]);
     const res = reply({ m: doc.m || 0, f: changesSince(doc, since) });
     if (wrote) { res.headers.set("X-Sync-Changed", String(doc.m || 0)); res.headers.set("X-Sync-Key", k); res.headers.set("X-Sync-From", device); }
     return res;

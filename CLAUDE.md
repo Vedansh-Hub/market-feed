@@ -85,6 +85,13 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   (`QUIET_FAST` 10 s / `QUIET_SLOW` 60 s) until they change. `/tick` is the
   cron's entry (404 from outside). Local test: `wrangler dev --local --var
   MOCK_FEEDS:<url>` with a stand-in RSS server (`feedsFor(env)`).
+- **Fixes from the Opus 5.6 review (25 Dec, owner: "let's start the fixes"; Worker code 201, SIDE 17):** (1) `/stats` and /reads, /pib, /alt, /push
+  `/status` give everyone only a SHORT answer (runs or not, last errors, code label, `side`); the long one needs the Console key (`hasKey`: Authorization Bearer),
+  also `/reads/status?scored=1` and `?site=`. `?q=words` stays open (state, why, score of ≤10 pieces). `/health` stays open. (2) Sync: 40 NEW codes a day per address
+  (`SYNC_NEW_MAX`), 2,000 a day in all, none beyond 3 GB; a code unused for a year is deleted (`syncTidy`, 3:47 AM IST; reading counts as use); /health warns at half.
+  Codes that exist are never limited. (3) A feed is noted as read only once its held headlines are stored (`saveFeeds`): a restart no longer loses them. (4) `RAW_KEYS`
+  includes `g`: any new field of a headline the page needs must go in there too. (5) No chat edits while muted, paused or hidden. (6) /health = 503 "AI has stopped" when the
+  newest 5+ headlines over 15+ min have no rating (`aiProblem`). Tests: check-held.mjs, check-guard, check-sync, check-chat-room.
 - **Deploying hub changes (lessons of 16 Dec):** (1) A busy hub is never
   swapped for new code by itself (cron + live connections keep it alive).
   Every request carries the Worker's `CODE_SEQ`; a hub on a lower number
@@ -1676,6 +1683,7 @@ node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs i
 node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
 node test/check-wake.mjs      # Playwright + real Hub: a waking page gets new headlines first, then marks on older ones
+node test/check-held.mjs      # a restart loses no held headline; /health sees when the AI stops (real Hub, node:sqlite)
 node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)

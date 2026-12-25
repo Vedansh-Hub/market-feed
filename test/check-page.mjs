@@ -18,4 +18,6 @@ for (const file of ["docs/sync.js", "docs/syncpanel.js", "docs/sw.js", "docs/sha
   try { new Function(await readFile(file, "utf8")); console.log(`${file} OK`); }
   catch (e) { console.error(`${file} has an error:`, e.message); bad = true; }
 }
+// The copy a page keeps when you leave it must hold each headline's story link (`g`): without it repeats showed separately again (25 Dec).
+if (!/RAW_KEYS = \[[^\]]*"g"[^\]]*\]/.test(await readFile("docs/index.html", "utf8"))) { console.error("docs/index.html: the saved copy leaves out the story link (RAW_KEYS needs \"g\")"); bad = true; }
 if (bad) process.exit(1);

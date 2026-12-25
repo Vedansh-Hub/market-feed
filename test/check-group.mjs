@@ -60,7 +60,7 @@ check(n === 2 && pushed.length === 2, "changed headlines are pushed again");
 {
   const mk = () => {
     const hub = Object.create(Hub.prototype);
-    Object.assign(hub, { items: new Map(), held: new Map(), rev: 0, v: "", sql: { exec: () => ({ toArray: () => [] }) }, bump() {}, trimMemory() {}, pushed: [] });
+    Object.assign(hub, { items: new Map(), held: new Map(), unsaved: new Map(), rev: 0, v: "", sql: { exec: () => ({ toArray: () => [] }) }, bump() {}, trimMemory() {}, pushed: [] });
     hub.push = l => hub.pushed.push(...l.map(x => ({ id: x.id, g: x.g, l: x.ai?.l, s: x.ai?.s })));
     return hub;
   };

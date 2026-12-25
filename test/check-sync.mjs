@@ -2,7 +2,7 @@
 //   node test/check-sync.mjs
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { syncAnswer, mergeFields, mergePaper, SyncRoom } from "../worker/sync.js";
+import { syncAnswer, syncTidy, syncProblem, mergeFields, mergePaper, SyncRoom } from "../worker/sync.js";
 
 const sql = new DatabaseSync(":memory:");
 const db = {
@@ -47,6 +47,25 @@ ok(Object.keys(after[1].f).length === 2 && new Set(Object.values(after[1].f).map
 const doc = { f: { "nb:old": { v: null, t: 1, s: 1 } }, m: 1 };
 mergeFields(doc, {}, Date.now());
 ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
+// Limits on NEW codes (25 Dec): everyone together per day, the total size, and a year without use.
+{
+  const make = async (key, o) => { const u = new URL("https://x/sync"); return (await syncAnswer(db, new Request(u, { method: "POST", body: JSON.stringify({ k: key, create: true, f: { "set:view": { v: "key", t: Date.now() } } }) }), u, o)).status; };
+  ok(await make("1".repeat(64), { newPerDay: 1 }) === 429 && await make(k, { newPerDay: 1 }) === 200, "daily total reached: no new code, an existing one still works");
+  ok(await make("1".repeat(64), { mayCreate: async () => false }) === 429 && await make("1".repeat(64)) === 200, "the Worker's per-address check decides on new codes");
+  const old = Date.now() - 366 * 864e5, tenDays = Date.now() - 10 * 864e5, touched = key => sql.prepare("SELECT touched FROM sync WHERE k = ?").get(key)?.touched;
+  sql.prepare("INSERT INTO sync VALUES (?, '{}', 1, ?, ?)").run("d".repeat(64), old, old);
+  sql.prepare("UPDATE sync SET touched = ?, created = ? WHERE k = ?").run(tenDays, old, "1".repeat(64));
+  await get(0, "1".repeat(64));
+  ok(touched("1".repeat(64)) > Date.now() - 60e3, "only reading counts as use too");
+  await syncTidy(db);
+  ok(!touched("d".repeat(64)) && touched(k) && touched("1".repeat(64)), "a code unused for a year is deleted, others stay");
+  ok(await syncProblem(db) === null, "small records: no warning");
+  sql.exec("UPDATE meta SET v = '2000000000' WHERE k = 'sync_size'");
+  ok(/sync records/.test(await syncProblem(db)) && await make("2".repeat(64)) === 200, "half full: a warning, still open");
+  sql.exec("UPDATE meta SET v = '3000000001' WHERE k = 'sync_size'");
+  ok(await make("3".repeat(64)) === 429, "full: no new codes");
+  sql.exec("DELETE FROM meta"); sql.prepare("DELETE FROM sync WHERE k <> ?").run(k);
+}
 // A save is flagged so the Worker can tell the room (with who made it).
 {
   const r = await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify({ k, d: "phone1", f: { "set:view": { v: "large", t: Date.now() } } }) }), new URL("https://x/sync"));

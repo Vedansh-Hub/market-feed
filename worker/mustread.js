@@ -1218,17 +1218,18 @@ export async function readsSearch(db, q, c) {
   return { q: ws.join(" "), items, total, cap: READS_SEARCH_CAP };
 }
 // For checks (no secrets): counts, each feed's last read, last AI error.
-export async function readsStatus(db, params) {
+// `full` = the asker has the Console's key; without it only the short answer (25 Dec: the long one gave away every score).
+export async function readsStatus(db, params, full = true) {
   await readsSchema(db);
   // ?q=words: look up pieces by title (any state), to explain why one was dropped or how it scored.
   const q = (params && params.get && params.get("q") || "").trim().slice(0, 80);
   // ?scored=1: every piece Opus scored in the last 14 days (site, title, start of the description, score), for tests.
-  if (params && params.get && params.get("scored")) {
+  if (full && params && params.get && params.get("scored")) {
     const rows = await db.all("SELECT site, title, descr, score FROM reads WHERE state = 'done' AND score IS NOT NULL AND seen >= ? ORDER BY rowid DESC LIMIT 3000",
       new Date(Date.now() - 14 * 864e5).toISOString());
     return { scored: rows.map(r => [r.site, r.title, (r.descr || "").slice(0, 240), r.score]) };
   }
-  const siteQ = params && params.get && params.get("site");
+  const siteQ = full && params && params.get && params.get("site");
   if (siteQ) { // one source's pieces of the last 3 days: state/why counts + the newest 40 (owner's look-ups)
     const since = new Date(Date.now() - 3 * 864e5).toISOString();
     const by = await db.all("SELECT state, why, COUNT(*) AS n FROM reads WHERE site = ? AND seen >= ? GROUP BY state, why", siteQ, since);
@@ -1239,11 +1240,13 @@ export async function readsStatus(db, params) {
     const words = q.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(0, 6);
     if (words.length) {
       const rows = await db.all("SELECT id, site, title, link, day, state, why, score, pay, ai, seen FROM reads WHERE " + words.map(() => "lower(title) LIKE ?").join(" AND ") + " ORDER BY rowid DESC LIMIT 10", ...words.map(w => "%" + w + "%"));
+      if (!full) return { q, found: rows.map(({ site, title, day, state, why, score }) => ({ site, title, day, state, why, score })) };
       return { q, found: rows.map(r => ({ ...r, ai: r.ai ? JSON.parse(r.ai) : null })) };
     }
   }
   const n = (await db.all("SELECT state, COUNT(*) AS n FROM reads GROUP BY state")).reduce((o, r) => (o[r.state] = r.n, o), {});
   const shown = (await db.all(`SELECT COUNT(*) AS n FROM reads WHERE state = 'done' AND ${SHOWN}`, 6))[0].n;
+  if (!full) return { ...n, shown };
   const m = Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k LIKE 'reads_%' ORDER BY k")).map(r => [r.k, r.v]));
   const recent = (await db.all("SELECT score, site, title FROM reads WHERE state = 'done' ORDER BY rowid DESC LIMIT 40")).map(r => [r.score, r.site, r.title.slice(0, 90)]);
   const points = (await db.all("SELECT CASE WHEN bst LIKE 'b:%' THEN 'batch' ELSE bst END AS s, COUNT(*) AS n FROM reads WHERE bst IS NOT NULL GROUP BY s")).reduce((o, r) => (o[r.s] = r.n, o), {});

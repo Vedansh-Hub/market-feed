@@ -30,7 +30,7 @@ const MAX_PER_IP = 250;          // like the hub's live connections (mobile netw
 // Scraping guard (21 Dec, owner): requests for the bulk data (Archive, PIB, Insights, Paper, Signals) are
 // counted per address per IST day, so the Console can show "heavy users" and the Worker can cap the Archive.
 // The address itself is never stored: only a short SHA-256 tag, the country and the network's name.
-export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "capped", "refused"];
+export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "sync", "capped", "refused"]; // sync = new sync codes made (worker/sync.js)
 const GUARD_DAYS = 7;            // heavy-user counts kept
 
 const IST = 5.5 * 3600e3;
@@ -206,6 +206,7 @@ export class Stats {
   heavy(day, limit = 15) {
     const by = new Map();
     for (const r of this.rows("SELECT h, k, n, cc, net FROM guard WHERE day = ?", day)) {
+      if (r.k === "sync") continue; // ordinary readers turning sync on, not bulk use
       if (!by.has(r.h)) by.set(r.h, { h: r.h, cc: r.cc, net: r.net, total: 0, k: {} });
       const x = by.get(r.h); x.k[r.k] = r.n;
       if (r.k !== "capped" && r.k !== "refused") x.total += r.n;

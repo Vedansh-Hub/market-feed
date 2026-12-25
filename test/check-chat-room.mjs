@@ -326,6 +326,16 @@ ok(ed?.id === toEdit.id && ed.text === "Nifty up 1.2% @Quinn" && ed.edited === 1
 await room.webSocketMessage(q1, JSON.stringify({ t: "edit", id: toEdit.id, text: "hacked", cid: "e2" }));
 ok(q1.got.at(-1).type === "held" && (await join(null)).got[0].msgs.find(m => m.id === toEdit.id).text === "Nifty up 1.2% @Quinn", "nobody can edit someone else's message");
 
+await adminPost({ action: "mute", handle: p1.att.handle, hours: 1 });
+await room.webSocketMessage(p1, JSON.stringify({ t: "edit", id: toEdit.id, text: "while muted", cid: "e3" }));
+const mutedEdit = p1.got.at(-1);
+await adminPost({ action: "unmute", handle: p1.att.handle });
+ok(mutedEdit.type === "held" && /muted/.test(mutedEdit.why) && (await join(null)).got[0].msgs.find(m => m.id === toEdit.id).text === "Nifty up 1.2% @Quinn", "a muted member can't edit either");
+await adminPost({ action: "on", on: false });
+await room.webSocketMessage(p1, JSON.stringify({ t: "edit", id: toEdit.id, text: "while paused", cid: "e4" }));
+ok(p1.got.at(-1).type === "held" && /paused/.test(p1.got.at(-1).why), "no edits while the chat is paused");
+await adminPost({ action: "on", on: true });
+
 // ---- Search, slow mode (owner, 18 Dec) ----
 const finder = await join(null);
 await room.webSocketMessage(finder, JSON.stringify({ t: "search", q: "nifty 1.2%" }));

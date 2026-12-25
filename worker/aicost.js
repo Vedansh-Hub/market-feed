@@ -6,7 +6,9 @@
 
 // $ per million tokens: [input, output, cache read]. Cache writes: 5-minute = 1.25 x input, 1-hour = 2 x input.
 export const PRICE = {
+  "claude-opus-5-6": [4, 20, 0.2],
   "claude-opus-5-5": [4, 20, 0.2],
+  "claude-sonnet-5-6": [2, 10, 0.1],
   "claude-sonnet-5-5": [2, 10, 0.1],
   "claude-haiku-5-5": [0.1, 0.5, 0.01],
 };
