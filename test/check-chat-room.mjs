@@ -43,6 +43,8 @@ put({ id: "a3", published: "2026-12-18T07:00:00Z", title: "Rates cut", site: "Mi
 ok(!await linkOf("https://www.pib.gov.in/PressReleasePage.aspx?PRID=999999") && !await linkOf("https://www.pib.gov.in/other.aspx"), "an unknown release or another PIB page is held");
 l = await linkOf("https://mktflash.in/pib?d=2026-12-24#brief"); ok(/24 Dec 2026/.test(l?.title) && l.url === "https://mktflash.in/pib?d=2026-12-24#brief" && l.s === "• Containers: a scheme\n• Steel: a duty", "the day's PIB brief");
 ok(!await linkOf("https://mktflash.in/pib?d=2026-01-01#brief"), "a day without a brief is held");
+arch.prepare("INSERT INTO pib_brief VALUES ('2026-12-23', ?, 14, '')").run(JSON.stringify(Array.from({ length: 14 }, (_, i) => `Point ${i + 1}: ${"a long sentence with figures ".repeat(10)}`)));
+l = await linkOf("https://mktflash.in/pib?d=2026-12-23#brief"); ok(l.s.split("\n").length === 14, "a long brief: all 14 points, nothing cut");
 l = await linkOf("Read this https://www.livemint.com/opinion/copper-1.html?utm=x"); ok(l?.title === "Why copper matters" && l.site === "Insights · Mint" && l.s === "• Copper is short.\n• Mines take years.", "an Insights pick with its key points");
 put({ id: "a5", published: "2026-12-18T07:00:00Z", title: "Why copper matters", site: "Livemint", link: "https://www.livemint.com/opinion/copper-1.html" });
 l = await linkOf("https://www.livemint.com/opinion/copper-1.html"); ok(l.site === "Livemint" && l.s?.startsWith("• Copper"), "on the feed too, without Highlights: the key points come along");

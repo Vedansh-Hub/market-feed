@@ -982,6 +982,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   each is looked up in our data and the card's title is ours, never the member's. Everything else stays blocked. Posts as MKT Flash become cards too (another link stays as typed).
   **Highlights on the card (owner, same day; SIDE 13):** `link.s` = the text already written for that item (Important/Notable headline, Important PIB release, Insights key points, Policy
   highlights, the day's brief, the economy pulse; no new AI), `link.l` hot/soft = red/bronze edge. Three lines, "Read more" opens it in place (`openSums`, `fitSums`). Saved when the message is sent; older messages have none.
+  Never cut (SIDE 14: a 14-point PIB brief lost its last points); the 280 limit counts only what the member types.
   A card to our own page opens in the same tab. A new page with Share = one more case in `ownLink`. Tests: check-chat-room.mjs, check-chat-share.mjs (Playwright, local).
 - **Script tags get their version at publish (25 Dec; owner: Share → Chat opened the full Chat page on side pages, though the panel worked in every test):** an
   older copy of menu.js beside the new share.js does exactly that (reproduced). tools/stamp-versions.mjs now writes `menu.js?v=<fingerprint>` into every page, so page

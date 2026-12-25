@@ -18,7 +18,7 @@ const month = ym => day(ym + "-01", { day: undefined });
 const card = (url, title, site, published = null, s = "", l = "") => ({ url, title: String(title).slice(0, 300), site, published, ...(s ? { s } : {}), ...(l ? { l } : {}) });
 // The card's text (owner, 25 Dec: "does share to chat capture that summary as well?"): the Highlights already written for
 // that item, never new AI. s = plain sentences, or points as "• …" lines; l = "hot" (Important, red edge) / "soft" (Notable).
-const points = list => { const out = []; let n = 0; for (const x of Array.isArray(list) ? list : []) { const p = "• " + String(x).replace(/\s+/g, " ").trim(); if ((n += p.length) > 1400) break; out.push(p); } return out.join("\n"); };
+const points = list => { const out = []; let n = 0; for (const x of Array.isArray(list) ? list : []) { const p = "• " + String(x).replace(/\s+/g, " ").trim(); if ((n += p.length) > 8000) break; out.push(p); } return out.join("\n"); };
 const parse = j => { try { return JSON.parse(j) || {}; } catch { return {}; } };
 export function headlineText(ai) { // same rule as the pages: only Important / Notable, only summaries of today's kind (sv 2+)
   const l = ai?.l === "major" ? "hot" : ai?.l === "notable" ? "soft" : "";

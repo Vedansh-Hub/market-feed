@@ -364,7 +364,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "13 · 2026-12-25 (Chat cards carry the Highlights)"; // shown by /reads/status
+const SIDE = "14 · 2026-12-25 (Chat: a PIB brief is never cut)"; // shown by /reads/status
 const CODE = "2026-12-24f (waking page: new headlines first, then marks and summaries of older ones)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
