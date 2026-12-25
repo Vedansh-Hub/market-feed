@@ -76,7 +76,7 @@ ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
 }
 // A save is flagged so the Worker can tell the room (with who made it).
 {
-  const r = await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify({ k, d: "phone1", f: { "set:view": { v: "large", t: Date.now() } } }) }), new URL("https://x/sync"));
+  const r = await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify({ k, d: "phone1", f: { "set:view": { v: "large", t: Date.now() + 1000 } } }) }), new URL("https://x/sync"));
   ok(r.headers.get("X-Sync-Changed") && r.headers.get("X-Sync-Key") === k && r.headers.get("X-Sync-From") === "phone1", "a save is flagged for the room (code + device)");
   const r2 = await syncAnswer(db, new Request(`https://x/sync?k=${k}&since=0`), new URL(`https://x/sync?k=${k}&since=0`));
   ok(!r2.headers.get("X-Sync-Changed"), "a plain check is not flagged");
