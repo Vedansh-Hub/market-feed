@@ -67,6 +67,22 @@ ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
   ok(touched("1".repeat(64)) > Date.now() - 60e3, "only reading counts as use too");
   await syncTidy(db);
   ok(!touched("d".repeat(64)) && touched(k) && touched("1".repeat(64)), "a code unused for a year is deleted, others stay");
+  // Throwaway codes: nothing saved + only used on the first day = gone after 30 days; anything else stays.
+  {
+    const D = 864e5, born = Date.now() - 31 * D, add = (key, f, created, used) => sql.prepare("INSERT INTO sync VALUES (?, ?, 1, ?, ?)").run(key, JSON.stringify({ f, m: 1 }), created, used), v = x => ({ v: x, t: 1, s: 1 });
+    const set = { "set:theme": v("dark"), read: v({ lastSeen: 1 }) }, keys = ["e0", "e1", "e2", "e3", "e4", "e5"].map(x => x.repeat(32));
+    add(keys[0], set, born, born + D / 2);                                    // junk
+    add(keys[1], { ...set, "nb:x": v({ id: "x" }) }, born, born);              // a bookmark
+    add(keys[2], { ...set, "set:chatCode": v("ABC") }, born, born);            // a chat member
+    add(keys[3], set, born, born + 2 * D);                                     // came back on day 3
+    add(keys[4], set, Date.now() - 29 * D, Date.now() - 29 * D);               // not 30 days yet
+    add(keys[5], set, Date.now() - 2 * D, Date.now() - 2 * D);                 // opened again today
+    await get(0, keys[5]);
+    ok(touched(keys[5]) > Date.now() - 60e3, "the first use after day one is noted at once");
+    await syncTidy(db);
+    ok(keys.map(x => touched(x) ? 1 : 0).join("") === "011111", "only the empty code that was never used again is deleted after 30 days");
+    for (const x of keys) sql.prepare("DELETE FROM sync WHERE k = ?").run(x);
+  }
   ok(await syncProblem(db) === null, "small records: no warning");
   sql.exec("UPDATE meta SET v = '2000000000' WHERE k = 'sync_size'");
   ok(/sync records/.test(await syncProblem(db)) && await make("2".repeat(64)) === 200, "half full: a warning, still open");

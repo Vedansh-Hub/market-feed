@@ -189,7 +189,7 @@
     save();
     return "ok";
   }
-  let failures = 0, again = false;
+  let failures = 0, again = false, remade = false;
   let waiters = []; // now() callers waiting for the sync round to finish
   const settle = () => { const w = waiters; waiters = []; for (const f of w) f(); };
   async function cycle(create) {
@@ -200,7 +200,11 @@
       scan();
       if (Object.keys(st.p).length) setStatus("saving");
       const r = await talk(create || st.create);
-      if (r === "not found") { setStatus("missing"); return; }
+      if (r === "not found") {
+        // The server let this code go (unused for long): make it again from what this device has.
+        if (remade) { setStatus("missing"); return; }
+        remade = true; st = { ...blank(), create: true }; save(); again = true; setStatus("saving"); return;
+      }
       if (st.create) { delete st.create; save(); } // the record exists now
       failures = 0; lastOk = lastPull = Date.now();
       setStatus(Object.keys(st.p).length ? "saving" : "synced");

@@ -83,6 +83,8 @@ statsDown = false;
   const got = [await make(1, "7.7.7.7"), await make(2, "7.7.7.7"), await make(3, "7.7.7.7")];
   ok(got.join() === "200,200,429", `new sync codes: 2 made, the 3rd refused (${got})`);
   ok(await make(1, "7.7.7.7", false) === 200 && await make(4, "6.6.6.6") === 200, "a code that exists still syncs from there; another address can still make one");
+  const six = [await make(5, "2405:201:c00a:7812::1"), await make(6, "2405:201:c00a:78ff:aa:bb:cc:dd"), await make(7, "2405:201:c00a:7801:9::"), await make(8, "2405:201:c00a:7912::1")];
+  ok(six.join() === "200,200,429,200", `newer addresses (IPv6): one home counts as one, the neighbour on its own (${six})`);
 }
 // 8. Heavy users report: tags (never the address), counts per kind, capped and refused.
 const rep = S.report();

@@ -87,8 +87,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   MOCK_FEEDS:<url>` with a stand-in RSS server (`feedsFor(env)`).
 - **Fixes from the Opus 5.6 review (25 Dec, owner: "let's start the fixes"; Worker code 201, SIDE 17):** (1) `/stats` and /reads, /pib, /alt, /push
   `/status` give everyone only a SHORT answer (runs or not, last errors, code label, `side`); the long one needs the Console key (`hasKey`: Authorization Bearer),
-  also `/reads/status?scored=1` and `?site=`. `?q=words` stays open (state, why, score of ≤10 pieces). `/health` stays open. (2) Sync: 40 NEW codes a day per address
-  (`SYNC_NEW_MAX`), 2,000 a day in all, none beyond 3 GB; a code unused for a year is deleted (`syncTidy`, 3:47 AM IST; reading counts as use); /health warns at half.
+  also `/reads/status?scored=1` and `?site=`. `?q=words` stays open (state, why, score of ≤10 pieces). `/health` stays open. (2) Sync: 100 NEW codes a day per home (was 40; `homeOf`: an IPv6 /56 block = one home; owner, same day, SIDE 19)
+  (`SYNC_NEW_MAX`), 2,000 a day in all, none beyond 3 GB; a code unused for a year is deleted (`syncTidy`, 3:47 AM IST; reading counts as use); one with nothing saved (no bookmark, note or chat membership) that was only used on its first day after 30 days; a device that still has a deleted code makes it again by itself (`remade`). /health warns at half.
   Codes that exist are never limited. Over the limit the panel says "Too many new sync codes today. It will connect by itself after midnight." (429 with why "today", `MKTSync.tooMany`; full = 503). (3) A feed is noted as read only once its held headlines are stored (`saveFeeds`): a restart no longer loses them. (4) `RAW_KEYS`
   includes `g`: any new field of a headline the page needs must go in there too. (5) No chat edits while muted, paused or hidden. (6) /health = 503 "AI has stopped" when the
   newest 5+ headlines over 15+ min have no rating (`aiProblem`). Tests: check-held.mjs, check-guard, check-sync, check-chat-room.

@@ -364,7 +364,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "18 · 2026-12-25 (a new sync code over the daily limit is told so)"; // shown by /reads/status
+const SIDE = "19 · 2026-12-25 (new sync codes counted per home, 100 a day; empty unused codes deleted after 30 days)"; // shown by /reads/status
 const CODE = "2026-12-25a (headlines survive a restart, health check sees when the AI stops)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1405,7 +1405,16 @@ const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").spl
 // Bulk data addresses → their kind for the scraping guard (see the entry's fetch).
 const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/alt": "alt" };
 const ARCHIVE_DAY_MAX = 1500;
-const SYNC_NEW_MAX = 40; // new sync codes from one address per IST day (var SYNC_NEW_MAX)
+const SYNC_NEW_MAX = 100; // new sync codes from one home per IST day (var SYNC_NEW_MAX; 40 until 25 Dec)
+// One home connection = one address (25 Dec, owner). The newer kind of address (IPv6) gives every home a whole block
+// of them, so only the block counts (its first 56 bits, what providers usually hand out); the older kind stays as it is.
+function homeOf(ip) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b] = ip.toLowerCase().split("::"), left = a ? a.split(":") : [], right = b ? b.split(":") : [];
+  const all = b === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  const n = all.slice(0, 4).map(x => parseInt(x, 16) || 0);
+  return [n[0], n[1], n[2], n[3] & 0xff00].map(x => (x || 0).toString(16)).join(":") + "::/56";
+}
 async function guardCount(env, ip, kind, cf) {
   const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "" });
   const r = await statsDO(env).fetch("https://stats/guard?" + q, { method: "POST", headers: { "CF-Connecting-IP": ip } });
@@ -1622,11 +1631,11 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Sync is not available right now.", origin);
       try {
         const res = await syncAnswer(d1(env.ARCHIVE), request, url, { newPerDay: +env.SYNC_NEW_DAY || undefined,
-          // A small allowance of NEW codes per address a day (phone networks put many people behind one address). Stats down = allowed.
+          // A small allowance of NEW codes per home a day (phone networks put many people behind one address). Stats down = allowed.
           mayCreate: env.STATS ? async () => {
-            const n = await guardCount(env, ip, "sync", request.cf).catch(() => 0);
+            const n = await guardCount(env, homeOf(ip), "sync", request.cf).catch(() => 0);
             if (n <= (+env.SYNC_NEW_MAX || SYNC_NEW_MAX)) return true;
-            ctx.waitUntil(guardCount(env, ip, "capped", request.cf).catch(() => {}));
+            ctx.waitUntil(guardCount(env, homeOf(ip), "capped", request.cf).catch(() => {}));
             return false;
           } : null });
         // Something was saved: tell this code's other open devices at once (instant sync rooms).

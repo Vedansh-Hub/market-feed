@@ -23,10 +23,11 @@ const evil = [
 const br = await chromium.launch(), cors = { "access-control-allow-origin": "*" };
 for (const [w, dark] of [[360, 0], [412, 1], [1280, 0]]) {
   const cx = await br.newContext({ viewport: { width: w, height: 800 }, colorScheme: dark ? "dark" : "light", hasTouch: w < 600 });
-  let full = true, keys = new Set();
+  let full = true, gone = false, keys = new Set(), made = [];
   await cx.route(u => !u.href.startsWith(base), rt => {
     const q = rt.request(); if (!q.url().includes("/sync")) return rt.abort();
     if (q.method() === "POST") keys.add(JSON.parse(q.postData()).k);
+    if (gone) { const b = q.method() === "POST" ? JSON.parse(q.postData()) : {}; if (!b.create) return rt.fulfill({ status: 404, headers: cors, json: { error: "not found" } }); gone = false; made.push(b); }
     if (full) return rt.fulfill({ status: 429, headers: cors, json: { error: "Too many new sync codes today. Please try again tomorrow.", why: "today" } });
     return rt.fulfill({ headers: cors, json: { m: 1, f: q.url().includes("since=0") ? Object.fromEntries(evil.map((e, i) => ["nb:" + i, { v: e, t: Date.now(), s: 1 }])) : {} } });
   });
@@ -38,6 +39,10 @@ for (const [w, dark] of [[360, 0], [412, 1], [1280, 0]]) {
   if (shots) await pg.screenshot({ path: `${shots}/full-${w}.png` });
   full = false; await pg.reload(); await pg.waitForFunction(() => MKTSync.status === "synced");
   ok(keys.size === 1, w + ": later the same code connects by itself");
+  // the server deleted this code (unused for long): the device makes the same one again, with everything it has
+  await pg.evaluate(() => localStorage.setItem("notebook", JSON.stringify([{ id: "h1", title: "Kept", link: "https://x.in/a", savedAt: new Date().toISOString() }])));
+  gone = true; await pg.reload(); await pg.waitForFunction(() => MKTSync.status === "synced");
+  ok(made.length === 1 && keys.has(made[0].k) && keys.size === 1 && made[0].f["nb:h1"]?.v.title === "Kept", w + ": a deleted code is made again by itself, Notebook included");
   // scripts
   await pg.evaluate(() => { localStorage.clear(); }); await pg.goto("about:blank"); await pg.goto(base + "notebook");
   await pg.locator("[data-sync-cloud]").first().click(); await pg.click('#syncPanel [data-do="join"]');

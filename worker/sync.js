@@ -18,6 +18,7 @@ const KEEP_DELETED_DAYS = 90;      // forgotten bookmarks are remembered this lo
 const NEW_PER_DAY = 2000;          // new sync codes a day from everybody together (var SYNC_NEW_DAY); a safety stop, not a target
 const FULL_AT = 3e9;               // all records together (characters): no new codes beyond this (the database holds 10 GB at most)
 const UNUSED_DAYS = 365;           // a code no device has used for a year is deleted (owner, 25 Dec)
+const EMPTY_DAYS = 30;             // a code with nothing saved in it that was only used on its first day goes sooner (owner, 25 Dec)
 const TOUCH_EVERY = 7 * 864e5;     // a device that only reads still counts as use: noted at most once a week
 const PAPER_DAYS = 14;             // reading place kept for this many papers (the same number in docs/sync.js)
 const FIELD = /^(set:[a-zA-Z]{1,30}|nb:.{1,600}|read|paper:\d{4}-\d{2}-\d{2}|paperDone)$/;
@@ -86,7 +87,9 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), { statu
 // Once a day (the Worker's timer): forget codes nobody used for a year, and note how much is stored.
 export async function syncTidy(db, now = Date.now()) {
   await ensure(db);
-  await db.batch([["DELETE FROM sync WHERE touched < ?", [now - UNUSED_DAYS * 864e5]]]);
+  await db.batch([["DELETE FROM sync WHERE touched < ?", [now - UNUSED_DAYS * 864e5]],
+    // Nothing saved = no bookmark or note ever, and no chat membership. (A device that comes back later makes its code again: docs/sync.js.)
+    [`DELETE FROM sync WHERE created < ? AND touched - created < 864e5 AND instr(doc, '"nb:') = 0 AND instr(doc, '"set:chatCode"') = 0`, [now - EMPTY_DAYS * 864e5]]]);
   const size = (await db.all("SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(doc)), 0) AS size FROM sync"))[0];
   await db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('sync_size', ?)", [String(size.size)]]]);
   return size;
@@ -121,7 +124,7 @@ export async function syncAnswer(db, request, url, { mayCreate = null, newPerDay
 
   for (let attempt = 0; attempt < 4; attempt++) {
     let wrote = false;
-    const row = (await db.all("SELECT doc, rev, touched FROM sync WHERE k = ?", k))[0];
+    const row = (await db.all("SELECT doc, rev, created, touched FROM sync WHERE k = ?", k))[0];
     if (!row && !create) return reply({ error: "not found" }, 404);
     const doc = row ? JSON.parse(row.doc) : { f: {}, m: 0 };
     const now = Date.now();
@@ -147,7 +150,8 @@ export async function syncAnswer(db, request, url, { mayCreate = null, newPerDay
         }
       }
     }
-    if (row && !wrote && now - row.touched > TOUCH_EVERY) await db.batch([["UPDATE sync SET touched = ? WHERE k = ?", [now, k]]]);
+    // (the first use after a code's first day is noted at once: it tells real codes from throwaway ones)
+    if (row && !wrote && (now - row.touched > TOUCH_EVERY || (row.touched - row.created < 864e5 && now - row.created >= 864e5))) await db.batch([["UPDATE sync SET touched = ? WHERE k = ?", [now, k]]]);
     const res = reply({ m: doc.m || 0, f: changesSince(doc, since) });
     if (wrote) { res.headers.set("X-Sync-Changed", String(doc.m || 0)); res.headers.set("X-Sync-Key", k); res.headers.set("X-Sync-From", device); }
     return res;
