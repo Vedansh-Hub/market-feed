@@ -980,6 +980,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   from "chatOk"; `chat: false` = left out, only saved newspaper stories). It lands above the message box: beside the page on computers (menu.js `MKTChatShare`), the Chat page on phones.
   The room now takes our own links too (worker/chatlinks.js `ownLink`): PIB releases, the day's brief, SHOWN Insights picks, policy#p=…, policy#new, signals(#id), the pages themselves;
   each is looked up in our data and the card's title is ours, never the member's. Everything else stays blocked. Posts as MKT Flash become cards too (another link stays as typed).
+  **Highlights on the card (owner, same day; SIDE 13):** `link.s` = the text already written for that item (Important/Notable headline, Important PIB release, Insights key points, Policy
+  highlights, the day's brief, the economy pulse; no new AI), `link.l` hot/soft = red/bronze edge. Three lines, "Read more" opens it in place (`openSums`, `fitSums`). Saved when the message is sent; older messages have none.
   A card to our own page opens in the same tab. A new page with Share = one more case in `ownLink`. Tests: check-chat-room.mjs, check-chat-share.mjs (Playwright, local).
 - **One search rule everywhere (owner, 24 Dec: "railway PLI" found nothing, "PLI" was only in our Highlights and tag):** every word,
   in any order, in the headline, the site's summary, our Highlights (only where the page shows them) and the tags. Live feed `searchIn`; Archive

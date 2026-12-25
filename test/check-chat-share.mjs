@@ -106,5 +106,23 @@ await Promise.all([[360, 740], [412, 860], [1280, 800]].map(async ([w, height]) 
   const b = await open(1280, { ls: { notebook: SAVED, nbTab: "e", adminKey: "x" } }); await b.page.go("notebook"); await b.page.locator("[data-act=share]").first().click(); await b.page.locator('[data-sh="pic"]').waitFor();
   check(!await b.page.locator('[data-sh="chat"]').count(), "a saved newspaper story: no Chat (the room would refuse it)"); await b.ctx.close();
 }
+{ // the card's Highlights: three lines, "Read more" opens the rest in place; short ones have no button (owner, 25 Dec)
+  const S = "The government approved a ₹10,000 crore scheme to build shipping containers in India over five years. It pays part of the cost of new plants and favours local steel. The aim is to cut the dependence on imported boxes, which make up almost all of today's supply. Steel makers, wagon builders and port operators are the listed companies closest to it.";
+  const keep = hello.msgs.length; hello.msgs.push(
+    said(40, "Meera", "u2", "What do you think?", 4, { link: { url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2208123", title: "Cabinet approves container scheme", site: "PIB · 24 Dec 2026", s: S, l: "hot" } }),
+    said(41, "Arjun", "u1", "", 3, { link: { url: art, title: "Why copper matters", site: "Insights · Mint", s: "• Copper is short this year because two large mines closed.\n• New mines take ten years from discovery to the first tonne.\n• India imports most of its copper concentrate.\n• Cable makers pass on prices with a delay of one quarter." } }),
+    said(42, "Me", "me", "", 2, { link: { url: art, title: "Rates cut", site: "Mint", s: "The RBI cut rates.", l: "soft" } }));
+  await Promise.all([[360, 740, "light"], [412, 860, "dark"], [1280, 800, "light"], [1280, 801, "dark"]].map(async ([w, height, theme]) => {
+    const { page, ctx } = await open(w, { height, theme, ls: { "theme:pib": theme, chatPane: "1" } }), n = `${w} ${theme} Highlights: `; await page.go(w > 1000 ? "pib" : "chat");
+    const f = w > 1000 ? page.frameLocator("#chatFrame") : page, c = id => f.locator(`.m[data-id="${id}"] .lcs`); await c(42).waitFor(); await page.waitForTimeout(400); await shot(page, `cards-${w}-${theme}`);
+    const p = c(40).locator("p"), b = c(40).locator("button"), h = await p.evaluate(e => e.clientHeight / parseFloat(getComputedStyle(e).lineHeight));
+    check(Math.round(h) === 3 && await b.isVisible() && !await c(42).locator("button").isVisible(), n + `three lines (${h.toFixed(1)}) and "Read more"; a short one has none`);
+    check(await f.locator(".m .tm").last().evaluate(e => e.getBoundingClientRect().bottom < innerHeight && document.documentElement.scrollWidth <= document.documentElement.clientWidth), n + "still at the newest message, no sideways scroll");
+    const top = (await f.locator('.m[data-id="40"] .lc').boundingBox()).y; await b.click(); const top2 = (await f.locator('.m[data-id="40"] .lc').boundingBox()).y;
+    check(Math.abs(top - top2) < 1 && await p.evaluate(e => e.scrollHeight <= e.clientHeight + 1) && await b.innerText() === "Show less" && !await f.locator(".menu").count(), n + `opens in place (moved ${Math.round(top2 - top)} px)`); await shot(page, `open-${w}-${theme}`);
+    await b.click(); check(await b.innerText() === "Read more ›", n + "closes again"); await ctx.close();
+  }));
+  hello.msgs.length = keep;
+}
 check(!errors.length, "no page errors " + errors.slice(0, 3));
 await browser.close(); server.close(); console.log(failed ? `\n${failed} FAILED` : "\nall share-to-chat checks passed"); process.exit(failed ? 1 : 0);

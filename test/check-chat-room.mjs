@@ -26,31 +26,37 @@ ok(c.link?.site === "Livemint" && c.text === "", "…also typed without https://
 c = await checkPost("https://www.ndtvprofit.com/entertainment/films-2026-12472074", db);
 ok(!!c.link, "…and NDTV links without #publisher");
 // ---- our own pages (chatlinks.js): found in our data, titled by us ----
-arch.exec(`CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT, title TEXT, ministry TEXT); INSERT INTO pib VALUES (2208123, '2026-12-24', 'Cabinet approves container scheme', 'PMO');
-  CREATE TABLE pib_brief (day TEXT PRIMARY KEY, b TEXT, n INTEGER, at TEXT); INSERT INTO pib_brief VALUES ('2026-12-24', '[]', 5, '');
-  CREATE TABLE reads (id TEXT, site TEXT, title TEXT, link TEXT, day TEXT, state TEXT, score REAL, own INTEGER);
-  INSERT INTO reads VALUES ('r1', 'Mint', 'Why copper matters', 'https://www.livemint.com/opinion/copper-1.html', '2026-12-24', 'done', 7.5, NULL), ('r2', 'Mint', 'A weak one', 'https://www.livemint.com/opinion/weak-2.html', '2026-12-24', 'done', 4, NULL), ('r3', 'Mint', 'Hidden by the owner', 'https://www.livemint.com/opinion/hid-3.html', '2026-12-24', 'done', 9, 0);
+arch.exec(`CREATE TABLE pib (id INTEGER PRIMARY KEY, day TEXT, title TEXT, ministry TEXT, ai TEXT); INSERT INTO pib VALUES (2208123, '2026-12-24', 'Cabinet approves container scheme', 'PMO', '{"r":1,"s":"Ten thousand crore for containers."}'), (2208124, '2026-12-24', 'Minister greets', 'PMO', '{"r":0,"s":"x"}');
+  CREATE TABLE pib_brief (day TEXT PRIMARY KEY, b TEXT, n INTEGER, at TEXT); INSERT INTO pib_brief VALUES ('2026-12-24', '["Containers: a scheme","Steel: a duty"]', 5, '');
+  CREATE TABLE reads (id TEXT, site TEXT, title TEXT, link TEXT, day TEXT, state TEXT, score REAL, own INTEGER, bul TEXT);
+  INSERT INTO reads VALUES ('r1', 'Mint', 'Why copper matters', 'https://www.livemint.com/opinion/copper-1.html', '2026-12-24', 'done', 7.5, NULL, '["Copper is short.","Mines take years."]'), ('r2', 'Mint', 'A weak one', 'https://www.livemint.com/opinion/weak-2.html', '2026-12-24', 'done', 4, NULL, NULL), ('r3', 'Mint', 'Hidden by the owner', 'https://www.livemint.com/opinion/hid-3.html', '2026-12-24', 'done', 9, 0, NULL);
   CREATE TABLE alt (series TEXT, period TEXT, value REAL, at TEXT); INSERT INTO alt VALUES ('gst', '2026-10', 1.9, ''), ('gst', '2026-11', 1.957, '');
-  CREATE TABLE meta (k TEXT, v TEXT); INSERT INTO meta VALUES ('alt_pulse', '{"head":"Factories hum, exports cool"}');`);
-const P = JSON.parse(fs.readFileSync(new URL("../docs/policy.json", import.meta.url), "utf8")), own = { policyData: async () => P };
+  CREATE TABLE meta (k TEXT, v TEXT); INSERT INTO meta VALUES ('alt_pulse', '{"head":"Factories hum, exports cool","line":"Output rose."}');`);
+const hi = JSON.parse(fs.readFileSync(new URL("../docs/policy-highlights.json", import.meta.url), "utf8"));
+const P = JSON.parse(fs.readFileSync(new URL("../docs/policy.json", import.meta.url), "utf8")), own = { policyData: async () => ({ ...P, hi }) };
 const linkOf = async t => (await checkPost(t, db, own)).link;
 let l = await linkOf("https://www.pib.gov.in/PressReleasePage.aspx?PRID=2208123");
 ok(l?.title === "Cabinet approves container scheme" && l.site === "PIB · 24 Dec 2026" && l.url.endsWith("PRID=2208123"), "a PIB release becomes a card");
+ok(l.s === "Ten thousand crore for containers." && l.l === "hot" && !(await linkOf("https://www.pib.gov.in/PressReleasePage.aspx?PRID=2208124")).s, "an Important release brings its Highlights, others none");
+put({ id: "a3", published: "2026-12-18T07:00:00Z", title: "Rates cut", site: "Mint", link: "https://x.in/rates", ai: { l: "notable", s: "The RBI cut rates.", sv: 3 } }); put({ id: "a4", published: "2026-12-18T07:00:00Z", title: "Plain", site: "Mint", link: "https://x.in/plain", ai: { l: "normal", s: "no", sv: 3 } });
+{ const a = await linkOf("https://x.in/rates"), b = await linkOf("https://x.in/plain"); ok(a.s === "The RBI cut rates." && a.l === "soft" && !b.s && !b.l, "a Notable headline brings its Highlights, a plain one none"); }
 ok(!await linkOf("https://www.pib.gov.in/PressReleasePage.aspx?PRID=999999") && !await linkOf("https://www.pib.gov.in/other.aspx"), "an unknown release or another PIB page is held");
-l = await linkOf("https://mktflash.in/pib?d=2026-12-24#brief"); ok(/24 Dec 2026/.test(l?.title) && l.url === "https://mktflash.in/pib?d=2026-12-24#brief", "the day's PIB brief");
+l = await linkOf("https://mktflash.in/pib?d=2026-12-24#brief"); ok(/24 Dec 2026/.test(l?.title) && l.url === "https://mktflash.in/pib?d=2026-12-24#brief" && l.s === "• Containers: a scheme\n• Steel: a duty", "the day's PIB brief");
 ok(!await linkOf("https://mktflash.in/pib?d=2026-01-01#brief"), "a day without a brief is held");
-l = await linkOf("Read this https://www.livemint.com/opinion/copper-1.html?utm=x"); ok(l?.title === "Why copper matters" && l.site === "Insights · Mint", "an Insights pick");
+l = await linkOf("Read this https://www.livemint.com/opinion/copper-1.html?utm=x"); ok(l?.title === "Why copper matters" && l.site === "Insights · Mint" && l.s === "• Copper is short.\n• Mines take years.", "an Insights pick with its key points");
+put({ id: "a5", published: "2026-12-18T07:00:00Z", title: "Why copper matters", site: "Livemint", link: "https://www.livemint.com/opinion/copper-1.html" });
+l = await linkOf("https://www.livemint.com/opinion/copper-1.html"); ok(l.site === "Livemint" && l.s?.startsWith("• Copper"), "on the feed too, without Highlights: the key points come along");
 ok(!await linkOf("https://www.livemint.com/opinion/weak-2.html") && !await linkOf("https://www.livemint.com/opinion/hid-3.html"), "pieces not shown on Insights are held");
 l = await linkOf("https://mktflash.in/signals#gst"); ok(l?.title === "GST collections (gross): 1.96 ₹ lakh crore" && l.site === "Signals · Nov 2026", "a signal, with its latest figure " + l?.title);
 ok((await linkOf("https://mktflash.in/signals"))?.title === "Factories hum, exports cool", "the economy pulse");
 { // every entry the Policy page can share, exactly as it writes the link; and nothing made up
   const plain = s => String(s ?? "").replace(/\*\*/g, "").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, "$1$2"), ref = (n, p) => (p ? plain(p) + " › " : "") + plain(n).replace(/^[—–]\s*/, "").replace(/\s+/g, " ").trim();
-  let n = 0; const lost = [];
+  let n = 0, texts = 0; const lost = [];
   for (const s of P.sections) if (!["0", "8", "9"].includes(s.n)) for (const b of s.blocks) for (const r of b.rows || []) {
     const key = ref(r.c[0], s.n === "10" ? "" : r.p), url = "https://mktflash.in/policy#p=" + encodeURIComponent(key).replace(/['()]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
-    const c = await checkPost("look " + url, db, own); n++; if (c.link?.url !== url || c.text !== "look") lost.push(key);
+    const c = await checkPost("look " + url, db, own); n++; if (c.link?.s) texts++; if (c.link?.url !== url || c.text !== "look") lost.push(key);
   }
-  ok(n > 300 && !lost.length, `all ${n} policy entries become cards ${lost.slice(0, 3)}`);
+  ok(n > 300 && !lost.length && texts > n * .95, `all ${n} policy entries become cards, ${texts} with Highlights ${lost.slice(0, 3)}`);
 }
 ok(!await linkOf("https://mktflash.in/policy#p=Buy%20this%20stock%20now"), "made-up words in our own address are held");
 ok(/November 2026/.test((await linkOf("https://mktflash.in/policy#new"))?.title), "the month's policy changes");

@@ -15,7 +15,7 @@
 // answered by the Worker's front door: the headline hub is never involved.
 // Only functions are exported (a plain exported value would break the Worker).
 
-import { ownLink } from "./chatlinks.js";
+import { ownLink, headlineText } from "./chatlinks.js";
 const SCHEMA = [
   // One row per chat code (its fingerprint k). status: pending | approved | rejected | revoked | banned
   "CREATE TABLE IF NOT EXISTS chat_codes (k TEXT PRIMARY KEY, rid TEXT NOT NULL UNIQUE, handle TEXT NOT NULL, hlc TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, reason TEXT, created INTEGER NOT NULL, decided INTEGER)",
@@ -293,7 +293,7 @@ export async function feedArticle(db, raw) {
   const rows = await db.all(`SELECT json FROM items WHERE json_extract(json, '$.link') IN (${v.map(() => "?").join(",")}) LIMIT 1`, ...v);
   if (!rows.length) return null;
   const it = JSON.parse(rows[0].json);
-  return { url: it.link, title: String(it.title || "").slice(0, 300), site: String(it.site || "").slice(0, 60), published: it.published || null };
+  return { url: it.link, title: String(it.title || "").slice(0, 300), site: String(it.site || "").slice(0, 60), published: it.published || null, ...headlineText(it.ai) };
 }
 // Check a member's message. Returns { text, link } or { why } (shown only to the writer).
 const ONLY_OURS = "Only links from MKT Flash can be shared: headlines, or anything with a Share button.";
@@ -308,6 +308,7 @@ export async function checkPost(raw, db, opts = {}) {
     if (!link && db) try { link = await ownLink(db, urls[0], { ...opts, variants: linkVariants(urls[0]) }); } // our other pages (owner, 25 Dec)
       catch { return { why: "Couldn't check that link just now. Try again in a minute." }; }
     if (!link) return { why: ONLY_OURS };
+    if (db && !link.s) { const own = await ownLink(db, urls[0], { ...opts, variants: linkVariants(urls[0]) }).catch(() => null); if (own?.s) link = { ...link, s: own.s }; } // on the feed without Highlights, but an Insights pick with key points
     text = cleanText(text0.replace(urls[0], ""));
   }
   if (!text && !link) return { why: "Type a message first." };

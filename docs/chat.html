@@ -269,6 +269,13 @@ button.arow{cursor:pointer}button.arow:hover{background:var(--chip)}
 .lc{display:block;margin:4px 0 2px;padding:8px 11px;border-left:3px solid light-dark(#9aa1a9,#5b626b);border-radius:6px 10px 10px 6px;background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.18));color:var(--ink);text-decoration:none}
 .lc:hover{background:light-dark(#fff,rgba(0,0,0,.28))}
 .lc small{display:block;color:var(--grey);font-size:12px;font-weight:600}
+.lc.hot,.lc.hot + .lcs{border-left-color:#c0392f}.lc.soft,.lc.soft + .lcs{border-left-color:#a8681f}
+/* The item's Highlights under its title (owner, 25 Dec): three lines, "Read more" opens the rest in place */
+.lc:has(+ .lcs){margin-bottom:0;padding-bottom:3px;border-radius:6px 10px 0 0}
+.lcs{margin:0 0 2px;padding:0 11px 8px;border-left:3px solid light-dark(#9aa1a9,#5b626b);border-radius:0 0 10px 6px;background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.18));font-size:13.5px;line-height:1.45;color:var(--grey)}
+.lcs p{margin:0;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.lcs.open p{display:block}
+.lcs button{all:unset;cursor:pointer;padding:5px 12px 3px 0;font-size:12.5px;font-weight:600;color:var(--ink)}.lcs button[hidden]{display:none}.lcs button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .lc b{display:block;font-size:14.5px;font-weight:600;line-height:1.4}
 .more{flex:none;align-self:center;width:32px;height:32px;border:0;border-radius:16px;background:none;color:var(--grey);font-size:18px;line-height:1;padding:0;min-height:0;opacity:0}
 .m:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:.8}
@@ -960,11 +967,14 @@ html.inpanel{overscroll-behavior:contain}
   const who = m => m.official ? "@mkt" : m.u;
   // Messages from one person within 5 minutes on the same day sit together (one name, one avatar).
   const joins = (a, b) => a && b && who(a) === who(b) && dayName(a.at) === dayName(b.at) && Math.abs(b.at - a.at) < 5 * 60000;
+  const openSums = new Set(); // Highlights opened in full
+  const fitSums = () => { for (const e of document.querySelectorAll("#room .lcs:not(.open)")) { const p = e.firstElementChild; e.lastElementChild.hidden = p.scrollHeight <= p.clientHeight + 1; } }; // short ones need no "Read more"
+  if (window.ResizeObserver) { let w = 0; new ResizeObserver(([x]) => { if (x.contentRect.width !== w) { w = x.contentRect.width; fitSums(); } }).observe($("#room")); }
   function msgHtml(m, prev, next) {
     const star = stars.some(x => x.id === m.id);
     const time = `<time class="tm${m.text ? "" : " solo"}" datetime="${new Date(m.at).toISOString()}" title="${esc(fWhen.format(m.at))} IST${mine(m) ? " · sent" : ""}">${star ? `<span class="st" aria-label="starred">★</span>` : ""}${m.edited ? `<span class="ed">edited</span>` : ""}${esc(fTime.format(m.at))}${mine(m) ? `<span class="tick" aria-hidden="true">✓</span>` : ""}</time>`;
     const inFeed = m.link && window.MKTPane?.has(m.link.url); // beside the live feed: tap = that headline there
-    const card = m.link ? `<a class="lc" href="${esc(safeUrl(m.link.url))}" ${ownPage(m.link.url) ? "" : `target="_blank" rel="noopener"`}><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b>${inFeed ? "<em>Show in the feed</em>" : ""}</a>` : "";
+    const card = m.link ? `<a class="lc${m.link.l === "hot" ? " hot" : m.link.l === "soft" ? " soft" : ""}" href="${esc(safeUrl(m.link.url))}" ${ownPage(m.link.url) ? "" : `target="_blank" rel="noopener"`}><small>${esc(m.link.site)}${m.link.published ? " · " + esc(fWhen.format(new Date(m.link.published))) : ""}</small><b>${esc(m.link.title)}</b>${inFeed ? "<em>Show in the feed</em>" : ""}</a>${m.link.s ? `<div class="lcs${openSums.has(m.id) ? " open" : ""}"><p>${esc(m.link.s)}</p><button type="button" data-act="sum" aria-expanded="${openSums.has(m.id)}">${openSums.has(m.id) ? "Show less" : "Read more ›"}</button></div>` : ""}` : "";
     const me = mine(m), cont = joins(prev, m), more = joins(m, next);
     const head = me || cont ? "" : `<div class="mh">${m.official ? `<b>MKT Flash</b><span class="off">Official</span>` : `<b>${esc(m.name)}</b>`}</div>`;
     const av = m.official ? `<span class="av offav" aria-hidden="true">${BOLT}</span>` : `<span class="av" aria-hidden="true">${esc(initial(m.name))}</span>`;
@@ -1006,7 +1016,7 @@ html.inpanel{overscroll-behavior:contain}
       if (nl) h += `<div class="newline" id="newline">New messages</div>`;
       h += msgHtml(m, nl ? null : shown[i - 1], shown[i + 1]); });
     if (!shown.length) h += `<div class="gone">${ws ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>No messages yet. Say hello!` : "Connecting to the chat…"}</div>`;
-    $("#room").innerHTML = h; if (typers.size) renderHere();
+    $("#room").innerHTML = h; fitSums(); if (typers.size) renderHere();
     // A menu near the box at the bottom opens upwards.
     const mn = $("#room .menu"), box = $("#compose");
     if (mn && mn.getBoundingClientRect().bottom > (box.hidden ? innerHeight : box.getBoundingClientRect().top) - 8) mn.classList.add("up");
@@ -1400,6 +1410,11 @@ html.inpanel{overscroll-behavior:contain}
       if (!m) return;
       if (act === "menu") { menuFor = menuFor === m.id ? 0 : m.id; delArm = 0; renderRoom(); return; }
       if (act === "jump") return jumpTo(+b.dataset.to);
+      if (act === "sum") { // the card opens in place; "Show less" keeps its button under the finger
+        const y = b.getBoundingClientRect().top, less = openSums.delete(m.id); if (!less) openSums.add(m.id);
+        renderRoom(); if (less) { const n = document.querySelector(`#room .m[data-id="${m.id}"] [data-act=sum]`); if (n) scrollBy(0, n.getBoundingClientRect().top - y); }
+        return;
+      }
       if ((act === "delOwn" || act === "delAdmin") && delArm !== m.id) { delArm = m.id; renderRoom(); return; } // two taps
       menuFor = 0; delArm = 0;
       if (act === "react") { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "react", id: m.id, e: b.dataset.e })); else toast("Not connected right now"); }
