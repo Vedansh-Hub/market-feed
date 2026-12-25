@@ -96,10 +96,11 @@ export async function syncProblem(db) {
   const v = +(await db.all("SELECT v FROM meta WHERE k = 'sync_size'"))[0]?.v || 0;
   return v > FULL_AT / 2 ? `sync records use ${(v / 1e9).toFixed(1)} GB (no new codes beyond ${FULL_AT / 1e9} GB)` : null;
 }
+// Why a new code can't be made now: "today" (daily total reached), "full" (no space), or null = it can.
 async function roomForNew(db, now, max) {
   const day = Math.floor((now + 330 * 60e3) / 864e5) * 864e5 - 330 * 60e3; // midnight IST
   const [n, size] = await Promise.all([db.all("SELECT COUNT(*) AS n FROM sync WHERE created >= ?", day), db.all("SELECT v FROM meta WHERE k = 'sync_size'")]);
-  return n[0].n < max && (+size[0]?.v || 0) < FULL_AT;
+  return (+size[0]?.v || 0) >= FULL_AT ? "full" : n[0].n >= max ? "today" : null;
 }
 
 // GET /sync?k=&since=  ·  POST /sync  {k, since, f, create}
@@ -124,8 +125,11 @@ export async function syncAnswer(db, request, url, { mayCreate = null, newPerDay
     if (!row && !create) return reply({ error: "not found" }, 404);
     const doc = row ? JSON.parse(row.doc) : { f: {}, m: 0 };
     const now = Date.now();
-    if (!row && !attempt && (!(await roomForNew(db, now, newPerDay)) || (mayCreate && !(await mayCreate()))))
-      return reply({ error: "Too many new sync codes today. Please try again tomorrow." }, 429);
+    if (!row && !attempt) {
+      const no = await roomForNew(db, now, newPerDay) || (mayCreate && !(await mayCreate()) ? "today" : null);
+      if (no === "full") return reply({ error: "No room for new sync codes right now." }, 503);
+      if (no) return reply({ error: "Too many new sync codes today. Please try again tomorrow.", why: "today" }, 429); // the page says so (docs/sync.js)
+    }
     if (patch && Object.keys(patch).length || !row) {
       const changed = mergeFields(doc, patch || {}, now);
       if (changed || !row) {

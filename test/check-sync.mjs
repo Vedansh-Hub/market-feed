@@ -38,6 +38,14 @@ ok((await get(0))[1].f["nb:x1"].v?.title === "again", "saving again later brings
 await post({ k, f: { "evil": { v: 1, t: 999 }, "set:<script>": { v: 1, t: 999 } } });
 ok(!("evil" in (await get(0))[1].f), "unknown field names are ignored");
 ok((await post({ k, f: { "set:x": { v: "y".repeat(400000), t: 1e15 } } }))[0] === 413, "too-big upload refused");
+// Scripts and database commands (25 Dec, owner's question): a code that isn't a plain fingerprint is refused, text is only stored.
+{
+  const nasty = "'); DROP TABLE sync; -- <script>alert(1)</script> ${process.exit()}", n = () => sql.prepare("SELECT COUNT(*) AS n FROM sync").get().n, was = n();
+  ok((await post({ k: nasty, create: true, f: {} }))[0] === 400 && (await get(0, nasty))[0] === 400, "a script or database command as the code → refused");
+  await post({ k, f: { "nb:nasty": { v: { id: nasty, title: nasty }, t: 500 }, ["nb:" + nasty]: { v: nasty, t: 500 }, "__proto__": { v: 1, t: 500 } } });
+  ok((await get(0))[1].f["nb:nasty"].v.title === nasty && n() === was, "the same inside a note → kept as plain text, table untouched");
+  await post({ k, f: { "nb:nasty": { v: null, t: 501 }, ["nb:" + nasty]: { v: null, t: 501 } } });
+}
 // Stamps always rise, even within the same millisecond.
 const before = (await get(0))[1].m;
 await post({ k, f: { "set:a": { v: "1", t: 1 }, "set:b": { v: "2", t: 1 } } });
@@ -63,7 +71,7 @@ ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
   sql.exec("UPDATE meta SET v = '2000000000' WHERE k = 'sync_size'");
   ok(/sync records/.test(await syncProblem(db)) && await make("2".repeat(64)) === 200, "half full: a warning, still open");
   sql.exec("UPDATE meta SET v = '3000000001' WHERE k = 'sync_size'");
-  ok(await make("3".repeat(64)) === 429, "full: no new codes");
+  ok(await make("3".repeat(64)) === 503 && await make(k) === 200, "full: no new codes (not called \"today\"), existing ones still work");
   sql.exec("DELETE FROM meta"); sql.prepare("DELETE FROM sync WHERE k <> ?").run(k);
 }
 // A save is flagged so the Worker can tell the room (with who made it).

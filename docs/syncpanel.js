@@ -78,11 +78,12 @@
   document.body.append(veil, box);
 
   let view = "", note = "", joinCode = "", confirmOff = false, anchor = null;
+  const TOO_MANY = "Too many new sync codes today. It will connect by itself after midnight.";
   const STATUS = {
     synced: () => `<span class="ok">✓ Synced</span>${S().lastOk ? " · " + esc(fClock.format(new Date(S().lastOk))) : ""}`,
     saving: () => "Saving…",
     offline: () => `<span class="msg warn">You're offline: changes will sync when you're back online.</span>`,
-    error: () => `<span class="msg warn">Can't reach sync right now: trying again by itself.</span>`,
+    error: () => `<span class="msg warn">${S().tooMany ? TOO_MANY : "Can't reach sync right now: trying again by itself."}</span>`,
     missing: () => `<span class="msg warn">This sync code no longer exists on the server.</span>`,
   };
   const X = `<button type="button" class="sp-x" data-do="close" aria-label="Close" title="Close">✕</button>`;
@@ -152,7 +153,7 @@
       if (n) c.dataset.nudge = "1"; else delete c.dataset.nudge;
       c.title = st === "off" ? "Sync is off: your Notebook, settings and chat are only on this device. Tap to turn it on."
         : { synced: "Synced across your devices: tap for your sync code", saving: "Saving…", offline: "Offline: will sync when you're back online",
-            error: "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
+            error: S()?.tooMany ? TOO_MANY : "Can't reach sync right now", missing: "Sync code not found" }[st] || "Sync";
     }
   }
   function changed() { paint(); tell({ changed: true }); }

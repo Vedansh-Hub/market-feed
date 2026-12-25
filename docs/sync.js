@@ -100,6 +100,7 @@
   if (!device) { device = [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, "0")).join(""); ls.set("syncDevice", device); }
   const save = () => ls.set("syncState", JSON.stringify(st));
   let code = normalize(ls.get("syncCode")), key = null;
+  let tooMany = false; // today's allowance of new codes is used up (worker/sync.js): this one connects after midnight IST
   let status = code ? "saving" : "off", lastOk = 0, busy = false, timer = 0;
   const listeners = new Set();
   const emit = what => { for (const fn of listeners) try { fn(what); } catch {} };
@@ -179,6 +180,7 @@
         keepalive: document.hidden, headers: { "Content-Type": "text/plain" } }) // keepalive: still sent while the page closes
       : await fetch(`${API}?k=${key}&since=${st.m}`, { cache: "no-store" });
     if (res.status === 404) return "not found";
+    tooMany = res.status === 429 && (await res.json().catch(() => null))?.why === "today";
     if (!res.ok) throw new Error("HTTP " + res.status);
     const a = await res.json();
     for (const n of names) if (st.p[n] === pending[n]) delete st.p[n]; // sent (unless changed again meanwhile)
@@ -206,7 +208,7 @@
     } catch {
       failures++;
       setStatus(navigator.onLine === false ? "offline" : "error");
-      soon(Math.min(60000, 2000 * 2 ** failures)); // try again, slower each time
+      soon(tooMany ? 600000 : Math.min(60000, 2000 * 2 ** failures)); // try again, slower each time (10 min while waiting for midnight)
     } finally { busy = false; if (again) soon(0); else settle(); }
   }
   const soon = ms => { clearTimeout(timer); timer = setTimeout(() => cycle(), ms); };
@@ -271,6 +273,7 @@
   window.MKTSync = {
     get code() { return code; },
     get status() { return status; },
+    get tooMany() { return tooMany && status === "error"; },
     get lastOk() { return lastOk; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     normalize,

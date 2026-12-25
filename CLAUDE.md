@@ -89,7 +89,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `/status` give everyone only a SHORT answer (runs or not, last errors, code label, `side`); the long one needs the Console key (`hasKey`: Authorization Bearer),
   also `/reads/status?scored=1` and `?site=`. `?q=words` stays open (state, why, score of ≤10 pieces). `/health` stays open. (2) Sync: 40 NEW codes a day per address
   (`SYNC_NEW_MAX`), 2,000 a day in all, none beyond 3 GB; a code unused for a year is deleted (`syncTidy`, 3:47 AM IST; reading counts as use); /health warns at half.
-  Codes that exist are never limited. (3) A feed is noted as read only once its held headlines are stored (`saveFeeds`): a restart no longer loses them. (4) `RAW_KEYS`
+  Codes that exist are never limited. Over the limit the panel says "Too many new sync codes today. It will connect by itself after midnight." (429 with why "today", `MKTSync.tooMany`; full = 503). (3) A feed is noted as read only once its held headlines are stored (`saveFeeds`): a restart no longer loses them. (4) `RAW_KEYS`
   includes `g`: any new field of a headline the page needs must go in there too. (5) No chat edits while muted, paused or hidden. (6) /health = 503 "AI has stopped" when the
   newest 5+ headlines over 15+ min have no rating (`aiProblem`). Tests: check-held.mjs, check-guard, check-sync, check-chat-room.
 - **Deploying hub changes (lessons of 16 Dec):** (1) A busy hub is never
@@ -1705,6 +1705,7 @@ node test/check-chat-side.mjs      # Playwright: chat beside the side pages: ope
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
+node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```
