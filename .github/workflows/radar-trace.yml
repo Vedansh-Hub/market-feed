@@ -1,0 +1,28 @@
+name: Radar trace
+# Read-only (SELECTs on the archive's D1): what happened to one story in Radar. Same way of looking as "Radar day count" (24 Dec).
+on:
+  push:
+    branches: ["claude/project-thread-vnhpkr"]
+    paths: [".github/workflows/radar-trace.yml"]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - run: |
+          q() { echo "== $1"; npx --yes wrangler@4.175.0 d1 execute mktflash-archive --remote --json --command "$2" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));for(const r of a[0].results)console.log(JSON.stringify(r))})'; }
+          date -u
+          q "the story" "SELECT rowid AS n, k, t, st, same, ev, title, body FROM radar_story WHERE title LIKE 'CAG had flagged CIL%'"
+          q "its links" "SELECT c.name, m.w, m.c, m.t, m.at, m.mark FROM radar_match m JOIN radar_co c ON c.cid = m.cid WHERE m.k IN (SELECT k FROM radar_story WHERE title LIKE 'CAG had flagged CIL%')"
+          q "requests still open that hold it" "SELECT id, bid, tries, at FROM radar_req WHERE ks LIKE '%cag-had-flagged-cil%'"
+          q "all open requests" "SELECT id, bid, tries, at, json_array_length(ks) AS stories FROM radar_req"
+          q "neighbours in reading order" "SELECT s.rowid AS n, s.src, s.t, s.st, s.title, (SELECT COUNT(*) FROM radar_match m WHERE m.k = s.k) AS links, (SELECT MIN(m.at) FROM radar_match m WHERE m.k = s.k) AS linked_at FROM radar_story s WHERE s.rowid BETWEEN (SELECT rowid - 25 FROM radar_story WHERE title LIKE 'CAG had flagged CIL%') AND (SELECT rowid + 40 FROM radar_story WHERE title LIKE 'CAG had flagged CIL%') ORDER BY s.rowid"
+          q "notes" "SELECT k, substr(v, 1, 200) AS v FROM meta WHERE k IN ('radar_read_n', 'radar_capped', 'radar_read_at', 'radar_error', 'radar_given_up', 'radar_wait')"
+          q "Eimco's description" "SELECT about, checked, moves FROM radar_co WHERE name LIKE 'Eimco%'"
+          q "Eimco's links, last 5 days" "SELECT s.t, s.src, s.title, m.w, m.c, m.t FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = (SELECT cid FROM radar_co WHERE name LIKE 'Eimco%') AND s.src != 'policy' AND s.t > '2026-12-20' ORDER BY s.t DESC LIMIT 60"
+          q "coal stories read, last 3 days" "SELECT s.t, s.st, s.title, (SELECT group_concat(c.name, ', ') FROM radar_match m JOIN radar_co c ON c.cid = m.cid WHERE m.k = s.k AND c.name LIKE 'Eimco%') AS eimco FROM radar_story s WHERE s.src = 'h' AND s.t > '2026-12-23' AND s.same IS NULL AND (s.title LIKE '%coal%' OR s.title LIKE '%CIL %' OR s.title LIKE '% mine%' OR s.title LIKE '% mining%') ORDER BY s.t DESC LIMIT 60"
