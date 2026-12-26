@@ -14,7 +14,7 @@ for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html"
   }
 }
 // Plain script files the pages load.
-for (const file of ["docs/sync.js", "docs/syncpanel.js", "docs/sw.js", "docs/share.js", "docs/spell.js", "docs/radar-teaser.js"]) {
+for (const file of ["docs/sync.js", "docs/syncpanel.js", "docs/sw.js", "docs/share.js", "docs/nbexport.js", "docs/spell.js", "docs/radar-teaser.js"]) {
   try { new Function(await readFile(file, "utf8")); console.log(`${file} OK`); }
   catch (e) { console.error(`${file} has an error:`, e.message); bad = true; }
 }

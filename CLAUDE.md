@@ -749,6 +749,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   tighter so all six fit at 320/360). Before that, five tabs (owner, 20 Dec): Policy = notes with src "policy:…"
   (still note cards: edit/pin/colour), Insights = id "read:…"; links notebook#pib / #policy / #insights open that tab;
   the tab's own label (Policy / Insights) isn't offered as a chip there; phones: one full-width row, count only on the open tab.
+  **Export (owner, 26 Dec; docs/nbexport.js, page only):** "Export" beside the search box: "Shown now" (while a search / filter is on) / "This tab" / "Whole Notebook" → Spreadsheet (CSV: BOM, IST times, a ' before
+  anything that looks like a formula) or Copy as text. Made on the device, nothing is sent. New field on a saved item = a column in `COLS`. Test: check-notebook-export.mjs.
   **Two tabs (owner, same evening: "no need for All"):** "Saved headlines" | "Notes" (`tab`, localStorage "nbTab");
   each tab has its own list, search and chips (labels, + sources on Headlines; tap a chip again = off; no All/Notes
   chips); "New note" shows only on the Notes tab. **Text size follows the feed's Aa setting** (localStorage "view",
@@ -1755,6 +1757,7 @@ node test/check-radar-place.mjs    # Playwright: Radar's "You left here" on two 
 node test/check-radar-thread.mjs   # Playwright: Radar's Company tab (thread) + Watchlist lines, 5 screen sizes, made-up matches
 node test/check-radar-film.mjs     # Playwright: the film on the Radar preview: right file, sound, switch midway, nothing moves by itself
 node test/check-notebook-tabs.mjs  # Playwright: Notebook tab order, removing saved policies
+node test/check-notebook-export.mjs # Playwright: Notebook export: the file and text are right, menu at 6 sizes
 node test/check-chat-pane.mjs      # Playwright: chat beside the feed (computers), sheet (phones); add <folder> wide|phone for half of it
 node test/check-chat-switch.mjs    # Playwright: chat stays on screen from page to page
 node test/check-size.mjs           # Playwright: Aa menu's four steps, top row on one line, full screen with chat, jumps

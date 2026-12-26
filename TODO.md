@@ -24,6 +24,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
 - ~~**2.14** Post share cards to @mktFlashfeed~~ ✅ 21 Dec: Console X queue (Opus writes, owner posts / schedules / rejects), Worker code 158
 - **2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words
+- ~~**2.15** Notebook export~~ ✅ 26 Dec: spreadsheet file or copied as text, this tab or the whole Notebook
 - **2.13** ~~Signals page (/signals)~~ LIVE 20 Dec (Worker code 90; PUBLIC since ~17:45 UTC with the monthly edition, six Good/Bad numbers and release calendar, code 144-146; button last on PC, first in the phone bar; Notebook up next to Archive). Later: more sources (FPI flows, mutual fund SIPs, IEX power prices)
 
 ## 3. Optional improvements
