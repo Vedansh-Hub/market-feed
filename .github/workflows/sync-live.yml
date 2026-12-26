@@ -1,16 +1,37 @@
 name: Sync live check
 
-# Run by hand: two real browsers on the live site, one bookmarks, measures how fast the other gets it.
+# Run by hand, on the live site. "human": Cloudflare's real "are you human" box loads and made-up tickets are refused
+# (screenshots on the side branch "human-shots"). "speed": two browsers, one bookmarks, how fast the other gets it
+# (needs a NEW sync code, so it only works while the box is off).
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: "human or speed"
+        default: "human"
+
+permissions:
+  contents: write   # to save the screenshots on the side branch (not the site)
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: node test/check-sync-live.mjs
+      - if: inputs.what == 'speed'
+        run: node test/check-sync-live.mjs
+      - if: inputs.what != 'speed'
+        run: node test/check-human-live.mjs
+      - if: always() && inputs.what != 'speed'
+        run: |
+          cd human-shots
+          git init -q -b human-shots
+          git config user.name "human-check"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "Human check screenshots"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" human-shots
