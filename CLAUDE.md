@@ -300,7 +300,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Same day: group names 14.5 px ink (bigger than the pages), card 256 px wide and only as tall as the menu (scrollbar
   hidden); `#side>*{flex-shrink:0}` (the max-height flex column was squashing the group-name buttons). Light/dark switch
   `#themeBtn` in the header (docs/theme.js, own choice "theme:console", else the live page's "theme").
-- **AI costs, page by page and job by job (26 Dec, owner: "revamp the AI cost tab … each page's analytics, what's happening, what model is used, just like what we did for radar page"; SIDE 25):** Console → AI costs = docs/console-costs.js (own file, `MKTCosts.show`)
+- **AI costs, page by page and job by job (26 Dec, owner: "revamp the AI cost tab … each page's analytics, what's happening, what model is used, just like what we did for radar page"; SIDE 26):** Console → AI costs = docs/console-costs.js (own file, `MKTCosts.show`)
   with one tab per page: All pages | Live feed | Insights | PIB | Signals | X posts | Radar. Each: today, a usual day / month, every AI job in plain words (when, model, bulk or at once, price, today + last run, this month), day by day, and "Try another setup"
   (Live feed, Insights, Radar: a calculator, changes nothing). ₹ / $ switch ("costCur", device). Data: GET /ai/costs (`siteCosts`, worker/aijobs.js: the list of jobs, `PAGES`) from D1 `ai_job` (per job, from 26 Dec) + `ai_use` (per page, from 20 Dec) + Radar's `costs`.
   **NEW AI CALL = `{ job: "<id>", units }` as its second argument (bulk: `BULK_JOB` in aicost.js by custom_id), one line in `PAGES`, one line of words in `JOB` (console-costs.js)**; check-costs.mjs fails otherwise. `from` = first day like today's setup: move it when a page's AI
@@ -1427,7 +1427,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   paid feature):** the reader follows companies; anything new in the 6 sources (Headlines, Policy, Insights, Paper, PIB, Signals) that is about one
   or touches its business shows with a one-line reason. worker/radar.js + radar-seed.js (owner's first 17 companies, loaded once), tables `radar_*` in
   the archive's D1, minute cron `radarTick` (timetable at the top of the file), never the hub. **Opus 5.5 reads every story itself** (effort medium, 10
-  stories a request, half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); it has FULL FREEDOM, only 3 rules (explain in one sentence;
+  stories + at most 20 companies a request (`CO_PER_REQ`; owner, 26 Dec; every design choice must also work for many users later), half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); it has FULL FREEDOM, only 3 rules (explain in one sentence;
   skip links true for nearly every company / ordinary daily moves; never say up/down). **Reasons never read as advice (owner, 22 Dec: "yes", Worker code 179):**
   `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
   helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =

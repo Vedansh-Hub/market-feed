@@ -18,7 +18,7 @@ import { RADAR_SEED, RADAR_LONG, RADAR_IDS } from "./radar-seed.js";
 
 export const PAGE = "Radar"; // the name in the Console's AI costs
 const OPUS = "claude-opus-5-5", SONNET = "claude-sonnet-5-5", HAIKU = "claude-haiku-5-5";
-export const DAY_USD = 5, PER_REQ = 10, CO_PER_REQ = 60, TRIES = 3;
+export const DAY_USD = 5, PER_REQ = 10, CO_PER_REQ = 20, TRIES = 3; // 20 companies a request (owner, 26 Dec; was 60, more than the ~28 ever tested)
 const EST_REQ = 0.015;            // dollars one unanswered request may still cost (measured: about 0.010)
 const WAIT_MAX = 30 * 60e3;       // fewer than ten stories wait this long at most
 export const ABOUT_MAX = 4000;    // only a safety stop against a broken answer; the AI chooses the length itself (owner, 23 Dec: a small company needs 30 words, a big one more)
