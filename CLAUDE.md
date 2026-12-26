@@ -1560,10 +1560,11 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
 - **Share as picture (20 Dec, owner; design "B v2" picked from drafts in project files share-picture/):** a headline card
   drawn on the device (canvas, always light): red 4 px top line, white banner with logo + IMPORTANT (red) / NOTABLE (bronze)
   outline pill, SITE · date/time (IST) in caps, headline, up to 4 tags (`showTags`), AI summary box or the site's description,
-  footer "Get headlines first · mktflash.in" (NOT on publishers' stories since 25 Dec, see below). No icons. Built synchronously (toDataURL) so the share sheet stays inside the
+  footer "Get headlines first · mktflash.in" (publishers' stories also say "Full story at …", see below). No icons. Built synchronously (toDataURL) so the share sheet stays inside the
   tap; phones = share sheet; no file share (laptops) = copied to clipboard where allowed + downloaded.
-  **Publishers' stories: author + "Full story" (owner, 25 Dec, picked draft B, project files share-picture/publisher-credit/; Worker code 202, SIDE 21):** he doesn't
-  want publishers' attention, so a news or Insights card (also from Archive / Notebook) never carries mktflash.in: bottom = "Full story · <publisher>" (`storyFoot`), under the publisher's
+  **Publishers' stories: author + "Full story at <publisher>" (owner, 25 + 26 Dec; Worker code 202, SIDE 21):** a news or Insights card (also from Archive / Notebook) says
+  "Full story at <publisher>" just above the bottom divider (`spec.story`, 15 px, `storyFoot`) and "Get headlines first · mktflash.in" under it (his own idea after three rounds of drafts, project files
+  share-picture/both-footers-3/; on 25 Dec our line was left out for a day). The X picture still fits 4:5. Under the publisher's
   line "By <author>" (block `by`). PIB, RBI, SEBI (`OFFICIAL`), Policy, Signals, PIB brief keep our address. Name = field `au` on headlines (and in RAW_KEYS, Notebook saves) and column `au` of
   `reads`: from the feed (dc:creator / author), else from the article page we open ANYWAY (Highlights of Important/Notable, scoring of Insights; JSON-LD). worker/author.js: people only; desks,
   agencies, user names and the publisher's own name = no line; never guessed. No AI, no extra page visits (don't open pages just for the name), only stories from `AU_FROM` on (owner: not for

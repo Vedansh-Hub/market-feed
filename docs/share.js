@@ -7,7 +7,7 @@
 // limit drops to 1080 / 720 wide), and long cards are NEVER cut: the picture just gets longer.
 // A page calls MKTShare.open(button, item):
 //   item = { title, link, copy?, copied?, chat?, waText?, card: () => spec }
-//   spec = { label?: {t, c, edge?, fill?}, blocks: [...], footL?, footR?, bg?, name? }
+//   spec = { label?: {t, c, edge?, fill?}, blocks: [...], footL?, footR?, story?, bg?, name? }
 // Blocks (drawn top to bottom inside the body): meta, title, tags, box, text, bullets, rows, list, verdict,
 // stats, big, chart, gap. Rich text = a string or an array of segments {t, w, c, i (italic), del, ins, serif}.
 (() => {
@@ -187,11 +187,14 @@
       x.fillStyle = "#ebe9e5"; x.fillRect(0, 60, W, 1);
     }
     for (const b of spec.blocks) if (b && BLOCKS[b.k]) y = BLOCKS[b.k](x, d, b, y);
+    if (spec.story) y += 15; // room for "Full story at <publisher>", just above the bottom divider
     y = Math.ceil(y + 6 + 44);
     if (d) {
+      if (spec.story) { x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; const t = "Full story at "; x.fillText(t, P, H - 56); const w = x.measureText(t).width;
+        x.font = `800 12px ${INTER}`; x.fillStyle = "#2b2d31"; x.fillText(spec.story, P + w, H - 56); }
       x.fillStyle = LINE; x.fillRect(0, H - 44, W, 1);
       x.font = `400 11.5px ${INTER}`; x.fillStyle = GREY; x.fillText(spec.footL ?? "Get headlines first", P, H - 18);
-      x.font = `800 12px ${INTER}`; x.fillStyle = spec.footC || RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
+      x.font = `800 12px ${INTER}`; x.fillStyle = RED; const r = spec.footR || "mktflash.in"; x.fillText(r, W - P - x.measureText(r).width, H - 18);
     }
     return y;
   }
@@ -560,10 +563,10 @@ p.twdone{margin:0}
   const button = (attrs = "") => `<button type="button" class="shbtn" title="Share" aria-label="Share" aria-haspopup="menu" aria-expanded="false" ${attrs}>${ICON}</button>`;
   // Headline / article card (live feed, Archive, Notebook): the design the owner picked.
   const LEVELS = { hot: { t: "IMPORTANT", c: "#b83a34", edge: "#b83a34", fill: "#fff", box: "#f6f5f2" }, soft: { t: "NOTABLE", c: "#7a4a12", edge: "#a8681f", fill: "#f6e6cf", box: "#f8ecda" } };
-  // A publisher's story (owner, 25 Dec): the bottom sends people to the publisher ("Full story · Business Standard") instead of
-  // advertising mktflash.in on their work. Government releases (PIB, RBI, SEBI) and our own pages keep our address.
+  // A publisher's story (owner, 25 + 26 Dec): "Full story at Business Standard" just above the bottom divider, our own line under it.
+  // Government releases (PIB, RBI, SEBI) and our own pages have only our line.
   const OFFICIAL = /^(PIB|RBI|SEBI)\b/;
-  const storyFoot = site => site && !OFFICIAL.test(site) ? { footL: "Full story", footR: site, footC: "#2b2d31" } : null;
+  const storyFoot = site => site && !OFFICIAL.test(site) ? { story: site, footL: "Get headlines first", footR: "mktflash.in" } : null;
   function headlineSpec(h) { // h = {title, site, au (author), when, level ("hot"|"soft"|""), tags, ai (summary), desc}
     const L = LEVELS[h.level];
     return { name: h.title, label: L, ...storyFoot(h.site), blocks: [

@@ -1,5 +1,5 @@
-// Share pictures of publishers' stories (owner, 25 Dec): the author under the publisher's line, "Full story · <publisher>" at the
-// bottom, no mktflash.in on them; PIB, RBI, SEBI and our own pages' cards stay as they were. The live feed, Archive, Notebook and
+// Share pictures of publishers' stories (owner, 25 Dec): the author under the publisher's line, "Full story at <publisher>" just
+// above the bottom divider and our own line under it (26 Dec), every picture for X inside X's uncut shape (4:5); PIB, RBI, SEBI and our own pages' cards stay as they were. The live feed, Archive, Notebook and
 // Insights with made-up answers: what each page really puts on its card.
 //   node test/check-share-credit.mjs [folder for pictures]      (Playwright, local; not in CI)
 import http from "node:http";
@@ -42,7 +42,7 @@ async function words(p, sel, name) {
   if (out) await writeFile(`${out}/${name}.png`, Buffer.from(r.png.split(",")[1], "base64"));
   return r.t;
 }
-const news = (t, site, au, what) => ok(t.endsWith("Full story" + site) && !/mktflash\.in|Get headlines|Worth reading/.test(t) && (au ? t.includes("By " + au) : !/By [A-Z]/.test(t)), `${what}: ${au ? "By " + au : "no author line"}, Full story · ${site}`);
+const news = (t, site, au, what) => ok(t.endsWith("Full story at " + site + "Get headlines firstmktflash.in") && !/Worth reading/.test(t) && (au ? t.includes("By " + au) : !/By [A-Z]/.test(t)), `${what}: ${au ? "By " + au : "no author line"}, Full story at ${site}, then our line`);
 const same = (t, l, r, what) => ok(t.endsWith(l + r) && !/Full story/.test(t), `${what}: still "${l} · ${r}"`);
 
 const live = await open("");
@@ -63,6 +63,13 @@ news(await words(ins, `[data-share="a1"]`, "insights"), "The Core", "Dev Chandra
 same(await words(ins, `[data-share="a2"]`, "insights-rbi"), "Worth reading today", "mktflash.in/mustread", "Insights, RBI speech");
 const own = await ins.evaluate(() => { const t = [], f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { t.push(s); return f.call(this, s, ...a); }; MKTShare.canvas(MKTShare.briefSpec({ day: "2026-12-24", n: 3, b: ["Ships: a scheme."] })); CanvasRenderingContext2D.prototype.fillText = f; return t.join(""); });
 same(own, "Daily PIB brief", "mktflash.in/pib", "PIB's daily brief");
+// X shows a picture whole only down to 4:5: short, usual and very long cards, with the longest label and publisher.
+const xs = await ins.evaluate(() => { const say = n => "Lenders have been informally urged to allow more time before auctions of pledged gold. ".repeat(n), r = [];
+  const add = (what, spec) => { const i = MKTShare.canvas(spec, true); r.push([what, i.width, i.height]); };
+  for (const n of [0, 1, 3, 6, 9, 14, 20]) add(`headline, ${n} sentences`, MKTShare.headlineSpec({ title: "RBI sounds out gold loan NBFCs on regulatory relief amid price correction", site: "Interesting Engineering", au: "Akash Sriram, Anhata Rooprai and 2 more", when: "25 Dec, 6:55 PM", level: "hot", tags: ["RBI", "NBFC & FINTECH", "COMMODITY - GOLD"], ai: say(n) }));
+  for (const n of [1, 2, 3, 4]) add(`Insights, 5 points of ${n} sentences`, { name: "x", bg: "#fdfaf5", ...MKTShare.storyFoot("Interesting Engineering"), label: { t: "INSIGHT ★★★", c: "#8a5a1c" }, blocks: [{ k: "meta", t: "THE CORE · TRADE" }, { k: "by", t: "Dev Chandrasekhar" }, { k: "title", t: "Government claims India's trade deals are a win", serif: true }, { k: "text", t: say(2), serif: true, s: 15, lh: 24 }, { k: "bullets", items: Array(5).fill(say(n)) }] });
+  return r; });
+for (const [what, w, h] of xs) ok(h <= w * 1.25 + 1, `X: ${what}: ${w} x ${h} (${(h / w).toFixed(3)}, limit 1.25)`);
 for (const [k, p] of Object.entries({ live, arch, nb, ins })) ok(!p.errs.length, `${k}: no script errors ${p.errs.join(" | ")}`);
 await b.close(); srv.close();
 console.log(bad ? `\n${bad} FAILED` : "\nAll share-credit checks passed"); process.exit(bad ? 1 : 0);
