@@ -583,20 +583,26 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const what = c => { const r = c.rows || {}; return [["headlines", r["main.items"]], ["synced readers", r["main.sync"]], ["Insights pieces", r["main.reads"]], ["chat messages", r["chat.msgs"]]].filter(x => x[1] != null).map(([k, n]) => `${num(n)} ${k}`).join(" · "); };
     return `<div class="bar"><span>A copy of everything is made by itself every night after 2 AM: headlines, Notebooks, chat, Insights, PIB, Signals and Radar. Kept: the last 7 days, one a week for 8 weeks and one a month for a year.</span></div>
       ${b.problem ? `<div class="bar"><b class="warn">${esc(b.problem[0].toUpperCase() + b.problem.slice(1))}</b></div>` : ""}${bkMsg ? `<div class="bar"><b>${esc(bkMsg)}</b></div>` : ""}
+      ${pinLine("Downloads are", "It asks for your PIN when you download a copy.")}
       <div class="post"><div class="l1"><span>${newest ? `<b>Your own copy</b> · ${b.dl ? `last downloaded ${esc(when(b.dl.at))}` : "not downloaded yet"}` : "No finished backup yet."}</span></div>
         ${newest ? `<p class="meta">Once a month, keep one on your computer or a USB drive. It holds readers' private notes, so never share it.</p>
-        <div class="acts"><button type="button" class="${bkDue(b) ? "main" : ""}" data-a="bkGet" data-id="${esc(newest.id)}"${dis}>Download the newest (${mb(newest.bytes)})</button></div>` : ""}</div>
+        <div class="acts"><button type="button" class="${bkDue(b) ? "main" : ""}" data-a="bkGet" data-at="bk" data-id="${esc(newest.id)}"${dis}>Download the newest (${mb(newest.bytes)})</button></div>${pinHtml("bk")}` : ""}</div>
       <div class="bar"><b>${l.length} ${l.length === 1 ? "copy" : "copies"}, ${mb(sum)} in all</b><button type="button" data-a="bkNow"${dis || b.running || b.asked ? " disabled" : ""}>${b.running || b.asked ? "Backup running…" : "Back up now"}</button></div>
       ${l.length ? `<div class="list">${l.map(c => `<div class="it"><div class="l1"><b>${esc(when(c.at))}</b> <span class="meta">${mb(c.bytes)} · ${num(bkRows(c))} rows</span></div><div class="meta">${esc(what(c))}</div>
-        <div class="acts"><button type="button" data-a="bkGet" data-id="${esc(c.id)}"${dis}>Download</button></div></div>`).join("")}</div>` : ""}
+        <div class="acts"><button type="button" data-a="bkGet" data-at="bk${esc(c.id)}" data-id="${esc(c.id)}"${dis}>Download</button></div>${pinHtml("bk" + c.id)}</div>`).join("")}</div>` : ""}
       <p class="note">Updated ${esc(when(loaded))}</p>`;
   }
-  async function bkAct(b, a) {
+  async function bkAct(b, a) { // the right PIN starts the download that asked for it (pinThen)
+    const { id, at } = b.dataset, ask = () => { pinThen = () => bkAct({ dataset: { id, at } }, a); pinAsk(at); };
+    if (a === "bkGet" && pinNeeded()) return ask();
     bkMsg = ""; bkBusy = true; render();
     try {
       if (a === "bkNow") { await callAi("backup", { do: "now" }); bkMsg = "A backup starts within a minute. This page shows it when it's done."; }
-      else { location.href = (await callAi("backup", { do: "link", id: b.dataset.id })).url; bkMsg = "Your download is starting."; } // an attachment: the page stays
-    } catch (e) { if (e.message === "locked") return; bkMsg = e.message; }
+      else { location.href = (await callAi("backup", { do: "link", id, pass: ls.get("xPass") || "" })).url; bkMsg = "Your download is starting."; } // an attachment: the page stays
+    } catch (e) {
+      if (e.why === "pin") { bkBusy = false; ls.set("xPass", null); await pinLoad(); return ask(); } // midnight passed since the page was opened
+      if (e.message === "locked") return; bkMsg = e.message;
+    }
     bkBusy = false; if (view === "backups") await load();
   }
   function forceHtml() {
@@ -633,26 +639,27 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   document.addEventListener("input", e => { if (e.target.id !== "earlyQ") return; earlyQ = e.target.value; const y = scrollY; render(); scrollTo(0, y); const i = $("#earlyQ"); i?.focus(); i?.setSelectionRange(earlyQ.length, earlyQ.length); });
   // X account (owner, 21 Dec; worker/xpost.js): connect @mktFlashfeed once, then admins can post share pictures
   // to it from Share → X on any card. X charges per post (~$0.015; with a link ~$0.20, so links are refused).
-  // The PIN (owner, 26 Dec; worker/xpin.js): posting, scheduling and connecting X ask for six digits the owner chose (Cloudflare
+  // The PIN (owner, 26 Dec; worker/xpin.js): posting, scheduling and connecting X, and downloading a backup, ask for six digits the owner chose (Cloudflare
   // secret X_PIN), once a day. The pass it gives is kept on this device and stops working at midnight IST.
-  let xPin = null, pinAt = "", pinErr = "", pinBusy = false, pinTyped = "";
+  let xPin = null, pinAt = "", pinErr = "", pinBusy = false, pinTyped = "", pinThen = null; // pinThen: what the right PIN does next
   const pinLoad = async () => { const was = JSON.stringify(xPin); xPin = await callAi("x/pin", { pass: ls.get("xPass") || "" }).catch(() => null); return JSON.stringify(xPin) !== was; };
   const pinNeeded = () => !!xPin && xPin.pin !== "off" && !xPin.open;
-  const pinHtml = at => pinAt !== at || !pinNeeded() ? "" : xPin.pin === "bad" ? `<p class="xpin warnt">X_PIN in Cloudflare has to be exactly six digits. Nothing can be posted until it is.</p>`
+  const pinHtml = at => pinAt !== at || !pinNeeded() ? "" : xPin.pin === "bad" ? `<p class="xpin warnt">X_PIN in Cloudflare has to be exactly six digits. Posting and backup downloads stay locked until it is.</p>`
     : `<form class="xpin" data-pin="${at}"><label for="xPinIn">Your PIN</label><input id="xPinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••" value="${esc(pinTyped)}"><button type="submit" class="main"${pinBusy ? " disabled" : ""}>${pinBusy ? "Checking…" : "Unlock"}</button><span class="meta${pinErr ? " warnt" : ""}" role="status">${esc(pinErr || "Six digits, once a day. Unlocked until midnight.")}</span></form>`;
-  const pinLine = () => !xPin ? "" : xPin.pin === "off" ? `<div class="it"><div class="txt"><b>No PIN set yet.</b> Until you set one, anyone with the master key can post to X. In Cloudflare: Workers → market-flash → Settings → Variables and Secrets → Add, type Secret, name <code>X_PIN</code>, value = six digits you'll remember.</div></div>`
-    : xPin.open ? `<div class="it"><div class="txt">Posting is unlocked on this device until midnight. <button type="button" class="lnk" data-a="pinlock">Lock now</button></div></div>` : `<div class="it"><div class="txt">Posting is locked. It asks for your PIN when you post, schedule or connect.</div></div>`;
+  const pinLine = (what = "Posting is", asks = "It asks for your PIN when you post, schedule or connect.") => !xPin ? "" : xPin.pin === "off" ? `<div class="it"><div class="txt"><b>No PIN set yet.</b> Until you set one, anyone with the master key can post to X and download backups. In Cloudflare: Workers → market-flash → Settings → Variables and Secrets → Add, type Secret, name <code>X_PIN</code>, value = six digits you'll remember.</div></div>`
+    : xPin.open ? `<div class="it"><div class="txt">${what} unlocked on this device until midnight. <button type="button" class="lnk" data-a="pinlock">Lock now</button></div></div>` : `<div class="it"><div class="txt">${what} locked. ${asks}</div></div>`;
   const pinFocus = () => { const i = $("#xPinIn"); if (i) { i.focus({ preventScroll: true }); i.scrollIntoView({ block: "center" }); } }; // clear of the bottom bar and the keyboard
-  function pinAsk(at) { pinAt = at; pinErr = ""; pinTyped = ""; render(); pinFocus(); }
+  function pinAsk(at) { if (!at.startsWith("bk")) pinThen = null; pinAt = at; pinErr = ""; pinTyped = ""; render(); pinFocus(); }
   document.addEventListener("submit", async e => {
     const f = e.target.closest?.(".xpin"); if (!f) return;
     e.preventDefault(); if (pinBusy) return;
     pinTyped = $("#xPinIn").value.trim();
     if (!/^\d{6}$/.test(pinTyped)) { pinErr = "The PIN is six digits."; render(); return pinFocus(); }
-    pinBusy = true; render();
-    try { ls.set("xPass", (await callAi("x/unlock", { pin: pinTyped })).pass); xPin = { ...xPin, open: true }; pinAt = pinErr = ""; }
+    let ok = false; pinBusy = true; render();
+    try { ls.set("xPass", (await callAi("x/unlock", { pin: pinTyped })).pass); xPin = { ...xPin, open: true }; pinAt = pinErr = ""; ok = true; }
     catch (err) { if (err.message !== "locked") pinErr = err.message; }
     pinBusy = false; pinTyped = ""; render(); pinFocus();
+    const then = pinThen; if (ok) { pinThen = null; then?.(); }
   });
   let xArmed = false, xMsg = (() => { const m = /^#x=(\w+)/.exec(location.hash); return m ? ({ ok: "Connected. Share → X → Send to review on any card, then approve it in X queue.", denied: "Not connected: the app wasn't approved on X.", expired: "That approval took too long or was already used. Tap Connect X again.", failed: "X didn't accept the approval. Check the Client ID / Secret and the callback address, then try again." })[m[1]] || "" : ""; })();
   if (/^#checkups\b/.test(location.hash)) { view = "checkups"; history.replaceState(null, "", location.pathname); }
@@ -1094,7 +1101,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "limits" || view === "spending") { const [li, up] = await Promise.all([callAi("limits"), view === "limits" ? callAi("uptime").catch(() => null) : null]); limInfo = li; data = { rows: [], up }; if (auto && MKTLimits.busy()) return; }
       else if (view === "checkups") { const list = (await callAi("checkups")).list; if (auto && JSON.stringify(list) === JSON.stringify(data?.ck)) return; data = { rows: [], ck: list }; } // docs/console-checkups.js; unchanged = what you opened stays open
-      else if (view === "backups") { bkInfo = await callAi("backup"); data = { rows: [], b: bkInfo }; }
+      else if (view === "backups") { [bkInfo] = await Promise.all([callAi("backup"), pinLoad()]); if (auto && $("#xPinIn")) return; data = { rows: [], b: bkInfo }; }
       else if (view === "xacct") { const [x] = await Promise.all([callAi("x/status"), pinLoad()]); if (auto && pinAt) return; data = { rows: [], x }; }
       else if (view === "xqueue") { const [q, pinNew] = await Promise.all([callAi("x/queue"), pinLoad()]); if (auto && data?.q && ((!pinNew && JSON.stringify(q) === JSON.stringify(data.q)) || $("#xPinIn"))) return; data = { rows: [], q }; (q.open || []).filter(r => r.draw).forEach(qDraw); } // the minute refresh with nothing new = no redraw
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }

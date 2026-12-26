@@ -10,7 +10,7 @@ const env = { X_PIN: "482913", X_CLIENT_SECRET: "sec" }, T = Date.parse("2026-12
 
 ok(pinState({}) === "off" && await pinRefusal({}, "approve", "", T) === null, "no X_PIN = posting works as before");
 ok(pinState({ X_PIN: "12345" }) === "bad" && (await pinRefusal({ X_PIN: "12345" }, "approve", "", T))[1] === 403 && !(await pinOpen({ X_PIN: "abcdef" }, "", T)), "an X_PIN that isn't six digits = nothing is posted");
-for (const w of ["approve", "post", "connect"]) ok((await pinRefusal(env, w, undefined, T))?.[1] === 403, w + " needs the PIN");
+for (const w of ["approve", "post", "connect", "backup"]) ok((await pinRefusal(env, w, undefined, T))?.[1] === 403, w + " needs the PIN");
 for (const w of ["queue", "qpic", "qsuggest", "qedit", "qcount", "status", "disconnect"]) ok(await pinRefusal(env, w, undefined, T) === null, w + " doesn't");
 let [o, s] = await pinUnlock(env, db, "482913", T);
 ok(s === 200 && await pinRefusal(env, "approve", o.pass, T) === null, "right PIN = open");
@@ -35,12 +35,18 @@ if (process.argv[2] === "page") {
   await new Promise(f => srv.on("listening", f));
   const br = await chromium.launch(), H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, Authorization" };
   for (const [w, dark] of [[320, 0], [360, 1], [412, 0], [1280, 0], [1280, 1]]) {
-    const cx = await br.newContext({ viewport: { width: w, height: 800 }, colorScheme: dark ? "dark" : "light" }), posted = [];
+    const cx = await br.newContext({ viewport: { width: w, height: 800 }, colorScheme: dark ? "dark" : "light" }), posted = [], got = [];
     sq.exec("DELETE FROM meta"); let E = { ...env, X_PIN: "" };
     await cx.addInitScript(() => localStorage.setItem("adminKey", "k".repeat(24)));
     await cx.route("https://api.mktflash.in/**", async rt => {
       const u = new URL(rt.request().url()), b = JSON.parse(rt.request().postData() || "{}"), say = (j, status = 200) => rt.fulfill({ status, headers: H, json: j });
       if (rt.request().method() === "OPTIONS") return rt.fulfill({ status: 204, headers: H });
+      if (u.pathname === "/ai/backup") {
+        if (!b.do) return say({ copies: ["2026-12-26-2030", "2026-12-25-2030"].map(id => ({ id, at: T, bytes: 6.4e6, rows: { "main.items": 12000 } })), dl: null });
+        const no = b.do === "link" ? await pinRefusal(E, "backup", b.pass) : null; got.push({ ...b, ok: !no }); if (no) return say(...no);
+        return say(b.do === "now" ? { ok: true } : { url: "https://api.mktflash.in/backup/get?t=x" });
+      }
+      if (u.pathname === "/backup/get") return rt.fulfill({ status: 200, headers: { ...H, "Content-Disposition": "attachment; filename=b.gz" }, body: "x" });
       const what = u.pathname.replace("/ai/x/", ""), no = await pinRefusal(E, what, b.pass); if (no) return say(...no);
       const x = { setUp: true, connected: true, user: "mktFlashfeed", since: T, today: 0, month: 3, max: 50, usd: .015, recent: [] };
       if (what === "pin") return say({ pin: pinState(E), open: await pinOpen(E, b.pass) });
@@ -66,6 +72,18 @@ if (process.argv[2] === "page") {
     await pg.click('[data-a="qpost"]'); await pg.click('[data-a="qpost"]'); await pg.waitForFunction(() => /Posted/.test(document.querySelector("#app").innerText));
     ok(posted.length === 1 && posted[0].pass && !JSON.stringify(posted[0]).includes("482913"), n + "then Post now, twice, posts it");
     await pg.click('[data-a="pinlock"]'); ok(/Posting is locked/.test(await pg.innerText("#app")), n + "Lock now locks it");
+    // Backups: Download asks for the PIN, the right one starts that very download; "Back up now" never asks.
+    got.length = 0; await pg.goto(at.replace("#xq", "?3")); await pg.evaluate(() => document.querySelector('[data-view="backups"]').click()); await pg.waitForSelector('[data-a="bkGet"]');
+    ok(/Downloads are locked/.test(await pg.innerText("#app")), n + "Backups says downloads are locked");
+    await pg.click('.list [data-a="bkGet"] >> nth=1'); ok(await pg.locator(".list .it:nth-child(2) .xpin input").evaluate(e => e === document.activeElement), n + "Download asks for the PIN, at the copy that was tapped");
+    await pg.keyboard.type("222222"); await pg.keyboard.press("Enter"); await pg.waitForFunction(() => /4 tries left/.test(document.querySelector(".xpin")?.innerText || ""));
+    if (shots) await pg.screenshot({ path: `${shots}/xpin-backup-${w}${dark ? "-dark" : ""}.png`, fullPage: true });
+    ok(!got.some(g => g.do === "link") && await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + "a wrong PIN downloads nothing, no sideways scroll");
+    await pg.keyboard.type("482913"); await pg.keyboard.press("Enter"); await pg.waitForFunction(() => /Your download is starting/.test(document.querySelector("#app").innerText));
+    ok(got.length === 1 && got[0].id === "2026-12-25-2030" && got[0].ok, n + "the right PIN starts that download, once");
+    await pg.click('[data-a="bkGet"] >> nth=0'); await pg.waitForFunction(() => /starting/.test(document.querySelector("#app").innerText)); ok(got.length === 2, n + "the next one doesn't ask again");
+    await pg.evaluate(() => localStorage.setItem("xPass", "old")); await pg.click('[data-a="bkGet"] >> nth=0'); await pg.waitForSelector(".xpin input"); ok(got.filter(g => g.ok).length === 2, n + "after midnight it asks again");
+    await pg.click('[data-a="bkNow"]'); await pg.waitForFunction(() => /starts within a minute/.test(document.querySelector("#app").innerText)); ok(got.at(-1).do === "now", n + "Back up now needs no PIN");
     ok(!errs.length, n + "no errors " + errs.join());
     await cx.close();
   }

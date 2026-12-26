@@ -376,7 +376,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "38 · 2026-12-26 (Ask the Archive, admin only)"; // shown by /reads/status
+const SIDE = "39 · 2026-12-26 (PIN for backup downloads)"; // shown by /reads/status
 const CODE = "2026-12-26 (US FED tag only for the US central bank)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1380,6 +1380,7 @@ async function aiAnswer(request, env, url) {
     if (request.method !== "POST") return out(await backupStatus(db, env.BACKUPS));
     const b = await request.json().catch(() => ({}));
     if (b.do === "now") { await backupAsk(db); return out({ ok: true }); }
+    const no = b.do === "link" ? await pinRefusal(env, "backup", b.pass) : null; if (no) return out(...no); // worker/xpin.js
     const t = b.do === "link" ? await backupLink(db, env.BACKUPS, b.id) : null;
     return t ? out({ url: `${url.origin}/backup/get?t=${t}` }) : out({ error: "That copy is no longer there." }, 404);
   }

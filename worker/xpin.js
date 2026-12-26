@@ -3,8 +3,9 @@
 // until midnight IST on that device. Five wrong PINs = locked until midnight; a different X_PIN in Cloudflare opens it at once.
 // No X_PIN = everything works as before the PIN (the Console says so). An X_PIN that isn't six digits = no posting at all.
 // Scheduled posts still go out by themselves: they were let through with the PIN when they were scheduled.
+// Downloading a backup needs it too (owner, 26 Dec): a copy holds every synced reader's Notebook, so a stolen key isn't enough.
 export const PIN_TRIES = 5;
-const NEEDS_PIN = ["connect", "post", "approve"]; // worker.js /ai/x/<these>
+const NEEDS_PIN = ["connect", "post", "approve", "backup"]; // worker.js /ai/x/<these>; "backup" = the download link
 
 const istDay = now => new Date(now + 5.5 * 3600e3).toISOString().slice(0, 10);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
