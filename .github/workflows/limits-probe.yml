@@ -1,0 +1,21 @@
+name: Limits probe
+
+# Run by hand, or when the script changes: which usage numbers our Cloudflare key can read (for Console → Limits). Read only.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/limits-probe.mjs"]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/limits-probe.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
