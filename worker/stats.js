@@ -21,6 +21,7 @@
 //  Daily counters (IST day): opens, open:<page>, devices, new (first time ever), phone, computer, app,
 //  ref:<name>, pdev:<page> (devices that opened that page), peak, peak:<page>, peakAt.
 
+import { backupRead } from "./backup.js";
 export const STATS_PAGES = ["home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper", "radar"];
 const ALIVE_MS = 150e3;          // no ping for 2.5 minutes = not on the page any more
 const SAMPLE_DAYS = 30;          // minute samples kept
@@ -294,6 +295,7 @@ export class Stats {
       const n = await this.guard(request.headers.get("CF-Connecting-IP"), url.searchParams.get("k"), url.searchParams.get("cc"), url.searchParams.get("net"));
       return Response.json({ n });
     }
+    if (url.pathname === "/backup" && request.method === "POST") return Response.json(await backupRead((q, ...p) => this.sql.exec(q, ...p).toArray(), await request.json())); // only our own timer gets here
     if (url.pathname === "/report") return Response.json(this.report());
     return new Response("not here", { status: 404 });
   }

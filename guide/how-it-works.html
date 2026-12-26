@@ -326,6 +326,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <li><b>The saved copy</b> holds the opening list (the newest 300 headlines plus the Important and Notable ones of 3 days), refreshed every 10 minutes, so the page still has something to show (clearly labelled) if the hub can't answer.</li>
 <li><b>GitHub Pages</b> serves the page itself and the archive page.</li>
 <li><b>The archive database</b> (Cloudflare D1) holds a year (365 days) of headlines, copied from the hub every minute, and answers every Archive search, so searching never slows the hub.</li>
+<li><b>The backups</b> (Cloudflare R2, a separate storage for files): every night after 2 AM a copy of everything is saved there: the last 7 days, one a week for 8 weeks, one a month for a year. You can see and download them in the Console under Backups. For the last 30 days Cloudflare can also turn the main database back to any minute by itself.</li>
 </ul>
 <div class="box why">
   <h4>why not just let the page read the news sites directly?</h4>

@@ -1,0 +1,32 @@
+name: Backup restore test
+
+# Run by hand: puts the newest backup into a separate, empty test database at Cloudflare, compares every table with the
+# backup, tries the search, and deletes the test database again. The live site is never touched. Prints numbers only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore-test
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Main database, into a test database
+        run: node --no-warnings tools/backup/restore.mjs --from r2:latest --to d1:mktflash-restore-test --check
+      - name: Everything (chat and visitor numbers too), into files on this machine
+        run: node --no-warnings tools/backup/restore.mjs --from r2:latest --to "$RUNNER_TEMP/restored" --check
+      - name: Delete the test database
+        if: always()
+        run: npx --yes wrangler@4.175.0 d1 delete mktflash-restore-test -y

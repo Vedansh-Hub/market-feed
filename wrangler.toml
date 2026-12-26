@@ -84,6 +84,9 @@ new_sqlite_classes = ["Stats"]
 #   database_name = "mktflash-archive"
 #   database_id = "00000000-0000-0000-0000-000000000000"
 
+# The nightly backups' storage (Cloudflare R2, private bucket "mktflash-backups", binding BACKUPS; worker/backup.js) is
+# added by the Deploy worker workflow in the same way.
+
 # Security limits per internet address (see worker.js, "Security limits").
 # Generous on purpose: mobile networks put many people behind one address.
 # namespace_id is just a label number, unique within this account.

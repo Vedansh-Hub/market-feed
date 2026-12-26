@@ -302,6 +302,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Same day: group names 14.5 px ink (bigger than the pages), card 256 px wide and only as tall as the menu (scrollbar
   hidden); `#side>*{flex-shrink:0}` (the max-height flex column was squashing the group-name buttons). Light/dark switch
   `#themeBtn` in the header (docs/theme.js, own choice "theme:console", else the live page's "theme").
+- **Backups (26 Dec, owner: daily + alert + practice restore + his own monthly download; SIDE 29):** worker/backup.js, in small steps from the minute timer after 2 AM IST: the whole main database + chat
+  room + visitor numbers → private R2 bucket `mktflash-backups` (binding BACKUPS, added by deploy-worker.yml; no R2 = no backups, rest unchanged). Kept: 7 days, 8 weeks, 12 months (`keepCopies`). Every file is read
+  back after saving; `manifest.json` comes last = the copy counts. New tables are copied by themselves; a new SECRET in `meta` must go into `NO_KEYS`. A watched table losing half its rows = /health problem + no old
+  copy deleted; no copy for 30 h = /health problem. Console → System → Backups (GET/POST /ai/backup; download = /backup/get?t=ticket, 10 min; Dashboard reminds once a month). Restore: tools/backup/README.md;
+  practice = workflow "Backup restore test"; size = "Database size" (26 Dec: 55 MB, one copy ~8 MB). Cloudflare's own undo (Time Travel) covers the last 30 days, every minute. Test: check-backup.mjs. Var BACKUP_OFF="1".
 - **AI costs, page by page and job by job (26 Dec, owner: "revamp the AI cost tab … each page's analytics, what's happening, what model is used, just like what we did for radar page"; SIDE 26):** Console → AI costs = docs/console-costs.js (own file, `MKTCosts.show`)
   with one tab per page: All pages | Live feed | Insights | PIB | Signals | X posts | Radar. Each: today, a usual day / month, every AI job in plain words (when, model, bulk or at once, price, today + last run, this month), day by day, and "Try another setup"
   (Live feed, Insights, Radar: a calculator, changes nothing). ₹ / $ switch ("costCur", device). Data: GET /ai/costs (`siteCosts`, worker/aijobs.js: the list of jobs, `PAGES`) from D1 `ai_job` (per job, from 26 Dec) + `ai_use` (per page, from 20 Dec) + Radar's `costs`.
@@ -1709,6 +1714,7 @@ node test/check-opening.mjs   # opening list + rest of the day (real Hub on node
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
 node test/check-wake.mjs      # Playwright + real Hub: a waking page gets new headlines first, then marks on older ones
 node test/check-held.mjs      # a restart loses no held headline; /health sees when the AI stops (real Hub, node:sqlite)
+node --no-warnings test/check-backup.mjs # nightly backup and putting it back: same rows, no login keys, which copies stay (node:sqlite)
 node test/check-author.mjs    # author names: people only, from feed or article page to headline and Insights pick
 node test/check-share-credit.mjs # Playwright: what share pictures say on the live feed, Archive, Notebook, Insights
 node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)

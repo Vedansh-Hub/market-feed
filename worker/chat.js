@@ -15,6 +15,7 @@
 // answered by the Worker's front door: the headline hub is never involved.
 // Only functions are exported (a plain exported value would break the Worker).
 
+import { backupRead } from "./backup.js";
 import { ownLink, headlineText } from "./chatlinks.js";
 const SCHEMA = [
   // One row per chat code (its fingerprint k). status: pending | approved | rejected | revoked | banned
@@ -475,6 +476,7 @@ export class ChatRoom {
       return new Response(String(n));
     }
     if (url.pathname === "/admin") return this.admin(request);
+    if (url.pathname === "/backup" && request.method === "POST") return Response.json(await backupRead(this.q, await request.json())); // only our own timer gets here
     if (url.pathname === "/last") {
       // Step 4: the main page's unread dot asks "newest message id?" (the Worker caches this 60 s at the edge).
       // Also the newest 100 as [id, author id, replied-to id]: the chat icon's number and "replied to you" dot.

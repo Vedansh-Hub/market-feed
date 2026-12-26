@@ -414,7 +414,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // each with its pages (menu look A "quiet list": nothing folds). Phones: the groups in a bar at the bottom + the group's pages as chips.
   // New page = one more [view, name] in its group (and its view in load()/render()).
   const IC = {today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>', audience: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', content: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>', community: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', x: '<path d="M5 4l14 16M19 4 5 20"/>', system: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
-  const PIC = {radar: '<path d="M12 12V5a7 7 0 0 1 6.6 4.7z"/><circle cx="12" cy="12" r="9"/>', summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', off: '<path d="M3 5h18M3 12h11M3 19h7M16 16l5 5M21 16l-5 5"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', taste: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', xacct: '<path d="M5 4l14 16M19 4 5 20"/>', xqueue: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M10 8.5l5 2.5-5 2.5z"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
+  const PIC = {backups: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', radar: '<path d="M12 12V5a7 7 0 0 1 6.6 4.7z"/><circle cx="12" cy="12" r="9"/>', summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', off: '<path d="M3 5h18M3 12h11M3 19h7M16 16l5 5M21 16l-5 5"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', taste: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', xacct: '<path d="M5 4l14 16M19 4 5 20"/>', xqueue: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M10 8.5l5 2.5-5 2.5z"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
   const pico = v => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[v] || ""}</svg>`;
   const SECTIONS = [
     ["today", "Today", [["summary", "Dashboard"]]],
@@ -422,7 +422,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["off", "Kept off the feed"], ["cost", "AI costs"], ["guide", "Importance guide"], ["taste", "Taste guide"], ["radar", "Radar companies"]]],
     ["x", "X", [["xqueue", "X queue"], ["xacct", "X account"]]],
     ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
-    ["system", "System", [["force", "Force update"]]],
+    ["system", "System", [["backups", "Backups"], ["force", "Force update"]]],
   ];
   const secOf = v => SECTIONS.find(s => s[2].some(x => x[0] === v)) || SECTIONS[0];
   const nameOf = v => (secOf(v)[2].find(x => x[0] === v) || [v, v])[1];
@@ -555,6 +555,34 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // within 15 minutes; each reader waits a random 0-30 s and never while typing. Two taps, like Ban.
   const FORCE = [["all", "All pages"], ["home", "Live feed (home)"], ["pib", "PIB"], ["mustread", "Insights"], ["signals", "Signals"], ["radar", "Radar"], ["policy", "Policy Tracker"], ["archive", "Archive"], ["notebook", "Notebook"], ["chat", "Chat"]];
   let forceArmed = null, forceMsg = "";
+  // Backups (owner, 26 Dec; worker/backup.js): one copy of everything a night. The owner downloads one a month, so a copy
+  // exists outside Cloudflare. Dashboard "Needs you" says when this month's download is still to do, or a backup is missing.
+  let bkMsg = "", bkBusy = false, bkInfo = null;
+  const istMonth = t => new Date(t + 330 * 60e3).toISOString().slice(0, 7);
+  const mb = n => n < 1e6 ? "under 1 MB" : n < 1e7 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e6) + " MB";
+  const bkDue = b => !!b?.copies?.length && (!b.dl || istMonth(b.dl.at) < istMonth(Date.now()));
+  const bkRows = c => Object.values(c.rows || {}).reduce((a, x) => a + x, 0);
+  function backupsHtml() {
+    const b = data.b || {}, l = b.copies || [], sum = l.reduce((a, c) => a + c.bytes, 0), dis = bkBusy ? " disabled" : "", newest = l[0];
+    const what = c => { const r = c.rows || {}; return [["headlines", r["main.items"]], ["synced readers", r["main.sync"]], ["Insights pieces", r["main.reads"]], ["chat messages", r["chat.msgs"]]].filter(x => x[1] != null).map(([k, n]) => `${num(n)} ${k}`).join(" · "); };
+    return `<div class="bar"><span>A copy of everything is made by itself every night after 2 AM: headlines, Notebooks, chat, Insights, PIB, Signals and Radar. Kept: the last 7 days, one a week for 8 weeks and one a month for a year.</span></div>
+      ${b.problem ? `<div class="bar"><b class="warn">${esc(b.problem[0].toUpperCase() + b.problem.slice(1))}</b></div>` : ""}${bkMsg ? `<div class="bar"><b>${esc(bkMsg)}</b></div>` : ""}
+      <div class="post"><div class="l1"><span>${newest ? `<b>Your own copy</b> · ${b.dl ? `last downloaded ${esc(when(b.dl.at))}` : "not downloaded yet"}` : "No finished backup yet."}</span></div>
+        ${newest ? `<p class="meta">Once a month, keep one on your computer or a USB drive. It holds readers' private notes, so never share it.</p>
+        <div class="acts"><button type="button" class="${bkDue(b) ? "main" : ""}" data-a="bkGet" data-id="${esc(newest.id)}"${dis}>Download the newest (${mb(newest.bytes)})</button></div>` : ""}</div>
+      <div class="bar"><b>${l.length} ${l.length === 1 ? "copy" : "copies"}, ${mb(sum)} in all</b><button type="button" data-a="bkNow"${dis || b.running || b.asked ? " disabled" : ""}>${b.running || b.asked ? "Backup running…" : "Back up now"}</button></div>
+      ${l.length ? `<div class="list">${l.map(c => `<div class="it"><div class="l1"><b>${esc(when(c.at))}</b> <span class="meta">${mb(c.bytes)} · ${num(bkRows(c))} rows</span></div><div class="meta">${esc(what(c))}</div>
+        <div class="acts"><button type="button" data-a="bkGet" data-id="${esc(c.id)}"${dis}>Download</button></div></div>`).join("")}</div>` : ""}
+      <p class="note">Updated ${esc(when(loaded))}</p>`;
+  }
+  async function bkAct(b, a) {
+    bkMsg = ""; bkBusy = true; render();
+    try {
+      if (a === "bkNow") { await callAi("backup", { do: "now" }); bkMsg = "A backup starts within a minute. This page shows it when it's done."; }
+      else { location.href = (await callAi("backup", { do: "link", id: b.dataset.id })).url; bkMsg = "Your download is starting."; } // an attachment: the page stays
+    } catch (e) { if (e.message === "locked") return; bkMsg = e.message; }
+    bkBusy = false; if (view === "backups") await load();
+  }
   function forceHtml() {
     const f = data.force || {};
     return `<div class="bar"><span>Makes everyone who has a page open reload it to the newest version (for an urgent fix). Live feed: within seconds. Other pages: when the reader comes back to the tab, or within 15 minutes. Each reader waits a random 0-30 s and never while typing; their place is kept. Closed tabs need nothing: a fresh open is always the newest.</span></div>
@@ -771,6 +799,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (fails.length > 3) needs.push(["r", `<b>${fails.length - 3}</b> more feeds failing`, "stats"]);
     if (stale) needs.push(["r", `No new headline for ${minsAgo(f.newestSeenMinAgo).replace(" ago", "")}`, "stats"]);
     if (ai?.lastError) needs.push(["a", "AI desk had an error", "stats"]);
+    if (bkInfo?.problem) needs.push(["r", "Backup problem", "backups"]);
+    else if (bkDue(bkInfo)) needs.push(["a", "Download this month's backup", "backups"]);
     if (paused) needs.push(["r", "Chat is paused", "room"]);
     if (xqCount?.wait) needs.push(["a", `<b>${xqCount.wait}</b> X post${xqCount.wait === 1 ? "" : "s"} to review`, "xqueue"]);
     if (xqCount?.failed) needs.push(["r", `<b>${xqCount.failed}</b> X post${xqCount.failed === 1 ? "" : "s"} didn't go out`, "xqueue"]);
@@ -974,7 +1004,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   async function load(auto) {
     try {
       if (view === "summary" || view === "stats" || view === "off" || view === "visitors" || view === "vdays") {
-        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null)]);
+        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null), callAi("backup").then(b => { bkInfo = b; }).catch(() => {})]);
         counts = l.counts || counts; roomInfo = r || roomInfo; xqCount = xq || xqCount; data = { rows: [], c, req: l.rows || [] };
       }
       else if (view === "cost") { data = { rows: [], cost: await callAi("costs") }; } // docs/console-costs.js draws it
@@ -982,6 +1012,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
       else if (view === "radar") { data = { rows: [], ...(await callAi("radar/profiles", {})) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
+      else if (view === "backups") { bkInfo = await callAi("backup"); data = { rows: [], b: bkInfo }; }
       else if (view === "xacct") { data = { rows: [], x: await callAi("x/status") }; }
       else if (view === "xqueue") { const q = await callAi("x/queue"); if (auto && data?.q && JSON.stringify(q) === JSON.stringify(data.q)) return; data = { rows: [], q }; (q.open || []).filter(r => r.draw).forEach(qDraw); } // the minute refresh with nothing new = no redraw
       else if (view === "room" || view === "reports") { roomInfo = await call("room"); data = { rows: view === "room" ? roomInfo.msgs : roomInfo.reported }; }
@@ -1043,6 +1074,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       return;
     }
     if (view === "radar") return rdPaint();
+    if (view === "backups") { const y = scrollY; $("#app").innerHTML = backupsHtml(); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); return; }
     if (view === "xacct") { $("#app").innerHTML = xHtml(); return; }
     if (view === "xqueue") { const y = scrollY; $("#app").innerHTML = xqHtml(); document.querySelectorAll("textarea.xqt").forEach(fitQ); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); return; } // a redraw never moves the page
     if (view === "taste") {
@@ -1134,6 +1166,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       catch (err) { if (err.message !== "locked") { xMsg = err.message; render(); } }
       return;
     }
+    if (a === "bkNow" || a === "bkGet") return bkAct(b, a);
     if (a === "force") {
       const k = b.dataset.page;
       if (forceArmed !== k) { forceArmed = k; forceMsg = ""; return render(); }

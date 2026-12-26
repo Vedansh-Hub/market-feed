@@ -11,6 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer, humanOk, syncTidy, syncProblem } from "./sync.js";
 import { cleanAuthor } from "./author.js";
+import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
 import { siteCosts } from "./aijobs.js";
@@ -368,7 +369,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "28 · 2026-12-26 (Are you human: box switched on)"; // shown by /reads/status
+const SIDE = "29 · 2026-12-26 (daily backup)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1248,6 +1249,15 @@ async function toHub(env, request) {
 const rater = env => env.RATER.get(env.RATER.idFromName("main"), { locationHint: "apac" });
 const pusher = env => env.PUSH.get(env.PUSH.idFromName("main"), { locationHint: "apac" });
 const statsDO = env => env.STATS.get(env.STATS.idFromName("main"), { locationHint: "apac" });
+// What the nightly backup copies (worker/backup.js). The hub is left out: its headlines are all in the main database.
+const backupStores = env => [
+  { name: "main", read: o => backupRead(d1(env.ARCHIVE).all, o) },
+  ...[["chat", env.CHATROOM && chatRoom], ["stats", env.STATS && statsDO]].filter(x => x[1]).map(([name, store]) => ({ name, read: async o => {
+    const r = await store(env).fetch("https://store/backup", { method: "POST", body: JSON.stringify(o) });
+    if (!r.ok) throw new Error(`${name}: answer ${r.status}`);
+    return r.json();
+  } })),
+];
 
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
 const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "radar"];
@@ -1300,6 +1310,16 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/costs") {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     try { return out(await siteCosts(env.ARCHIVE, env)); } catch (e) { return out({ error: "The costs can't be added up right now: " + String(e.message || e).slice(0, 120) }, 502); }
+  }
+  // Backups (owner, 26 Dec; Console → System → Backups): GET = list; POST {do: "now"} or {do: "link", id}.
+  if (url.pathname === "/ai/backup") {
+    if (!env.ARCHIVE || !env.BACKUPS) return out({ error: "Backups are not switched on yet." }, 503);
+    const db = d1(env.ARCHIVE);
+    if (request.method !== "POST") return out(await backupStatus(db, env.BACKUPS));
+    const b = await request.json().catch(() => ({}));
+    if (b.do === "now") { await backupAsk(db); return out({ ok: true }); }
+    const t = b.do === "link" ? await backupLink(db, env.BACKUPS, b.id) : null;
+    return t ? out({ url: `${url.origin}/backup/get?t=${t}` }) : out({ error: "That copy is no longer there." }, 404);
   }
   // Insights marks (21 Dec, owner: hide / 1-3 stars / back to the AI on any pick; the newest marks teach Opus).
   // POST /ai/reads/mark {id, own, r}.
@@ -1539,6 +1559,8 @@ export default {
       const h = await (await toHub(env, new Request("https://hub/health"))).json();
       const p = env.ARCHIVE ? await syncProblem(d1(env.ARCHIVE)).catch(() => null) : null;
       if (p) { h.ok = false; h.problems.push(p); }
+      const b = env.ARCHIVE && env.BACKUPS ? await backupProblem(d1(env.ARCHIVE)).catch(() => null) : null;
+      if (b) { h.ok = false; h.problems.push(b); }
       return stamp(new Response(JSON.stringify(h, null, 1), { status: h.ok ? 200 : 503, headers: { "Content-Type": "application/json; charset=utf-8" } }), origin);
     }
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
@@ -1609,7 +1631,7 @@ export default {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
-          st.side = SIDE; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
+          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
           try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
           return stamp(json(JSON.stringify(st)), origin);
@@ -1644,6 +1666,11 @@ export default {
     }
     // Today's paper was taken off the site on 24 Dec (owner); its code is kept in parked/paper/. (Pages still open somewhere ask here.)
     if (url.pathname.startsWith("/paper")) return refuse(410, "Today's paper is no longer on MKT Flash.", origin);
+    // The backup's download link (Console → Backups): only with the ticket the Console just got (worker/backup.js).
+    if (url.pathname === "/backup/get") {
+      const f = env.ARCHIVE && env.BACKUPS ? await backupFile(d1(env.ARCHIVE), env.BACKUPS, url.searchParams.get("t"), p => ctx.waitUntil(p)).catch(() => null) : null;
+      return f || refuse(404, "This download link has expired. Please ask for a new one in the Console.", origin);
+    }
     // X sends the owner's browser back here after "Authorize" (worker/xpost.js); the one-time state check is the lock.
     if (url.pathname === "/x/callback") {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
@@ -1791,6 +1818,9 @@ export default {
       ctx.waitUntil(radarTick(d1(env.ARCHIVE), env, new Date(event.scheduledTime), { client: radarClient(env, key => apiClient(key, env.AI_BASE_URL, { db: env.ARCHIVE, page: RADAR_PAGE })),
         send: env.PUSH ? list => pusher(env).fetch("https://push/radar", { method: "POST", body: JSON.stringify({ list }) }) : null })
         .then(l => console.log("radar:", JSON.stringify(l))).catch(e => console.log("radar failed:", e.message)));
+    // Backup (owner, 26 Dec): one copy of everything a night, in small steps (worker/backup.js). Var BACKUP_OFF = "1" stops it.
+    if (env.ARCHIVE && env.BACKUPS && env.BACKUP_OFF !== "1")
+      ctx.waitUntil(backupTick(d1(env.ARCHIVE), env.BACKUPS, backupStores(env)).then(l => { if (l) console.log("backup:", JSON.stringify(l)); }).catch(e => console.log("backup failed:", e.message)));
     // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.
     if (env.ARCHIVE && env.X_CLIENT_ID)
       ctx.waitUntil(xQueueTick(env, env.ARCHIVE, event.scheduledTime).then(l => { if (l && (l.posted || l.error)) console.log("x queue:", JSON.stringify(l)); }).catch(e => console.log("x queue failed:", e.message)));
