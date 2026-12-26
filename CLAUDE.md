@@ -1422,7 +1422,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   paid feature):** the reader follows companies; anything new in the 6 sources (Headlines, Policy, Insights, Paper, PIB, Signals) that is about one
   or touches its business shows with a one-line reason. worker/radar.js + radar-seed.js (owner's first 17 companies, loaded once), tables `radar_*` in
   the archive's D1, minute cron `radarTick` (timetable at the top of the file), never the hub. **Opus 5.5 reads every story itself** (effort medium, 10
-  stories a request, half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); it has FULL FREEDOM, only 3 rules (explain in one sentence;
+  stories + at most 20 companies a request (`CO_PER_REQ`; owner, 26 Dec; every design choice must also work for many users later), half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); it has FULL FREEDOM, only 3 rules (explain in one sentence;
   skip links true for nearly every company / ordinary daily moves; never say up/down). **Reasons never read as advice (owner, 22 Dec: "yes", Worker code 179):**
   `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
   helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =

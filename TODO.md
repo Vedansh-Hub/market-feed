@@ -63,7 +63,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 - **4.17** Before Radar opens to paying users (owner, 22 Dec: "keep a note of this"): (a) its own database (today it shares the
   archive's D1, which answers one request at a time); (b) its own timer, apart from the other pages' minute jobs; (c) its own AI key +
   spending limit; (d) a watchlist, marks and notifications per user (today only the owner's list, `who = 'admin'`); then load-test it.
-  AI cost follows the number of DIFFERENT companies, not users (estimates: 60 ≈ $4/day, 600 ≈ $40/day; the $5/day limit is hit soon after 60)
+  AI cost follows the number of DIFFERENT companies, not users (estimates: 600 ≈ $32/day in groups of 20; the $5/day limit is hit at about 60-70);
+  (e) before opening: the same real stories in groups of 10, 20 and 60 companies, count the good links each finds (under $5; owner, 26 Dec: later, 20 until then)
 - **4.18** Radar's paid plan (owner's rules, 23 Dec; build together with reader accounts + payments): readers buy PLACES, priced in rupees per
   place per month; add / delete freely, but a filled place can only be changed for 10 minutes after it was first filled (corrections don't restart
   the 10 minutes), then it is locked until 24 h after it was filled, then the same again; the AI starts on a never-added company only after
