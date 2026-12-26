@@ -1040,6 +1040,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **My words (26 Dec, owner; page only, no AI, $0):** top of the Categories panel: words, companies or names the reader follows (≤50; commas add several). Headlines with one carry it as a small outlined mark before the tags;
   "Only my words" shows just those (with picked topics: either counts). Whole words + plurals ("PLI" is not in "supplies"; "Adani Ports" = "Adani-Ports"), looked for where the search looks. "Clear" keeps the words.
   Settings "myWords" + "myWordsOnly", synced. Not built: phone alerts for a word, AI matching. Test: check-my-words.mjs.
+- **Ask the Archive (26 Dec, owner: "do it via haiku"; SIDE 38; ADMIN ONLY for now):** box "Or ask a question" under the Archive's search, only on devices with the Console key → POST /ai/ask {q} → worker/ask.js: Haiku turns the
+  question into 2-5 searches + a period → our own D1 search (no AI), ≤100 best headlines → Haiku answers only from those, with numbers that link to the articles; an answer without a source is never shown; no advice, no share tips. ~$0.0009 a question
+  (17 real ones; workflow "Important AI check", models = ask-test, ~$0.02; run it after any change to the two prompts). `ASK_MAX` 200 questions a day in all (row in Limits; costs under AI costs → Archive). Questions aren't stored.
+  Opening it to readers (owner's word needed): a limit per person, /privacy must say that questions go to an AI service, ask about a What's new line. Known: it reads headlines and summaries, not whole articles, and can still mix up details.
 - **"Did you mean…?" + Trending now (26 Dec, owner said build after a study of algorithms; page only, no AI, $0):** docs/spell.js: when a search on the live feed,
   Archive, PIB or Insights finds NOTHING, it offers the closest known word (edit distance; ≤1 letter off for 4-5 letters, ≤2 from 6) and only if that finds something. It asks, never replaces.
   Known words: the live feed uses its own headlines; the others load the device's copy or the live list + stocks.json, only after an empty search. Trending = `trending()` in index.html: opens under
@@ -1783,6 +1787,7 @@ node test/check-flip.mjs           # Playwright: light/dark circle on every page
 node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
 node --no-warnings test/check-my-words.mjs # Playwright: My words: marks, only those, sizes, two synced devices
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
+node --no-warnings test/check-ask.mjs # Ask the Archive: searches, sources, day's limit; "page" = Playwright, 6 sizes
 node test/check-archive-human.mjs   # Playwright: the same box in the Archive after many requests, the day's limit, too many in a minute
 node test/check-human.mjs           # Playwright: Cloudflare's box before a new sync code (stand-in): sizes, refused, passed, blocked script
 node test/check-spell.mjs          # "Did you mean…?": right word offered, nothing far off guessed

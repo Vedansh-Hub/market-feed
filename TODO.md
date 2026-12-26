@@ -20,7 +20,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 - ~~**2.7** Share as image~~ ✅ 20 Dec: Share as picture on every page (Picture / Picture + Link / Link, X-sized pictures)
 - ~~**2.8** Invite-only chat~~ ✅ live 18 Dec (mktflash.in/chat, admin at /admin, chat button on the main page, messenger look)
 - ~~**2.9** Important headlines rebuilt with AI~~ ✅ live 18 Dec night: Claude Opus rates Important (red) / Notable (bronze), keyword rules deleted, owner's teach flags + weekly self-written importance guide; Sonnet/Haiku summaries; Haiku tags (108 + COMMODITY - X); Haiku same-story grouping before the rating; each headline held until final (max 30 s). ~$60-80/month estimated.
-- **2.10** More AI extras: briefs, archive Q&A (cap its cost) (why-it-matters = the summaries and finer tags are done, see 2.9)
+- **2.10** More AI extras: briefs, ~~archive Q&A~~ ✅ 26 Dec "Ask the Archive" (Haiku, admin only until the owner opens it) (why-it-matters = the summaries and finer tags are done, see 2.9)
 - **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
 - ~~**2.14** Post share cards to @mktFlashfeed~~ ✅ 21 Dec: Console X queue (Opus writes, owner posts / schedules / rejects), Worker code 158
 - ~~**2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words~~ DONE 26 Dec as "My words" on the live feed: exact words, no AI (owner)
