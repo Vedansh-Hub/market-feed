@@ -26,7 +26,7 @@ export const TAGS = [
   ["STARTUPS", "corp", "startup funding rounds, unicorns, startup layoffs and shutdowns, new-age tech companies", "big listed tech firms (TECH & AI)"],
   ["RBI", "pol", "RBI policy, MPC, repo rate, RBI circulars, approvals and notices", "other countries' central banks (US FED or GLOBAL RATES)"],
   ["SEBI", "pol", "SEBI rules, board meetings, orders, settlement orders", ""],
-  ["US FED", "pol", "US Federal Reserve, FOMC, Fed chair Powell, US rate expectations", "people named Powell outside the Fed"],
+  ["US FED", "pol", "the US central bank only: Federal Reserve, FOMC, the Fed chair, US interest rates, US inflation or jobs data that moves them", "the US FDA or USFDA (a drug regulator, not the Fed), Trump, the White House, Congress, US politics, tariffs or export rules; people named Powell outside the Fed"],
   ["INFLATION", "pol", "India CPI and WPI, price pressure in India", ""],
   ["GDP & DATA", "pol", "India GDP, IIP, PMI, core sector, growth forecasts, fiscal deficit, current account, FDI inflows", "a company's growth outlook"],
   ["BONDS", "pol", "G-secs, T-bills, bond yields, SDLs, corporate bonds, US Treasuries", "dividend yield"],

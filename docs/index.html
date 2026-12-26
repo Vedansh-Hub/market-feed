@@ -1344,12 +1344,12 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     // Policy & economy (violet)
     ["RBI", /\b(rbi|reserve bank|repo rate|mpc|monetary policy)\b/i, "pol"],
     ["SEBI", /\bsebi\b/i, "pol"],
-    ["US FED", /\b(fed|federal reserve|fomc|jerome powell|fed chair(man)? powell)\b|\bpowell\b(?=.*\b(rates?|rate cuts?|rate hikes?|inflation|monetary)\b)|\b(rates?|rate cuts?|rate hikes?|inflation|monetary)\b.*\bpowell\b/i, "pol"], // "Powell" only with Fed context (17 Dec: "Healthcare VP Powell" was tagged)
+    ["US FED", /\b(fed(?! (up|into|by)\b)|federal reserve|fomc|jerome powell|fed chair(man)? powell)\b|\bpowell\b(?=.*\b(rates?|rate cuts?|rate hikes?|inflation|monetary)\b)|\b(rates?|rate cuts?|rate hikes?|inflation|monetary)\b.*\bpowell\b/i, "pol"], // "Powell" only with Fed context (17 Dec: "Healthcare VP Powell" was tagged)
     ["INFLATION", /\b(inflation|cpi|wpi|retail prices|price index)\b/i, "pol"],
     ["GDP & DATA", /\b(gdp|iip|industrial (output|production)|pmi|core sector|economic growth|growth (forecast|outlook|rate)|fiscal deficit|current account)\b/i, "pol"],
-    ["BONDS", /\b(bonds?|bond yields?|g-?secs?|government securities|treasury|10-year|t-?bills?|sdls?|state government securities)\b|(?<!dividend )\byields?\b/i, "pol"],
+    ["BONDS", /\b(bonds?|bond yields?|g-?secs?|government securities|treasury|10-year|t-?bills?|sdls?|state government securities)\b|(?<!\b(dividend|crops?|paddy|rice|wheat|cotton|maize|corn|soy(a|bean)?|sugar(cane)?|pulses|grain|farm|tea|coffee|rubber|mango|apple|harvest) )\byields?\b/i, "pol"],
     ["TRADE", /\b(trade (deal|pact|agreement|talks|deficit|gap|surplus|war|policy)|ftas?|tariffs?|exports?|imports?)\b/i, "pol"],
-    ["BUDGET & TAX", /\b(budget|gst|income tax|tax (cut|hike|rate|relief|demand|notice|evasion)|customs duty|excise duty|capital gains|ltcg|stcg|tds)\b/i, "pol"],
+    ["BUDGET & TAX", /\b(budget(?![ -](carriers?|airlines?|hotels?|(smart)?phones?|friendly|travel(lers)?|stays?|cars?|suv|homes?)\b)|gst|income tax|tax (cut|hike|rate|relief|demand|notice|evasion)|customs duty|excise duty|capital gains|ltcg|stcg|tds)\b/i, "pol"],
 
     // Indices & market (blue)
     ["NIFTY", /(?<!(bank|gift) )\bnifty\b(?! ?bank)(?!\s*(it|pharma|auto|fmcg|metal|realty|midcap|smallcap|financial|psu|media|energy|infra))/i, "idx"],
@@ -1359,16 +1359,16 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     ["GIFT NIFTY", /\bgift nifty\b/i, "idx"],
     ["PRE-MARKET", /\b(stocks to watch|stocks in focus|pre-?market|opening bell|market (outlook|setup|pulse)|trade setup|ahead of (the )?market|market may open|key triggers|what to expect)\b/i, "idx"],
     ["MARKET WRAP", /\b(closing bell|market (highlights|wrap|close)|stock market highlights|markets? (ends?|closes?|settles?)|(sensex|nifty)[^,;:]{0,20}\b(ends?|closes?|settles?|end (higher|lower|flat)))\b/i, "idx"],
-    ["F&O", /\b(f&o|futures (and|&) options|expiry|options? (data|chain)|open interest|derivatives?|call writing|put writing)\b/i, "idx"],
+    ["F&O", /\b(f&o|futures (and|&) options|(?<!\b(patents?|exclusivity|leases?|licen[cs]es?|contract|lock-?in|visa|warranty|shelf-life|loss of) )expiry|options? (data|chain)|open interest|derivatives?|call writing|put writing)\b/i, "idx"],
     ["NEW HIGH / LOW", /\b(52-?week (high|low)s?|record (high|low)s?|all-?time (high|low)s?|lifetime (high|low)s?)\b/i, "idx"],
 
     // Global (rose)
     ["US MARKETS", /\b(wall street|dow( jones)?|nasdaq|s&p 500|us (stocks?|markets?|stock market|equities|futures))\b/i, "glb"],
     ["CHINA", /\b(china|chinese|beijing|yuan)\b/i, "glb"],
-    ["GEOPOLITICS", /(?<!(price|trade|talent|bidding|turf|whisky|gender|culture|tariff|currency|tax|legal|boardroom|streaming|console|cola|patent|fare|subsidy|data|cloud|retail|sales|ad|media|delivery|chip|ratings?|pricing) )\bwars?\b(?! of words)|\b(iran|israel|russia|ukraine|gaza|missiles?|sanctions?|ceasefire|middle east|west asia|red sea|hormuz|attacks? on)\b/i, "glb"],
+    ["GEOPOLITICS", /(?<!(price|trade|talent|bidding|turf|whisky|gender|culture|tariff|currency|tax|legal|boardroom|streaming|console|cola|patent|fare|subsidy|data|cloud|retail|sales|ad|media|delivery|chip|ratings?|pricing) )\bwars?\b(?! of words)|\b(iran|israel|russia|ukraine|gaza|missiles?|sanctions?(?! (rs\b|₹|prosecution|loans?|funds?|grants?))(?! [^,;:]{0,40}\b(loans?|crore|lakh|prosecution)\b)|ceasefire|middle east|west asia|red sea|hormuz|attacks? on)\b/i, "glb"],
 
     // Commodities (amber): "COMMODITY - TYPE"
-    ["COMMODITY - GOLD", /(?<!sky )\bgold\b(?!\s+loans?\b)/i, "com"],
+    ["COMMODITY - GOLD", /(?<!\b(sky|wins?|won|winning|bags?|bagged|clinch(es|ed)?|claims?|strikes?|struck) )\bgold\b(?!\s+(loans?|medal\w*)\b)|(?<=\b(wins?|won|bags?|bagged) )gold(?=\s+(mines?|mining|blocks?|projects?|licen[cs]es?|permits?|orders?)\b)/i, "com"],
     ["COMMODITY - SILVER", /\bsilver\b(?! (lining|jubilee|medal|screen|spoon))/i, "com"],
     ["COMMODITY - OIL", /\b(crude(?! palm)|brent|wti|opec|oil prices?|oil (extends|falls|rises|slips|gains|jumps|drops|steadies|hits|edges|climbs|declines|output|demand|supply|futures))\b/i, "com"],
     ["COMMODITY - GAS", /\b(natural gas|lng (prices?|imports?|supply|supplies|cargoes?)|gas (prices?|supplies|supply|output|imports?))\b/i, "com"],
@@ -1398,9 +1398,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     ["BANKS", /(?<!(world|reserve|central|development|investment|power) )\b(banks?|banking(?! on)|lenders?|psu banks?|sbi)\b(?! ?nifty)/i, "sec"],
     ["NBFC & FINTECH", /\b(nbfcs?|microfin(ance)?|housing finance|gold loans?|fintech|bajaj finance|paytm|upi|lending)\b/i, "sec"],
     ["IT", /\b(it (stocks?|services|sector|companies|firms?|majors?|index|shares?|giants?)|nifty it|infosys|tcs|wipro|hcl ?tech|tech mahindra|ltimindtree|coforge|mphasis)\b/i, "sec"],
-    ["TECH & AI", /\b(ai|artificial intelligence|openai|nvidia|semiconductors?|chips?|chipmakers?|cybersecurity|cloud|data cent(er|re)s?|startups?|unicorns?)\b/i, "sec"],
+    ["TECH & AI", /\b(ai|artificial intelligence|openai|nvidia|semiconductors?|chips?|chipmakers?|cybersecurity|cloud(?! (bands?|cover|seeding|over)\b)|data cent(er|re)s?|startups?|unicorns?)\b/i, "sec"],
     ["AUTO", /\b(autos?|automobiles?|automakers?|carmakers?|cars?|two-?wheelers?|evs?|electric vehicles?|maruti|tata motors|bajaj auto|hero motocorp|tvs motor|eicher|ola electric|nifty auto)\b/i, "sec"],
-    ["PHARMA & HEALTH", /\b(pharma(ceuticals?)?|drugs?|drugmakers?|usfda|healthcare(?!\s+(vp|vice president|head|chief|executive|lead|unit|division|business))|hospitals?|diagnostics?|sun pharma|cipla|dr\.? reddy'?s|lupin|biocon|zydus|nifty pharma)\b/i, "sec"],
+    ["PHARMA & HEALTH", /\b(pharma(ceuticals?)?|(?<!\b(ncb|narcotics?|seiz\w+|smuggl\w+|traffick\w+|cartel|peddl\w+)\b.*)drugs?(?!.*\b(seiz\w+|smuggl\w+|traffick\w+|peddl\w+|cartel|haul|bust(ed)?|racket)\b)|drugmakers?|usfda|healthcare(?!\s+(vp|vice president|head|chief|executive|lead|unit|division|business))|hospitals?|diagnostics?|sun pharma|cipla|dr\.? reddy'?s|lupin|biocon|zydus|nifty pharma)\b/i, "sec"],
     ["FMCG & RETAIL", /\b(fmcg|consumer (goods|durables|staples)|hul|hindustan unilever|itc|nestle|britannia|dabur|marico|retail(ers?)?(?! (inflation|investors?|traders?|participation|prices?|loans?))|e-?commerce|quick commerce|nykaa|dmart|zomato|swiggy|eternal)\b/i, "sec"],
     ["METALS & MINING", /\b(steel|metal stocks?|metals|tata steel|jsw steel|hindalco|vedanta|sail|nmdc|coal india|mining|miners?|nifty metal)\b/i, "sec"],
     ["ENERGY & POWER", /\b(oil (and|&) gas|ongc|reliance industries|bpcl|hpcl|indian ?oil|gail|petronet|power (sector|stocks?|demand|tariffs?|generation|plants?|projects?|utilit(y|ies)|companies|transmission|purchase|supply|shortage|minister|ministry|producers?)|renewables?|renewable energy|solar|wind (energy|power)|green energy|green hydrogen|ntpc|power ?grid|tata power|adani green|electricity|ppa)\b/i, "sec"],
