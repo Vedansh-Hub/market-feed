@@ -1701,6 +1701,7 @@ node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old 
 node test/check-bundle.mjs    # Playwright, 360/412/1280: SEBI appeals bundled into one row
 node test/check-tray.mjs      # Playwright, 360/412/1280: late headlines on top with their label; closing the
                               # away card clears tints; it hides once all seen without moving the page
+node test/check-holidays.mjs  # market holidays: real weekdays, "Markets closed", next opening day
 node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs in a browser)
 node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
@@ -1803,8 +1804,8 @@ noticeable bundle of changes has built up or before something risky.
 - **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
   cheap-phone smoothness (the ~1.7 s redraw of ~800 headlines); keep testing at
   360/412/1280 px for layout as usual.
-- **NSE holidays 2027**: add to `HOLIDAYS` in docs/index.html once NSE
-  publishes them (only 2026-12-25 is listed).
+- **Market holidays**: all ten weekday ones of 2027 are in `HOLIDAYS` (docs/index.html; owner, 26 Dec, from Zerodha's calendar). Next: 2028's, out around
+  late December 2027. Diwali, 29 Oct 2027, counts as closed; its Muhurat session isn't shown (time not announced yet). Test: check-holidays.mjs (runs before publishing).
 - **Speed review (3.6/3.6a/3.6b) and /stats check (3.7): cut by the owner (18 Dec)**,
   not relevant now. Don't bring them up unless asked. (NDTV Profit still comes via
   FeedBurner, ~30 min lag; the ⚡ summary measures publishers' RSS delay, not ours.)

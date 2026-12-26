@@ -40,7 +40,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 - **4.4** Tests for duplicate-merging (regroup) and market status; move TOPICS into their own file loaded by the page and the tests
 - **4.5** Re-run the Merge check once the archive holds a few weeks of data
 - **4.6** After posting on X, check the preview card shows
-- **4.7** Add NSE 2027 holidays to HOLIDAYS once published
+- ~~**4.7** Add NSE 2027 holidays~~ ✅ 26 Dec: ten dates added; 2028's come out around late December 2027
 - ~~**4.8** Web analytics~~ ✅ 20 Dec: Console → Visitors (option (a), own count of anonymous devices; live per page, daily devices/new/opens/sources, 7/30 days)
   - old notes: count unique visitors (the site counts none today; the people icon is only "right now").
   Options (owner to choose when we do it):
