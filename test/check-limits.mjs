@@ -79,7 +79,7 @@ const src = await readFile(new URL("../worker/worker.js", import.meta.url), "utf
 if (process.argv[2] === "page") {
   const { createRequire } = await import("node:module"), { createServer } = await import("node:http"); const { chromium } = createRequire(import.meta.url)("playwright");
   const dir = process.argv[3]; let ans = await limitsAnswer(db, env, parts, now); const posts = []; globalThis.fetch = realFetch;
-  const rowsX = ans.rows.map(r => r.id === "claude:site" ? { ...r, s: "out", text: "Refused: the credit is used up, since 13:20 IST", since: now } : r); ans = { ...ans, rows: rowsX, keys: { cf: false, gh: false, x: true } };
+  ans.rows = ans.rows.map(r => r.id === "own:dog" ? { ...r, s: "ok" } : r); const rowsX = ans.rows.map(r => r.id === "claude:site" ? { ...r, s: "out", text: "Refused: the credit is used up, since 13:20 IST", since: now } : r); ans = { ...ans, rows: rowsX, keys: { cf: false, gh: false, x: true } };
   const srv = createServer(async (q, a) => { let p = new URL(q.url, "http://x").pathname; if (p === "/console") p = "/console.html"; try { const b = await readFile(new URL("../docs" + p, import.meta.url)); a.setHeader("Content-Type", p.endsWith("js") ? "text/javascript" : p.endsWith("html") ? "text/html" : "application/octet-stream"); a.end(b); } catch { a.statusCode = 404; a.end(); } }).listen(0); const at = `http://localhost:${srv.address().port}/console#limits`;
   const T = Date.now(), D = 864e5, mon = (name, state, downs, x) => ({ name, url: "https://api.mktflash.in/" + name, state, up: { d7: 99.697, d30: 99.751 }, ms: 512, downs, ...x }), many = [2, 5, 9, 12, 20].map(d => ({ at: T - d * D, for: d * 9e5, why: "503 · Service Unavailable" }));
   const UP = { 0: { on: true, at: T, list: [mon("health", "up", many), mon("www", "up", [], { up: { d7: 100, d30: 100 } })] }, 320: { on: true, at: T, error: "no answer in 8 seconds", list: [mon("health", "down", [{ at: T - 6e5, for: 6e5, open: true, why: "<img src=x onerror=alert(1)>" }, ...many])] }, 412: { on: false }, 900: { on: true, at: null, list: [], error: "answer 500" } };
@@ -95,6 +95,7 @@ if (process.argv[2] === "page") {
     ok(over[0] <= 0 && !over[1].length && !errs.length, `${w} ${th}: nothing runs over the edge, no errors ${errs.join()} ${over}`);
     const up = await pg.evaluate(() => { const c = document.querySelector(".lm .cd"); return [c.textContent.replace(/\s+/g, " "), c.querySelectorAll("img").length]; }), want = { 320: /1 down.*didn't answer.*down for 10 min so far · <img.*3 earlier/, 412: /not connected.*UPTIMEROBOT_KEY/, 900: /no answer.*answer 500/ }[w] || /all up.*Up 99\.70% of the last 7 days, 99\.75% of 30.*503 · Service Unavailable.*2 earlier.*Up 100% .*No incidents/;
     ok(want.test(up[0]) && !up[1], `${w}: UptimeRobot card` + (want.test(up[0]) ? "" : " " + up[0].slice(0, 400)));
+    ok(/Outside watchdog/.test(await pg.locator(".lm .cols").innerText()) === (w <= 320 || w === 412 || w === 900 || ans.rows.find(r => r.id === "own:dog").s !== "ok"), `${w}: UptimeRobot isn't there twice`);
     if (dir) await pg.screenshot({ path: `${dir}/limits-${w}-${th}.png`, fullPage: true });
     if (w === 1280 && th === "light") {
       ok(await pg.locator("#side .sd.on .n.r").innerText() === String(rowsX.filter(r => r.s === "out").length), "red number in the menu");

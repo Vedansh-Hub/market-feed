@@ -74,9 +74,10 @@
     gh: ["GitHub: exact test and publish minutes", `<li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → new fine-grained token</a>.</li><li>Name it "Limits", pick the longest expiry. Repository access: Only select repositories → market-feed. Permissions: under Account, <b>Plan · Read-only</b>.</li><li>Generate, copy it.</li><li>Add it in Cloudflare the same way as above, as a Secret called <code>GITHUB_READ_TOKEN</code>.</li>`],
     x: ["X: credit left", `<li>Our X login wasn't allowed to see the credit. Open <a href="https://console.x.com/" target="_blank" rel="noopener noreferrer">console.x.com</a> → your app → Keys and tokens → Bearer Token, copy it.</li><li>Add it in Cloudflare as a Secret called <code>X_BEARER_TOKEN</code>.</li>`],
   };
+  // "Outside watchdog" shows only when it needs a look: otherwise UptimeRobot's own card says it all.
   function draw() {
     const l = D.rows, out = l.filter(r => r.s === "out"), low = l.filter(r => r.s === "low"), by = new Map(), own = D.own || {}, dis = working ? " disabled" : "";
-    for (const r of l) by.set(r.svc, [...(by.get(r.svc) || []), r]);
+    for (const r of l) if (!(r.id === "own:dog" && r.s === "ok" && A.up?.on && !A.up.error)) by.set(r.svc, [...(by.get(r.svc) || []), r]);
     const xBad = l.some(r => r.id === "x:credit" && r.s === "wait" && /didn't/.test(r.text)), todo = [!D.keys.cf && "cf", !D.keys.gh && "gh", xBad && "x"].filter(Boolean), e = editing ? (own.dates || []).find(d => d.id === editing) : null;
     const er = f => `<div class="er" role="alert">${working === "" && msg.startsWith(f + "|") ? esc(msg.slice(f.length + 1)) : ""}</div>`;
     el.innerHTML = `<div class="lm"><div class="top"><div class="sum">${out.length ? `<span class="bad">${out.length} stopped or used up</span>${low.length ? `, ${low.length} running low` : ""}` : low.length ? `${low.length} running low, nothing has stopped` : "Everything is within its limits"}
