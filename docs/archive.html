@@ -357,6 +357,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       $("#status").textContent = count ? (!days && q ? `${count}${after ? "+" : ""} headline${count === 1 ? "" : "s"} matching “${q.trim()}”` : "")
         : (q ? `No headlines matching “${q.trim()}”${b ? ` in ${b.label}` : ""}.` : b ? `No headlines in ${b.label}.` : "The archive is empty for now.");
       renderFoot();
+      // Nothing in the whole Archive (not just this period): perhaps a typo.
+      if (!count && fresh && !total && q.trim()) window.MKTSpell?.show($("#status"), q, async w => {
+        const r = await fetch(`${API}?${new URLSearchParams({ until: new Date(until).toISOString(), q: w })}`, { cache: "no-store" });
+        return r.ok ? (await r.json()).items.length : 0;
+      });
     } catch {
       if (mine === run) { $("#status").textContent = "Couldn't reach the archive. Check your connection and try again."; renderFoot(); }
     } finally { if (mine === run) loading = false; }
@@ -424,6 +429,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
+<script src="spell.js" defer></script><!-- "Did you mean…?" when a search finds nothing (owner, 26 Dec) -->
 <script src="share.js" defer></script>
 <script src="fresh.js" defer></script>
 </body>

@@ -1030,6 +1030,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `pibSearch`); Notebook; Radar's Watchlist; Topics / Sources panels; Console lists. Insights and Chat already worked so. A site's NAME is not
   searched (every ET headline would answer "economic"). The Archive shows the Highlights / tag line when a word was found only there
   (`foundIn`). Letters inside a word still count ("ate" finds "rate", owner 18 Dec), so "PLI" also finds "supplies". No AI, $0.
+- **"Did you mean…?" + Trending now (26 Dec, owner said build after a study of algorithms; page only, no AI, $0):** docs/spell.js: when a search on the live feed,
+  Archive, PIB or Insights finds NOTHING, it offers the closest known word (edit distance; ≤1 letter off for 4-5 letters, ≤2 from 6) and only if that finds something. It asks, never replaces.
+  Known words: the live feed uses its own headlines; the others load the device's copy or the live list + stocks.json, only after an empty search. Trending = `trending()` in index.html: opens under
+  the EMPTY search box (no room taken on the feed), top 5 Important/Notable stories of the current view by different publishers (≥3; Economic Times and all ET sites = one) in 12 h, else 24 h;
+  a tap jumps to the story. Tests: check-spell.mjs (before publishing), check-search-help.mjs (Playwright, local).
 - **Search row = labelled icons (19 Dec, owner: "lacking space"):** `.tiles` = Search | Archive | Notebook | Chat | Policy | PIB (`#pibBtn`, newspaper icon, 19 Dec),
   each `.tile` = icon (`.ic`, chat badges live inside it) + small name underneath (`.tl`), thin `.ssep` lines between
   (hidden ≤340 px); phones spread them across the row. The search box is behind the Search icon (`#searchBtn` →
@@ -1758,6 +1763,8 @@ node test/check-source-sections.mjs # Playwright: Sources panel's sections: coun
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
 node test/check-archive-human.mjs   # Playwright: the same box in the Archive after many requests, the day's limit, too many in a minute
 node test/check-human.mjs           # Playwright: Cloudflare's box before a new sync code (stand-in): sizes, refused, passed, blocked script
+node test/check-spell.mjs          # "Did you mean…?": right word offered, nothing far off guessed
+node test/check-search-help.mjs    # Playwright: typo help on 4 pages, Trending now, 5 screen sizes
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 ```
