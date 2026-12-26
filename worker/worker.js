@@ -368,7 +368,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "27 · 2026-12-26 (Archive: 300 requests a day per home)"; // shown by /reads/status
+const SIDE = "28 · 2026-12-26 (Are you human: box switched on)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1423,7 +1423,7 @@ const ARCHIVE_DAY_MAX = 300, ARCHIVE_ASK_EVERY = 50; // Archive requests (100 he
 const SYNC_NEW_MAX = 100; // new sync codes from one home per IST day (var SYNC_NEW_MAX; 40 until 25 Dec)
 // "Are you human" box before a NEW sync code and after every 50 Archive requests (Cloudflare Turnstile, 25 Dec, owner). The site key is public; the secret one is the
 // Cloudflare secret TURNSTILE_SECRET. Either missing = no check. (var HUMAN_SITE: tests)
-const HUMAN_SITE = "";
+const HUMAN_SITE = "0x4AAAAAAHCMTRsIxmhhGqar";
 // One home connection = one address (25 Dec, owner). The newer kind of address (IPv6) gives every home a whole block
 // of them, so only the block counts (its first 56 bits, what providers usually hand out); the older kind stays as it is.
 function homeOf(ip) {
