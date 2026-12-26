@@ -1037,6 +1037,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   `pibSearch`); Notebook; Radar's Watchlist; Topics / Sources panels; Console lists. Insights and Chat already worked so. A site's NAME is not
   searched (every ET headline would answer "economic"). The Archive shows the Highlights / tag line when a word was found only there
   (`foundIn`). Letters inside a word still count ("ate" finds "rate", owner 18 Dec), so "PLI" also finds "supplies". No AI, $0.
+- **My words (26 Dec, owner; page only, no AI, $0):** top of the Categories panel: words, companies or names the reader follows (≤50; commas add several). Headlines with one carry it as a small outlined mark before the tags;
+  "Only my words" shows just those (with picked topics: either counts). Whole words + plurals ("PLI" is not in "supplies"; "Adani Ports" = "Adani-Ports"), looked for where the search looks. "Clear" keeps the words.
+  Settings "myWords" + "myWordsOnly", synced. Not built: phone alerts for a word, AI matching. Test: check-my-words.mjs.
 - **"Did you mean…?" + Trending now (26 Dec, owner said build after a study of algorithms; page only, no AI, $0):** docs/spell.js: when a search on the live feed,
   Archive, PIB or Insights finds NOTHING, it offers the closest known word (edit distance; ≤1 letter off for 4-5 letters, ≤2 from 6) and only if that finds something. It asks, never replaces.
   Known words: the live feed uses its own headlines; the others load the device's copy or the live list + stocks.json, only after an empty search. Trending = `trending()` in index.html: opens under
@@ -1778,6 +1781,7 @@ node test/check-chat-side.mjs      # Playwright: chat beside the side pages: ope
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
+node --no-warnings test/check-my-words.mjs # Playwright: My words: marks, only those, sizes, two synced devices
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
 node test/check-archive-human.mjs   # Playwright: the same box in the Archive after many requests, the day's limit, too many in a minute
 node test/check-human.mjs           # Playwright: Cloudflare's box before a new sync code (stand-in): sizes, refused, passed, blocked script

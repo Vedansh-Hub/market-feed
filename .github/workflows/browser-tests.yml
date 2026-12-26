@@ -29,7 +29,7 @@ jobs:
           - name: Notebook, sync and privacy
             tests: ["check-notebook-tabs", "check-sync-safe", "check-privacy"]
           - name: Menu, sizes, sources and Console
-            tests: ["check-size", "check-menu-place", "check-source-sections", "check-xpin page", "check-early page", "check-publog page"]
+            tests: ["check-size", "check-menu-place", "check-source-sections", "check-my-words", "check-xpin page", "check-early page", "check-publog page"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

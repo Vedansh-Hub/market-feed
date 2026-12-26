@@ -389,6 +389,25 @@ html.inapp .abadge{display:none}
 .secrow[aria-pressed=true]{background:var(--chip);border-color:var(--line)}
 .secrow[aria-pressed=true]::before{border:5px solid var(--ink)}
 .tp-none{color:var(--grey);padding:16px 0;font-size:14px}
+/* My words: the reader's own, so plain ink, none of the tag colours */
+.mywords{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.mywords[hidden]{display:none}
+.mywords h4{margin:12px 0 8px;font-size:12px;font-weight:600;color:var(--grey)}
+.mywords form{display:flex;gap:8px}
+.mywords input{flex:1;min-width:0;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+.mywords form button{min-height:38px;padding:4px 14px;border:0;border-radius:10px;background:var(--chip);color:var(--ink);cursor:pointer;font-size:14px;font-weight:600}
+.mwhint{margin:8px 0 0;color:var(--grey);font-size:13px;line-height:1.45}
+.mwonly{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 0;border:0;background:none;color:var(--ink);font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.mwonly small{color:var(--grey);font-weight:500}
+.mwonly i{margin-left:auto;flex:none;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .15s}
+.mwonly i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .15s}
+.mwonly[aria-checked=true] i{background:#2f8f4e}
+.mwonly[aria-checked=true] i::after{transform:translateX(16px)}
+.mwchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;max-width:100%;padding:0 0 0 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-weight:600}
+.mwchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mwchip small{color:var(--grey);font-weight:500}
+.mwchip button{min-width:32px;min-height:32px;padding:0;border:0;background:none;color:var(--grey);cursor:pointer;font-size:12px}
+.tag.mw{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .tpanel.right{left:auto;right:0}
 .tp-grip{display:none}
 /* Phones: a bottom sheet */
@@ -1161,7 +1180,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
           <dt>Insights</dt><dd>Analysis worth your time, not news: an AI reads 70+ sources (analysis sections and whole news sites) through the day, scores every piece and stars the best (★ good, ★★ very good, ★★★ outstanding). Starred pieces show a few key points; for paywalled ones, only from the free preview. Each piece sits on the day we found it, with its own date if it came out earlier. Tap Sources to pick which sites you see; Archive search looks through every day's picks.</dd>
           <dt>Signals</dt><dd>India's economy in real numbers from free government data (power demand, vehicle sales, GST and e-way bills, bank credit, inflation, factory output and more), each against a year ago. A monthly AI headline sums it up; six key numbers are marked good (blue) or bad (orange) for the economy, and a calendar shows what's just out and what's coming. Tap a row for a 12-month chart.</dd>
           <dt>Radar</dt><dd>Coming later, as a premium feature: you pick the companies you follow, and Radar shows the news, policies and data that touch them, each with a one-line reason. The page is a preview with example companies.</dd>
-          <dt><span class="gb">Categories</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories.</dd>
+          <dt><span class="gb">Categories</span></dt><dd>Pick tags (Nifty, RBI, Crude oil, Banks…) to see only those stories. At its top is “My words”: add a word, a company or a name, and headlines with it get a small mark; “Only my words” shows just those.</dd>
           <dt><span class="gb">All sources</span></dt><dd>Pick which news sites you want, each with its logo. The big ones open into their sections (Markets, Economy, Tech…), so you can switch off only the parts you don't read. All ticked = everything.</dd>
         </dl>
       </div>
@@ -1896,6 +1915,52 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   const hasWords = (text, ws) => { const t = text.toLowerCase(); return ws.every(w => t.includes(w)); };
   const searchIn = it => [it.title, it.summary, (it.hot || it.soft) && aiSumOf(it)?.s, it.tags.join(" ")].filter(Boolean).join(" ");
 
+  // ---------- My words (owner, 26 Dec; TODO 2.12) ----------
+  // Words the reader follows ("railway", "Adani Ports"): headlines with one get its name as a small mark, and "Only my
+  // words" (Categories) shows just those. Whole words only, plurals too: "PLI" is not in "supplies". Looks where the
+  // search looks. Worked out on the page: no AI, no requests. "myWords" and "myWordsOnly" are synced (docs/sync.js).
+  const WORDS_MAX = 50, WORD_LEN = 40;
+  let myWords = [], wordsOnly = false, wordRes = [], wordsVer = 0;
+  const cleanWord = w => String(w).replace(/\s+/g, " ").trim().slice(0, WORD_LEN).trim();
+  function loadWords() {
+    let v = null;
+    try { v = JSON.parse(store("myWords")); } catch {}
+    myWords = [];
+    for (const w of Array.isArray(v) ? v : []) addWord(w);
+    wordsOnly = store("myWordsOnly") === "1" && myWords.length > 0;
+    useWords();
+  }
+  function addWord(w) {
+    w = typeof w === "string" ? cleanWord(w) : "";
+    if ((w.match(/[\p{L}\p{N}]/gu) || []).length < 2 || myWords.length >= WORDS_MAX || myWords.some(x => x.toLowerCase() === w.toLowerCase())) return false;
+    myWords.push(w);
+    return true;
+  }
+  function useWords() {
+    wordsVer++;
+    wordRes = myWords.map(w => new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.split(/[\s-]+/).filter(Boolean).map(x => x.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")).join("[\\s-]+")}(?:s|es)?(?![\\p{L}\\p{N}])`, "iu"));
+  }
+  function saveWords() {
+    if (!myWords.length) wordsOnly = false;
+    store("myWords", JSON.stringify(myWords)); store("myWordsOnly", wordsOnly ? "1" : "0");
+    useWords(); window.MKTSync?.now();
+  }
+  function myWordsIn(it) {
+    if (!myWords.length) return [];
+    const key = [wordsVer, aiSumOf(it)?.s?.length, it.hot || it.soft, it.tags.length].join();
+    if (it.mwKey !== key) { const t = searchIn(it); it.mwKey = key; it.mw = myWords.filter((w, i) => wordRes[i].test(t)); }
+    return it.mw;
+  }
+  const wordChips = it => { const l = myWordsIn(it); return l.slice(0, 2).map(w => `<span class="tag mw" title="One of your words">${esc(w)}</span>`).join("") + (l.length > 2 ? `<span class="tag mw" title="${esc(l.slice(2).join(", "))}">+${l.length - 2}</span>` : ""); };
+  function renderWords() {
+    const per = Object.fromEntries(myWords.map(w => [w, 0]));
+    let any = 0;
+    for (const it of items) { const l = myWordsIn(it); if (l.length) any++; for (const w of l) per[w]++; }
+    $("#mwList").innerHTML = !myWords.length ? `<p class="mwhint">Follow a word, a company or a name, like railway or Adani Ports. Headlines with it get a small mark.</p>`
+      : `<button type="button" class="mwonly" role="switch" aria-checked="${wordsOnly}" data-mw="only"><span>Only my words</span><small>${any}</small><i></i></button>` +
+        `<div class="tp-chips">${myWords.map((w, i) => `<span class="mwchip"><span>${esc(w)}</span> <small>${per[w]}</small><button type="button" data-mw="${i}" aria-label="Remove ${esc(w)}" title="Remove">✕</button></span>`).join("")}</div>`;
+  }
+
   // Nothing found and no headline on the page has these words, whatever the filters: perhaps a typo (docs/spell.js).
   function didYouMean() {
     const ws = wordsOf(q), all = items.map(searchIn);
@@ -1940,13 +2005,13 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const ws = wordsOf(q);
     return (sel === "All" || sectionsOf(it).includes(sel)) &&
       (!sites.size || sites.has(it.site)) && !(it.part && offParts.has(partKey(it.site, it.part))) &&
-      (!topics.size || it.tags.some(t => topics.has(t))) &&
+      (!(topics.size || wordsOnly) || it.tags.some(t => topics.has(t)) || (wordsOnly && myWordsIn(it).length > 0)) &&
       (!impOnly || (impOnly === 2 ? it.hot : it.imp)) &&
       (!ws.length || hasWords(searchIn(it), ws));
   }
-  const filtered = () => sel !== "All" || sites.size || offParts.size || topics.size || impOnly || q.trim();
+  const filtered = () => sel !== "All" || sites.size || offParts.size || topics.size || wordsOnly || impOnly || q.trim();
   // The away card names the view: "in Notable" / "in Important" when that switch is the only filter (owner, 23 Dec).
-  const viewName = () => sites.size || offParts.size || topics.size || q.trim() || (sel !== "All" && impOnly) ? "in your view"
+  const viewName = () => sites.size || offParts.size || topics.size || wordsOnly || q.trim() || (sel !== "All" && impOnly) ? "in your view"
     : impOnly ? (impOnly === 2 ? "in Important" : "in Notable") : sel !== "All" ? `in ${sel}` : "in your view";
   function shown() {
     const ws = wordsOf(q);
@@ -2167,7 +2232,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (Array.isArray(row)) return head + bundleHtml(row);
       return head + itemHtml(it);
     };
-    $("#feed").innerHTML = note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
+    $("#feed").innerHTML = note + (list.length ? takeRows(need) : (dayC && items.length ? dayHead(new Date(), 0, false, dayC) : "") + (items.length ? `<p class="none">${sites.has(NO_SITES) ? "No sources picked. Tap Sources and tick the ones you want." : wordsOnly && !topics.size ? "No headlines with your words in this view." : "No headlines match these filters."}</p>` : SKEL) + feedEnd);
     if (list.length && !window.MKTFirstAt) window.MKTFirstAt = performance.now(); // Console analytics: time to first headlines (fresh.js)
     if (wasSkel && list.length && arriveOk) { // the first headlines arrive: a short, staggered fade-in
       arriveOk = false;
@@ -2199,7 +2264,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${(it.hot || it.soft) && aiSumOf(it) ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">Highlights</span> ${hl(aiSumOf(it).s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
           ${dupsHtml(it)}
-          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}${ICON_EXT}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${hl(t)}</span>`).join("")}</div>
+          <div class="meta"><span class="secs"><b class="site">${esc(it.site)}${ICON_EXT}</b>${it.dups.length ? ' <span class="first">first</span>' : ""}${sectionsOf(it).length ? " · " + esc(sectionsOf(it).join(" · ")) : ""}</span>${wordChips(it)}${showTags(it).map(t => `<span class="tag ${TAG_KIND[t] || ""}">${hl(t)}</span>`).join("")}</div>
         </div>
         <div class="acts${teacher() ? " two" : ""}">
           ${teacher() ? flagsHtml(it) : ""}
@@ -2281,9 +2346,13 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const panel = $("#topicPanel");
     if (!panel.firstChild) {
       panel.innerHTML = `<div class="tp-grip"></div><div class="tp-head"><input id="topicFind" type="search" placeholder="Find a topic" aria-label="Find a topic" autocomplete="off">` +
-        `<button data-tp="clear">Clear</button><button data-tp="done">Done</button></div><div class="tp-body"></div>`;
+        `<button data-tp="clear">Clear</button><button data-tp="done">Done</button></div><div class="tp-body">` +
+        `<section class="mywords"><h4>My words</h4><form id="mwForm"><input id="mwAdd" type="text" maxlength="200" placeholder="Add a word or a name" aria-label="Add a word to follow" autocomplete="off" enterkeyhint="done"><button>Add</button></form><div id="mwList"></div></section>` +
+        `<div class="tp-tags"></div></div>`;
     }
-    panel.querySelector(".tp-body").innerHTML = groups || `<p class="tp-none">No topics match “${esc(topicSearch)}”.</p>`;
+    panel.querySelector(".mywords").hidden = f.length > 0; // looking for a topic: only topics
+    renderWords();
+    panel.querySelector(".tp-tags").innerHTML = groups || `<p class="tp-none">No topics match “${esc(topicSearch)}”.</p>`;
     if (keepFocus) panel.querySelector("#topicFind").focus();
   }
   // Sources: one chip per site with its count; several can be chosen.
@@ -2366,6 +2435,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     topics = new Set(Array.isArray(v) ? v.filter(t => typeof t === "string") : []);
   }
   loadTopics();
+  loadWords();
   function tickSite(x, on) {
     const all = allSites();
     allParts(x, true);
@@ -2465,6 +2535,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     else if (name === "site") { renderSitePanel(); panel.querySelector("#siteFind").value = siteSearch; }
     panel.classList.remove("right");
     if ($(b).getBoundingClientRect().left + panel.getBoundingClientRect().width > innerWidth - 16) panel.classList.add("right");
+    // The buttons sit in the middle on tablets: neither edge may leave the screen (26 Dec).
+    panel.style.left = "";
+    if (panel.getBoundingClientRect().left < 0) { panel.classList.remove("right"); panel.style.left = `${16 - panel.parentElement.getBoundingClientRect().left}px`; }
     // Type straight away with a mouse; on touch screens don't pop up the keyboard.
     if ((name === "topic" || name === "site") && matchMedia("(pointer: fine)").matches) panel.querySelector(name === "topic" ? "#topicFind" : "#siteFind").focus({ preventScroll: true });
   }
@@ -2483,8 +2556,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const counts = Object.fromEntries(allTags().map(([l]) => [l, items.filter(it => it.tags.includes(l)).length]));
     topicCounts = counts;
     const btn = $("#topicBtn");
-    btn.classList.toggle("on", topics.size > 0);
-    btn.innerHTML = topics.size === 0 ? `<span class="pl">Categories</span>`
+    btn.classList.toggle("on", topics.size > 0 || wordsOnly);
+    btn.innerHTML = wordsOnly ? `<span class="pl">My words</span>${topics.size ? ` <span class="n">+${topics.size}</span>` : ""}`
+      : topics.size === 0 ? `<span class="pl">Categories</span>`
       : topics.size === 1 ? `<span class="pl">${esc([...topics][0])}</span>`
       : `<span class="pl">Categories</span> <span class="n">${topics.size}</span>`;
     if (!$("#topicPanel").hidden) renderTopicPanel();
@@ -3294,8 +3368,21 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       return;
     }
     const b = e.target.closest("[data-tp]");
-    if (b?.dataset.tp === "clear") { topics.clear(); saveTopics(); renderFilters(); renderFeed(); }
+    if (b?.dataset.tp === "clear") { topics.clear(); saveTopics(); if (wordsOnly) { wordsOnly = false; saveWords(); } renderFilters(); renderFeed(); } // the words themselves stay
     if (b?.dataset.tp === "done") openTopics(false);
+    const m = e.target.closest("[data-mw]")?.dataset.mw;
+    if (m === undefined) return;
+    if (m === "only") wordsOnly = !wordsOnly; else myWords.splice(+m, 1);
+    saveWords(); renderFilters(); renderFeed();
+  });
+  $("#topicPanel").addEventListener("submit", e => {
+    e.preventDefault();
+    const box = $("#mwAdd"), full = myWords.length >= WORDS_MAX;
+    let n = 0;
+    for (const w of box.value.split(",")) n += addWord(w); // several at once: "railway, ethanol"
+    if (!n) { if (full) toast(`That's the most you can follow: ${WORDS_MAX} words`); else if (cleanWord(box.value)) toast("Already there, or too short"); return; }
+    box.value = "";
+    saveWords(); renderFilters(); renderFeed();
   });
   $("#topicPanel").addEventListener("input", e => { if (e.target.id === "topicFind") { topicSearch = e.target.value; renderTopicPanel(true); } });
   $("#siteBtn").addEventListener("click", e => { e.stopPropagation(); openPicker("site", $("#sitePanel").hidden); });
@@ -4108,6 +4195,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
       paintTheme();
     }
+    if (e.changed.settings.some(s => s === "myWords" || s === "myWordsOnly")) { loadWords(); renderFilters(); renderFeed(); }
     if (e.changed.settings.includes("topicPick")) { loadTopics(); renderFilters(); renderFeed(); }
     if (e.changed.settings.includes("srcPick")) { loadPick(); renderFilters(); renderFeed(); } // sources / sections ticked on another device
     else if (e.changed.settings.includes("srcShut") && !$("#sitePanel").hidden) renderSitePanel();
