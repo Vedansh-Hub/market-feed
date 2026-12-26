@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Flash — How it works</title>
+<title>MKT Flash — How it works</title>
 <script>
 /* Dark mode (screen only): the reader's choice, else Claude's theme, else the device's */
 (() => {
@@ -326,7 +326,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <li><b>The saved copy</b> holds the opening list (the newest 300 headlines plus the Important and Notable ones of 3 days), refreshed every 10 minutes, so the page still has something to show (clearly labelled) if the hub can't answer.</li>
 <li><b>GitHub Pages</b> serves the page itself and the archive page.</li>
 <li><b>The archive database</b> (Cloudflare D1) holds a year (365 days) of headlines, copied from the hub every minute, and answers every Archive search, so searching never slows the hub.</li>
-<li><b>The backups</b> (Cloudflare R2, a separate storage for files): every night after 2 AM a copy of everything is saved there: the last 7 days, one a week for 8 weeks, one a month for a year. You can see and download them in the Console under Backups. For the last 30 days Cloudflare can also turn the main database back to any minute by itself.</li>
+<li><b>The backups</b> (Cloudflare R2, a separate storage for files): every night after 2 AM a copy of everything is saved there: the last 7 days, one a week for 8 weeks, one a month for a year. You can see and download them in the Console under Backups. The Console's <b>Limits</b> page shows every service's limit, credit and end date, and whether UptimeRobot (the outside watchdog) sees the site as up. For the last 30 days Cloudflare can also turn the main database back to any minute by itself.</li>
 </ul>
 <div class="box why">
   <h4>why not just let the page read the news sites directly?</h4>
@@ -837,10 +837,10 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <p>A <b>scraper</b> is a program that asks a website for its pages or data again and again, much faster than a person, to copy everything. A free site with no login can't be made scrape-proof: anything a reader's browser can see, a program pretending to be a browser can copy too. What MKT Flash does is make bulk copying slow, noisy and not worth the effort, without slowing real readers:</p>
 <ul>
 <li><b>Bulk data only for our own website.</b> When your browser on mktflash.in asks api.mktflash.in for Archive, PIB, Insights or Signals data, it always adds a label ("Origin: https://mktflash.in"). Plain copying scripts usually don't, and now get "This data is for MKT Flash's own website" instead. The live headlines, the health checks and the PIB RSS feed stay open (our UptimeRobot monitor uses them). A determined scraper can fake the label: this stops the lazy ones.</li>
-<li><b>A daily Archive allowance.</b> Each home may ask for 300 Archive pages a day (100 headlines each); most readers use a handful. After that: "it opens again after midnight". Once the "are you human" box is switched on, it also appears after every 50 pages, which stops copying programs long before the limit.</li>
+<li><b>A daily Archive allowance.</b> Each home may ask for 300 Archive pages a day (100 headlines each); most readers use a handful. After that: "it opens again after midnight". After every 50 pages Cloudflare's "are you human" box appears (since 26 Dec), which stops copying programs long before the limit. The same box appears before a new sync code is made.</li>
 <li><b>robots.txt.</b> A small public file telling automatic visitors what they may read: search engines and link previews (Google, Bing, X, WhatsApp) are welcome; crawlers that collect pages to train AI models are not. Honest bots obey it; rogue ones don't.</li>
 <li><b>Heavy users in the Console</b> (Visitors page): today's busiest addresses on the bulk data, with country and network name, as a scrambled tag (never the real address). Phone networks with big numbers are normal; a cloud network (Amazon, Google Cloud…) with hundreds of requests is a script.</li>
-<li><b>Already there before:</b> other websites can't use our data (403), per-address speed limits, and the "Flood Guard" rule at Cloudflare. <b>Possible later:</b> Cloudflare's Bot Fight Mode (once the website itself moves to Cloudflare) and an invisible "are you human" check (Turnstile) on Archive search, only if abuse shows up. The biggest open door is the public code repository, which becomes private with the Cloudflare move.</li>
+<li><b>Already there before:</b> other websites can't use our data (403), per-address speed limits, and the "Flood Guard" rule at Cloudflare. <b>Possible later:</b> Cloudflare's Bot Fight Mode (once the website itself moves to Cloudflare). The biggest open door is the public code repository, which becomes private with the Cloudflare move.</li>
 </ul>
 
 <!-- ============ 15 ============ -->
