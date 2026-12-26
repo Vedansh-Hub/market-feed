@@ -11,7 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer, humanOk, syncTidy, syncProblem, NEW_PER_DAY, FULL_AT } from "./sync.js";
 import { cleanAuthor } from "./author.js";
-import { uptimeStatus } from "./uptime.js";
+import { uptimeStatus, uptimeNote } from "./uptime.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
@@ -1678,7 +1678,7 @@ export default {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
-          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = env.UPTIMEROBOT_KEY ? "on" : "off"; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
+          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = await uptimeNote(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY).catch(() => "?"); st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
           try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
           return stamp(json(JSON.stringify(st)), origin);
@@ -1871,6 +1871,9 @@ export default {
     // Limits (owner, 26 Dec): every 10 minutes, is anything running low, used up or ended? (worker/limits.js)
     if (env.ARCHIVE && minute % 10 === 1)
       ctx.waitUntil(limitsTick(env).then(n => { if (n) console.log("limits changed:", n); }).catch(e => console.log("limits failed:", e.message)));
+    // UptimeRobot (owner, 26 Dec): its view of our addresses, every 10 minutes (worker/uptime.js), for Console → Limits.
+    if (env.ARCHIVE && env.UPTIMEROBOT_KEY && minute % 10 === 4)
+      ctx.waitUntil(uptimeStatus(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY).then(u => { if (u.error) console.log("uptimerobot:", u.error); }).catch(e => console.log("uptimerobot failed:", e.message)));
     // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.
     if (env.ARCHIVE && env.X_CLIENT_ID)
       ctx.waitUntil(xQueueTick(env, env.ARCHIVE, event.scheduledTime).then(l => { if (l && (l.posted || l.error)) console.log("x queue:", JSON.stringify(l)); }).catch(e => console.log("x queue failed:", e.message)));

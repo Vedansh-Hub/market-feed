@@ -2,8 +2,8 @@
 // days, answer time, past incidents with their reason. UptimeRobot looks from outside, so it also sees what we can't see
 // ourselves; its own emails stay the real alarm (if everything is down, the Console is down too).
 //
-// Secret UPTIMEROBOT_KEY = their READ-ONLY key (it can't change a monitor). Asked only when the Console asks, at most once
-// in 2 minutes (free plan: 10 requests a minute); the last answer stays in meta "uptime" and is shown with its age when
+// Secret UPTIMEROBOT_KEY = their READ-ONLY key (it can't change a monitor). Asked every 10 minutes by the timer and when
+// the Console is opened, at most once in 2 minutes (free plan: 10 requests a minute); the last answer stays in meta "uptime" and is shown with its age when
 // UptimeRobot doesn't answer. The older "v2" address is used on purpose: one request brings everything.
 const URL_V2 = "https://api.uptimerobot.com/v2/getMonitors";
 const FRESH = 2 * 60e3, KEEP_LOGS = 50, TIMEOUT = 8000;
@@ -43,6 +43,15 @@ export async function uptimeStatus(db, key, { get = fetch, now = Date.now() } = 
     return { on: true, at: now, list };
   } catch (e) {
     const text = e?.name === "TimeoutError" ? "no answer in 8 seconds" : String(e?.message || e).replaceAll(String(key).trim(), "…").slice(0, 160);
+    await db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('uptime', ?)", [JSON.stringify({ at: old?.at || null, list: old?.list || null, err: { at: now, text } })]]]).catch(() => {});
     return { on: true, at: old?.at || null, list: old?.list || [], error: text };
   }
+}
+// For /reads/status: does the key work? Counts only, no names.
+export async function uptimeNote(db, key) {
+  if (!key) return "no key yet";
+  let o = null; try { o = JSON.parse((await db.all("SELECT v FROM meta WHERE k = 'uptime'"))[0]?.v || "null"); } catch {}
+  if (!o) return "key saved, not asked yet";
+  if (o.err) return "failing: " + o.err.text;
+  return `works: ${o.list.length} monitors, ${o.list.filter(m => m.state === "up").length} up, ${o.list.reduce((n, m) => n + m.downs.length, 0)} incidents, read ${new Date(o.at).toISOString()}`;
 }

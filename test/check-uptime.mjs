@@ -1,6 +1,6 @@
 // UptimeRobot in the Console (worker/uptime.js): their answer read right, asked at most once in 2 minutes, last answer kept.
 import { DatabaseSync } from "node:sqlite";
-import { uptimeRead, uptimeStatus } from "../worker/uptime.js";
+import { uptimeRead, uptimeStatus, uptimeNote } from "../worker/uptime.js";
 let bad = 0; const ok = (c, t) => { console.log((c ? "ok   " : "FAIL ") + t); if (!c) bad++; };
 const sq = new DatabaseSync(":memory:"); sq.exec("CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT)");
 const db = { all: async (s, ...p) => sq.prepare(s).all(...p), batch: async l => l.map(([s, p]) => sq.prepare(s).run(...p)) };
@@ -28,4 +28,7 @@ how = () => new Response(JSON.stringify({ stat: "fail", error: { message: `api_k
 r = await uptimeStatus(db, KEY, { get, now: NOW + 9 * 60e3 }); ok(/is wrong/.test(r.error) && !r.error.includes(KEY), "wrong key: said, and the key itself never shown");
 how = () => new Response("", { status: 429 });
 ok(/too often/.test((await uptimeStatus(db, KEY, { get, now: NOW + 12 * 60e3 })).error), "too many requests: said");
+ok(/^failing: .*too often/.test(await uptimeNote(db, KEY)) && await uptimeNote(db, "") === "no key yet", "short note: failing / no key");
+how = () => new Response(JSON.stringify(answer)); await uptimeStatus(db, KEY, { get, now: NOW + 20 * 60e3 });
+ok(/^works: 3 monitors, 1 up, 2 incidents/.test(await uptimeNote(db, KEY)), "short note: works again");
 console.log(bad ? `${bad} FAILED` : "all good"); process.exit(bad ? 1 : 0);
