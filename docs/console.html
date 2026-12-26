@@ -561,7 +561,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   let forceArmed = null, forceMsg = "";
   // Backups (owner, 26 Dec; worker/backup.js): one copy of everything a night. The owner downloads one a month, so a copy
   // exists outside Cloudflare. Dashboard "Needs you" says when this month's download is still to do, or a backup is missing.
-  let bkMsg = "", bkBusy = false, bkInfo = null, limInfo = null; // limInfo: docs/console-limits.js
+  let bkMsg = "", bkBusy = false, bkInfo = null, limInfo = null, ckNew = null; // limInfo: docs/console-limits.js
   const istMonth = t => new Date(t + 330 * 60e3).toISOString().slice(0, 7);
   const mb = n => n < 1e6 ? "under 1 MB" : n < 1e7 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e6) + " MB";
   const bkDue = b => !!b?.copies?.length && (!b.dl || istMonth(b.dl.at) < istMonth(Date.now()));
@@ -806,6 +806,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (stale) needs.push(["r", `No new headline for ${minsAgo(f.newestSeenMinAgo).replace(" ago", "")}`, "stats"]);
     if (ai?.lastError) needs.push(["a", "AI desk had an error", "stats"]);
     for (const x of (limInfo?.rows || []).filter(x => (x.s === "out" || x.s === "low") && !/^own:(feeds|backup)$/.test(x.id)).sort((a, b) => (b.s === "out") - (a.s === "out")).slice(0, 4)) needs.push([x.s === "out" ? "r" : "a", `${x.s === "out" ? "Stopped" : "Running low"} · <b>${esc(MKTLimits.name(x))}</b>`, "limits"]);
+    if (ckNew) needs.push([ckNew.state === "look" ? "r" : "a", `New checkup report · <b>${ckNew.state === "look" ? "something to look at" : "all well"}</b>`, "checkups"]);
     if (bkInfo?.problem) needs.push(["r", "Backup problem", "backups"]);
     else if (bkDue(bkInfo)) needs.push(["a", "Download this month's backup", "backups"]);
     if (paused) needs.push(["r", "Chat is paused", "room"]);
@@ -1011,7 +1012,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   async function load(auto) {
     try {
       if (view === "summary" || view === "stats" || view === "off" || view === "visitors" || view === "vdays") {
-        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null), callAi("backup").then(b => { bkInfo = b; }).catch(() => {}), callAi("limits").then(l => { limInfo = l; }).catch(() => {})]);
+        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null), callAi("backup").then(b => { bkInfo = b; }).catch(() => {}), callAi("limits").then(l => { limInfo = l; }).catch(() => {}), callAi("checkups").then(c => { ckNew = MKTCheckups.fresh(c.list); }).catch(() => {})]);
         counts = l.counts || counts; roomInfo = r || roomInfo; xqCount = xq || xqCount; data = { rows: [], c, req: l.rows || [] };
       }
       else if (view === "cost") { data = { rows: [], cost: await callAi("costs") }; } // docs/console-costs.js draws it
@@ -1084,7 +1085,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       return;
     }
     if (view === "radar") return rdPaint();
-    if (view === "checkups") { $("#app").innerHTML = data.ck ? MKTCheckups.html(data.ck) : `<div class="empty">Loading the reports…</div>`; return; }
+    if (view === "checkups") { if (data.ck) { MKTCheckups.seen(data.ck); ckNew = null; } $("#app").innerHTML = data.ck ? MKTCheckups.html(data.ck) : `<div class="empty">Loading the reports…</div>`; return; }
     if (view === "backups") { const y = scrollY; $("#app").innerHTML = backupsHtml(); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); return; }
     if (view === "xacct") { $("#app").innerHTML = xHtml(); return; }
     if (view === "xqueue") { const y = scrollY; $("#app").innerHTML = xqHtml(); document.querySelectorAll("textarea.xqt").forEach(fitQ); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); return; } // a redraw never moves the page
