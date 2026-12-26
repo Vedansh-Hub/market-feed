@@ -25,16 +25,21 @@ if (process.argv[2] === "page") {
   const srv = createServer(async (q, a) => { let p = new URL(q.url, "http://x").pathname; if (p === "/console") p = "/console.html"; try { const f = await readFile(new URL("../docs" + p, import.meta.url)); a.setHeader("Content-Type", p.endsWith("js") ? "text/javascript" : p.endsWith("html") ? "text/html" : "application/octet-stream"); a.end(f); } catch { a.statusCode = 404; a.end(); } }).listen(0);
   const list = [{ day: "2027-01-02", at: 1, state: "look", title: "All is well, two small suggestions <img src=x onerror=alert(1)>", text: "I changed nothing. **Bold** and a [link](https://mktflash.in/console).\n\n## Suggestions\n- First one\n- Second [bad](javascript:alert(1)) <script>alert(1)</script>\n\n" + "averyveryverylongwordwithoutanyspaces".repeat(6) }, { day: "2026-12-26", at: 1, state: "good", title: "All is well", text: "Older" }, { day: "2026-12-19", at: 1, bad: true }];
   const br = await chromium.launch();
-  for (const [w, th] of [[320, "dark"], [360, "light"], [412, "dark"], [900, "light"], [1280, "light"], [1280, "dark"]]) {
+  await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [900, "light"], [1280, "light"], [1280, "dark"]].map(async ([w, th]) => {
     const cx = await br.newContext({ viewport: { width: w, height: 850 }, serviceWorkers: "block" }), pg = await cx.newPage(), errs = []; pg.on("pageerror", e => errs.push(e.message));
     await cx.addInitScript(t => { localStorage.setItem("adminKey", "k"); localStorage.setItem("theme:console", t); }, th);
-    await cx.route("https://api.mktflash.in/**", r => { const u = r.request().url(), H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }; return r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: H }) : r.fulfill({ headers: H, contentType: "application/json", body: JSON.stringify(u.endsWith("/ai/checkups") ? { list } : u.includes("list?") ? { rows: [], counts: {} } : u.includes("room") ? { reported: [], msgs: [], mutes: [] } : {}) }); });
+    await cx.route("https://api.mktflash.in/**", r => { const u = r.request().url(), H = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }; return r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: H }) : r.fulfill({ headers: H, contentType: "application/json", body: JSON.stringify(u.endsWith("/ai/checkups") ? { list } : u.endsWith("/ai/limits") ? { rows: [] } : u.includes("list?") ? { rows: [], counts: {} } : u.includes("room") ? { reported: [], msgs: [], mutes: [] } : {}) }); });
     await pg.goto(`http://localhost:${srv.address().port}/console#checkups`); await pg.waitForSelector(".ck");
     const g = await pg.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, n: document.querySelectorAll(".ck").length, open: document.querySelectorAll(".ck[open]").length, li: document.querySelectorAll(".ck li").length, a: document.querySelectorAll(".ck a").length, evil: document.querySelectorAll(".ck img, .ck script").length }));
     ok(g.over <= 0 && g.n === 3 && g.open === 1 && g.li === 2 && g.a === 1 && !g.evil && !errs.length, `${w} ${th}: newest open, nothing over the edge, no strange code runs ${errs.join()} ${JSON.stringify(g)}`);
     if (dir) await pg.screenshot({ path: `${dir}/checkups-${w}-${th}.png` });
+    const dash = async () => { await pg.reload(); await pg.waitForFunction(() => /^Good /m.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {}); return pg.evaluate(() => document.body.innerText); };
+    const quiet = await dash(); ok(/^Good /m.test(quiet) && !/New checkup report/.test(quiet), `${w}: opened, so the Dashboard is quiet`);
+    await pg.evaluate(() => localStorage.setItem("conCheckup", "2026-12-26"));
+    ok(/New checkup report · something to look at/.test(await dash()) && await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}: a new report shows on the Dashboard ${errs.join()}`);
+    if (dir) await pg.screenshot({ path: `${dir}/dash-${w}-${th}.png` });
     await cx.close();
-  }
+  }));
   await br.close(); srv.close();
 }
 console.log(bad ? `${bad} FAILED` : "all good"); process.exit(bad ? 1 : 0);
