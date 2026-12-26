@@ -71,7 +71,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 - ~~**4.19** PIN for posting on X, new pages in steps, privacy page + delete synced data, browser checks before publishing~~ done 26 Dec (owner's part: Cloudflare secret `X_PIN`, six digits)
 
 ## 5. Long-term
-- **5.1** Move to a proper database and website (owner's plan)
+- ~~**5.1** Move to a proper database and website~~ cut by the owner, 26 Dec: the Archive has had its own database since 18 Dec; what's left is 4.10 (move to Cloudflare) and a users' database
 
 ## Decided and closed (don't reopen unless the owner asks)
 - Budget-phone smoothness (not the audience) · hiding off-topic stories by link path ·

@@ -30,7 +30,7 @@ for (let run = 1; run <= 3; run++) {
   const t0 = Date.now();
   await page.goto(SITE + "archive");
   await page.waitForSelector("#list .item", { timeout: 15000 }).catch(() => {});
-  console.log(`\n=== Archive page: ${await page.locator("#list .item").count()} headlines after ${Date.now() - t0} ms | ${await page.textContent("#when")}`);
+  console.log(`\n=== Archive page: ${await page.locator("#list .item").count()} headlines after ${Date.now() - t0} ms | ${await page.textContent("#sum")}`);
   await page.fill("#q", "rupee"); await page.waitForTimeout(2500);
   console.log(`    search "rupee": ${await page.textContent("#status")} | page errors: ${JSON.stringify(errs)}`);
   await page.close();
