@@ -15,6 +15,7 @@ import { uptimeStatus, uptimeNote } from "./uptime.js";
 import { checkupKey, checkupList, checkupNote } from "./checkup.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
+import { fixTags } from "./tags.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
 import { siteCosts } from "./aijobs.js";
 import { tweetAnswer, TWEET_MAX } from "./tweet.js";
@@ -373,7 +374,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "36 · 2026-12-26 (limits: spending; checkup reports)"; // shown by /reads/status
-const CODE = "2026-12-25b (author names kept for share pictures)";
+const CODE = "2026-12-26 (US FED tag only for the US central bank)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -382,7 +383,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 202; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 203; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -850,7 +851,7 @@ export class Hub {
       const it = this.held.get(r.id);
       if (!it) { late.push(r); continue; }
       it.ai = { l: r.ai.l, w: r.ai.w || "" };
-      if (Array.isArray(r.ai.t)) it.ai.t = r.ai.t.slice(0, 4).map(String);
+      if (Array.isArray(r.ai.t)) it.ai.t = fixTags(r.ai.t.slice(0, 4).map(String), it.title);
       if (r.ai.off) it.ai.off = String(r.ai.off);
     }
     if (late.length) this.applyAi(late, false);
@@ -975,7 +976,7 @@ export class Hub {
       const s = it.ai?.s, sv = it.ai?.sv, sk = it.ai?.sk; // a summary already written stays
       // Topic tags (worker/tags.js, owner's tag rework 18 Dec): Opus's new ones, or the ones it already has
       // (an owner mark changes the level, not the tags).
-      const t = !owner && Array.isArray(r.ai.t) ? r.ai.t.slice(0, 4).map(String) : it.ai?.t;
+      const t = !owner && Array.isArray(r.ai.t) ? fixTags(r.ai.t.slice(0, 4).map(String), it.title) : it.ai?.t;
       it.ai = owner ? { l: r.ai.l, w: String(r.ai.w || it.ai?.w || "").slice(0, 200), by: "owner" } : { l: r.ai.l, w: r.ai.w || "" };
       if (t) it.ai.t = t;
       if (s) { it.ai.s = s; if (sv) it.ai.sv = sv; if (sk) it.ai.sk = sk; }

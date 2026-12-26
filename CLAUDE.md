@@ -624,6 +624,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   second call (`tagOne`, TAG_MODEL claude-haiku-5-5, prompt `TAG_SYSTEM` in tags.js, cap TAG_MAX 3,000/day) and
   puts its tags in `ai.t`. Cloudflare var TAG_MODEL="same" = tags back inside the Opus call. Test: 1,000 headlines,
   Haiku 984 tagged, 82% of Opus's tags found (workflow models = tags-haiku / tags-sonnet).
+  **US FED (26 Dec, owner; Worker code 203):** the AI sometimes gave it to US FDA / Trump / Congress stories. `fixTags` (tags.js, used in the hub's `applyAi`) takes it off when the headline has no word about the Fed,
+  rates, the dollar or US data. Another wording of the tag list was tried with real Haiku and showed no gain (the mistake is rare), so it wasn't changed. The page's word rules only show on folded copies now.
 - "Latest" is not a section: it was only two sites' feeds. "All" is newest
   first across all sources.
 - **Review fixes (17 Dec):** "Powell" = US FED only with Fed context; "healthcare"
@@ -1837,9 +1839,6 @@ noticeable bundle of changes has built up or before something risky.
   point at https://api.mktflash.in/health. Owner chose NOT to show a "sources not
   responding" note to readers ("that's the creator's job").
   2FA on all accounts: owner will do last.
-- **Owner's "Later" list (TODO section 4):** 2FA on all accounts; more wrong tags
-  ("Fed up…", "wins gold", "SBI sanctions loan", "Budget carrier", "patent expiry",
-  "Paddy yields", "NCB seizes drugs", "FSSAI sanctions", "Global cloud band").
 - **Budget phones are not the audience (owner, 17 Dec):** don't spend effort on
   cheap-phone smoothness (the ~1.7 s redraw of ~800 headlines); keep testing at
   360/412/1280 px for layout as usual.

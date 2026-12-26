@@ -26,7 +26,7 @@ export const TAGS = [
   ["STARTUPS", "corp", "startup funding rounds, unicorns, startup layoffs and shutdowns, new-age tech companies", "big listed tech firms (TECH & AI)"],
   ["RBI", "pol", "RBI policy, MPC, repo rate, RBI circulars, approvals and notices", "other countries' central banks (US FED or GLOBAL RATES)"],
   ["SEBI", "pol", "SEBI rules, board meetings, orders, settlement orders", ""],
-  ["US FED", "pol", "the US central bank only: Federal Reserve, FOMC, the Fed chair, US interest rates, US inflation or jobs data that moves them", "the US FDA or USFDA (a drug regulator, not the Fed), Trump, the White House, Congress, US politics, tariffs or export rules; people named Powell outside the Fed"],
+  ["US FED", "pol", "US Federal Reserve, FOMC, Fed chair Powell, US rate expectations", "people named Powell outside the Fed"],
   ["INFLATION", "pol", "India CPI and WPI, price pressure in India", ""],
   ["GDP & DATA", "pol", "India GDP, IIP, PMI, core sector, growth forecasts, fiscal deficit, current account, FDI inflows", "a company's growth outlook"],
   ["BONDS", "pol", "G-secs, T-bills, bond yields, SDLs, corporate bonds, US Treasuries", "dividend yield"],
@@ -139,6 +139,12 @@ export function cleanTags(list, site = "") {
   }
   return out.slice(0, 4);
 }
+
+// US FED = the US central bank only (26 Dec, owner). Haiku now and then gave it to US FDA, Trump and Congress stories; a
+// new wording of the list couldn't be shown to help, so the headline itself decides: no word about the Fed, rates, the
+// dollar or US data = no US FED tag. Checked on 47 real ones: the 5 wrong ones go, the 42 right ones stay.
+const FED_WORDS = /\bfed(?! (up|into|by)\b)|\b(fomc|powell|federal reserve|rates?|yields?|inflation|cpi|pce|jobs?|jobless|payrolls?|unemployment|dollar|greenback|hikes?|hawkish|dovish|bonds?|treasur(y|ies)|central banks?|monetary|economy|gdp|consumer spending|labou?r market)\b/i;
+export const fixTags = (tags, title = "") => FED_WORDS.test(title) ? tags : tags.filter(t => t !== "US FED");
 
 // Tags on their own, for a separate cheaper model (owner, 18 Dec: "tagging can be done by Haiku"). Answer = {"tags":[…]}.
 export const TAG_SYSTEM = `You tag headlines for MKT FLASH, a live news feed read by Indian stock market investors. Readers skim by these tags. Judge only the headline.

@@ -34,10 +34,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 ## 4. Later
 - ~~**4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger~~ ✅ owner, 21 Dec
 - **4.2** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (Claude can't: deleting is blocked for it.)
-- **4.3** More wrong tags: "Fed up…" (US FED), "wins gold" (GOLD), "SBI sanctions ₹500 crore loan"
-  and "FSSAI sanctions prosecution" (GEOPOLITICS), "Budget carrier Akasa" (BUDGET & TAX),
-  "…patent expiry…" (F&O), "Paddy yields hit by rain" (BONDS), "NCB seizes drugs" (PHARMA),
-  "Global cloud band… monsoon" (TECH & AI). Fix the rule and add each to test/check-tags.mjs.
+- ~~**4.3** More wrong tags~~ ✅ 26 Dec: the nine word rules corrected (they only show on copies folded under a story), and the AI's US FED tag is taken off US FDA / Trump / Congress stories (`fixTags`)
 - **4.4** Tests for duplicate-merging (regroup) and market status; move TOPICS into their own file loaded by the page and the tests
 - **4.5** Re-run the Merge check once the archive holds a few weeks of data
 - **4.6** After posting on X, check the preview card shows

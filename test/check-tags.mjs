@@ -102,5 +102,13 @@ for (const [title, want] of cases) {
   const names = new Set(LIST.map(([n]) => n));
   for (const [l] of TOPICS) if (!names.has(l)) { bad++; console.log(`WRONG | keyword tag ${l} is not in TAG_LIST`); }
 }
+// US FED by the AI on other US stories (26 Dec): taken off by fixTags; real Fed and rate stories keep it.
+{
+  const { fixTags } = await import("../worker/tags.js");
+  for (const [title, keep] of [["Unannounced inspections of Indian pharma plants by US FDA hit 87%", 0], ["World@2026: A year of global turbulence as Trump tests the limits of power", 0],
+    ["US Congress passes bill to tighten AI chip exports to China", 0], ["Exporters fed up with US tariffs", 0], ["Fed's preferred inflation gauge was 3.8% in November", 1], ["Trump slams Fed over interest rate hikes", 1],
+    ["US jobless claims fall more than expected to 181,000", 1], ["Dollar holds ground ahead of key US inflation reading", 1]])
+    if (fixTags(["PSU", "US FED"], title).includes("US FED") !== !!keep || fixTags(["PSU", "US FED"], title)[0] !== "PSU") { bad++; console.log("WRONG | US FED tag: " + title); }
+}
 console.log(bad ? `${bad} check(s) wrong` : `All ${cases.length} headlines tagged correctly; tag list matches the Worker`);
 process.exit(bad ? 1 : 0);
