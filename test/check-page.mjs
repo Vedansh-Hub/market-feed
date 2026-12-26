@@ -2,7 +2,7 @@
 //   node test/check-page.mjs
 import { readFile } from "node:fs/promises";
 let bad = false;
-for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html", "docs/chat.html", "docs/console.html", "docs/policy.html", "docs/pib.html", "docs/mustread.html", "docs/signals.html", "docs/radar.html"]) {
+for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html", "docs/chat.html", "docs/console.html", "docs/policy.html", "docs/pib.html", "docs/mustread.html", "docs/signals.html", "docs/radar.html", "docs/privacy.html"]) {
   const html = await readFile(file, "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   try {
@@ -14,7 +14,7 @@ for (const file of ["docs/index.html", "docs/archive.html", "docs/notebook.html"
   }
 }
 // Plain script files the pages load.
-for (const file of ["docs/sync.js", "docs/syncpanel.js", "docs/sw.js", "docs/share.js", "docs/nbexport.js", "docs/spell.js", "docs/radar-teaser.js"]) {
+for (const file of ["docs/sync.js", "docs/syncpanel.js", "docs/sw.js", "docs/share.js", "docs/nbexport.js", "docs/spell.js", "docs/radar-teaser.js", "docs/devgate.js"]) {
   try { new Function(await readFile(file, "utf8")); console.log(`${file} OK`); }
   catch (e) { console.error(`${file} has an error:`, e.message); bad = true; }
 }

@@ -339,6 +339,7 @@ export async function xQueueEdit(db, body) {
   } else if (body.action === "unschedule") {
     await db.prepare("UPDATE x_queue SET state = 'wait', due = NULL WHERE id = ?").bind(r.id).run();
   } else if (body.action === "save") {
+    if (r.state === "sched") return [{ error: "Cancel the schedule first, then change the text" }, 409]; // it was let through with the PIN as it is
     const text = String(body.text ?? r.text ?? "").replace(/\r/g, "").trim().slice(0, 1000);
     await db.prepare("UPDATE x_queue SET text = ? WHERE id = ?").bind(text, r.id).run();
   } else return [{ error: "action must be reject, unschedule or save" }, 400];

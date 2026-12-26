@@ -2,7 +2,8 @@
 // Notable, loaded in two steps and drawn as you scroll (owner, 24 Dec). Checks that nothing is lost and that every
 // jump lands: "Where I left off", a tapped notification, the guide, coming back from another page.
 //   node test/check-fullday.mjs [360] [slow]     (needs playwright + chromium; "slow" = 4x slower phone, prints times)
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import { readFile, mkdtemp, cp, writeFile } from "node:fs/promises";

@@ -1,0 +1,44 @@
+// "Delete my synced data" in the sync panel + the Privacy page, on two devices of one reader, five sizes. Playwright, local.
+//   node --no-warnings test/check-privacy.mjs [folder for pictures]
+import { createRequire } from "node:module"; import http from "node:http"; import { readFile } from "node:fs/promises"; import { DatabaseSync } from "node:sqlite";
+import { syncAnswer } from "../worker/sync.js";
+const { chromium } = createRequire(import.meta.url)("playwright"), shots = process.argv[2];
+let bad = 0; const ok = (c, m) => { console.log((c ? "ok   " : "FAIL ") + m); if (!c) bad++; };
+const sq = new DatabaseSync(":memory:"), db = { all: async (q, ...p) => sq.prepare(q).all(...p), batch: async l => l.map(([q, p]) => ({ meta: { changes: Number(sq.prepare(q).run(...p).changes) } })) };
+const srv = http.createServer(async (q, r) => { let p = new URL(q.url, "http://x").pathname.slice(1) || "index.html"; if (!/\.\w+$/.test(p)) p += ".html";
+  try { const b = await readFile(new URL("../docs/" + p, import.meta.url)); r.writeHead(200, { "content-type": { html: "text/html", js: "text/javascript" }[p.split(".").pop()] || "application/octet-stream" }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0);
+await new Promise(f => srv.on("listening", f)); const base = `http://localhost:${srv.address().port}/`, br = await chromium.launch();
+await Promise.all([[320, 0], [360, 1], [412, 0], [1280, 0], [1280, 1]].map(async ([w, dark], i) => {
+  const n = `${w}${dark ? " dark" : ""}: `, name = `${w}${dark ? "-dark" : ""}`, errs = []; let down = false;
+  const CODE = `K7QF-2M9X-PR4T-8HZ${i}`, it = { id: "h1", title: "Sensex ends higher", link: "https://x.in/a", site: "Livemint", savedAt: new Date().toISOString(), note: "private" };
+  const device = async set => { const cx = await br.newContext({ viewport: { width: w, height: 800 }, colorScheme: dark ? "dark" : "light" });
+    await cx.addInitScript(s => { if (!localStorage.getItem("made")) { localStorage.setItem("made", 1); for (const [a, b] of Object.entries(s)) localStorage.setItem(a, b); } }, set);
+    await cx.route(u => !u.href.startsWith(base), async rt => { const q = rt.request(), u = q.url();
+      if (!u.includes("api.mktflash.in/sync") || down) return rt.abort();
+      const r = await syncAnswer(db, new Request(u, { method: q.method(), body: q.postData() || undefined }), new URL(u), {});
+      return rt.fulfill({ status: r.status, headers: { "Access-Control-Allow-Origin": "*" }, body: await r.text(), contentType: "application/json" }); });
+    const pg = await cx.newPage(); pg.on("pageerror", e => errs.push(e.message)); return pg; };
+  const rows = () => sq.prepare("SELECT COUNT(*) AS n FROM sync WHERE instr(doc, ?) > 0").get(`dev${i}`).n;
+  const mine = JSON.stringify([{ ...it, note: `dev${i}` }]);
+  const a = await device({ syncCode: CODE, notebook: mine, chatOk: "1", chatCode: "AAAABBBBCCCCDDDD" }), b = await device({ syncCode: CODE, notebook: mine });
+  await a.goto(base + "notebook"); await a.waitForFunction(() => window.MKTSync?.status === "synced"); await b.goto(base + "notebook"); await b.waitForFunction(() => window.MKTSync?.status === "synced");
+  await a.click("[data-sync-cloud]"); await a.click('[data-do="wipe"]'); await a.waitForTimeout(200);
+  if (shots) await a.screenshot({ path: `${shots}/wipe-${name}.png` });
+  ok(/leave the chat/.test(await a.innerText(".wipe")) && rows() === 1, n + "first tap only explains");
+  ok(await a.evaluate(() => { const p = document.querySelector("#syncPanel"), q = document.querySelector('[data-do="wipeYes"]').getBoundingClientRect(), r = p.getBoundingClientRect(); return p.scrollWidth <= p.clientWidth + 1 && q.bottom <= r.bottom && document.documentElement.scrollWidth <= innerWidth; }), n + "the button is in view, nothing sideways");
+  await a.click('[data-do="wipeNo"]'); ok(!(await a.locator(".wipe").count()) && rows() === 1, n + "Keep it = nothing happens");
+  down = true; await a.click('[data-do="wipe"]'); await a.click('[data-do="wipeYes"]'); await a.waitForFunction(() => /still there/.test(document.querySelector("#syncPanel").innerText)); down = false;
+  ok(rows() === 1 && await a.evaluate(() => !!localStorage.getItem("syncCode")), n + "no connection = says so, sync stays on");
+  await a.click('[data-do="wipeYes"]'); await a.waitForFunction(() => /Deleted\./.test(document.querySelector("#syncPanel").innerText));
+  ok(rows() === 0 && await a.evaluate(() => !localStorage.getItem("syncCode") && !localStorage.getItem("chatCode") && JSON.parse(localStorage.getItem("notebook")).length === 1), n + "deleted online, sync off, the Notebook stays on the device");
+  await b.evaluate(() => MKTSync.now()); await b.waitForFunction(() => !window.MKTSync.code);
+  await b.click("[data-sync-cloud]"); ok(rows() === 0 && /deleted from one of your devices/.test(await b.innerText("#syncPanel")) && await b.evaluate(() => JSON.parse(localStorage.getItem("notebook")).length === 1), n + "the other device stops too, says why, keeps its own copy");
+  await b.click('[data-do="join"]'); await b.fill("#spJoinInput", CODE); await b.keyboard.press("Enter"); await b.waitForFunction(() => /was deleted, so it can't/.test(document.querySelector("#syncPanel").innerText)); ok(rows() === 0, n + "the old code never works again");
+  await b.click('[data-do="back"]'); await b.click('[data-do="on"]'); await b.waitForFunction(() => window.MKTSync.status === "synced"); ok(rows() === 1, n + "a new code can be made afterwards");
+  await a.goto(base + "privacy"); await a.waitForTimeout(150);
+  ok(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !!document.querySelector(".back").offsetWidth), n + "Privacy page fits, with a way back");
+  if (shots) await a.screenshot({ path: `${shots}/privacy-${name}.png`, fullPage: true });
+  await a.click("#themeBtn"); await a.waitForTimeout(900); ok(await a.evaluate(() => localStorage.getItem("theme:privacy")) === (dark ? "light" : "dark"), n + "light / dark works");
+  ok(!errs.length, n + "no errors " + errs.join(" | "));
+}));
+await br.close(); srv.close(); console.log(bad ? `\n${bad} FAILED` : "\nAll privacy checks passed"); process.exit(bad ? 1 : 0);

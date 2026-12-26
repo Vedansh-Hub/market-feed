@@ -183,6 +183,7 @@
         keepalive: document.hidden, headers: { "Content-Type": "text/plain" } }) // keepalive: still sent while the page closes
       : await fetch(`${API}?k=${key}&since=${st.m}`, { cache: "no-store" });
     if (res.status === 404) return "not found";
+    if (res.status === 410) return "deleted";
     tooMany = false;
     if (res.status >= 500) throw new Error("HTTP " + res.status);
     const why = res.status === 429 || res.status === 403 ? await res.json().catch(() => null) : null;
@@ -207,6 +208,7 @@
       scan();
       if (Object.keys(st.p).length) setStatus("saving");
       const r = await talk(create || st.create);
+      if (r === "deleted") { ls.set("syncDeleted", "1"); again = false; window.MKTSync.off(); return; } // "Delete my synced data" on another device: what's on this one stays
       if (r === "not found") {
         // The server let this code go (unused for long): make it again from what this device has.
         if (remade) { setStatus("missing"); return; }
@@ -311,6 +313,7 @@
       let res;
       try { res = await fetch(`${API}?k=${k}&since=0`, { cache: "no-store" }); } catch { return "offline"; }
       if (res.status === 404) return "not found";
+      if (res.status === 410) return "deleted";
       if (!res.ok) return "error";
       const a = await res.json();
       code = c; key = k; human = ticket = null;
@@ -341,6 +344,18 @@
       if (ls.get("chatOk") === "1") { ls.set("chatCode", null); ls.set("chatOk", null); }
       st = blank();
       setStatus("off");
+    },
+    // Delete everything saved online under this code (owner, 26 Dec). Every device keeps what is on it; sync stops on all of them.
+    // → true, or false = nothing was deleted (offline, or the server couldn't).
+    async wipe() {
+      if (!code) return false;
+      key ||= await keyOf(code);
+      try {
+        const res = await fetch(API, { method: "POST", body: JSON.stringify({ k: key, d: device, delete: true }), headers: { "Content-Type": "text/plain" } });
+        if (!res.ok && res.status !== 404) return false; // 404 = it wasn't online (any more)
+      } catch { return false; }
+      this.off();
+      return true;
     },
     // Where are your other devices reading? (owner's idea, 18 Dec) Ask the open ones through the room; they
     // save their current place, which arrives here as "changed". Then fetch: a device that isn't open already

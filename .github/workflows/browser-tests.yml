@@ -1,0 +1,52 @@
+name: Browser tests
+
+# The checks that need a real browser (26 Dec, owner). "Publish site" runs them before anything goes out; four groups
+# side by side, about 2-3 minutes. By hand too, and on claude/* branches when a test or this file changes.
+# A check that fails is tried once more: only one that fails twice stops the publish.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["test/check-*.mjs", ".github/workflows/browser-tests.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Live feed over a full day
+            tests: ["check-fullday 360", "check-fullday 1280", "check-wake"]
+          - name: Live feed while you read and when you come back
+            tests: ["check-tray 360", "check-trim-page", "check-bundle"]
+          - name: Notebook, sync and privacy
+            tests: ["check-notebook-tabs", "check-sync-safe", "check-privacy"]
+          - name: Menu, sizes, sources and Console
+            tests: ["check-size", "check-menu-place", "check-source-sections", "check-xpin page", "check-early page", "check-publog page"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get the browser
+        run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: Check
+        env:
+          TESTS: ${{ join(matrix.tests, '|') }}
+        run: |
+          failed=0
+          IFS='|' read -ra list <<< "$TESTS"
+          for t in "${list[@]}"; do
+            set -- $t
+            echo "::group::$t"
+            timeout 150 node --no-warnings "test/$1.mjs" ${2:-} || { echo "Once more: $t"; timeout 150 node --no-warnings "test/$1.mjs" ${2:-} || { failed=1; echo "::error::$t failed twice"; }; }
+            echo "::endgroup::"
+          done
+          exit $failed

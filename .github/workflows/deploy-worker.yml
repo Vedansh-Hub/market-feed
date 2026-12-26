@@ -60,6 +60,9 @@ jobs:
           node --no-warnings test/check-backup.mjs
           node --no-warnings test/check-uptime.mjs
           node --no-warnings test/check-checkup.mjs
+          node --no-warnings test/check-xpin.mjs
+          node --no-warnings test/check-early.mjs
+          node test/check-publog.mjs
       - name: Archive database (Cloudflare D1, TODO 1.1)
         # Finds the archive's database, or creates it once in Asia-Pacific, and adds it to
         # wrangler.toml for this deploy. If that fails (e.g. the Cloudflare key lacks
@@ -111,3 +114,27 @@ jobs:
         if: env.HAS_KEY == 'true'
         # One retry after 30 s: right after a deploy the Worker can answer with an error page for a moment.
         run: sleep 10 && node test/check-live.mjs || (echo "First try failed, trying again in 30 s"; sleep 30; node test/check-live.mjs)
+
+  # How it went, for the Console's Dashboard. A run that was cancelled because a newer one came says nothing.
+  note:
+    needs: [deploy]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tell the Console
+        run: node tools/publish-log.mjs
+        env:
+          WHAT: worker
+          RESULTS: ${{ needs.deploy.result }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

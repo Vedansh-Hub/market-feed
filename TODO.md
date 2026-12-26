@@ -33,7 +33,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
 
 ## 4. Later
 - ~~**4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger~~ ✅ owner, 21 Dec
-- **4.2** (owner, 1 min) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (Claude can't: deleting is blocked for it.)
+- ~~**4.2**~~ (closed 26 Dec) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (Claude can't: deleting is blocked for it.)
 - ~~**4.3** More wrong tags~~ ✅ 26 Dec: the nine word rules corrected (they only show on copies folded under a story), and the AI's US FED tag is taken off US FDA / Trump / Congress stories (`fixTags`)
 - **4.4** Tests for duplicate-merging (regroup) and market status; move TOPICS into their own file loaded by the page and the tests
 - **4.5** Re-run the Merge check once the archive holds a few weeks of data
@@ -67,6 +67,8 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
   place per month; add / delete freely, but a filled place can only be changed for 10 minutes after it was first filled (corrections don't restart
   the 10 minutes), then it is locked until 24 h after it was filled, then the same again; the AI starts on a never-added company only after
   those 10 minutes; a removed company (its map and history) is no longer visible to that reader; whoever adds a company sees all we have on it
+
+- ~~**4.14** PIN for posting on X, new pages in steps, privacy page + delete synced data, browser checks before publishing~~ done 26 Dec (owner's part: Cloudflare secret `X_PIN`, six digits)
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)

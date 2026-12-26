@@ -46,6 +46,9 @@
 .sp .row button:hover{border-color:var(--grey,#777)}
 .sp .row button.main{background:var(--ink,#222);border-color:var(--ink,#222);color:var(--panel,#fff)}
 .sp .row button.link{border:0;background:none;padding:6px 0;color:var(--grey,#777);font-weight:500;text-decoration:underline;min-height:0}
+.sp .row a.link{padding:6px 0;color:var(--grey,#777);font-size:14px;font-weight:500}
+.sp .row .link+.link{margin-left:8px}
+.sp .row button.del{background:var(--red,#b83a34);border-color:var(--red,#b83a34);color:#fff}
 .sp .codebox{margin-top:12px;padding:12px 14px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--chip,#f5f5f5)}
 .sp .codebox small{display:block;color:var(--grey,#777);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .sp .code{display:block;margin-top:4px;font:700 clamp(17px,5.4vw,21px)/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--ink,#222);user-select:all;overflow-wrap:anywhere}
@@ -78,7 +81,7 @@
   box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Sync"); box.setAttribute("aria-live", "polite");
   document.body.append(veil, box);
 
-  let view = "", note = "", joinCode = "", confirmOff = false, anchor = null;
+  let view = "", note = "", joinCode = "", confirmOff = false, confirmWipe = false, anchor = null;
   const tooMany = () => "Too many new sync codes today. " + (S().checked ? "Please open this again after midnight." : "It will connect by itself after midnight.");
   const STATUS = {
     synced: () => `<span class="ok">✓ Synced</span>${S().lastOk ? " · " + esc(fClock.format(new Date(S().lastOk))) : ""}`,
@@ -139,7 +142,11 @@
         ${view === "qr" ? `<div class="qr" id="spQr">Loading…</div><p class="fine">Scan it with the other device's camera: it opens MKT Flash there and connects.</p>` : ""}
         ${note ? `<p class="msg">${esc(note)}</p>` : ""}
         <p class="fine">Your Notebook, settings, chat membership and where you left off follow you to every device with this code. To add a device: open MKT Flash there, tap the cloud at the top, then <b>I have a code</b>. Keep the code private: anyone with it can see and change your Notebook.</p>
-        <div class="row"><button type="button" class="link" data-do="off">${confirmOff ? "Turn off anyway" : "Turn off sync on this device"}</button></div>`;
+        <div class="row"><button type="button" class="link" data-do="off">${confirmOff ? "Turn off anyway" : "Turn off sync on this device"}</button><button type="button" class="link" data-do="wipe">Delete my synced data</button><a class="link" href="${root}privacy">Privacy</a></div>
+        ${confirmWipe ? `<div class="keep wipe" role="alertdialog" aria-label="Delete my synced data"><b>Delete everything saved online?</b><span>Your synced Notebook, settings and reading place are deleted from MKT Flash, and sync stops on all your devices. This can't be undone, and this code never works again.</span>
+          <span>What is on each device now stays on that device.${ls.get("chatOk") === "1" ? " You also leave the chat: to come back you'd have to ask to join again." : ""}</span>
+          <div class="row"><button type="button" class="del" data-do="wipeYes">Yes, delete it</button><button type="button" data-do="wipeNo">Keep it</button></div></div>` : ""}`;
+      if (confirmWipe) box.querySelector(".wipe").scrollIntoView({ block: "nearest" });
       if (view === "qr") showQr(s.code);
       return;
     }
@@ -155,7 +162,8 @@
     box.innerHTML = `${X}<h2>${CLOUD}Sync across your devices</h2>
       <p>Use your Notebook, settings, chat and where you left off on your phone and laptop alike. No account needed: you get a private sync code.</p>
       <div class="row"><button type="button" class="main" data-do="on">Turn on sync</button><button type="button" data-do="join">I have a code</button></div>
-      ${note ? `<p class="msg">${esc(note)}</p>` : ""}`;
+      ${note ? `<p class="msg">${esc(note)}</p>` : ""}
+      <p class="fine"><a href="${root}privacy" style="color:inherit">Privacy: what MKT Flash keeps</a></p>`;
   }
 
   function place() {
@@ -171,7 +179,9 @@
   const tell = detail => dispatchEvent(new CustomEvent("mktsyncpanel", { detail }));
   function open(v = "", a = null) {
     if (a) anchor = a;
-    view = v; note = ""; confirmOff = false;
+    view = v; note = ""; confirmOff = confirmWipe = false;
+    // Deleted on another of your devices since this one was last used (docs/sync.js): said once.
+    if (!S()?.code && ls.get("syncDeleted") === "1") { note = "Your synced data was deleted from one of your devices. What's on this device is still here."; try { localStorage.removeItem("syncDeleted"); } catch {} }
     render();
     box.hidden = veil.hidden = false;
     place();
@@ -181,7 +191,7 @@
   }
   function close() {
     if (box.hidden) return;
-    box.hidden = veil.hidden = true; view = ""; note = ""; confirmOff = false;
+    box.hidden = veil.hidden = true; view = ""; note = ""; confirmOff = confirmWipe = false;
     for (const c of document.querySelectorAll("[data-sync-cloud]")) c.setAttribute("aria-expanded", "false");
     tell({ open: false });
   }
@@ -221,7 +231,7 @@
     if (!S().normalize(joinCode)) { note = "That doesn't look like a sync code: 16 letters and numbers, like K7QF-2M9X-PR4T-8HZW."; return render(); }
     note = ""; e.target.querySelector("button").textContent = "Connecting…";
     const r = await S().join(joinCode);
-    note = { ok: "", "not found": "No sync found for this code. Check it and try again.", offline: "You're offline. Try again when you're connected.", "bad code": "That doesn't look like a sync code.", error: "Sync isn't available right now. Try again in a minute." }[r] ?? "";
+    note = { ok: "", "not found": "No sync found for this code. Check it and try again.", offline: "You're offline. Try again when you're connected.", "bad code": "That doesn't look like a sync code.", deleted: "The synced data of this code was deleted, so it can't be used any more. Turn on sync for a new code.", error: "Sync isn't available right now. Try again in a minute." }[r] ?? "";
     if (r === "ok") { view = ""; note = "Connected: this device is now synced."; joinCode = ""; }
     render(); changed();
   });
@@ -235,6 +245,13 @@
     else if (act === "again") { $("#spHuman")?.remove(); view = ""; }
     else if (act === "back") view = "";
     else if (act === "qr") { view = view === "qr" ? "" : "qr"; if (view) markKept(); }
+    else if (act === "wipe") { confirmWipe = !confirmWipe; confirmOff = false; }
+    else if (act === "wipeNo") confirmWipe = false;
+    else if (act === "wipeYes") {
+      b.disabled = true; b.textContent = "Deleting…";
+      if (await s.wipe()) { confirmWipe = false; view = ""; try { localStorage.removeItem("syncCodeKept"); } catch {} note = "Deleted. Nothing of yours is saved online any more. Your Notebook on this device is still here."; }
+      else note = "Couldn't delete it just now, so everything is still there. Check your connection and try again.";
+    }
     else if (act === "copy") { try { await navigator.clipboard.writeText(s.code); note = "Code copied. Keep it somewhere safe, like your notes or password app."; markKept(); } catch { note = "Couldn't copy: select the code and copy it by hand."; } }
     else if (act === "share") { try { await navigator.share({ title: "My MKT Flash sync code", text: `My MKT Flash sync code: ${s.code}`, url: linkFor(s.code) }); markKept(); } catch {} }
     else if (act === "file") {

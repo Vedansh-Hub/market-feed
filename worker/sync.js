@@ -19,13 +19,14 @@ export const NEW_PER_DAY = 2000;          // new sync codes a day from everybody
 export const FULL_AT = 3e9;               // all records together (characters): no new codes beyond this (the database holds 10 GB at most)
 const UNUSED_DAYS = 365;           // a code no device has used for a year is deleted (owner, 25 Dec)
 const EMPTY_DAYS = 30;             // a code with nothing saved in it that was only used on its first day goes sooner (owner, 25 Dec)
+const GONE_DAYS = 400;             // a deleted code stays deleted this long (longer than any backup is kept)
 const TOUCH_EVERY = 7 * 864e5;     // a device that only reads still counts as use: noted at most once a week
 const PAPER_DAYS = 14;             // reading place kept for this many papers (the same number in docs/sync.js)
 const FIELD = /^(set:[a-zA-Z]{1,30}|nb:.{1,600}|read|paper:\d{4}-\d{2}-\d{2}|paperDone)$/;
 
 let schemaReady = false;
 async function ensure(db) {
-  if (!schemaReady) { await db.batch([[SCHEMA, []], ["CREATE INDEX IF NOT EXISTS sync_created ON sync (created)", []], ["CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)", []]]); schemaReady = true; }
+  if (!schemaReady) { await db.batch([[SCHEMA, []], ["CREATE INDEX IF NOT EXISTS sync_created ON sync (created)", []], ["CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)", []], ["CREATE TABLE IF NOT EXISTS sync_gone (k TEXT PRIMARY KEY, at INTEGER NOT NULL)", []]]); schemaReady = true; }
 }
 
 // Today's paper (23 Dec, owner): one field per day, { at: card you're on, p: its number, t: when you moved there,
@@ -90,9 +91,32 @@ export async function syncTidy(db, now = Date.now()) {
   await db.batch([["DELETE FROM sync WHERE touched < ?", [now - UNUSED_DAYS * 864e5]],
     // Nothing saved = no bookmark or note ever, and no chat membership. (A device that comes back later makes its code again: docs/sync.js.)
     [`DELETE FROM sync WHERE created < ? AND touched - created < 864e5 AND instr(doc, '"nb:') = 0 AND instr(doc, '"set:chatCode"') = 0`, [now - EMPTY_DAYS * 864e5]]]);
+  await db.batch([["DELETE FROM sync_gone WHERE at < ?", [now - GONE_DAYS * 864e5]]]);
   const size = (await db.all("SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(doc)), 0) AS size FROM sync"))[0];
   await db.batch([["INSERT OR REPLACE INTO meta (k, v) VALUES ('sync_size', ?)", [String(size.size)]]]);
   return size;
+}
+// "Delete my synced data" (owner, 26 Dec): the record goes at once and its code's fingerprint is remembered, so no device
+// makes it again and a restored backup can't bring it back. That list is also kept beside the backups (`bucket`, "gone/<k>"): a
+// restored database is older than the deletion. goneAgain() runs once a day and right after a restore (tools/backup/README.md).
+async function forget(db, k, bucket, now = Date.now()) {
+  if (bucket) await bucket.put("gone/" + k, String(now)); // first: if this fails nothing is deleted and the reader is told to try again
+  await db.batch([["INSERT OR REPLACE INTO sync_gone (k, at) VALUES (?, ?)", [k, now]], ["DELETE FROM sync WHERE k = ?", [k]]]);
+}
+export async function goneAgain(db, bucket, now = Date.now()) {
+  await ensure(db);
+  let cursor, n = 0;
+  do {
+    const r = await bucket.list({ prefix: "gone/", cursor });
+    for (let i = 0; i < r.objects.length; i += 50) {
+      const part = r.objects.slice(i, i + 50), old = part.filter(o => +o.uploaded < now - GONE_DAYS * 864e5).map(o => o.key);
+      if (old.length) await bucket.delete(old);
+      await db.batch(part.filter(o => !old.includes(o.key)).flatMap(o => { const k = o.key.slice(5); return [["INSERT OR IGNORE INTO sync_gone (k, at) VALUES (?, ?)", [k, +o.uploaded]], ["DELETE FROM sync WHERE k = ?", [k]]]; }));
+      n += part.length;
+    }
+    cursor = r.truncated ? r.cursor : null;
+  } while (cursor);
+  return n;
 }
 // For /health: a warning well before new codes are refused.
 export async function syncProblem(db) {
@@ -125,22 +149,31 @@ export async function humanOk(secret, ticket, ask = fetch, trouble = null) { // 
 // GET /sync?k=&since=  ·  POST /sync  {k, since, f, create, h}
 // `mayCreate` = the Worker's check that this address hasn't made too many new codes today. Only NEW codes are
 // limited: a code that exists always works. `human` = { site, ok(ticket) }: the check above, null = off.
-export async function syncAnswer(db, request, url, { mayCreate = null, human = null, newPerDay = NEW_PER_DAY } = {}) {
+export async function syncAnswer(db, request, url, { mayCreate = null, human = null, newPerDay = NEW_PER_DAY, bucket = null } = {}) {
   await ensure(db);
-  let k, since, patch = null, create = false, device = "", ticket = "";
+  let del = false, k, since, patch = null, create = false, device = "", ticket = "";
   if (request.method === "POST") {
     const text = await request.text();
     if (text.length > MAX_BODY) return reply({ error: "too big" }, 413);
     let b; try { b = JSON.parse(text); } catch { return reply({ error: "bad request" }, 400); }
-    k = b.k; since = +b.since || 0; patch = b.f && typeof b.f === "object" ? b.f : {}; create = b.create === true; device = String(b.d || "").slice(0, 40); ticket = b.h;
+    k = b.k; since = +b.since || 0; patch = b.f && typeof b.f === "object" ? b.f : {}; create = b.create === true; device = String(b.d || "").slice(0, 40); ticket = b.h; del = b.delete === true;
   } else if (request.method === "GET") {
     k = url.searchParams.get("k"); since = +url.searchParams.get("since") || 0;
   } else return reply({ error: "method" }, 405);
   if (!/^[0-9a-f]{64}$/.test(k || "")) return reply({ error: "bad code" }, 400);
+  const gone = async () => (await db.all("SELECT 1 FROM sync_gone WHERE k = ?", k)).length > 0;
+  if (del) {
+    if (!(await db.all("SELECT 1 FROM sync WHERE k = ?", k)).length) return await gone() ? reply({ ok: true }) : reply({ error: "not found" }, 404);
+    await forget(db, k, bucket);
+    const res = reply({ ok: true });
+    res.headers.set("X-Sync-Changed", "1"); res.headers.set("X-Sync-Key", k); res.headers.set("X-Sync-From", device); // the other devices hear it at once
+    return res;
+  }
 
   for (let attempt = 0; attempt < 4; attempt++) {
     let wrote = false;
     const row = (await db.all("SELECT doc, rev, created, touched FROM sync WHERE k = ?", k))[0];
+    if (!row && await gone()) return reply({ error: "deleted", why: "deleted" }, 410);
     if (!row && !create) return reply({ error: "not found" }, 404);
     const doc = row ? JSON.parse(row.doc) : { f: {}, m: 0 };
     const now = Date.now();

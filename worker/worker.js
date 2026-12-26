@@ -9,10 +9,12 @@
 import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./chat.js";
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
-import { syncAnswer, humanOk, syncTidy, syncProblem, NEW_PER_DAY, FULL_AT } from "./sync.js";
+import { syncAnswer, humanOk, syncTidy, goneAgain, syncProblem, NEW_PER_DAY, FULL_AT } from "./sync.js";
 import { cleanAuthor } from "./author.js";
 import { uptimeStatus, uptimeNote } from "./uptime.js";
 import { checkupKey, checkupList, checkupNote } from "./checkup.js";
+import { earlyOpen, earlyAdmin } from "./early.js";
+import { pinState, pinOpen, pinRefusal, pinUnlock } from "./xpin.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { fixTags } from "./tags.js";
@@ -373,7 +375,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "36 · 2026-12-26 (limits: spending; checkup reports)"; // shown by /reads/status
+const SIDE = "37 · 2026-12-26 (X PIN, new pages in steps, delete synced data, publish line)"; // shown by /reads/status
 const CODE = "2026-12-26 (US FED tag only for the US central bank)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1318,7 +1320,7 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/console") {
     const part = async f => { try { return await f(); } catch (e) { return { error: e.message }; } };
     const db = env.ARCHIVE ? d1(env.ARCHIVE) : null;
-    const [feed, ai, push, pib, reads, teach, visitors, cost, off] = await Promise.all([
+    const [feed, ai, push, pib, reads, teach, visitors, cost, off, published] = await Promise.all([
       part(async () => (await hub(env).fetch("https://hub/console", { headers: { "X-Hub-Seq": String(CODE_SEQ) } })).json()),
       part(async () => env.RATER ? (await rater(env).fetch("https://rater/status")).json() : null),
       part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
@@ -1331,10 +1333,12 @@ async function aiAnswer(request, env, url) {
       part(async () => env.STATS ? (await statsDO(env).fetch("https://stats/report")).json() : null),
       part(async () => env.ARCHIVE ? costReport(env.ARCHIVE, 35) : null),
       part(async () => db ? offList(db) : null),
+      // How the last publish of the website and of the Worker went (tools/publish-log.mjs).
+      part(async () => db ? Object.fromEntries((await db.all("SELECT k, v FROM meta WHERE k IN ('pub:site', 'pub:worker')")).map(r => [r.k.slice(4), JSON.parse(r.v)])) : null),
     ]);
     // Live feed readers come from the hub (it holds their connections); the other pages from Stats.
     // (code 142: visitors.live.home now comes from Stats itself: the live feed keeps a counter connection too)
-    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost, off });
+    return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost, off, published });
   }
   // AI costs, page by page and job by job (owner, 26 Dec; Console → AI costs): worker/aijobs.js.
   if (url.pathname === "/ai/costs") {
@@ -1357,6 +1361,11 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/uptime") {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     return out(await uptimeStatus(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY));
+  }
+  // New pages in steps (owner, 26 Dec; Console → System → New pages): worker/early.js.
+  if (url.pathname === "/ai/early") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    return out(...await earlyAdmin(d1(env.ARCHIVE), request.method === "POST" ? await request.json().catch(() => ({})) : null));
   }
   // Weekly checkup reports (owner, 26 Dec; Console → System → Checkups): worker/checkup.js.
   if (url.pathname === "/ai/checkups") {
@@ -1440,6 +1449,10 @@ async function aiAnswer(request, env, url) {
     let b = {}; if (request.method === "POST") { try { b = await request.json(); } catch {} }
     const what = url.pathname.slice(6);
     try {
+      // The owner's PIN (26 Dec, worker/xpin.js): posting, scheduling and connecting need it on top of the master key.
+      const no = await pinRefusal(env, what, b.pass); if (no) return out(...no);
+      if (what === "unlock" && request.method === "POST") return out(...await pinUnlock(env, env.ARCHIVE, b.pin));
+      if (what === "pin") return out({ pin: pinState(env), open: await pinOpen(env, b.pass) });
       if (what === "status") return out(await xStatus(env, env.ARCHIVE));
       if (what === "connect") return out(await xConnect(env, env.ARCHIVE, b.back));
       if (what === "disconnect") return out(await xDisconnect(env, env.ARCHIVE));
@@ -1630,6 +1643,12 @@ export default {
       r.headers.set("CF-Connecting-IP", ip);
       try { return stamp(await statsDO(env).fetch(r), origin); } catch { return refuse(503, "Not available right now.", origin); }
     }
+    // May this reader open a page that isn't for everyone yet? (docs/devgate.js; worker/early.js)
+    if (url.pathname === "/early") {
+      if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
+      try { return stamp(new Response(JSON.stringify({ open: await earlyOpen(d1(env.ARCHIVE), url.searchParams.get("p") || "", url.searchParams.get("k") || "") }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }), origin); }
+      catch (e) { console.log("early failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
     // Force update orders for the pages (tiny; edge-cached 20 s; "now" lets a page compare clocks).
     if (url.pathname === "/force") {
       if (request.method !== "GET" || !env.ARCHIVE) return refuse(404, "not here", origin);
@@ -1744,7 +1763,7 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Sync is not available right now.", origin);
       try {
         const site = env.HUMAN_SITE || HUMAN_SITE;
-        const res = await syncAnswer(d1(env.ARCHIVE), request, url, { newPerDay: +env.SYNC_NEW_DAY || undefined,
+        const res = await syncAnswer(d1(env.ARCHIVE), request, url, { newPerDay: +env.SYNC_NEW_DAY || undefined, bucket: env.BACKUPS || null,
           human: site && env.TURNSTILE_SECRET ? { site, ok: ticket => humanOk(env.TURNSTILE_SECRET, ticket, fetch, TURNSTILE_NOTE(env)) } : null,
           // A small allowance of NEW codes per home a day (phone networks put many people behind one address). Stats down = allowed.
           mayCreate: env.STATS ? async () => {
@@ -1851,7 +1870,7 @@ export default {
     if (env.ARCHIVE) ctx.waitUntil(copyToArchive(env, minute).catch(e => console.log("archive copy failed:", e.message)));
     // Sync records: once a day (3:47 AM IST) forget codes unused for a year and note the total size (worker/sync.js).
     if (env.ARCHIVE && minute === 17 && new Date(event.scheduledTime).getUTCHours() === 22)
-      ctx.waitUntil(syncTidy(d1(env.ARCHIVE)).then(l => console.log("sync records:", JSON.stringify(l))).catch(e => console.log("sync tidy failed:", e.message)));
+      ctx.waitUntil((env.BACKUPS ? goneAgain(d1(env.ARCHIVE), env.BACKUPS).catch(e => console.log("deleted codes not checked:", e.message)) : Promise.resolve()).then(() => syncTidy(d1(env.ARCHIVE))).then(l => console.log("sync records:", JSON.stringify(l))).catch(e => console.log("sync tidy failed:", e.message)));
     // PIB (19 Dec): today's releases every 5 min by day / 30 min at night, else one past day of the
     // backfill. Switch off with the var PIB_OFF = "1". The AI (Haiku: Important + tags, summaries, daily brief) is ON
     // since 19 Dec (owner: "build 1 to 5"); var PIB_AI = "0" switches it off.

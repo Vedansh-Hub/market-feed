@@ -1,7 +1,7 @@
 // Late headlines land on top with "N min late" (owner, 24 Dec; the "Arrived late" box is gone).
 // Blue "unread" tint: closing the "While you were away" card clears the tint, and the card hides itself
 // once every headline it counted has been seen (scrolled through).
-//   node test/check-tray.mjs   (needs playwright + chromium)
+//   node test/check-tray.mjs [360]   (needs playwright + chromium)
 // Runs the page from a local copy of docs/ with test/sample-feed.json as its
 // feed (LIVE_URL "" so it reads feed.json; re-read every 3 s to feed arrivals).
 import { createRequire } from "module";
@@ -62,7 +62,7 @@ async function awayAndBack(page, items) {
   await page.waitForTimeout(2500);
 }
 
-for (const width of [360, 412, 1280]) {
+for (const width of process.argv[2] ? [+process.argv[2]] : [360, 412, 1280]) {
   console.log(`\n— ${width} px`);
   // 1. Late headlines (owner, 24 Dec): on top at the time they reached us, "N min late" from 15 minutes, however old.
   {

@@ -7,7 +7,8 @@
 //   D. the opening list (newest 300 + older Important and Notable): the line, counts, trimming.
 // Also takes screenshots of the feed end at 360/412/1280 px.
 //   node test/check-trim-page.mjs   (needs playwright + chromium)
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
 import { createServer } from "node:http";
 import { readFile, mkdtemp, cp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

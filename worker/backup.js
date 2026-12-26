@@ -1,7 +1,8 @@
 // Daily backup (owner, 26 Dec): every night after 2 AM IST the main database (Archive, readers' Notebooks + sync, chat
 // members, Insights, PIB, Signals, Radar, the owner's marks), the chat room and the visitor numbers are copied into
 // Cloudflare's file storage R2, private bucket "mktflash-backups" (binding BACKUPS). Kept: the last 7 days, the first copy
-// of each of the last 8 weeks and of each of the last 12 months. Restoring: tools/backup/README.md.
+// of each of the last 8 weeks and of each of the last 12 months (a monthly copy loses the synced Notebooks once it is too old
+// to be a weekly one: owner, 26 Dec, so deleted data is gone everywhere within 8 weeks). Restoring: tools/backup/README.md.
 //
 // One copy = files "b/<id>/0000.jsonl.gz", "0001…" of about 4 MB of text each + "manifest.json" written LAST: without it
 // the copy is unfinished and doesn't count. The parts joined together are one valid .gz file (that is the download).
@@ -14,6 +15,7 @@ const PART = 4e6, PAGE = 3e6, PAGE_ROWS = 2000;     // characters per file, byte
 const PARTS_A_TICK = 8, TICK_MS = 20e3;
 const HOUR = 2;                                      // IST: a quiet hour
 export const KEEP = { days: 7, weeks: 8, months: 12 };
+const SYNC_DAYS = 56;                                // readers' synced data stays in a copy this long (docs/privacy.html says 8 weeks)
 const LATE_H = 30;                                   // /health: no complete copy for this long = a problem
 const GIVE_UP_MS = 20 * 36e5;                        // a copy that isn't done by then is thrown away and started again
 // Left out: login keys and one-time tickets (a copy must never let anyone post to X), pictures waiting in the X queue
@@ -64,6 +66,23 @@ export function keepCopies(ids) {
   group(id => week(id.slice(0, 10)), KEEP.weeks);         // the first of each week
   group(id => id.slice(0, 7), KEEP.months);               // the first of each month
   return keep;
+}
+// Take the readers' synced data (table "sync") out of a finished copy. Every file starts with its own table line, so each is
+// done by itself; the shape of the table stays, so the copy still restores. The manifest is written last: cut off halfway = done again.
+export async function stripSync(bucket, m) {
+  let bytes = 0, size = 0;
+  for (let i = 0; i < m.parts; i++) {
+    const key = `b/${m.id}/${String(i).padStart(4, "0")}.jsonl.gz`, o = await bucket.get(key);
+    if (!o) throw new Error("a file is missing");
+    let text = await unpack(o), n = o.size;
+    if (text.includes('{"s":"main","t":"sync","c":')) {
+      let inside = false;
+      text = text.split("\n").filter(l => { if (l[0] === "{") inside = l.startsWith('{"s":"main","t":"sync","c":'); return !inside; }).join("\n");
+      n = await save(bucket, key, text);
+    }
+    bytes += n; size += text.length;
+  }
+  await bucket.put(`b/${m.id}/manifest.json`, JSON.stringify({ ...m, bytes, text: size, rows: { ...m.rows, "main.sync": 0 }, noSync: true }));
 }
 async function folders(bucket) {
   const out = []; let cursor;
@@ -128,6 +147,8 @@ export async function backupTick(db, bucket, stores, now = Date.now(), clock = D
     if (!lost.length) {
       const ids = await folders(bucket), whole = (await copies(bucket)).map(c => c.id), keep = keepCopies(whole);
       for (const id of ids) if (!keep.has(id)) { await drop(bucket, id); gone++; }
+      const old = (await copies(bucket)).findLast(c => !c.noSync && c.at < now - SYNC_DAYS * 864e5); // one a night is plenty: they come once a month
+      if (old) await stripSync(bucket, old).catch(e => set(db, "backup_err", { at: now, text: `synced data still in ${old.id}: ${String(e?.message || e).slice(0, 150)}` })); // tried again tomorrow
     }
     return { id: run.id, done: true, bytes: run.bytes, gone, lost };
   } catch (e) { // tried again next minute from the last file that was saved
@@ -137,11 +158,15 @@ export async function backupTick(db, bucket, stores, now = Date.now(), clock = D
 }
 // Save one file, then read it back: a file that can't be opened again is no backup.
 async function put(bucket, run, text) {
-  const key = `b/${run.id}/${String(run.part).padStart(4, "0")}.jsonl.gz`, z = await pack(text);
+  run.bytes += await save(bucket, `b/${run.id}/${String(run.part).padStart(4, "0")}.jsonl.gz`, text);
+  run.part++; run.text += text.length;
+}
+async function save(bucket, key, text) { // → its size
+  const z = await pack(text);
   await bucket.put(key, z);
   const back = await bucket.get(key);
-  if (!back || await unpack(back) !== text) throw new Error(`file ${run.part} did not read back the same`);
-  run.part++; run.bytes += z.length; run.text += text.length;
+  if (!back || await unpack(back) !== text) throw new Error(`file ${key.slice(-13, -9)} did not read back the same`);
+  return z.length;
 }
 
 // ---------- /health, Console ----------

@@ -1540,6 +1540,16 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   The page no longer moves by itself on opening. New film = same names + raise `V`; made with project files radar/video/source-v3/ (films the real radar.html). About 16 MB per full view, on GitHub Pages.
   **Way back on phones (owner, 25 Dec: "no option to go to live feed"):** up to 820 px the preview's header stays at the top with "← Live feed" ("← Live" where there's no room); computers have the icon row.
   sw.js leaves .mp4 alone. Text: "Any company on NSE or BSE", never "anywhere else". Test: test/check-radar-film.mjs (Playwright, local, WebM stand-ins); the Safari check plays the real files.
+- **New pages open in steps (26 Dec, owner; SIDE 37; replaces the plain gate below):** page behind devgate.js + one line in `GATED` (worker/early.js) → Console → System → "New pages": Only me / Readers I pick (approved
+  chat members, by name) / Everyone; takes effect without a publish. `<script src="devgate.js" data-page="ideas" data-name="Ideas">` in <head>. Public question = GET /early?p=&k=. "Everyone" for good = remove the tag + the line, add the menu icon.
+  It hides a page, it doesn't keep it secret (the code is public). Nothing is waiting now; Radar stays admin only. Test: check-early.mjs.
+- **PIN for posting on X (26 Dec, owner; SIDE 37):** worker/xpin.js. Cloudflare secret `X_PIN` = six digits (never in chat or repo). Post now, Schedule and Connect X ask for it once a day per device (open until midnight IST); 5 wrong tries =
+  locked until midnight, a new X_PIN opens it at once. No X_PIN = posting works without it and the Console says so. A post already scheduled goes out by itself; its text can't be changed without unscheduling. Test: check-xpin.mjs.
+- **Privacy page + "Delete my synced data" (26 Dec, owner; SIDE 37):** docs/privacy.html at /privacy (footers, guide, sync panel). KEEP IT TRUE: anything new that stores something about a reader, or keeps it longer, changes that page and its date.
+  Sync panel → "Delete my synced data" (`MKTSync.wipe`, POST /sync {k, delete}): row gone, code never works again (410, table `sync_gone` 400 days + a note in R2 `gone/`, so a backup put back is cleaned again: `goneAgain`), all devices stop
+  syncing and keep their own copy, chat membership goes too. Copies older than 8 weeks lose readers' synced rows (`stripSync`, one a night; `SYNC_DAYS`). Never write "no tracking" again: visits are counted. Test: check-privacy.mjs, check-sync, check-backup.
+- **Browser checks before every publish + "Website update" on the Dashboard (26 Dec, owner; SIDE 37):** .github/workflows/browser-tests.yml, four groups side by side, each failing check tried twice; Publish site waits for it (2-3 min longer). New
+  important browser test = add it to a group. tools/publish-log.mjs notes how Publish site and Deploy worker went (D1 meta `pub:site`, `pub:worker`) → Console: a line each, red in "Needs you" with the failed check when one stops. Test: check-publog.mjs.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
   <head> (`<script src="devgate.js" data-name="…">`, not deferred) = readers get only an "Under development" card (nothing
   fetched: the page's script skips its loading while `window.MKTDevLocked`); devices with localStorage "adminKey" (Console
@@ -1776,6 +1786,11 @@ node test/check-search-help.mjs    # Playwright: typo help on 4 pages, Trending 
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-guide.mjs          # Playwright: new readers get the cards first, What's new on top only when it is new to them
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
+node test/check-regroup.mjs        # which headlines the page folds under one story (its own regroup())
+node --no-warnings test/check-privacy.mjs # Playwright: delete synced data on two devices, Privacy page
+node --no-warnings test/check-early.mjs   # new pages in steps; "page" = Playwright
+node --no-warnings test/check-xpin.mjs    # PIN for posting on X; "page" = Playwright
+node test/check-publog.mjs         # publish line on the Dashboard; "page" = Playwright
 ```
 - For UI: serve a copy of `docs/` locally (`python3 -m http.server`) with
   `LIVE_URL` set to "" and `test/sample-feed.json` copied in as `feed.json`

@@ -2,7 +2,7 @@
 //   node test/check-sync.mjs
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { syncAnswer, syncTidy, syncProblem, mergeFields, mergePaper, SyncRoom } from "../worker/sync.js";
+import { syncAnswer, syncTidy, goneAgain, syncProblem, mergeFields, mergePaper, SyncRoom } from "../worker/sync.js";
 
 const sql = new DatabaseSync(":memory:");
 const db = {
@@ -139,5 +139,24 @@ ok(!doc.f["nb:old"], "deletes older than 90 days are dropped");
   const body = f => readFileSync(new URL(f, import.meta.url), "utf8").match(/function mergePaper[\s\S]*?\n\s*return \{ \.\.\.later.*\n/)[0].replace(/^\s+/gm, "");
   ok(body("../worker/sync.js") === body("../docs/sync.js"), "worker/sync.js and docs/sync.js combine papers the same way");
 }
+// "Delete my synced data" (26 Dec): gone for good, on every device, also after an old backup is put back.
+{ const K = "d".repeat(64), files = new Map(); let down = false;
+  const bucket = { put: async (n, v) => { if (down) throw new Error("storage down"); files.set(n, { key: n, uploaded: new Date() }); }, delete: async l => { for (const n of l) files.delete(n); }, list: async ({ prefix }) => ({ objects: [...files.values()].filter(f => f.key.startsWith(prefix)), truncated: false }) };
+  const ask = async body => { const r = await syncAnswer(db, new Request("https://x/sync", { method: "POST", body: JSON.stringify({ k: K, ...body }) }), new URL("https://x/sync"), { bucket }); return [r.status, await r.json(), r.headers]; };
+  ok((await ask({ delete: true }))[0] === 404 && !files.size, "deleting a code that isn't there leaves nothing behind");
+  await ask({ create: true, f: { "nb:p": { v: { id: "p", note: "private" }, t: 5 } } });
+  const before = sql.prepare("SELECT * FROM sync WHERE k = ?").get(K);
+  down = true; const f1 = await ask({ delete: true }).then(() => "", e => e.message); down = false;
+  ok(f1 && sql.prepare("SELECT 1 FROM sync WHERE k = ?").get(K), "storage down = nothing deleted, the reader is told to try again");
+  const [s1, , h] = await ask({ delete: true, d: "phone" });
+  ok(s1 === 200 && h.get("X-Sync-Changed") && h.get("X-Sync-From") === "phone" && !sql.prepare("SELECT 1 FROM sync WHERE k = ?").get(K), "deleted at once, and the other devices are told");
+  ok((await ask({ f: { "nb:p": { v: { id: "p" }, t: 9 } } }))[0] === 410 && (await ask({ create: true, f: {} }))[0] === 410 && (await get(0, K))[0] === 410, "no device can bring it back or make the code again");
+  ok((await ask({ delete: true }))[0] === 200, "deleting twice is fine");
+  sql.exec("DELETE FROM sync_gone"); sql.prepare("INSERT INTO sync (k, doc, rev, created, touched) VALUES (?, ?, ?, ?, ?)").run(before.k, before.doc, before.rev, before.created, before.touched);
+  const others = sql.prepare("SELECT COUNT(*) AS n FROM sync").get().n;
+  await goneAgain(db, bucket);
+  ok((await get(0, K))[0] === 410 && sql.prepare("SELECT COUNT(*) AS n FROM sync").get().n === others - 1, "an old backup put back: deleted again, nobody else's touched");
+  await goneAgain(db, bucket, Date.now() + 401 * 864e5); ok(!files.size, "the list itself is forgotten after 400 days"); }
+
 console.log(bad ? `\n${bad} check(s) failed` : "\nAll sync checks passed");
 process.exit(bad ? 1 : 0);

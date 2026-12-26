@@ -43,6 +43,8 @@ jobs:
         run: node test/check-trim.mjs
       - name: Date-only (SEBI) headlines
         run: node test/check-dateonly.mjs && node test/check-dateonly-hub.mjs && node test/check-opening.mjs
+      - name: Same story from several sites (what folds under one headline)
+        run: node test/check-regroup.mjs
       - name: Reader tests
         run: node test/test-parser.mjs
       - name: Policy tracker data (policy/*.md read fully, docs/policy.json rebuilt)
@@ -50,8 +52,12 @@ jobs:
       - name: Notice board for the update dot (every page carries its version stamp)
         run: cp -r docs /tmp/site && node tools/stamp-versions.mjs /tmp/site
 
+  # The checks in a real browser (26 Dec, owner): about 2-3 minutes, side by side with the ones above.
+  browser:
+    uses: ./.github/workflows/browser-tests.yml
+
   publish:
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
@@ -73,7 +79,7 @@ jobs:
   # project "mktflash" (https://mktflash.pages.dev). Until mktflash.in points there it is only a
   # test copy; a failure here never stops the GitHub Pages publish above.
   cloudflare:
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 8
     continue-on-error: true
@@ -95,3 +101,27 @@ jobs:
             $W pages project create mktflash --production-branch main
           fi
           $W pages deploy docs --project-name mktflash --branch main --commit-dirty=true
+
+  # How it went, for the Console's Dashboard. A run that was cancelled because a newer one came says nothing.
+  note:
+    needs: [test, browser, publish]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tell the Console
+        run: node tools/publish-log.mjs
+        env:
+          WHAT: site
+          RESULTS: ${{ needs.test.result }} ${{ needs.browser.result }} ${{ needs.publish.result }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

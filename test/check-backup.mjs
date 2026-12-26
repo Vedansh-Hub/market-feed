@@ -3,7 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { backupRead, backupTick, backupProblem, backupStatus, backupLink, backupFile, keepCopies, copyId, backupAsk } from "../worker/backup.js";
 import { ensureSchema } from "../worker/archive.js";
 let bad = 0; const ok = (c, m) => { console.log(`${c ? "OK  " : "FAIL"} ${m}`); if (!c) bad++; };
@@ -27,7 +27,7 @@ const stores = [{ name: "main", read: o => backupRead(db.all, o) }, { name: "cha
 const files = new Map(); let broken = false;
 const bucket = {
   put: async (k, v) => { files.set(k, typeof v === "string" ? Buffer.from(v) : Buffer.from(broken ? v.slice(0, v.length - 9) : v)); },
-  get: async k => files.has(k) ? { body: new Response(files.get(k)).body, text: async () => files.get(k).toString() } : null,
+  get: async k => files.has(k) ? { size: files.get(k).length, body: new Response(files.get(k)).body, text: async () => files.get(k).toString() } : null,
   delete: async k => { for (const x of [].concat(k)) files.delete(x); },
   list: async ({ prefix, delimiter }) => { const l = [...files.keys()].filter(k => k.startsWith(prefix)).sort(); return delimiter ? { delimitedPrefixes: [...new Set(l.map(k => prefix + k.slice(prefix.length).split("/")[0] + "/"))], truncated: false } : { objects: l.slice(0, 3).map(key => ({ key })), truncated: false }; },
 };
@@ -79,6 +79,20 @@ ok(r.lost?.[0] === "main.sync" && /far fewer rows/.test(await backupProblem(db, 
 main.exec("DELETE FROM meta WHERE k IN ('backup_last', 'backup_err')");
 const deaf = [{ name: "main", read: async () => { throw new Error("no answer"); } }]; await backupTick(db, bucket, deaf, third).catch(() => {});
 ok(/no answer/.test(await backupProblem(db, third + 400 * 36e5)), "a copy that can't even start is noticed too");
+
+// ---- readers' synced data leaves a copy after 8 weeks (26 Dec) ----
+{ const read = i => gunzipSync(Buffer.concat(Array.from({ length: JSON.parse(files.get(`b/${i}/manifest.json`)).parts }, (_, p) => files.get(`b/${i}/${String(p).padStart(4, "0")}.jsonl.gz`)))).toString();
+  main.exec("INSERT INTO sync (k, doc, rev, created, touched) SELECT 'z' || value, '{\"private\":1}', 1, 1, 1 FROM json_each('[1,2,3]')");
+  const run = async t => { for (let i = 0; i < 9; i++) { r = await tick(t + i * 6e4); if (r?.done) return copyId(t); } };
+  const had = read(id).split("\n"), at55 = await run(T0 + 55 * 864e5);
+  ok(read(id).split("\n").length === had.length && files.has(`b/${id}/manifest.json`), "a copy of 55 days still has it");
+  const at57 = await run(T0 + 57 * 864e5), now = read(id), mm = JSON.parse(files.get(`b/${id}/manifest.json`));
+  ok(mm.noSync && mm.rows["main.sync"] === 0 && !now.includes('["k7"') && mm.bytes === [...files].filter(([k]) => k.startsWith(`b/${id}/`) && k.endsWith(".gz")).reduce((n, [, v]) => n + v.length, 0), "after 57 days it is gone from the copy");
+  ok(had.filter(x => !now.split("\n").includes(x)).length === 41 && now.split("\n").length === had.length - 41, "only those 40 rows and their heading went");
+  ok(read(at55).includes('["z1"') && read(at57).includes('["z1"'), "newer copies keep it");
+  const d2 = mkdtempSync("/tmp/backup-"); writeFileSync(d2 + "/b.jsonl.gz", gzipSync(now));
+  const o2 = execFileSync(process.execPath, ["--no-warnings", new URL("../tools/backup/restore.mjs", import.meta.url).pathname, "--from", d2 + "/b.jsonl.gz", "--to", d2 + "/out", "--check"], { encoding: "utf8" });
+  ok(/same rows and the same contents/.test(o2) && new DatabaseSync(d2 + "/out/main.sqlite").prepare("SELECT COUNT(*) AS n FROM sync").get().n === 0, "and it can still be put back"); }
 
 // ---- which copies stay ----
 const have = new Set(); for (let d = 0; d < 800; d++) { have.add(copyId(T0 + d * 864e5)); const k = keepCopies(have); for (const x of have) if (!k.has(x)) have.delete(x); }

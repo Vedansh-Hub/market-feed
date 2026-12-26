@@ -1,7 +1,8 @@
 // Real browser + the real Hub code: a page that was asleep gets the new headlines FIRST, then the marks made meanwhile on
 // older ones (owner, 24 Dec: Important on the PC, plain on the phone; "so that it doesn't slow our wake up").
 //   node test/check-wake.mjs     (needs playwright + chromium)
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
