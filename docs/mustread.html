@@ -587,7 +587,12 @@ article.hid{opacity:.45}
     if (sErr) { $("#list").innerHTML = `<div class="empty"><p class="serif">Can’t search right now</p><div>Check your connection and try again.</div><button type="button" class="chip" id="sRetry">Try again</button></div>`; return; }
     if (!sRes || sRes.q !== ws.join(" ")) { if (waiting || !sRes) $("#list").innerHTML = `<div class="sline">Searching every day’s picks…</div><div class="skel" style="width:70%"></div><div class="skel" style="width:50%"></div>`; return; }
     const items = sRes.items;
-    if (!items.length) { $("#list").innerHTML = `<div class="empty"><p class="serif">No picks match “${esc($("#q").value.trim())}”</p><div>Try fewer or different words. Every word has to appear in the title, source, note or key points.</div></div>`; return; }
+    if (!items.length) { $("#list").innerHTML = `<div class="empty"><p class="serif">No picks match “${esc($("#q").value.trim())}”</p><div>Try fewer or different words. Every word has to appear in the title, source, note or key points.</div></div>`; 
+      window.MKTSpell?.show($("#list .empty"), $("#q").value, async w => {
+        const r = await fetch(API + "?q=" + encodeURIComponent(w), { cache: "no-store" });
+        return r.ok ? (await r.json()).items.length : 0;
+      });
+      return; }
     const byDay = [];
     for (const it of items) { const g = byDay[byDay.length - 1]; if (g && g[0] === it.day) g[1].push(it); else byDay.push([it.day, [it]]); }
     const card = it => `<article class="pick" data-id="${esc(it.id)}"><div>` +
@@ -687,6 +692,7 @@ article.hid{opacity:.45}
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
+<script src="spell.js" defer></script><!-- "Did you mean…?" when a search finds nothing (owner, 26 Dec) -->
 <script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>

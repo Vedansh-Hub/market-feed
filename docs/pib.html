@@ -575,6 +575,10 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }
     if (!shown.length) html = `<p class="empty"><b>No matches</b>No release in any day matches “${esc(q.trim())}”.</p>`;
     $("#list").innerHTML = html;
+    if (!found.total) window.MKTSpell?.show($("#list .empty"), q, async w => {
+      const r = await fetch(API + "?q=" + encodeURIComponent(w), { cache: "no-store" });
+      return r.ok ? (await r.json()).total : 0;
+    });
     $("#foot").hidden = false;
     $("#foot").innerHTML = `Search looks in titles and ministry names. Full texts are on <a href="https://www.pib.gov.in/" target="_blank" rel="noopener">pib.gov.in</a>.`;
   }
@@ -812,6 +816,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
+<script src="spell.js" defer></script><!-- "Did you mean…?" when a search finds nothing (owner, 26 Dec) -->
 <script src="share.js" defer></script>
 <script src="sync.js" defer></script>
 <script src="fresh.js" defer></script>

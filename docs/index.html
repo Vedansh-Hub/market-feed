@@ -96,6 +96,23 @@ html{-webkit-tap-highlight-color:transparent}
 .tile .tl{font-size:11px;line-height:1.1;font-weight:600;color:var(--grey);white-space:nowrap;letter-spacing:.01em}
 .sbox{display:flex;align-items:center;gap:6px;flex:1;max-width:620px}
 .sbox[hidden],.tiles[hidden]{display:none}
+/* Trending now (owner, 26 Dec): opens under the empty search box, so it takes no room on the feed. */
+.sbox{position:relative}
+#trend{position:absolute;z-index:6;top:calc(100% + 8px);left:0;right:0;max-height:min(66vh,460px);overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.16);text-align:left}
+#trend[hidden]{display:none}
+#trend h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;padding:7px 10px 6px;font-size:13px;font-weight:700;color:var(--ink)}
+#trend h2 small{font-size:12px;font-weight:500;color:var(--grey);white-space:nowrap}
+#trend button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 6px;width:100%;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--ink);font-size:14px;line-height:1.38}
+#trend button + button{margin-top:1px}
+#trend .tn{color:var(--grey);font-weight:700;font-variant-numeric:tabular-nums}
+#trend .tt{font-weight:600;overflow-wrap:anywhere}
+#trend .ts{grid-column:2;margin-top:2px;font-size:12px;color:var(--grey)}
+#trend .ts b{font-weight:700}
+#trend .hot .ts b{color:var(--red)}
+#trend .soft .ts b{color:var(--amberText)}
+@media(hover:hover){#trend button:hover{background:var(--chip)}}
+#trend button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.top:has(#trend:not([hidden])){z-index:20}
 .qclose{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--grey);cursor:pointer}
 @media(hover:hover){.qclose:hover{background:var(--chip);color:var(--ink)}}
 .qclose svg{width:16px;height:16px}
@@ -1050,7 +1067,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       <span class="vsep conbtn" aria-hidden="true" hidden></span>
       <a id="consoleBtn" class="refresh conbtn" href="console" hidden title="Console (only on this device: the master key is here)" aria-label="Console"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M13 7.5 9.8 12.4h2.6l-1.2 4.1 3.3-5h-2.6z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></a>
     </div>
-    <div class="search"><span class="sbox" hidden><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines" enterkeyhint="search"><button id="qClose" class="qclose" type="button" title="Close search (clears it)" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span><span class="tiles"><button id="searchBtn" class="tile" type="button" aria-expanded="false" aria-controls="q" title="Search the headlines on this page" aria-label="Search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path class="rl" d="m20 20-3.5-3.5" stroke="#c0392f" stroke-width="3"/></svg></span><span class="tl">Search</span></button><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="tile" href="archive" target="_blank" rel="noopener" title="Archive: search the last 365 days (frozen at this moment)" aria-label="Archive"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><rect class="rd" x="8.2" y="11.4" width="7.6" height="4.4" rx="1" fill="#c0392f" stroke="none"/></svg></span><span class="tl">Archive</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="tile" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path class="rd" d="M10.4 3.9h5v8.3l-2.5-2-2.5 2z" fill="#c0392f" stroke="none"/></svg></span><span class="tl">Notebook</span></a></span><span class="tiles tmore"><a id="policyBtn" class="tile" href="policy" target="_blank" rel="noopener" title="Govt. Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Govt. Policy Tracker"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/></svg></span><span class="tl">Policy</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="pibBtn" class="tile" href="pib" target="_blank" rel="noopener" title="PIB: the government's daily press releases, by ministry" aria-label="PIB press releases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/><path d="M7.5 14.6h5"/></svg><span class="rdot" hidden></span></span><span class="tl">PIB</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="readsBtn" class="tile" href="mustread" target="_blank" rel="noopener" title="Insights: analysis worth your time, star-rated by AI" aria-label="Insights"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg><span class="rdot" hidden></span></span><span class="tl">Insights</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="signalsBtn" class="tile" href="signals" target="_blank" rel="noopener" title="Signals: India's economy in real numbers, against a year ago" aria-label="Signals"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="wln rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/></svg></span><span class="tl">Signals</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="radarBtn" class="tile" href="radar" title="Radar: news that touches the companies you follow (coming soon)" aria-label="Radar"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="#c0392f" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><span class="tl">Radar</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="tile chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></span><span class="tl">Chat</span></a></span></div>
+    <div class="search"><span class="sbox" hidden><input id="q" type="search" placeholder="Search headlines" aria-label="Search headlines" enterkeyhint="search"><button id="qClose" class="qclose" type="button" title="Close search (clears it)" aria-label="Close search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="trend" role="region" aria-label="Trending now" hidden></div></span><span class="tiles"><button id="searchBtn" class="tile" type="button" aria-expanded="false" aria-controls="q" title="Search the headlines on this page" aria-label="Search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path class="rl" d="m20 20-3.5-3.5" stroke="#c0392f" stroke-width="3"/></svg></span><span class="tl">Search</span></button><span class="vsep ssep" aria-hidden="true"></span><a id="archiveBtn" class="tile" href="archive" target="_blank" rel="noopener" title="Archive: search the last 365 days (frozen at this moment)" aria-label="Archive"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1"/><path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5"/><rect class="rd" x="8.2" y="11.4" width="7.6" height="4.4" rx="1" fill="#c0392f" stroke="none"/></svg></span><span class="tl">Archive</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="notebookBtn" class="tile" href="notebook" target="_blank" rel="noopener" title="Notebook: your saved headlines" aria-label="Notebook"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path class="rd" d="M10.4 3.9h5v8.3l-2.5-2-2.5 2z" fill="#c0392f" stroke="none"/></svg></span><span class="tl">Notebook</span></a></span><span class="tiles tmore"><a id="policyBtn" class="tile" href="policy" target="_blank" rel="noopener" title="Govt. Policy Tracker: Indian government policy and the listed companies it touches" aria-label="Govt. Policy Tracker"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 10h16"/><path d="M12 3 4 7.5V10h16V7.5z"/><path d="M6.5 10v8M10.5 10v8M13.5 10v8M17.5 10v8"/><path d="M4 18h16"/><path class="rd" d="M12 4.1 5 8.1V9h14v-.9z" fill="#c0392f" stroke="none"/></svg></span><span class="tl">Policy</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="pibBtn" class="tile" href="pib" target="_blank" rel="noopener" title="PIB: the government's daily press releases, by ministry" aria-label="PIB press releases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12v15a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M16 8h3.5v11a1.5 1.5 0 0 1-3 0"/><path class="rd" d="M6.7 7h6.6v4.6H6.7z" fill="#c0392f" stroke="none"/><path d="M7.5 14.6h5"/></svg><span class="rdot" hidden></span></span><span class="tl">PIB</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="readsBtn" class="tile" href="mustread" target="_blank" rel="noopener" title="Insights: analysis worth your time, star-rated by AI" aria-label="Insights"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12v4.5a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4 14.5z"/><path d="M16 11.5h1.3a2.5 2.5 0 0 1 0 5H16"/><path class="rd" d="M6.2 12.2h7.6v2.3a3.3 3.3 0 0 1-3.3 3.3h-1a3.3 3.3 0 0 1-3.3-3.3z" fill="#c0392f" stroke="none"/><path class="wst" d="M8.2 3.5c-.7.9.7 1.6 0 2.6"/><path class="wst" d="M11.8 3.5c-.7.9.7 1.6 0 2.6"/></svg><span class="rdot" hidden></span></span><span class="tl">Insights</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="signalsBtn" class="tile" href="signals" target="_blank" rel="noopener" title="Signals: India's economy in real numbers, against a year ago" aria-label="Signals"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wln" d="M2 12h4l2.5-6 4 12 3-9 2 3H22"/><path class="wln rl" d="M8.5 6l4 12" stroke="#c0392f" stroke-width="2.8"/></svg></span><span class="tl">Signals</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="radarBtn" class="tile" href="radar" title="Radar: news that touches the companies you follow (coming soon)" aria-label="Radar"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12V4.6A7.4 7.4 0 0 1 18.95 9.47z" fill="#c0392f" stroke="none"/><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></span><span class="tl">Radar</span></a><span class="vsep ssep" aria-hidden="true"></span><a id="chatBtn" class="tile chatbtn" href="chat" target="_blank" rel="noopener" title="Chat: invite-only, anyone can read" aria-label="Chat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/></svg><span class="cnum" hidden></span><span class="cdot" hidden></span><span class="cadm" hidden></span></span><span class="tl">Chat</span></a></span></div>
     <div class="tools">
       <div class="lvl" id="imp" role="radiogroup" aria-label="Which headlines to show">
         <i class="hintarr right" id="impArrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i><button type="button" role="radio" data-lv="0" title="All headlines">All</button>
@@ -1188,7 +1205,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       <div class="gcard">
         <h3>Finding news</h3>
         <dl>
-          <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, then Policy, PIB, Insights, Signals, Radar, Chat) takes you everywhere, and every other page carries the same menu at its top. On a phone, the round button at the bottom, in the middle, opens the list of pages (on Chat it sits at the top). Tap the magnifier: a box opens and filters the headlines on the page as you type. It looks in the headline, the summary, our Highlights and the tags, and your words can be in any order. ✕ closes it and shows everything again.</dd>
+          <dt>Search</dt><dd>The row of labelled icons (Search, Archive, Notebook, then Policy, PIB, Insights, Signals, Radar, Chat) takes you everywhere, and every other page carries the same menu at its top. On a phone, the round button at the bottom, in the middle, opens the list of pages (on Chat it sits at the top). Tap the magnifier: a box opens and filters the headlines on the page as you type. It looks in the headline, the summary, our Highlights and the tags, and your words can be in any order. ✕ closes it and shows everything again. The empty box shows <b>Trending now</b>: up to five Important or Notable stories that most publishers are covering; tap one to jump to it. If a search finds nothing because of a spelling slip, it asks “Did you mean…?”</dd>
           <dt><span class="gb">Archive</span></dt><dd>Searches the last 365 days, in the same places. Pick a month, a day or your own dates. Ctrl + click opens it in a new tab, so your live page keeps running.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13"/><path class="rd" d="M10.4 3.9h5v8.3l-2.5-2-2.5 2z" fill="#c0392f" stroke="none"/></svg></span></dt><dd>Your Notebook: headlines you saved with the bookmark (with their Important/Notable mark and highlights), your own notes, and what you saved from PIB, Policy and Insights, each in its own tab. Kept on this device; turn on sync (the cloud at the top) to have it on all your devices.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z" fill="#c0392f" stroke="#c0392f" stroke-width="1"/></svg></span></dt><dd>Chat with other MKT Flash readers. It opens beside the feed (on a phone, over its lower half), so headlines keep coming while you talk. On a phone, drag its top up for full screen or down to close. Anyone can read; to post, ask to join and DM your request number to @mktFlashfeed on X. You chat under a name you pick; your X handle is only seen by the admin. A blue dot means new messages since you last looked. Tap a message (or its ⋯ on a laptop) to reply, react or copy it.</dd>
@@ -1869,6 +1886,45 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   const hasWords = (text, ws) => { const t = text.toLowerCase(); return ws.every(w => t.includes(w)); };
   const searchIn = it => [it.title, it.summary, (it.hot || it.soft) && aiSumOf(it)?.s, it.tags.join(" ")].filter(Boolean).join(" ");
 
+  // Nothing found and no headline on the page has these words, whatever the filters: perhaps a typo (docs/spell.js).
+  function didYouMean() {
+    const ws = wordsOf(q), all = items.map(searchIn);
+    if (all.some(t => hasWords(t, ws))) return;
+    const count = w => { const was = q; q = w; try { return shown().length; } finally { q = was; } };
+    window.MKTSpell?.show($("#feed > .none"), q, count, all);
+  }
+
+  // ---------- Trending now (owner, 26 Dec; TODO 2.6) ----------
+  // The stories most publishers are covering: Important and Notable ones of the current view, counted by how many
+  // publishers' copies arrived in the last 12 hours (a quiet spell: 24). Worked out here from headlines already on the
+  // page, only while the empty search box is open: no AI, no requests. Economic Times and its sector sites count once.
+  const TREND_N = 5, TREND_SITES = 3;
+  const publisher = site => /^ET/.test(site) ? "Economic Times" : site;
+  function trending(hours) {
+    const from = Date.now() - hours * 3600e3, stories = new Map();
+    for (const it of shown()) {
+      const g = it.group || it;
+      if (stories.has(g) || !(g.hot || g.soft)) continue;
+      const now = [g, ...g.dups].filter(x => !x.dateOnly && x.date.getTime() >= from), n = new Set(now.map(x => publisher(x.site))).size;
+      if (n >= TREND_SITES) stories.set(g, { id: it.id, title: it.title, hot: g.hot, n, at: Math.max(...now.map(x => x.date.getTime())) });
+    }
+    return [...stories.values()].sort((a, b) => b.n - a.n || b.at - a.at).slice(0, TREND_N);
+  }
+  const trendOn = () => !$("#trend").hidden;
+  let trendHtml = "";
+  function paintTrend() {
+    let hours = 12, list = trending(hours);
+    if (list.length < TREND_N) list = trending(hours = 24);
+    const html = list.length ? `<h2>Trending now <small>most covered, last ${hours} hours</small></h2>` + list.map((s, i) =>
+      `<button type="button" class="${s.hot ? "hot" : "soft"}" data-trend="${esc(s.id)}"><span class="tn">${i + 1}</span><span class="tt">${esc(s.title)}</span>` +
+      `<span class="ts"><b>${s.hot ? "Important" : "Notable"}</b> · ${s.n} publishers · latest ${esc(whenLabel(s.at))}</span></button>`).join("") : "";
+    const el = $("#trend");
+    if (trendHtml !== html) el.innerHTML = trendHtml = html;
+    el.hidden = !list.length;
+  }
+  // Shown with the empty box; typing, tapping elsewhere or scrolling the feed puts it away.
+  function showTrend(on) { if (on && !q.trim() && !$(".search .sbox").hidden) paintTrend(); else $("#trend").hidden = true; }
+
   // Your current view: section, sources, topics, Important only, search.
   function inView(it) {
     const ws = wordsOf(q);
@@ -2120,6 +2176,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (Math.abs(d) >= 1) window.scrollBy(0, d);
     }
     paneNews(); // phones, chat in full screen: the newest headline above it
+    if (!list.length && items.length && q.trim()) didYouMean();
+    if (trendOn()) paintTrend();
   }
   const aiSumOf = it => it.aiSum !== undefined ? it.aiSum : it.ai?.s && it.ai.sv >= 2 ? it.ai : null;
   function itemHtml(it, inB) {
@@ -2537,6 +2595,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     $("#searchBtn").setAttribute("aria-expanded", String(on));
     if (on) { if (focus) $("#q").focus(); }
     else { if (q) { q = ""; $("#q").value = ""; renderFeed(); } $("#searchBtn").focus({ preventScroll: true }); }
+    showTrend(on && focus);
     placeMore();
   }
   function placeMore() {
@@ -3266,8 +3325,18 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // Search icon (owner, 19 Dec): opens the box in place of the icon row; ✕ or Esc closes it and clears the search.
   $("#searchBtn").addEventListener("click", () => openSearch(true, true));
   $("#qClose").addEventListener("click", () => openSearch(false));
+  $("#q").addEventListener("focus", () => { if (!trendOn()) showTrend(true); });
+  $("#q").addEventListener("click", () => { if (!trendOn()) showTrend(true); });
+  $("#trend").addEventListener("click", e => {
+    const b = e.target.closest("[data-trend]"); if (!b) return;
+    openSearch(false); goTo(b.dataset.trend);
+  });
+  document.addEventListener("pointerdown", e => { if (trendOn() && !e.target.closest(".sbox")) showTrend(false); });
+  document.addEventListener("focusin", e => { if (trendOn() && !e.target.closest(".sbox")) showTrend(false); });
+  let trendY = 0;
+  addEventListener("scroll", () => { if (!trendOn()) trendY = scrollY; else if (Math.abs(scrollY - trendY) > 60) showTrend(false); }, { passive: true });
   $("#q").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); openSearch(false); } });
-  $("#q").addEventListener("input", e => { q = e.target.value; if (q.trim().length >= 2 && !searchCounted) { searchCounted = true; window.MKTStat?.("search"); } if (!q) searchCounted = false; renderFeed(); });
+  $("#q").addEventListener("input", e => { q = e.target.value; if (q.trim().length >= 2 && !searchCounted) { searchCounted = true; window.MKTStat?.("search"); } if (!q) searchCounted = false; showTrend(!q.trim()); renderFeed(); });
   // Readers who've picked Important/Notable 2 times know the switch: their arrows stay still (owner, 19 Dec).
   // Device only (localStorage "impUses"), not synced.
   const IMP_KNOWN = 2;
@@ -4244,6 +4313,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
 <script src="fresh.js" defer></script><!-- force update orders from the Console (owner, 19 Dec); the dot itself is this page's own -->
 <script src="flip.js" defer></script>
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
+<script src="spell.js" defer></script><!-- "Did you mean…?" when a search finds nothing (owner, 26 Dec) -->
 <script src="share.js" defer></script><!-- share menu + picture cards (owner, 20 Dec) -->
 <script src="syncpanel.js" defer></script><!-- the cloud next to Refresh: sync panel in place (owner, 18 Dec) --><!-- personal sync (Notebook + settings across devices); starts 2.5 s after opening, only if turned on -->
 </body>
