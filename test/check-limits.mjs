@@ -3,7 +3,7 @@
 // node test/check-limits.mjs [page] [folder for pictures]
 import { DatabaseSync } from "node:sqlite";
 import { readFile } from "node:fs/promises";
-import { limitRows, readOutside, noteChanges, limitNote, limitsProblem, limitsAnswer, saveOwn, refusal, noteRefusal, noteSpeed, planMonth, endRow, limitsReset, limitKeys } from "../worker/limits.js";
+import { limitRows, readOutside, noteChanges, limitNote, limitsProblem, limitsAnswer, saveOwn, refusal, noteRefusal, noteSpeed, planMonth, endRow, limitsReset, limitKeys, keepSpending } from "../worker/limits.js";
 import { meterUse } from "../worker/aicost.js";
 import { apiClient } from "../worker/rate.js";
 let bad = 0; const ok = (c, t) => { console.log((c ? "ok   " : "FAIL ") + t); if (!c) bad++; };
@@ -16,13 +16,15 @@ await use("2026-12-26T05:00:00Z", "Live feed", 2); raw.exec(`INSERT INTO radar_u
 raw.prepare("INSERT INTO meta VALUES (?, ?)").run("reads_ai_2026-12-26", "480");
 
 // stand-ins for the outside
-let web = 200, cfDown = false, plan = true; const asked = [];
+let bill = null, hard = false, web = 200, cfDown = false, plan = true; const asked = [];
 const cfAnswer = () => ({ data: { viewer: { accounts: [{ w: [{ sum: { requests: 9.1e6, cpuTimeUs: 1.5e9 } }], i: [{ sum: { requests: 1.2e6 } }], p: [{ sum: { duration: 230e3, inboundWebsocketMsgCount: 2e6, rowsRead: 8e7, rowsWritten: 3e5 } }], d: [{ sum: { rowsRead: 3.4e8, rowsWritten: 1e6 } }],
   r: [{ dimensions: { actionType: "PutObject" }, sum: { requests: 8 } }, { dimensions: { actionType: "GetObject" }, sum: { requests: 28 } }, { dimensions: { actionType: "HeadBucket" }, sum: { requests: 2 } }] }] } } });
 const realFetch = globalThis.fetch, J = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: h });
 globalThis.fetch = async (u, x) => { u = String(u); asked.push([u, x]);
   if (u.includes("tokens/verify")) return cfDown ? J({ errors: [{ message: "Invalid API Token" }] }, 401) : J({ result: { status: "active", expires_on: "2027-01-10T00:00:00Z" } });
   if (u.includes("/subscriptions")) return plan ? J({ result: [{ rate_plan: { public_name: "Workers Paid" }, state: "Paid", current_period_start: "2026-12-16T00:00:00Z", current_period_end: "2027-01-16T00:00:00Z", price: 5, currency: "USD" }] }) : J({ errors: [{ message: "Authentication error" }] }, 403);
+  if (u.includes("/billable-usage")) return bill ? J({ result: bill }) : J({ errors: [{ message: "no" }] }, 403);
+  if (u.includes("/spend-policies")) return bill ? J({ result: [{ product_id: "workers", action: "usage_block", threshold_cents: 5000, enabled: hard }] }) : J({ errors: [] }, 403);
   if (u.includes("/graphql")) return J(cfAnswer());
   if (u.includes("billing/usage")) return J({ usageItems: [{ product: "Actions", sku: "actions_linux", unitType: "minutes", grossQuantity: 4399, netAmount: 0 }, { product: "Actions", sku: "actions_storage", unitType: "GigabyteHours", grossQuantity: 9 }] }, 200, { "github-authentication-token-expiration": "2027-12-25 08:00:00 UTC" });
   if (u.includes("api.github.com/repos")) return J({ private: false });
@@ -75,11 +77,23 @@ globalThis.fetch = mock;
 // dates
 await saveOwn(db, { do: "date", name: "Claude Max", end: "2027-01-05", note: "Building stops" }, now); let id = (await limitsAnswer(db, env, parts, now)).own.dates[0].id; R = await rows(); ok(R("own:" + id).s === "low" && /in 10 days/.test(R("own:" + id).text), "a typed date: warned 30 days before");
 await saveOwn(db, { do: "date", id, name: "Claude Max", end: "2027-06-05" }, now); R = await rows(); ok(R("own:" + id).s === "ok" && R("own:" + id).name === "Claude Max", "changed in place"); ok(endRow({}, "2026-12-01", now, "gone").s === "out", "past = ended");
+// spending: a warning near a limit typed in for GitHub or X
+cfDown = false; plan = true; await readOutside(db, env, { now, force: true, xCredit: async () => ({ total: 9.5 }) }); parts.x.month = 20; parts.radar = { used: 1, max: 5 };
+const spend = async (t = now) => { const a = (await limitsAnswer(db, env, parts, t)).spend; return id => id ? a.rows.find(r => r.id === id) : a; }; let Z = await spend();
+ok(Math.abs(Z("claude").so - 17) < 1e-3 && Math.abs(Z("radar").so - 10) < 1e-6 && Z("claude").month > 30 && Z("claude").month < 40, "spending: Claude from every answer, the rest of the month at the usual pace " + [Z("claude").so, Z("radar").so, Z("claude").month]);
+ok(Math.abs(Z("cf").so - 5.045) < 1e-6 && Z("cf").month > 5.5 && !Z("cf").caps.some(c => /hard/.test(c.t)) && Z("cf").caps.some(c => c.t === "Email at $10"), "spending: Cloudflare's plan + our sum of the extra; nothing said about hard stops when they can't be read");
+bill = [{ BilledCost: 0.11, ServiceName: "Durable Objects" }, { BilledCost: "0.02" }]; await readOutside(db, env, { now, force: true }); Z = await spend(); ok(Math.abs(Z("cf").so - 5.13) < 1e-6 && Z("cf").caps[0].t === "No hard stop set: extra use is charged", "spending: Cloudflare's own bill wins; no hard stop is said");
+hard = true; await readOutside(db, env, { now, force: true }); Z = await spend(); ok(Z("cf").caps[0].t === "Stops the Worker at $50", "spending: a hard stop set there shows"); hard = false; await readOutside(db, env, { now, force: true });
+ok(Z("gh").so === 0 && /\$14\.39 once/.test(Z("gh").text) && Math.abs(Z("x").so - 0.3) < 1e-9 && Z("dom:mktflash.in").ask, "spending: GitHub free now and its price once private, X by posts, domains ask for their price");
+await saveOwn(db, { do: "date", name: "mktflash.in", amt: "2790", every: "36" }, now); await saveOwn(db, { do: "date", name: "Claude plan", amt: "20", cur: "$", every: "1", end: "2027-05-01" }, now + 1); Z = await spend();
+ok(!Z("dom:mktflash.in") && Math.abs(Z().rows.find(r => r.name === "mktflash.in").so - 2790 / 93 / 36) < 1e-6 && Z().rows.find(r => r.name === "Claude plan").so === 20 && (await limitRows(db, env, parts, now)).filter(r => /mktflash\.in/.test(r.name)).length === 1, "spending: typed prices spread per month; a price without a date adds no end-date row");
+await saveOwn(db, { do: "months", site: "", radar: "", cfAlert: "", cfBank: "5", gh: "0", x: "" }, now); Z = await spend(); R = await rows(); ok(R("cf:bank").s === "low" && Z("gh").caps[0].t === "Stops at $0 a month" && !Z("cf").caps.some(c => /Email/.test(c.t)), "typed limits: the bank's limit warns before a bill is refused; $0 is a real budget, empty is none");
+await saveOwn(db, { do: "months", cfBank: "5", gh: "0", x: "0.35" }, now); R = await rows(); ok(R("x:cap").s === "low" && !R("gh:cap"), "a limit typed in for X warns near it; a $0 budget with nothing spent does not"); await keepSpending(db, parts, now); const jan = Date.parse("2027-01-05T09:00:00Z"); await keepSpending(db, parts, jan); let past = (await spend(jan))().past; ok(past.length === 1 && past[0].m === "2026-12" && Math.abs(past[0].v.claude - 17) < 0.01 && past[0].v.cf >= 5.13 && past[0].v.fixed > 20, "finished months stay; Cloudflare's month counts where it started");
 const src = await readFile(new URL("../worker/worker.js", import.meta.url), "utf8"); ok(/minute % 10 === 1\)\s*\n\s*ctx\.waitUntil\(limitsTick/.test(src) && src.indexOf('auth !== "ok"') < src.indexOf('"/ai/limits"'), "on the timer, and behind the master key");
 
 if (process.argv[2] === "page") {
   const { createRequire } = await import("node:module"), { createServer } = await import("node:http"); const { chromium } = createRequire(import.meta.url)("playwright");
-  const dir = process.argv[3]; let ans = await limitsAnswer(db, env, parts, now); const posts = []; globalThis.fetch = realFetch;
+  const dir = process.argv[3]; let ans = await limitsAnswer(db, env, parts, now); ans.spend.past = [{ m: "2026-11", v: { claude: 118.4, radar: 41, cf: 5.2, fixed: 21 } }]; const posts = []; globalThis.fetch = realFetch;
   ans.rows = ans.rows.map(r => r.id === "own:dog" ? { ...r, s: "ok" } : r); const rowsX = ans.rows.map(r => r.id === "claude:site" ? { ...r, s: "out", text: "Refused: the credit is used up, since 13:20 IST", since: now } : r); ans = { ...ans, rows: rowsX, keys: { cf: false, gh: false, x: true } };
   const srv = createServer(async (q, a) => { let p = new URL(q.url, "http://x").pathname; if (p === "/console") p = "/console.html"; try { const b = await readFile(new URL("../docs" + p, import.meta.url)); a.setHeader("Content-Type", p.endsWith("js") ? "text/javascript" : p.endsWith("html") ? "text/html" : "application/octet-stream"); a.end(b); } catch { a.statusCode = 404; a.end(); } }).listen(0); const at = `http://localhost:${srv.address().port}/console#limits`;
   const T = Date.now(), D = 864e5, mon = (name, state, downs, x) => ({ name, url: "https://api.mktflash.in/" + name, state, up: { d7: 99.697, d30: 99.751 }, ms: 512, downs, ...x }), many = [2, 5, 9, 12, 20].map(d => ({ at: T - d * D, for: d * 9e5, why: "503 · Service Unavailable" }));
@@ -94,7 +108,7 @@ if (process.argv[2] === "page") {
     await pg.goto(at); await pg.waitForSelector(".lm .cd"); await pg.evaluate(() => document.fonts.ready);
     const over = await pg.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll(".lm .cd *")].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").map(e => e.className || e.tagName).slice(0, 5)]);
     ok(over[0] <= 0 && !over[1].length && !errs.length, `${w} ${th}: nothing runs over the edge, no errors ${errs.join()} ${over}`);
-    const up = await pg.evaluate(() => { const c = document.querySelector(".lm .cd"); return [c.textContent.replace(/\s+/g, " "), c.querySelectorAll("img").length]; }), want = { 320: /1 down.*didn't answer.*down for 10 min so far · <img.*3 earlier/, 412: /not connected.*UPTIMEROBOT_KEY/, 900: /no answer.*answer 500/ }[w] || /all up.*Up 99\.70% of the last 7 days, 99\.75% of 30.*503 · Service Unavailable.*2 earlier.*Up 100% .*No incidents/;
+    const up = await pg.evaluate(() => { const c = document.querySelector(".lm .cols .cd"); return [c.textContent.replace(/\s+/g, " "), c.querySelectorAll("img").length]; }), want = { 320: /1 down.*didn't answer.*down for 10 min so far · <img.*3 earlier/, 412: /not connected.*UPTIMEROBOT_KEY/, 900: /no answer.*answer 500/ }[w] || /all up.*Up 99\.70% of the last 7 days, 99\.75% of 30.*503 · Service Unavailable.*2 earlier.*Up 100% .*No incidents/;
     ok(want.test(up[0]) && !up[1], `${w}: UptimeRobot card` + (want.test(up[0]) ? "" : " " + up[0].slice(0, 400)));
     ok(/Outside watchdog/.test(await pg.locator(".lm .cols").innerText()) === (w <= 320 || w === 412 || w === 900 || ans.rows.find(r => r.id === "own:dog").s !== "ok"), `${w}: UptimeRobot isn't there twice`);
     if (dir) await pg.screenshot({ path: `${dir}/limits-${w}-${th}.png`, fullPage: true });
@@ -102,7 +116,8 @@ if (process.argv[2] === "page") {
       ok(await pg.locator("#side .sd.on .n.r").innerText() === String(rowsX.filter(r => r.s === "out").length), "red number in the menu");
       const f = pg.locator("form[data-lm=credit]"); await f.locator("[name=usd]").fill("lots"); await f.locator("button.main").click(); await pg.waitForFunction(() => document.querySelector("form[data-lm=credit] .er").textContent); ok(await f.locator("[name=usd]").inputValue() === "lots", "a mistake is explained next to the box, what was typed stays");
       ok(await pg.evaluate(() => MKTLimits.busy()), "the minute refresh waits while something is typed"); await f.locator("[name=usd]").fill("45.2"); await f.locator("button.main").click(); await pg.waitForFunction(() => /Saved/.test(document.querySelector(".lm .sum").textContent)); ok(posts.at(-1).usd === "45.2", "saved");
-      await pg.locator("[data-lm=edit]").first().click(); ok(await pg.locator("form[data-lm=date] [name=name]").inputValue() === "Claude Max", "change a date"); await pg.locator("[data-lm=stop]").click();
+      await pg.locator('.sp [data-id="$"]').click(); ok(/\$5\.13/.test(await pg.locator(".sp").innerText()), "₹ / $"); await pg.locator("[data-lm=price]").click(); ok(await pg.locator("form[data-lm=date] [name=name]").inputValue() === "mktflash.com", "type in a domain's price"); await pg.locator("[data-lm=stop]").click();
+      await pg.locator(".cols [data-lm=edit]").first().click(); ok(await pg.locator("form[data-lm=date] [name=name]").inputValue() === "Claude plan" && await pg.locator("form[data-lm=date] [name=amt]").inputValue() === "20", "change a date"); await pg.locator("[data-lm=stop]").click();
       await pg.locator("[data-lm=check]").click(); await pg.waitForFunction(() => document.querySelector("[data-lm=check]").textContent === "Check now"); ok(posts.at(-1).do === "check", "check now");
       await pg.locator('#side [data-view="summary"]').click(); await pg.waitForSelector(".needs"); ok(/Stopped · Claude: Site's key works/.test(await pg.locator(".needs").innerText()), "the Dashboard says so"); if (dir) await pg.screenshot({ path: `${dir}/dash.png` }); } await cx.close(); }));
   await br.close(); srv.close();

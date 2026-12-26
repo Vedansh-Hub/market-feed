@@ -17,7 +17,7 @@ import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticl
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
 import { siteCosts } from "./aijobs.js";
 import { tweetAnswer, TWEET_MAX } from "./tweet.js";
-import { limitsAnswer, limitRows, readOutside, noteChanges, limitNote, limitsProblem, noteLimit, saveOwn, limitKeys } from "./limits.js";
+import { limitsAnswer, limitRows, keepSpending, readOutside, noteChanges, limitNote, limitsProblem, noteLimit, saveOwn, limitKeys } from "./limits.js";
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic, xCredit } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay, AI_DAY_MAX, SUM_DAY_MAX, REQ_DAY_MAX } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer, RATE_DAY_MAX, SIFT_DAY_MAX, BULLET_DAY_MAX } from "./mustread.js";
@@ -371,7 +371,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "33 · 2026-12-26 (limits: do the keys work)"; // shown by /reads/status
+const SIDE = "34 · 2026-12-26 (limits: spending)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1280,7 +1280,8 @@ async function limitParts(env) {
 const limitsOutside = (env, force = false) => readOutside(env.ARCHIVE, env, { force, xCredit: env.X_CLIENT_ID ? () => xCredit(env, env.ARCHIVE) : null });
 async function limitsTick(env) {
   await limitsOutside(env);
-  const say = await noteChanges(env.ARCHIVE, await limitRows(env.ARCHIVE, env, await limitParts(env)));
+  const parts = await limitParts(env), say = await noteChanges(env.ARCHIVE, await limitRows(env.ARCHIVE, env, parts));
+  await keepSpending(env.ARCHIVE, parts).catch(e => console.log("spending not kept:", e.message));
   if (say.length && env.PUSH) await pusher(env).fetch("https://push/limits", { method: "POST", body: JSON.stringify(limitNote(say)) });
   return say.length;
 }

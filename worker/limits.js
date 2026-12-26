@@ -10,6 +10,7 @@
 // Timer: every 10 minutes the rows are worked out and compared with the last time (`limitsTick`); the services themselves are
 // asked once an hour, X every 6 hours, the domain registries once a day (`readOutside`). No AI, never the hub's answer path.
 import { costOf, jobTable } from "./aicost.js";
+import { PLAN, passed, cfCost, spendRows, spendAnswer, keepMonth } from "./spend.js";
 
 const DAY = 864e5, HOUR = 36e5;
 const istDay = (t = Date.now()) => new Date(t + 330 * 60e3).toISOString().slice(0, 10);
@@ -76,6 +77,10 @@ async function cloudflare(env, now) {
   // The plan itself (needs "Billing: Read"; without it the month is taken to start on the 16th).
   let plans = null;
   try { plans = ((await ask(`${CF}/accounts/${A}/subscriptions`, { headers: H })).o?.result || []).map(p => ({ name: p.rate_plan?.public_name || p.rate_plan?.id || "Plan", state: p.state, from: p.current_period_start, to: p.current_period_end, price: p.price, cur: p.currency, every: p.frequency })); } catch {}
+  // The extra as Cloudflare itself bills it (its running month), and the spending limits set there. Neither is needed for the rest.
+  const list = async path => { try { const l = (await ask(`${CF}/accounts/${A}/${path}`, { headers: H })).o?.result; return Array.isArray(l) ? l : null; } catch { return null; } };
+  const [b, c] = await Promise.all([list("billable-usage"), list("billing/spend-policies")]);
+  const bill = b?.length ? { usd: b.reduce((n, r) => n + (+r.BilledCost || 0), 0) } : null, caps = c && c.map(p => ({ product: p.product_id, usd: p.threshold_cents / 100, block: p.action === "usage_block", on: !!p.enabled }));
   const w = plans?.find(p => /worker/i.test(p.name) && p.from && p.to), m = w ? { from: Date.parse(w.from), to: Date.parse(w.to) } : planMonth(now);
   const when = `filter:{date_geq:"${new Date(m.from).toISOString().slice(0, 10)}",date_leq:"${new Date(now).toISOString().slice(0, 10)}"}`, lim = `limit:1000,${when}`;
   const { o } = await ask(CF + "/graphql", { method: "POST", headers: H, body: JSON.stringify({ query: `query($a:string!){viewer{accounts(filter:{accountTag:$a}){
@@ -88,7 +93,7 @@ async function cloudflare(env, now) {
   // R2: class A = writing and listing, class B = reading.
   const A2 = (x.r || []).filter(r => !/^(Get|Head|Delete|Abort|Usage)/.test(r.dimensions?.actionType || ""));
   const B2 = (x.r || []).filter(r => /^(Get|Head|Usage)/.test(r.dimensions?.actionType || ""));
-  return { ...m, keyEnd: key.expires_on || null, plans, n: { req: sum(x.w, "requests"), cpu: sum(x.w, "cpuTimeUs") / 1000, doReq: sum(x.i, "requests") + sum(x.p, "inboundWebsocketMsgCount") / 20, doDur: sum(x.p, "duration"),
+  return { ...m, keyEnd: key.expires_on || null, plans, bill, caps, n: { req: sum(x.w, "requests"), cpu: sum(x.w, "cpuTimeUs") / 1000, doReq: sum(x.i, "requests") + sum(x.p, "inboundWebsocketMsgCount") / 20, doDur: sum(x.p, "duration"),
     d1r: sum(x.d, "rowsRead"), d1w: sum(x.d, "rowsWritten"), doR: sum(x.p, "rowsRead"), doW: sum(x.p, "rowsWritten"), r2a: sum(A2, "requests"), r2b: sum(B2, "requests") } };
 }
 async function github(env) {
@@ -126,7 +131,7 @@ export async function readOutside(db, env, { now = Date.now(), xCredit = null, f
 // For /reads/status, open to everyone, so no numbers: is each key saved, and does its service answer?
 export async function limitKeys(db, env) {
   const L = await load(db), say = (has, k) => !has ? "missing" : L["err:" + k] ? "refused " + (L["err:" + k].v.status || "") : L[k] ? "works" : "not asked yet";
-  return { cloudflare: say(env.CF_READ_TOKEN, "cf"), billing: L.cf ? (L.cf.v.plans ? "works" : "not readable") : "-", github: say(env.GITHUB_READ_TOKEN, "gh"), x: say(env.X_CLIENT_ID, "x") };
+  return { cloudflare: say(env.CF_READ_TOKEN, "cf"), billing: L.cf ? (L.cf.v.plans ? "works" : "not readable") : "-", bill: L.cf ? (L.cf.v.bill ? "works" : "not readable") : "-", spendLimits: L.cf ? (L.cf.v.caps ? "works" : "not readable") : "-", github: say(env.GITHUB_READ_TOKEN, "gh"), x: say(env.X_CLIENT_ID, "x") };
 }
 
 // ---------- The rows ----------
@@ -138,14 +143,6 @@ export function endRow(r, end, now, gone) {
   return { ...r, end, s: d < 0 ? "out" : d <= END_DAYS ? "low" : "ok", text: d < 0 ? gone : `Ends ${date(Date.parse(end))}, in ${d > 730 ? `about ${Math.round(d / 365)} years` : plural(d, "day")}` };
 }
 const capRow = r => ({ ...r, s: r.used >= r.max ? "out" : r.used >= r.max * LOW ? "low" : "ok" });
-// What each included amount of the Workers plan is, and the price beyond it: [id, name, our number, included, unit, $ per one more].
-const PLAN = [
-  ["req", "Requests to our Worker", 10e6, "requests", 0.30 / 1e6], ["cpu", "Computing time", 30e6, "ms", 0.02 / 1e6],
-  ["doReq", "Live rooms: requests (feed, chat, sync)", 1e6, "requests", 0.15 / 1e6], ["doDur", "Live rooms: running time", 400e3, "GB-seconds", 12.5 / 1e6],
-  ["d1r", "Main database: rows read", 25e9, "rows", 0.001 / 1e6], ["d1w", "Main database: rows written", 50e6, "rows", 1 / 1e6],
-  ["doR", "Live rooms: rows read", 25e9, "rows", 0.001 / 1e6], ["doW", "Live rooms: rows written", 50e6, "rows", 1 / 1e6],
-  ["r2a", "Backup storage: files written", 1e6, "actions", 4.5 / 1e6], ["r2b", "Backup storage: files read", 10e6, "actions", 0.36 / 1e6],
-];
 
 // o = answers the caller already has the means to get: { rater, push, health, x, backups, radarCap, readsCaps… }; all optional.
 export async function limitRows(db, env, o = {}, now = Date.now()) {
@@ -177,13 +174,15 @@ export async function limitRows(db, env, o = {}, now = Date.now()) {
   // --- Cloudflare
   const F = "Cloudflare", cf = L.cf?.v, dash = "https://dash.cloudflare.com/";
   if (cf) {
-    const part = Math.max(0.03, (Math.min(now, cf.to) - cf.from) / (cf.to - cf.from)), upto = date(cf.to);
+    const part = passed(cf, now), upto = date(cf.to);
     for (const [k, name, max, unit, more] of PLAN) {
       const used = cf.n[k] || 0, pace = used / part, over = Math.max(0, used - max) * more, will = Math.max(0, pace - max) * more;
       add({ id: "cf:" + k, svc: F, name, how: "read", bell: over > 1, link: dash, used, max, unit, pace, s: used >= max || used >= max * LOW && pace > max ? "low" : "ok", at: L.cf.at,
         text: used >= max ? `Included amount used up: about ${usd(over)} extra so far, ${usd(will)} by ${upto} at this pace` : pace > max ? `At this pace over by ${upto}: about ${usd(will)} extra` : `Starts again ${upto}`, stops: "Nothing stops. Cloudflare charges the extra." });
     }
     for (const p of cf.plans || []) if (p.to) { const bad = /cancel|expired|failed|unpaid|suspend/i.test(p.state || ""); add({ id: "cf:plan:" + p.name, svc: F, name: `Plan: ${p.name}`, how: "read", bell: true, stop: true, link: dash, s: bad ? "out" : "ok", text: bad ? `Plan is ${String(p.state).toLowerCase()}` : `Paid. Renews ${date(Date.parse(p.to))}${p.price ? ` for ${p.cur === "USD" || !p.cur ? "$" : p.cur + " "}${p.price}` : ""}`, stops: "The whole site's engine: headlines, database, chat, sync." }); }
+    const bank = own.caps?.cfBank, due = cfCost(cf, now); // the biggest automatic payment the owner's bank lets through
+    if (bank) add({ id: "cf:bank", svc: F, name: "Your bank's limit for one payment", how: "typed", bell: true, link: dash, used: due.price + due.will, max: bank, unit: "$", s: (due.price + due.will) * 1.18 > bank ? "low" : "ok", text: "The next bill as it looks now, before tax", stops: "The bank refuses the bill. Cloudflare tries again for 5 days, then the site falls back to the free plan." });
     if (old("cf")) add({ id: "cf:key", svc: F, name: "Reading Cloudflare's numbers", how: "read", bell: true, link: dash, s: "low", text: old("cf").trim(), stops: "Only this page: the numbers above are old." });
     else if (cf.keyEnd) add(endRow({ id: "cf:key", svc: F, name: "Key for reading these numbers", how: "read", bell: true, link: "https://dash.cloudflare.com/profile/api-tokens", stops: "Only this page: Cloudflare's numbers stop here." }, cf.keyEnd, now, "Ended"));
   } else add({ id: "cf:all", svc: F, name: "Requests, computing time, databases", how: "read", s: "wait", key: "cf", link: dash, text: err("cf") ? `Cloudflare refused: ${err("cf").text}` : "Exact numbers once the reading key is added (see the end of this page)", stops: "Nothing stops. Cloudflare charges the extra." });
@@ -200,6 +199,7 @@ export async function limitRows(db, env, o = {}, now = Date.now()) {
     if (old("gh")) add({ id: "gh:key", svc: G, name: "Reading GitHub's numbers", how: "read", bell: true, link: act, s: "low", text: old("gh").trim(), stops: "Only this page: the number above is old." });
     else if (gh.keyEnd) add(endRow({ id: "gh:key", svc: G, name: "Key for reading these numbers", how: "read", bell: true, link: "https://github.com/settings/personal-access-tokens", stops: "Only this page: GitHub's numbers stop here." }, gh.keyEnd, now, "Ended"));
   } else add({ id: "gh:min", svc: G, name: "Test and publish minutes this month", how: "read", s: "wait", key: "gh", link: act, text: err("gh") ? `GitHub refused: ${err("gh").text}` : "Free while the project is public. Exact minutes once the reading key is added (see the end of this page)", stops: "New versions can no longer be tested and published. The site itself keeps running." });
+  if (gh && own.caps?.gh > 0) add(capRow({ id: "gh:cap", svc: G, name: "Budget this month", how: "typed", bell: true, link: "https://github.com/settings/billing/budgets", used: gh.usd, max: own.caps.gh, unit: "$", stops: "New versions can no longer be tested and published. The site itself keeps running." }));
   const web = err("web"); if (web || L.web) add({ id: "web:up", svc: G, name: "Website answers", how: "read", bell: true, stop: true, link: "https://mktflash.in/", s: web?.n >= 3 ? "out" : web ? "low" : "ok", at: L.web?.at, text: web ? `No good answer (${web.text})` : "Answering, and its security certificate is good", stops: "Readers can't open the site." });
   add({ id: "web:traffic", svc: G, name: "Website traffic", how: "", s: "info", link: "https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits", text: "GitHub allows about 100 GB a month and shows it to nobody. Goes away with the move to Cloudflare.", stops: "GitHub could slow the site down or write to you." });
 
@@ -210,13 +210,14 @@ export async function limitRows(db, env, o = {}, now = Date.now()) {
     if (x) { const posts = Math.floor(x.total / (o.x.usd || 0.015)); add({ id: "x:credit", svc: X, name: "Credit left", how: "read", bell: true, link: dev, left: x.total, unit: "$", at: L.x.at, s: posts < 1 ? "out" : posts < 50 ? "low" : "ok", text: `Enough for about ${posts.toLocaleString("en-IN")} posts${old("x")}`, stops: "Posts from the X queue don't go out." }); }
     else add({ id: "x:credit", svc: X, name: "Credit left", how: "read", s: "wait", key: "x", link: dev, text: err("x") ? `X didn't show it: ${err("x").text}` : "Not read yet", stops: "Posts from the X queue don't go out." });
     add(capRow({ id: "x:day", svc: X, name: "Posts today", how: "count", link: dev, used: o.x.today, max: o.x.max, unit: "posts", text: "Our own safety limit", stops: "Further posts wait for tomorrow." }));
+    if (own.caps?.x > 0) add(capRow({ id: "x:cap", svc: X, name: "Spending limit this month", how: "typed", bell: true, link: dev, used: (o.x.month || 0) * (o.x.usd || 0.015), max: own.caps.x, unit: "$", stops: "Posts from the X queue don't go out." }));
   } else if (o.x) add({ id: "x:login", svc: X, name: "Login", how: "read", s: "info", text: "Not connected", stops: "Posts from the X queue don't go out." });
 
   // --- Domains and everything the owner typed in
   const D = "Subscriptions and end dates";
   for (const [d] of DOMAINS) { const v = L["dom:" + d]?.v, e = err("dom:" + d), r = { id: "dom:" + d, svc: D, name: d, how: "read", bell: true, stop: d === "mktflash.in", link: "https://hpanel.hostinger.com/domains", at: L["dom:" + d]?.at, stops: d === "mktflash.in" ? "The whole site is unreachable." : "People who type .com no longer reach the site." };
     if (v) { const y = endRow(r, v.end, now, "Ended"); add(v.hold?.length ? { ...y, s: "out", text: `Blocked by the registry: ${v.hold.join(", ")}` } : y); } else add({ ...r, s: "wait", text: e ? `Registry didn't answer (${e.text})` : "Not read yet" }); }
-  for (const i of own.dates || []) add({ ...endRow({ id: "own:" + i.id, svc: D, name: i.name, how: "typed", bell: true, mine: i.id, stops: i.note || "" }, i.end + "T23:59:59+05:30", now, `Ended ${date(Date.parse(i.end + "T12:00:00+05:30"))}. Renewed? Type in the new date.`) });
+  for (const i of own.dates || []) if (i.end) add({ ...endRow({ id: "own:" + i.id, svc: D, name: i.name, how: "typed", bell: true, mine: i.id, stops: i.note || "" }, i.end + "T23:59:59+05:30", now, `Ended ${date(Date.parse(i.end + "T12:00:00+05:30"))}. Renewed? Type in the new date.`) });
 
   // --- Other parts that can stop
   const O = "The site's own parts", h = o.health;
@@ -272,19 +273,30 @@ export async function saveOwn(db, b, now = Date.now()) {
     if (b.auto) own.credit = { auto: 1, at: now };
     else { const n = money(b.usd); if (n == null || b.usd === "") return { error: "Type the credit in dollars, for example 45.20" };
       const day = istDay(now); own.credit = { usd: n, at: now, day, used: (await all(db, "SELECT * FROM ai_use WHERE day = ?", day).catch(() => [])).reduce((s, r) => s + costOf(r), 0) }; }
-  } else if (b.do === "months") { own.siteMonth = money(b.site) || null; own.radarMonth = money(b.radar) || null; }
+  } else if (b.do === "months") { own.siteMonth = money(b.site) || null; own.radarMonth = money(b.radar) || null;
+    const n = v => v === "" || v == null ? null : money(v); own.caps = { cfAlert: n(b.cfAlert) || null, cfBank: n(b.cfBank) || null, gh: n(b.gh), x: n(b.x) }; } // $0 is a real budget at GitHub
   else if (b.do === "date") {
     const name = String(b.name || "").trim().slice(0, 60), note = String(b.note || "").trim().slice(0, 160), end = String(b.end || "");
     if (!name) return { error: "Give it a name" };
-    if (!/^20\d\d-\d\d-\d\d$/.test(end) || Number.isNaN(Date.parse(end))) return { error: "Pick the date it ends or renews" };
+    const amt = money(b.amt) || null, every = [1, 12, 24, 36].includes(+b.every) ? +b.every : 12;
+    if (end || !amt) if (!/^20\d\d-\d\d-\d\d$/.test(end) || Number.isNaN(Date.parse(end))) return { error: "Type in the price, or pick the date it ends or renews" };
     own.dates = (own.dates || []).filter(d => d.id !== b.id); if (own.dates.length >= 40) return { error: "The list is full (40)" };
-    own.dates.push({ id: b.id && /^\w{1,20}$/.test(b.id) ? b.id : now.toString(36), name, note, end }); own.dates.sort((a, c) => a.end < c.end ? -1 : 1);
+    own.dates.push({ id: b.id && /^\w{1,20}$/.test(b.id) ? b.id : now.toString(36), name, note, end, ...(amt ? { amt, cur: b.cur === "$" ? "$" : "₹", every } : {}) }); own.dates.sort((a, c) => (a.end || "9") < (c.end || "9") ? -1 : 1);
   } else if (b.do === "drop") own.dates = (own.dates || []).filter(d => d.id !== b.id);
   else return { error: "not here" };
   await put(db, "own", own, now); return { ok: true };
 }
+// What everything costs (worker/spend.js): this month's AI use is read here, the rest was already asked for.
+async function spending(db, L, o, now) {
+  const from = [istDay(now).slice(0, 7) + "-01", istDay(now - 8 * DAY)].sort()[0];
+  return spendRows({ L, own: L.own?.v || {}, use: await all(db, "SELECT * FROM ai_use WHERE day >= ?", from).catch(() => []), x: o.x, radarDay: o.radar?.max, domains: DOMAINS.map(d => d[0]) }, now);
+}
+export async function keepSpending(db, o, now = Date.now()) {
+  await table(db); const L = await load(db), m = keepMonth(L, await spending(db, L, o, now), now);
+  for (const k of Object.keys(m)) await put(db, "spend:" + k, m[k], now);
+}
 export async function limitsAnswer(db, env, o, now = Date.now()) {
   const rows = await limitRows(db, env, o, now), L = await load(db), own = L.own?.v || {}, st = L.state?.v || {};
   for (const r of rows) if (RANK[r.s] && st[r.id]?.s === r.s) r.since = st[r.id].at;
-  return { at: now, rows, own, keys: { cf: !!env.CF_READ_TOKEN, gh: !!env.GITHUB_READ_TOKEN, x: !!L.x }, checked: L.state?.at || null, log: await all(db, "SELECT at, name, s, text FROM lim_log ORDER BY id DESC LIMIT 60") };
+  return { at: now, spend: spendAnswer(L, await spending(db, L, o, now), now), rows, own, keys: { cf: !!env.CF_READ_TOKEN, gh: !!env.GITHUB_READ_TOKEN, x: !!L.x }, checked: L.state?.at || null, log: await all(db, "SELECT at, name, s, text FROM lim_log ORDER BY id DESC LIMIT 60") };
 }
