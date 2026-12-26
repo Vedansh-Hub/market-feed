@@ -15,6 +15,7 @@ import { pageAuthor } from "./author.js";
 import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 import { pickSame, GROUP_MODEL } from "./group.js";
 import { meterUse, meterBatch, useOf } from "./aicost.js";
+import { noteRefusal, noteSpeed } from "./limits.js";
 export const MODEL = "claude-opus-5-5";
 const DAILY_MAX = 2500;   // ~800 new headlines a day normally; Opus ≈ $0.0016 each → cap ≈ $4/day
 const PARALLEL = 8;       // calls at once (ratings + tags)
@@ -186,9 +187,11 @@ const day = () => new Date().toISOString().slice(0, 10);
 export function apiClient(key, base = "https://api.anthropic.com", meter = null) {
   const root = base.replace(/\/$/, "");
   const hdr = { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" };
+  // A refusal that comes from a limit (credit, spending limit, key) is noted for Console → Limits. Never awaited.
+  const refused = async res => { const text = await res.text(), e = new Error(text.slice(0, 200)); e.status = res.status; if (meter) noteRefusal(meter.db, meter.page, res.status, text); return e; };
   const call = async (url, init = {}) => {
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30e3), headers: hdr });
-    if (!res.ok) { const e = new Error((await res.text()).slice(0, 200)); e.status = res.status; throw e; }
+    if (!res.ok) throw await refused(res);
     return res;
   };
   return {
@@ -208,11 +211,11 @@ export function apiClient(key, base = "https://api.anthropic.com", meter = null)
       if (res.ok) {
         const out = await res.json();
         // Not awaited: the answer goes back at once (a held headline never waits for the meter's database write).
-        if (meter) meterUse(meter.db, meter.page, out.model || body.model, useOf(out.usage), false, 1, Date.now(), opt.job, opt.units);
+        if (meter) meterUse(meter.db, meter.page, out.model || body.model, useOf(out.usage), false, 1, Date.now(), opt.job, opt.units), noteSpeed(meter.db, meter.page, res.headers, out.model || body.model);
         return out;
       }
       const retry = res.status === 429 || res.status === 529 || res.status >= 500;
-      if (!retry || attempt >= 2) { const e = new Error((await res.text()).slice(0, 200)); e.status = res.status; throw e; }
+      if (!retry || attempt >= 2) throw await refused(res);
       await new Promise(r => setTimeout(r, (+res.headers.get("retry-after") || 0) * 1000 || 500 * 2 ** attempt));
     }
   } } };
@@ -387,6 +390,7 @@ export class Rater {
     if (url.pathname === "/status") {
       if (this.used.day !== day()) this.used = { day: day(), n: 0, v: USED_V };
       return Response.json({ model: this.env.AI_MODEL || MODEL, key: !!this.env.ANTHROPIC_API_KEY, today: this.used, cap: +this.env.AI_DAILY_MAX || DAILY_MAX,
+        caps: { rate: +this.env.AI_DAILY_MAX || DAILY_MAX, tag: TAG_MAX, group: +this.env.AI_GROUP_MAX || GROUP_MAX, sum: +this.env.AI_SUMMARY_MAX || SUMMARY_MAX, short: +this.env.AI_SHORT_MAX || SHORT_MAX, search: +this.env.AI_SEARCH_MAX || SEARCH_MAX }, // Console → Limits
         waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {} });
     }
     return new Response("not here", { status: 404 });

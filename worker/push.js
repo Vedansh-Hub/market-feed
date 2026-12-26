@@ -95,6 +95,7 @@ export class Pusher {
     try { this.q("ALTER TABLE subs ADD COLUMN x INTEGER NOT NULL DEFAULT 0"); } catch {} // Radar's own bell: 1 = everything, 2 = only news about a company itself
     this.q("CREATE INDEX IF NOT EXISTS subs_hlc ON subs (hlc)");
     this.q("CREATE TABLE IF NOT EXISTS sent (id TEXT PRIMARY KEY, l TEXT NOT NULL, at INTEGER NOT NULL)");
+    try { this.q("ALTER TABLE subs ADD COLUMN w INTEGER NOT NULL DEFAULT 0"); } catch {} // 1 = the owner's limit warnings (Console → Limits)
     try { this.q("ALTER TABLE sent ADD COLUMN s INTEGER NOT NULL DEFAULT 0"); } catch {} // 1 = told with its summary
     this.q("CREATE TABLE IF NOT EXISTS jobs (job INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, ttl INTEGER NOT NULL, urgency TEXT NOT NULL, at INTEGER NOT NULL)");
     this.q("CREATE TABLE IF NOT EXISTS queue (q INTEGER PRIMARY KEY AUTOINCREMENT, sub TEXT NOT NULL, job INTEGER NOT NULL)");
@@ -129,7 +130,7 @@ export class Pusher {
       if (!pushHostOk(ep) || ep.length > 1000 || !/^[A-Za-z0-9_-]{80,100}$/.test(p) || !/^[A-Za-z0-9_-]{16,32}$/.test(a)) return out({ error: "bad subscription" }, 400);
       const id = b64u(await crypto.subtle.digest("SHA-256", enc.encode(ep)));
       const i = b.i ? 1 : 0, n = b.n ? 1 : 0, r = b.r ? 1 : 0, now = Date.now();
-      if (!i && !n && !r) { this.q("DELETE FROM subs WHERE id = ? AND x = 0", id); this.q("UPDATE subs SET i = 0, n = 0, r = 0, hlc = NULL WHERE id = ?", id); return out({ ok: true, off: true }); }
+      if (!i && !n && !r) { this.q("DELETE FROM subs WHERE id = ? AND x = 0 AND w = 0", id); this.q("UPDATE subs SET i = 0, n = 0, r = 0, hlc = NULL WHERE id = ?", id); return out({ ok: true, off: true }); }
       if (!this.q("SELECT 1 FROM subs WHERE id = ?", id).length && this.q("SELECT COUNT(*) AS c FROM subs")[0].c >= MAX_SUBS) return out({ error: "full" }, 503);
       this.q(`INSERT INTO subs (id, ep, p256, auth, i, n, r, hlc, created, touched) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET ep = excluded.ep, p256 = excluded.p256, auth = excluded.auth, i = excluded.i, n = excluded.n, r = excluded.r, hlc = excluded.hlc, touched = excluded.touched`,
@@ -148,8 +149,22 @@ export class Pusher {
       if (!pushHostOk(ep) || ep.length > 1000 || !/^[A-Za-z0-9_-]{80,100}$/.test(p) || !/^[A-Za-z0-9_-]{16,32}$/.test(a)) return out({ error: "bad subscription" }, 400);
       const id = b64u(await crypto.subtle.digest("SHA-256", enc.encode(ep))), now = Date.now();
       if (x) this.q("INSERT INTO subs (id, ep, p256, auth, x, created, touched) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET ep = excluded.ep, p256 = excluded.p256, auth = excluded.auth, x = excluded.x, touched = excluded.touched", id, ep, p, a, x, now, now);
-      else { this.q("UPDATE subs SET x = 0 WHERE id = ?", id); this.q("DELETE FROM subs WHERE id = ? AND i = 0 AND n = 0 AND r = 0", id); }
+      else { this.q("UPDATE subs SET x = 0 WHERE id = ?", id); this.q("DELETE FROM subs WHERE id = ? AND i = 0 AND n = 0 AND r = 0 AND w = 0", id); }
       return out({ ok: true, x });
+    }
+    // Limit warnings for the owner (26 Dec; only reached through /ai/limits, master key checked): {sub, w: 0 | 1}.
+    if (url.pathname === "/limit-sub") {
+      const s = b.sub || {}, ep = String(s.endpoint || ""), p = String(s.keys?.p256dh || ""), a = String(s.keys?.auth || "");
+      if (!pushHostOk(ep) || ep.length > 1000 || !/^[A-Za-z0-9_-]{80,100}$/.test(p) || !/^[A-Za-z0-9_-]{16,32}$/.test(a)) return out({ error: "bad subscription" }, 400);
+      const id = b64u(await crypto.subtle.digest("SHA-256", enc.encode(ep))), now = Date.now();
+      if (b.w) this.q("INSERT INTO subs (id, ep, p256, auth, w, created, touched) VALUES (?, ?, ?, ?, 1, ?, ?) ON CONFLICT(id) DO UPDATE SET ep = excluded.ep, p256 = excluded.p256, auth = excluded.auth, w = 1, touched = excluded.touched", id, ep, p, a, now, now);
+      else { this.q("UPDATE subs SET w = 0 WHERE id = ?", id); this.q("DELETE FROM subs WHERE id = ? AND i = 0 AND n = 0 AND r = 0 AND x = 0", id); }
+      return out({ ok: true, w: b.w ? 1 : 0 });
+    }
+    if (url.pathname === "/limits") { // one notification from the limits timer: {title, body, url, tag}
+      const queued = this.enqueue({ title: String(b.title || "").slice(0, 120), body: String(b.body || "").slice(0, 500), url: b.url, tag: b.tag, k: "w", ts: Date.now() }, "w = 1", [], 24 * 3600, "high");
+      if (queued) await this.drain();
+      return out({ queued });
     }
     // From Radar's timer: new matches [{name, title, w, a}] → one notification for "everything" and one for "about the company".
     if (url.pathname === "/radar") {

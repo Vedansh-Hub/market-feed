@@ -25,9 +25,9 @@ const TIMEOUT = 15e3;
 const BACK_DAYS = 92;           // owner: about three months of history
 const AI_BATCH = 20;            // releases per Haiku call
 const AI_PER_RUN = 60;          // releases judged per timer run (the backfill gets judged over a few hours)
-const AI_DAY_MAX = 4000;        // releases judged per day at most (cost guard; ~150/day normally)
+export const AI_DAY_MAX = 4000;        // releases judged per day at most (cost guard; ~150/day normally)
 export const PIB_MODEL = "claude-haiku-5-5";
-const SUM_DAY_MAX = 300;        // summaries per day at most (each = one PIB page read + one Haiku call)
+export const SUM_DAY_MAX = 300;        // summaries per day at most (each = one PIB page read + one Haiku call)
 const BRIEF_PER_RUN = 2;        // past days' briefs made per run once every release is judged
 import { TAGS, cleanTags } from "./tags.js";
 
@@ -199,7 +199,7 @@ export async function judgePib(client, rows, model = PIB_MODEL) {
 // Judge releases that have no answer yet, newest first, only the last AUTO_DAYS days (owner, 19 Dec: "do only for
 // last 7 days, and rest on request": older days are judged when a reader taps "Ask AI" on that day, judgeDay).
 const AUTO_DAYS = 7;
-const REQ_DAY_MAX = 40;         // older days judged on request, per day at most (cost guard)
+export const REQ_DAY_MAX = 40;         // older days judged on request, per day at most (cost guard)
 export async function judgePending(db, client, model = PIB_MODEL, today = istDay(new Date())) {
   const from = istDay(new Date(Date.parse(`${today}T12:00:00+05:30`) - (AUTO_DAYS - 1) * 864e5));
   const key = `pib_ai_${today}`;

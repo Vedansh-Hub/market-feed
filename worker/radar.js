@@ -307,7 +307,7 @@ export async function costs(db, env, t = new Date()) {
     sum: { today: add(td).usd, month: add(mo).usd, old: { today: slim(add(of(td, "old"))), month: slim(add(of(mo, "old"))) } }, src, base, days, price: PRICE,
     jobs: jobs(env).map(j => { const e = add(of(own, j.id)); return { ...j, today: slim(add(of(td, j.id))), month: slim(add(of(mo, j.id))), one: e.n && e.usd ? e.usd / e.n : null, runs: e.n, at: Math.max(0, ...of(own, j.id).map(r => r.at || 0)) || null }; }) };
 }
-const dayMax = env => +env?.RADAR_DAY_USD || DAY_USD;
+export const dayMax = env => +env?.RADAR_DAY_USD || DAY_USD;
 
 // Waiting stories → requests. Whole tens at once; fewer than ten wait for company, 30 minutes at most (owner, 22 Dec).
 // First in, first out (rowid), so what is left after whole tens has only just arrived: its 30 minutes start then.

@@ -105,6 +105,19 @@ export async function xStatus(env, db) {
     today, month, max: +env.X_POST_MAX || X_POST_MAX, usd: X_POST_USD, callback: redirectOf(env), recent };
 }
 
+// The credit left in the X developer account, in dollars (Console → Limits). Our own login first; if X wants the app's own
+// key for it, the secret X_BEARER_TOKEN. Throws X's reason when neither is accepted.
+export async function xCredit(env, db) {
+  await tables(db); if (!await getMeta(db, "x_auth")) throw new Error("X isn't connected");
+  let why = "", status = 0;
+  for (const token of [async () => (await accessToken(env, db)).access, env.X_BEARER_TOKEN && (async () => env.X_BEARER_TOKEN)].filter(Boolean)) try {
+    const r = await fetch(API + "usage/credits", { signal: AbortSignal.timeout(15e3), headers: { Authorization: "Bearer " + await token() } }), j = await r.json().catch(() => ({}));
+    if (r.ok && Number.isFinite(j?.data?.total_balance)) return { total: j.data.total_balance, prepaid: j.data.prepaid_balance, free: j.data.free_balance };
+    why = xError(j, r.status); status = r.status;
+  } catch (e) { why = e.message; status = e.status || 0; }
+  throw Object.assign(new Error(why), { status });
+}
+
 export async function xDisconnect(env, db) {
   await tables(db);
   const a = await getMeta(db, "x_auth");

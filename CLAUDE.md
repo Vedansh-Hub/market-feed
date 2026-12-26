@@ -302,6 +302,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Same day: group names 14.5 px ink (bigger than the pages), card 256 px wide and only as tall as the menu (scrollbar
   hidden); `#side>*{flex-shrink:0}` (the max-height flex column was squashing the group-name buttons). Light/dark switch
   `#themeBtn` in the header (docs/theme.js, own choice "theme:console", else the live page's "theme").
+- **Limits (26 Dec, owner: "a monitor on all these limits … I should have a note of it"; SIDE 31):** Console → System → Limits = worker/limits.js (one row per limit, credit, plan or end date; the header there explains a row) + docs/console-limits.js (`MKTLimits`).
+  **OWNER'S STANDING RULE: anything new on the site with a limit, cost cap, subscription or end date gets a row there, and remind the owner about it.** Sources: read (service's own number: GET hourly, X 6 h, domains daily via the registries' RDAP), counted by us, typed in by the owner (table `lim`, key "own").
+  Timer: minutes ending in 1 (`limitsTick`): changes → `lim_log` (a year), the phones that switched on "Warn me on this device" (push.js column `w`), Dashboard "Needs you", and /health only for rows with `stop` that are "out". Over Cloudflare's included amount = extra cost, never "stopped".
+  Claude: Anthropic lets no program read the credit left: the typed amount minus `ai_use` since; a refused call is noted by `apiClient` (`noteRefusal`; credit / spending limit / key) and clears itself at the next good answer. Speed limit = Anthropic's own answer headers.
+  Read-only secrets in Cloudflare: `CF_READ_TOKEN` (Account Analytics + Billing: Read), `GITHUB_READ_TOKEN` (Plan: Read), `X_BEARER_TOKEN` (only if X refuses our login for the credit); missing = the row says so. The account's number comes with each deploy (`--var CF_ACCOUNT_ID`).
+  UptimeRobot = worker/uptime.js + docs/console-uptime.js ("Review" thread). Test: check-limits.mjs (`page` = in a browser, 7 sizes).
 - **Backups (26 Dec, owner: daily + alert + practice restore + his own monthly download; SIDE 29):** worker/backup.js, in small steps from the minute timer after 2 AM IST: the whole main database + chat
   room + visitor numbers → private R2 bucket `mktflash-backups` (binding BACKUPS, added by deploy-worker.yml; no R2 = no backups, rest unchanged). Kept: 7 days, 8 weeks, 12 months (`keepCopies`). Every file is read
   back after saving; `manifest.json` comes last = the copy counts. New tables are copied by themselves; a new SECRET in `meta` must go into `NO_KEYS`. A watched table losing half its rows = /health problem + no old
@@ -1717,6 +1723,7 @@ node test/check-held.mjs      # a restart loses no held headline; /health sees w
 node --no-warnings test/check-backup.mjs # nightly backup and putting it back: same rows, no login keys, which copies stay (node:sqlite)
 node test/check-author.mjs    # author names: people only, from feed or article page to headline and Insights pick
 node test/check-share-credit.mjs # Playwright: what share pictures say on the live feed, Archive, Notebook, Insights
+node --no-warnings test/check-limits.mjs # Console → Limits: rows, warnings, stand-ins for each service; "page" = Playwright, 7 sizes
 node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)

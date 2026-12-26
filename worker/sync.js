@@ -15,8 +15,8 @@ const SCHEMA = "CREATE TABLE IF NOT EXISTS sync (k TEXT PRIMARY KEY, doc TEXT NO
 const MAX_BODY = 300_000;          // one upload (characters)
 const MAX_DOC = 1_500_000;         // a whole synced record (~2,000 bookmarks)
 const KEEP_DELETED_DAYS = 90;      // forgotten bookmarks are remembered this long, so old copies can't bring them back
-const NEW_PER_DAY = 2000;          // new sync codes a day from everybody together (var SYNC_NEW_DAY); a safety stop, not a target
-const FULL_AT = 3e9;               // all records together (characters): no new codes beyond this (the database holds 10 GB at most)
+export const NEW_PER_DAY = 2000;          // new sync codes a day from everybody together (var SYNC_NEW_DAY); a safety stop, not a target
+export const FULL_AT = 3e9;               // all records together (characters): no new codes beyond this (the database holds 10 GB at most)
 const UNUSED_DAYS = 365;           // a code no device has used for a year is deleted (owner, 25 Dec)
 const EMPTY_DAYS = 30;             // a code with nothing saved in it that was only used on its first day goes sooner (owner, 25 Dec)
 const TOUCH_EVERY = 7 * 864e5;     // a device that only reads still counts as use: noted at most once a week
@@ -109,7 +109,7 @@ async function roomForNew(db, now, max) {
 // "Are you human" (25 Dec, owner: look B, always shown): Cloudflare Turnstile, only when a NEW code is made. The page's
 // box gives a ticket (`h`, good for one use), Cloudflare says here whether it is real. Cloudflare not answering, or our
 // own key being wrong = let through: the daily limits still hold, and readers never pay for our mistake.
-export async function humanOk(secret, ticket, ask = fetch) {
+export async function humanOk(secret, ticket, ask = fetch, trouble = null) { // trouble(text) = our own key was refused (Console → Limits)
   if (typeof ticket !== "string" || !ticket || ticket.length > 2048) return false;
   try {
     const r = await ask("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", signal: AbortSignal.timeout(5000),
@@ -117,7 +117,7 @@ export async function humanOk(secret, ticket, ask = fetch) {
     const a = await r.json();
     if (a.success === true) return true;
     const ours = (a["error-codes"] || []).filter(x => /-input-secret$|^internal-error$/.test(x));
-    if (ours.length) { console.log("human check not usable:", ours.join()); return true; }
+    if (ours.length) { if (ours.some(x => /secret/.test(x))) trouble?.(ours.join()); console.log("human check not usable:", ours.join()); return true; }
     return false;
   } catch (e) { console.log("human check failed:", e.message); return true; }
 }

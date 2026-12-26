@@ -53,6 +53,7 @@ jobs:
           node test/check-radar.mjs
           node test/check-costs.mjs
           node test/check-lists.mjs
+          node --no-warnings test/check-limits.mjs
           node test/check-group.mjs
           node test/check-held.mjs
           node test/check-author.mjs
@@ -100,7 +101,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.175.0"   # exact Wrangler version (was "4" = whatever is newest)
-          command: deploy
+          command: deploy --var CF_ACCOUNT_ID:${{ secrets.CLOUDFLARE_ACCOUNT_ID }}   # for reading our own usage (Console → Limits)
       - name: No Cloudflare key yet
         if: env.HAS_KEY != 'true'
         run: echo "Skipped deploy - add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets."

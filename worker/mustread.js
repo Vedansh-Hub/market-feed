@@ -18,14 +18,14 @@ const UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"; // honest automated na
 const TIMEOUT = 10e3;
 export const READS_MODEL = "claude-opus-5-5";
 const RATE_PER_RUN = 4;     // pieces checked + rated per minute (≈ 40 new pieces a day; a backlog clears in minutes)
-const RATE_DAY_MAX = 600;   // cost guard: Opus scores a day at most (≈ $0.002 each at batch price; was 300 before the site sweep)
+export const RATE_DAY_MAX = 600;   // cost guard: Opus scores a day at most (≈ $0.002 each at batch price; was 300 before the site sweep)
 // The chain (owner, 20 Dec): whole-site pages → Haiku sifts titles → Opus scores (batch, half price) → Sonnet writes
 // 3-5 key points for every starred piece (batch). Hand-picked feed sources skip the Haiku step.
 export const SIFT_MODEL = "claude-haiku-5-5";
 export const BULLET_MODEL = "claude-sonnet-5-5";
-const SIFT_DAY_MAX = 2000;  // Haiku calls a day (≤40 titles each ≈ 80,000 titles; owner: "limit not necessary, I will add 100s of sources"; only a runaway guard)
+export const SIFT_DAY_MAX = 2000;  // Haiku calls a day (≤40 titles each ≈ 80,000 titles; owner: "limit not necessary, I will add 100s of sources"; only a runaway guard)
 const SIFT_SIZE = 40;       // titles per Haiku call
-const BULLET_DAY_MAX = 250; // Sonnet key-point sets a day
+export const BULLET_DAY_MAX = 250; // Sonnet key-point sets a day
 const PREP_PER_RUN = 6;     // article pages opened a minute (paywall check, opening text) before the batch
 const BATCH_MAX = 100;      // requests per batch
 const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored but never rated

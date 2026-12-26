@@ -9,18 +9,19 @@
 import { chatAnswer, adminAnswer, adminOk, memberHeaders, ChatRoom } from "./chat.js";
 export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
-import { syncAnswer, humanOk, syncTidy, syncProblem } from "./sync.js";
+import { syncAnswer, humanOk, syncTidy, syncProblem, NEW_PER_DAY, FULL_AT } from "./sync.js";
 import { cleanAuthor } from "./author.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
 import { siteCosts } from "./aijobs.js";
-import { tweetAnswer } from "./tweet.js";
-import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic } from "./xpost.js";
-import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
-import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer } from "./mustread.js";
+import { tweetAnswer, TWEET_MAX } from "./tweet.js";
+import { limitsAnswer, limitRows, readOutside, noteChanges, limitNote, limitsProblem, noteLimit, saveOwn } from "./limits.js";
+import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic, xCredit } from "./xpost.js";
+import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay, AI_DAY_MAX, SUM_DAY_MAX, REQ_DAY_MAX } from "./pib.js";
+import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer, RATE_DAY_MAX, SIFT_DAY_MAX, BULLET_DAY_MAX } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
-import { radarTick, radarAnswer, radarClient, PAGE as RADAR_PAGE } from "./radar.js";
+import { radarTick, radarAnswer, radarClient, spent as radarSpent, dayMax as radarDayMax, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
 import { LISTS, sectionOf, storyKey } from "./lists.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
@@ -369,7 +370,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "29 · 2026-12-26 (daily backup)"; // shown by /reads/status
+const SIDE = "30 · 2026-12-26 (limits)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1259,6 +1260,31 @@ const backupStores = env => [
   } })),
 ];
 
+// Console → Limits (owner, 26 Dec; worker/limits.js): what the other parts know about their own limits. A part that
+// doesn't answer is left out.
+async function limitParts(env) {
+  const db = d1(env.ARCHIVE), part = async f => { try { return await f(); } catch { return null; } };
+  const [rater_, push, health, x, dbBytes, backups, radar] = await Promise.all([
+    part(async () => env.RATER ? (await rater(env).fetch("https://rater/status")).json() : null),
+    part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
+    part(async () => (await toHub(env, new Request("https://hub/health"))).json()),
+    part(async () => env.X_CLIENT_ID ? xStatus(env, env.ARCHIVE) : null),
+    part(async () => (await env.ARCHIVE.prepare("SELECT 1").all()).meta.size_after),
+    part(async () => { if (!env.BACKUPS) return null; const s = await backupStatus(db, env.BACKUPS); return { bytes: s.copies.reduce((n, c) => n + c.bytes, 0), at: s.last?.at, problem: s.problem }; }),
+    part(async () => ({ used: (await radarSpent(db)).today, max: radarDayMax(env) })),
+  ]);
+  return { rater: rater_, push, health, x, dbBytes, backups, radar, caps: { reads: +env.READS_DAY_MAX || RATE_DAY_MAX, sift: +env.READS_SIFT_MAX || SIFT_DAY_MAX, points: +env.READS_POINTS_MAX || BULLET_DAY_MAX,
+    pib: AI_DAY_MAX, pibSum: SUM_DAY_MAX, pibReq: REQ_DAY_MAX, tweet: +env.AI_TWEET_MAX || TWEET_MAX, syncDay: +env.SYNC_NEW_DAY || NEW_PER_DAY, syncFull: FULL_AT } };
+}
+const limitsOutside = (env, force = false) => readOutside(env.ARCHIVE, env, { force, xCredit: env.X_CLIENT_ID ? () => xCredit(env, env.ARCHIVE) : null });
+async function limitsTick(env) {
+  await limitsOutside(env);
+  const say = await noteChanges(env.ARCHIVE, await limitRows(env.ARCHIVE, env, await limitParts(env)));
+  if (say.length && env.PUSH) await pusher(env).fetch("https://push/limits", { method: "POST", body: JSON.stringify(limitNote(say)) });
+  return say.length;
+}
+const TURNSTILE_NOTE = env => text => env.ARCHIVE && noteLimit(env.ARCHIVE, "no:turnstile", { text });
+
 // Force update (owner, 19 Dec): {page: time} in the archive D1's meta table, key "force".
 const FORCE_PAGES = ["all", "home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "radar"];
 const FORCE_CACHE = "https://edge-cache.mktflash.in/force";
@@ -1310,6 +1336,18 @@ async function aiAnswer(request, env, url) {
   if (url.pathname === "/ai/costs") {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     try { return out(await siteCosts(env.ARCHIVE, env)); } catch (e) { return out({ error: "The costs can't be added up right now: " + String(e.message || e).slice(0, 120) }, 502); }
+  }
+  // Limits (owner, 26 Dec; Console → System → Limits): GET = every row; POST {do: "check"} = ask the services now,
+  // {do: "bell", sub, on} = warnings on this device, or what the owner types in (worker/limits.js saveOwn).
+  if (url.pathname === "/ai/limits") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    if (request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      if (b.do === "bell") return env.PUSH ? pusher(env).fetch("https://push/limit-sub", { method: "POST", body: JSON.stringify({ sub: b.sub, w: b.on ? 1 : 0 }) }) : out({ error: "Notifications are not available right now." }, 503);
+      if (b.do === "check") await limitsOutside(env, true);
+      else { const r = await saveOwn(env.ARCHIVE, b); if (r.error) return out(r, 400); }
+    }
+    return out(await limitsAnswer(env.ARCHIVE, env, await limitParts(env)));
   }
   // Backups (owner, 26 Dec; Console → System → Backups): GET = list; POST {do: "now"} or {do: "link", id}.
   if (url.pathname === "/ai/backup") {
@@ -1544,7 +1582,7 @@ export default {
       if (env.STATS) {
         if (bulk === "archive") {
           let say = await archiveGate(env, home, request.cf, false);
-          if (say === "human" && await humanOk(env.TURNSTILE_SECRET, url.searchParams.get("h"))) say = await archiveGate(env, home, request.cf, true);
+          if (say === "human" && await humanOk(env.TURNSTILE_SECRET, url.searchParams.get("h"), fetch, TURNSTILE_NOTE(env))) say = await archiveGate(env, home, request.cf, true);
           const no = (status, o) => stamp(new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }), origin);
           if (say === "human") return no(403, { error: "One quick check first.", why: "human", site: env.HUMAN_SITE || HUMAN_SITE });
           if (say === "capped") return no(429, { error: "Daily Archive limit reached. Please try again tomorrow.", why: "today" });
@@ -1561,6 +1599,9 @@ export default {
       if (p) { h.ok = false; h.problems.push(p); }
       const b = env.ARCHIVE && env.BACKUPS ? await backupProblem(d1(env.ARCHIVE)).catch(() => null) : null;
       if (b) { h.ok = false; h.problems.push(b); }
+      const l = env.ARCHIVE ? await limitsProblem(env.ARCHIVE).catch(() => null) : null; // a limit that stops part of the site (worker/limits.js)
+      if (l) { h.ok = false; h.problems.push(l); }
+      if (env.ARCHIVE && /uptimerobot/i.test(request.headers.get("User-Agent") || "")) ctx.waitUntil(noteLimit(env.ARCHIVE, "watchdog", 1)); // the watchdog itself is awake
       return stamp(new Response(JSON.stringify(h, null, 1), { status: h.ok ? 200 : 503, headers: { "Content-Type": "application/json; charset=utf-8" } }), origin);
     }
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
@@ -1688,7 +1729,7 @@ export default {
       try {
         const site = env.HUMAN_SITE || HUMAN_SITE;
         const res = await syncAnswer(d1(env.ARCHIVE), request, url, { newPerDay: +env.SYNC_NEW_DAY || undefined,
-          human: site && env.TURNSTILE_SECRET ? { site, ok: ticket => humanOk(env.TURNSTILE_SECRET, ticket) } : null,
+          human: site && env.TURNSTILE_SECRET ? { site, ok: ticket => humanOk(env.TURNSTILE_SECRET, ticket, fetch, TURNSTILE_NOTE(env)) } : null,
           // A small allowance of NEW codes per home a day (phone networks put many people behind one address). Stats down = allowed.
           mayCreate: env.STATS ? async () => {
             const n = await guardCount(env, homeOf(ip), "sync", request.cf).catch(() => 0);
@@ -1821,6 +1862,9 @@ export default {
     // Backup (owner, 26 Dec): one copy of everything a night, in small steps (worker/backup.js). Var BACKUP_OFF = "1" stops it.
     if (env.ARCHIVE && env.BACKUPS && env.BACKUP_OFF !== "1")
       ctx.waitUntil(backupTick(d1(env.ARCHIVE), env.BACKUPS, backupStores(env)).then(l => { if (l) console.log("backup:", JSON.stringify(l)); }).catch(e => console.log("backup failed:", e.message)));
+    // Limits (owner, 26 Dec): every 10 minutes, is anything running low, used up or ended? (worker/limits.js)
+    if (env.ARCHIVE && minute % 10 === 1)
+      ctx.waitUntil(limitsTick(env).then(n => { if (n) console.log("limits changed:", n); }).catch(e => console.log("limits failed:", e.message)));
     // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.
     if (env.ARCHIVE && env.X_CLIENT_ID)
       ctx.waitUntil(xQueueTick(env, env.ARCHIVE, event.scheduledTime).then(l => { if (l && (l.posted || l.error)) console.log("x queue:", JSON.stringify(l)); }).catch(e => console.log("x queue failed:", e.message)));
