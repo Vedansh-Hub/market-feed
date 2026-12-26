@@ -3,7 +3,7 @@
 // node test/check-limits.mjs [page] [folder for pictures]
 import { DatabaseSync } from "node:sqlite";
 import { readFile } from "node:fs/promises";
-import { limitRows, readOutside, noteChanges, limitNote, limitsProblem, limitsAnswer, saveOwn, refusal, noteRefusal, noteSpeed, planMonth, endRow, limitsReset } from "../worker/limits.js";
+import { limitRows, readOutside, noteChanges, limitNote, limitsProblem, limitsAnswer, saveOwn, refusal, noteRefusal, noteSpeed, planMonth, endRow, limitsReset, limitKeys } from "../worker/limits.js";
 import { meterUse } from "../worker/aicost.js";
 import { apiClient } from "../worker/rate.js";
 let bad = 0; const ok = (c, t) => { console.log((c ? "ok   " : "FAIL ") + t); if (!c) bad++; };
@@ -45,6 +45,7 @@ ok(R("dom:mktflash.in").s === "ok" && /2029/.test(R("dom:mktflash.in").text) && 
 ok(R("x:credit").left === 9.5 && /633/.test(R("x:credit").text) && R("web:up").s === "ok", "X credit and the website");
 ok(R("cap:search").s === "out" && R("cap:tag").s === "low" && !R("cap:tag").bell && R("cap:reads").s === "low" && R("cap:reads").used === 480 && R("cap:rate").s === "ok", "our own daily limits");
 ok(!JSON.stringify(await limitsAnswer(db, env, parts, now)).includes("secret-"), "no key is ever sent to the page");
+ok(!/secret-|\d{4}/.test(JSON.stringify(await limitKeys(db, env))) && (await limitKeys(db, {})).cloudflare === "missing", "the open status says only whether each key works");
 
 const n0 = asked.length; await readOutside(db, env, { now: now + 6e5 }); ok(asked.length === n0, "asked again only after an hour");
 cfDown = true; web = 503; for (let i = 1; i <= 3; i++) await readOutside(db, env, { now: now + 36e5 + i * 6e5 }); R = await rows(env, now + 36e5 + 18e5);

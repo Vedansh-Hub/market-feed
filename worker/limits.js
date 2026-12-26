@@ -123,6 +123,12 @@ export async function readOutside(db, env, { now = Date.now(), xCredit = null, f
   }));
 }
 
+// For /reads/status, open to everyone, so no numbers: is each key saved, and does its service answer?
+export async function limitKeys(db, env) {
+  const L = await load(db), say = (has, k) => !has ? "missing" : L["err:" + k] ? "refused " + (L["err:" + k].v.status || "") : L[k] ? "works" : "not asked yet";
+  return { cloudflare: say(env.CF_READ_TOKEN, "cf"), billing: L.cf ? (L.cf.v.plans ? "works" : "not readable") : "-", github: say(env.GITHUB_READ_TOKEN, "gh"), x: say(env.X_CLIENT_ID, "x") };
+}
+
 // ---------- The rows ----------
 const date = t => new Date(t).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 const usd = n => "$" + (n >= 100 ? Math.round(n) : n.toFixed(2));
