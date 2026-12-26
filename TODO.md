@@ -51,7 +51,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
   Cloudflare's server, gives visits / page views but not truly unique people.
   Until then: Cloudflare dashboard → mktflash.in → Analytics & Logs → Traffic → "Unique visitors" (rough:
   counts internet addresses, not people; includes UptimeRobot and GitHub checks).
-- **4.9** (owner) Check the second UptimeRobot monitor points at https://api.mktflash.in/health
+- ~~**4.9** (owner) Check the second UptimeRobot monitor points at https://api.mktflash.in/health~~ ✅ confirmed 26 Dec
 - **4.10** (IN PROGRESS 20 Dec, "Migration to Cloudflare" thread) Move page hosting from GitHub Pages to Cloudflare Pages (some Indian internet providers block GitHub Pages: the owner's laptop on one provider couldn't open mktflash.in on 18 Dec while api.mktflash.in worked). Test address first (mktflash.pages.dev, open it on the blocked connection), then the owner adds mktflash.in as a custom domain in the Cloudflare dashboard; undo = put back the 4 GitHub A records.
 
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")

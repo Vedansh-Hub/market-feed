@@ -11,6 +11,7 @@ export { ChatRoom };
 import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./archive.js";
 import { syncAnswer, humanOk, syncTidy, syncProblem, NEW_PER_DAY, FULL_AT } from "./sync.js";
 import { cleanAuthor } from "./author.js";
+import { uptimeStatus } from "./uptime.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
@@ -370,7 +371,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "30 · 2026-12-26 (limits)"; // shown by /reads/status
+const SIDE = "31 · 2026-12-26 (limits)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1349,6 +1350,11 @@ async function aiAnswer(request, env, url) {
     }
     return out(await limitsAnswer(env.ARCHIVE, env, await limitParts(env)));
   }
+  // UptimeRobot's view of our two addresses (owner, 26 Dec; Console → Limits): worker/uptime.js, secret UPTIMEROBOT_KEY.
+  if (url.pathname === "/ai/uptime") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    return out(await uptimeStatus(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY));
+  }
   // Backups (owner, 26 Dec; Console → System → Backups): GET = list; POST {do: "now"} or {do: "link", id}.
   if (url.pathname === "/ai/backup") {
     if (!env.ARCHIVE || !env.BACKUPS) return out({ error: "Backups are not switched on yet." }, 503);
@@ -1672,7 +1678,7 @@ export default {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
-          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
+          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = env.UPTIMEROBOT_KEY ? "on" : "off"; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
           try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
           return stamp(json(JSON.stringify(st)), origin);
