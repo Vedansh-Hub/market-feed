@@ -20,6 +20,7 @@ const PRIVATE = /^(sync|chat_|meta$|x_)/;
 const tables = (await q("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")).map(r => r.name)
   .filter(n => !/^(sqlite_|_cf_|search)/.test(n));
 let raw = 0, packed = 0;
+if (!process.argv.includes("--backups"))
 for (const t of tables) {
   const cols = (await q(`SELECT name FROM pragma_table_info('${t}')`)).map(r => r.name);
   const len = cols.map(c => `COALESCE(LENGTH(CAST("${c}" AS BLOB)), 0)`).join(" + ");
@@ -60,3 +61,8 @@ try {
 // The backups' storage (R2): switched on, and may our key use it?
 try { console.log("\nR2:", (await call(`/accounts/${acc}/r2/buckets`)).result.buckets.map(b => b.name).join(", ") || "no buckets yet"); }
 catch (e) { console.log("\nR2: not usable yet:", e.message); }
+try {
+  const l = (await call(`/accounts/${acc}/r2/buckets/mktflash-backups/objects?per_page=1000`)).result;
+  console.log("Backup files:", l.length, l.slice(-12).map(o => `${o.key} ${mb(+o.size).trim()}`).join(" | "));
+  for (const r of await q("SELECT k, substr(v, 1, 700) AS v FROM meta WHERE k IN ('backup_run', 'backup_err', 'backup_last', 'backup_since')")) console.log(r.k, r.v);
+} catch (e) { console.log("Backups:", e.message); }
