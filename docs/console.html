@@ -397,6 +397,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
 <nav id="bnav" hidden aria-label="Console groups"></nav>
 <div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><div class="jtop"><input id="jq" type="search" placeholder="Search pages…" autocomplete="off" aria-label="Jump to"><button type="button" id="jumpX" title="Close" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="jl" id="jl"></div></div></div>
 <script src="console-costs.js"></script>
+<script src="console-uptime.js"></script>
 <script src="console-limits.js"></script>
 <script>
   history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console") + location.hash);
@@ -1016,7 +1017,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
       else if (view === "radar") { data = { rows: [], ...(await callAi("radar/profiles", {})) }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
-      else if (view === "limits") { limInfo = await callAi("limits"); data = { rows: [] }; if (auto && MKTLimits.busy()) return; }
+      else if (view === "limits") { const [li, up] = await Promise.all([callAi("limits"), callAi("uptime").catch(() => null)]); limInfo = li; data = { rows: [], up }; if (auto && MKTLimits.busy()) return; }
       else if (view === "backups") { bkInfo = await callAi("backup"); data = { rows: [], b: bkInfo }; }
       else if (view === "xacct") { data = { rows: [], x: await callAi("x/status") }; }
       else if (view === "xqueue") { const q = await callAi("x/queue"); if (auto && data?.q && JSON.stringify(q) === JSON.stringify(data.q)) return; data = { rows: [], q }; (q.open || []).filter(r => r.draw).forEach(qDraw); } // the minute refresh with nothing new = no redraw
@@ -1061,7 +1062,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (view === "stats") { $("#app").innerHTML = statsHtml(); return; }
     if (view === "visitors") { $("#app").innerHTML = visitorsHtml(); return; }
     if (view === "vdays") { $("#app").innerHTML = vdaysHtml(); return; }
-    if (view === "limits") { if (limInfo) MKTLimits.show($("#app"), limInfo, { call: b => callAi("limits", b), got: l => { limInfo = l; paintSide(); }, api: AI_API.replace(/ai\/$/, "") }); else $("#app").innerHTML = `<div class="empty">Looking at every limit…</div>`; return; }
+    if (view === "limits") { if (limInfo) MKTLimits.show($("#app"), limInfo, { call: b => callAi("limits", b), up: data.up, got: l => { limInfo = l; paintSide(); }, api: AI_API.replace(/ai\/$/, "") }); else $("#app").innerHTML = `<div class="empty">Looking at every limit…</div>`; return; }
     if (view === "cost") { if (data.cost) MKTCosts.show($("#app"), data.cost); else $("#app").innerHTML = `<div class="empty">Adding up the costs…</div>`; return; }
     const c = counts;
     const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length || undefined : undefined };

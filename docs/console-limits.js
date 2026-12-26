@@ -1,6 +1,6 @@
 // Console → System → Limits (owner, 26 Dec): every limit, credit, plan and end date the site depends on, one card per service.
 // Data: GET /ai/limits (worker/limits.js, where a new limit gets its row). This file only draws it.
-// MKTLimits.show(element, answer, { call(body) → answer, got(answer), api }) · .busy() = the owner is typing here · .name(row)
+// MKTLimits.show(element, answer, { call(body) → answer, got(answer), api, up = GET /ai/uptime }) · .busy() = the owner is typing here · .name(row)
 (() => {
   const css = `
 .lm{padding:6px 20px 30px;font-variant-numeric:tabular-nums}
@@ -82,7 +82,7 @@
     el.innerHTML = `<div class="lm"><div class="top"><div class="sum">${out.length ? `<span class="bad">${out.length} stopped or used up</span>${low.length ? `, ${low.length} running low` : ""}` : low.length ? `${low.length} running low, nothing has stopped` : "Everything is within its limits"}
         <small>${msg && !msg.includes("|") ? esc(msg) : `Checked ${D.checked ? esc(when(D.checked)) : "for the first time in a few minutes"}, every 10 minutes by itself`}</small></div>
       <div class="btns"><button type="button" data-lm="check"${dis}>${working === "check" ? "Asking them…" : "Check now"}</button><button type="button" data-lm="bell" aria-pressed="${bellOn()}"${dis}>${bellOn() ? "Warnings on this device: on" : "Warn me on this device"}</button></div></div>
-      <div class="cols">${[...by].map(([s, x]) => card(s, x)).join("")}</div>
+      <div class="cols">${window.MKTUptime ? MKTUptime.html(A.up) : ""}${[...by].map(([s, x]) => card(s, x)).join("")}</div>
       ${todo.length ? `<h2>To read the exact numbers</h2><p>Each key is made once and can only read. Never send one in a chat: it goes straight into Cloudflare.</p>${todo.map(k => `<details class="cd"><summary class="ch">${esc(SETUP[k][0])}</summary><ol>${SETUP[k][1]}</ol></details>`).join("")}` : ""}
       <h2>What only you know</h2><p>For the things no service tells a program.</p>
       <div class="cd"><form data-lm="credit"><b>Claude credit<small>Type in what <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">Claude's billing page</a> shows now, and again after each top-up. Our spending is taken off from there.</small></b><label>Credit now, $<input name="usd" inputmode="decimal" autocomplete="off" placeholder="45.20"></label><button class="main"${dis}>Save</button><button type="button" data-lm="auto"${dis}>It tops up by itself</button>${er("credit")}</form>
