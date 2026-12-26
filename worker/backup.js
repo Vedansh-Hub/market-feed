@@ -18,7 +18,7 @@ const LATE_H = 30;                                   // /health: no complete cop
 const GIVE_UP_MS = 20 * 36e5;                        // a copy that isn't done by then is thrown away and started again
 // Left out: login keys and one-time tickets (a copy must never let anyone post to X), pictures waiting in the X queue
 // (deleted within days), the search index (made again from the headlines).
-const NO_KEYS = ["x_auth", "x_oauth_pending", "backup_run", "backup_ticket"];
+const NO_KEYS = ["x_auth", "x_oauth_pending", "backup_run", "backup_ticket", "checkup_key"];
 const NO_TABLES = /^(sqlite_|_cf_|d1_|x_qpic$|search_)/;
 // If one of these loses half its rows from one copy to the next, something is wrong: say so and delete no old copies.
 const WATCHED = ["main.items", "main.sync", "main.reads", "main.pib", "main.alt", "main.ai_teach", "main.chat_codes", "main.radar_story", "main.radar_match"];

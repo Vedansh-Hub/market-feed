@@ -1,0 +1,28 @@
+name: Save checkup report
+
+# Started by tools/checkup/send.mjs: puts the weekly checkup's report, already locked, into the database for Console → Checkups.
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Day of the report, YYYY-MM-DD
+        required: true
+      sealed:
+        description: The locked report (made by tools/checkup/send.mjs)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/checkup/save.mjs
+        env:
+          DAY: ${{ inputs.day }}
+          SEALED: ${{ inputs.sealed }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
