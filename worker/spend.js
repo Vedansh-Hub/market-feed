@@ -1,4 +1,4 @@
-// Spending (owner, 26 Dec: "I should also see those spendings … and what limits I have set on each of those"; Console → Limits, top).
+// Spending (owner, 26 Dec: "I should also see those spendings … and what limits I have set on each of those"; Console → System → Spending).
 // One row per service we pay: this month so far, what the month will come to, and every limit that is set there.
 //   how    read (the service's own number) | count (counted by us) | typed (the owner typed it in)
 //   caps   [{ t, s }]  s: stop (the service stops there) | mail (only an email) | none

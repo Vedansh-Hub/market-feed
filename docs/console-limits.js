@@ -1,7 +1,8 @@
-// Console → System → Limits (owner, 26 Dec): every limit, credit, plan and end date the site depends on, one card per service.
-// On top: what each service costs and the limits set there (worker/spend.js; owner, 26 Dec).
+// Two pages of the Console's System group (owner, 26 Dec), both from the same answer:
+// Limits = every limit, credit, plan and end date the site depends on, one card per service.
+// Spending = what each service costs and the limits set there (worker/spend.js).
 // Data: GET /ai/limits (worker/limits.js, where a new limit gets its row). This file only draws it.
-// MKTLimits.show(element, answer, { call(body) → answer, got(answer), api, up = GET /ai/uptime }) · .busy() = the owner is typing here · .name(row)
+// MKTLimits.show(element, answer, { call(body) → answer, got(answer), api, up = GET /ai/uptime, page: "limits" | "spending" }) · .busy() = the owner is typing here · .name(row)
 (() => {
   const css = `
 .lm{padding:6px 20px 30px;font-variant-numeric:tabular-nums}
@@ -48,7 +49,7 @@
   const CLS = { ok: "g", low: "a", out: "r", wait: "n", info: "n" }, NAME = { out: "Stopped or used up", low: "Running low" };
   const HOW = { read: "read from the service", count: "counted by us", typed: "from what you typed in" };
   const name = r => /^(cap|own|dom):/.test(r.id) ? r.name : `${r.svc.replace(/ \(.*| and the website/, "")}: ${r.name}`;
-  let el, D, A, msg = "", working = "", editing = null, priceOf = ""; // priceOf: a domain whose price is being typed in
+  let el, D, A, msg = "", working = "", editing = null, priceOf = "", page = "limits"; // priceOf: a domain whose price is being typed in
   const typing = () => !!el?.isConnected && (el.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName) || [...el.querySelectorAll("form input")].some(i => i.value !== i.defaultValue));
 
   function row(r, said) {
@@ -69,7 +70,7 @@
     const line = r => `<div class="sr"><div class="sn">${esc(r.name)}<small>${esc(r.text)}. ${r.ask ? `<button type="button" class="lnk" data-lm="price" data-id="${esc(r.ask)}">Type in the price</button>` : r.mine ? `<button type="button" class="lnk" data-lm="edit" data-id="${esc(r.mine)}">Change</button>` : SRC[r.how] + "."}</small></div>
       <div class="m"><small>So far</small>${r.ask ? "?" : cash(r.so)}</div><div class="m"><small>Whole month</small>${r.ask ? "?" : cash(r.month)}</div>
       <div class="cp">${r.caps.map(c => `<span class="${c.s}">${esc(c.t)}</span>`).join("") || (r.fixed || r.ask ? `<span class="none">Fixed price</span>` : "")}${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Change it there ↗</a>` : ""}</div></div>`;
-    return `<section class="cd sp"><div class="ch">Spending<span class="cc"><button type="button" data-lm="cur" data-id="rs" aria-pressed="${cur === "rs"}">₹</button><button type="button" data-lm="cur" data-id="$" aria-pressed="${cur === "$"}">$</button></span></div>
+    return `<section class="cd sp"><div class="ch">What each service costs<span class="cc"><button type="button" data-lm="cur" data-id="rs" aria-pressed="${cur === "rs"}">₹</button><button type="button" data-lm="cur" data-id="$" aria-pressed="${cur === "$"}">$</button></span></div>
       <div class="big"><div><b>${cash(S.so)}</b>this month so far</div><div><b>${cash(S.month)}</b>expected this month</div><div><b>${cash(S.usual * 12)}</b>a year at today's pace</div></div>
       <div class="sr hd"><div>Paid to</div><div class="m">So far</div><div class="m">Whole month</div><div>Limit or alert set there</div></div>${S.rows.map(line).join("")}
       <div class="lr"><div class="t" style="margin:0">Before tax, at ₹${S.rs} a dollar.${missing ? ` ${missing === 1 ? "One price is" : missing + " prices are"} still missing in the sum.` : ""} Yearly prices are spread over the months. Cloudflare's month runs from the 16th to the 16th.</div></div>
@@ -104,16 +105,24 @@
     for (const r of l) if (!(r.id === "own:dog" && r.s === "ok" && A.up?.on && !A.up.error)) by.set(r.svc, [...(by.get(r.svc) || []), r]);
     const xBad = l.some(r => r.id === "x:credit" && r.s === "wait" && /didn't/.test(r.text)), todo = [!D.keys.cf && "cf", !D.keys.gh && "gh", xBad && "x"].filter(Boolean), e = editing ? (own.dates || []).find(d => d.id === editing) : null;
     const er = f => `<div class="er" role="alert">${working === "" && msg.startsWith(f + "|") ? esc(msg.slice(f.length + 1)) : ""}</div>`;
-    el.innerHTML = `<div class="lm"><div class="top"><div class="sum">${out.length ? `<span class="bad">${out.length} stopped or used up</span>${low.length ? `, ${low.length} running low` : ""}` : low.length ? `${low.length} running low, nothing has stopped` : "Everything is within its limits"}
-        <small>${msg && !msg.includes("|") ? esc(msg) : `Checked ${D.checked ? esc(when(D.checked)) : "for the first time in a few minutes"}, every 10 minutes by itself`}</small></div>
-      <div class="btns"><button type="button" data-lm="check"${dis}>${working === "check" ? "Asking them…" : "Check now"}</button><button type="button" data-lm="bell" aria-pressed="${bellOn()}"${dis}>${bellOn() ? "Warnings on this device: on" : "Warn me on this device"}</button></div></div>
+    const dateForm = `<form data-lm="date"><b>${e ? "Change this one" : "Add a subscription, a yearly price or an end date"}<small>With a price it counts in your spending. With a date you are warned 30 days before. Example: Claude plan, a domain, a licence.</small></b><label class="wd">Name<input name="name" maxlength="60" autocomplete="off" value="${esc(e?.name || priceOf)}"></label><label>Price<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(e?.amt ?? "")}"></label><label>In<select name="cur"><option value="₹">₹</option><option value="$"${e?.cur === "$" ? " selected" : ""}>$</option></select></label><label>Paid every<select name="every">${[[1, "month"], [12, "year"], [24, "2 years"], [36, "3 years"]].map(([n, t]) => `<option value="${n}"${n === (e?.every || (priceOf === "mktflash.in" ? 36 : 12)) ? " selected" : ""}>${t}</option>`).join("")}</select></label><label>Ends or renews (optional)<input name="end" type="date" value="${esc(e?.end || "")}"></label><label class="wd">What stops then (optional)<input name="note" maxlength="160" autocomplete="off" value="${esc(e?.note || "")}"></label><button class="${e || priceOf ? "main" : ""}"${dis}>${e || priceOf ? "Save" : "Add"}</button>${e ? `<button type="button" data-lm="drop" data-id="${esc(e.id)}">Remove</button>` : ""}${e || priceOf ? `<button type="button" data-lm="stop">Cancel</button>` : ""}${er("date")}</form>`;
+    const note = msg && !msg.includes("|") ? esc(msg) : "", checked = `Checked ${D.checked ? esc(when(D.checked)) : "for the first time in a few minutes"}, every 10 minutes by itself`, check = `<button type="button" data-lm="check"${dis}>${working === "check" ? "Asking them…" : "Check now"}</button>`;
+    if (page === "spending") {
+      el.innerHTML = `<div class="lm"><div class="top"><div class="sum"><small>${note || checked}</small></div><div class="btns">${check}</div></div>
       ${spending()}
+      <h2>What only you know</h2><p>For the prices and limits no service tells a program.</p>
+      <div class="cd">${dateForm}
+        <form data-lm="months"><b>Limits you have set at each service<small>Monthly, in dollars, as they stand there. Empty = none. Typing one here doesn't set it there: it is shown above and you are warned near it. The bank's limit = the largest automatic payment your bank lets Cloudflare take.</small></b>${[["site", "Claude, whole site", own.siteMonth], ["radar", "Claude, Radar", own.radarMonth], ["cfAlert", "Cloudflare, email alert", (own.caps || { cfAlert: 10 }).cfAlert], ["cfBank", "Bank's limit per payment", own.caps?.cfBank], ["gh", "GitHub, budget", own.caps?.gh], ["x", "X, spending limit", own.caps?.x]].map(([k, t, v]) => `<label>${t}, $<input name="${k}" inputmode="decimal" autocomplete="off" value="${esc(v ?? "")}"></label>`).join("")}<button${dis}>Save</button>${er("months")}</form></div></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="lm"><div class="top"><div class="sum">${out.length ? `<span class="bad">${out.length} stopped or used up</span>${low.length ? `, ${low.length} running low` : ""}` : low.length ? `${low.length} running low, nothing has stopped` : "Everything is within its limits"}
+        <small>${note || checked}</small></div>
+      <div class="btns">${check}<button type="button" data-lm="bell" aria-pressed="${bellOn()}"${dis}>${bellOn() ? "Warnings on this device: on" : "Warn me on this device"}</button></div></div>
       <div class="cols">${window.MKTUptime ? MKTUptime.html(A.up) : ""}${[...by].map(([s, x]) => card(s, x)).join("")}</div>
       ${todo.length ? `<h2>To read the exact numbers</h2><p>Each key is made once and can only read. Never send one in a chat: it goes straight into Cloudflare.</p>${todo.map(k => `<details class="cd"><summary class="ch">${esc(SETUP[k][0])}</summary><ol>${SETUP[k][1]}</ol></details>`).join("")}` : ""}
       <h2>What only you know</h2><p>For the things no service tells a program.</p>
       <div class="cd"><form data-lm="credit"><b>Claude credit<small>Type in what <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener noreferrer" style="color:var(--blue)">Claude's billing page</a> shows now, and again after each top-up. Our spending is taken off from there.</small></b><label>Credit now, $<input name="usd" inputmode="decimal" autocomplete="off" placeholder="45.20"></label><button class="main"${dis}>Save</button><button type="button" data-lm="auto"${dis}>It tops up by itself</button>${er("credit")}</form>
-        <form data-lm="months"><b>Limits you have set at each service<small>Monthly, in dollars, as they stand there. Empty = none. Typing one here doesn't set it there: it is shown under Spending and you are warned near it. The bank's limit = the largest automatic payment your bank lets Cloudflare take.</small></b>${[["site", "Claude, whole site", own.siteMonth], ["radar", "Claude, Radar", own.radarMonth], ["cfAlert", "Cloudflare, email alert", (own.caps || { cfAlert: 10 }).cfAlert], ["cfBank", "Bank's limit per payment", own.caps?.cfBank], ["gh", "GitHub, budget", own.caps?.gh], ["x", "X, spending limit", own.caps?.x]].map(([k, t, v]) => `<label>${t}, $<input name="${k}" inputmode="decimal" autocomplete="off" value="${esc(v ?? "")}"></label>`).join("")}<button${dis}>Save</button>${er("months")}</form>
-        <form data-lm="date"><b>${e ? "Change this one" : "Add a subscription, a yearly price or an end date"}<small>With a price it counts in Spending. With a date you are warned 30 days before. Example: Claude plan, a domain, a licence.</small></b><label class="wd">Name<input name="name" maxlength="60" autocomplete="off" value="${esc(e?.name || priceOf)}"></label><label>Price<input name="amt" inputmode="decimal" autocomplete="off" value="${esc(e?.amt ?? "")}"></label><label>In<select name="cur"><option value="₹">₹</option><option value="$"${e?.cur === "$" ? " selected" : ""}>$</option></select></label><label>Paid every<select name="every">${[[1, "month"], [12, "year"], [24, "2 years"], [36, "3 years"]].map(([n, t]) => `<option value="${n}"${n === (e?.every || (priceOf === "mktflash.in" ? 36 : 12)) ? " selected" : ""}>${t}</option>`).join("")}</select></label><label>Ends or renews (optional)<input name="end" type="date" value="${esc(e?.end || "")}"></label><label class="wd">What stops then (optional)<input name="note" maxlength="160" autocomplete="off" value="${esc(e?.note || "")}"></label><button class="${e || priceOf ? "main" : ""}"${dis}>${e || priceOf ? "Save" : "Add"}</button>${e ? `<button type="button" data-lm="drop" data-id="${esc(e.id)}">Remove</button>` : ""}${e || priceOf ? `<button type="button" data-lm="stop">Cancel</button>` : ""}${er("date")}</form></div>
+        ${dateForm}</div>
       <h2>What happened</h2><p>Every time something ran low, stopped or came back. Kept for a year.</p>
       <div class="cd">${D.log.length ? D.log.map(h => `<div class="h"><time>${esc(when(h.at))}</time><span><b class="${h.s === "out" ? "bad" : h.s === "ok" ? "ok" : ""}">${h.s === "out" ? "Stopped or used up" : h.s === "low" ? "Running low" : "Fine again"}</b> · ${esc(h.name)}<small>${esc(h.text)}</small></span></div>`).join("") : `<div class="lr"><div class="t" style="margin-left:0">Nothing yet.</div></div>`}</div></div>`;
   }
@@ -133,5 +142,5 @@
       else { editing = k === "edit" ? b.dataset.id : null; priceOf = k === "price" ? b.dataset.id : ""; paint(); if (editing || priceOf) { const i = el.querySelector("form[data-lm=date] [name=amt]"); i.scrollIntoView({ block: "center" }); i.focus(); } } });
     el.addEventListener("toggle", e => { if (e.target.matches?.("[data-lm-ours]")) store("limOpen", e.target.open ? "1" : "0"); }, true);
   }
-  window.MKTLimits = { show(x, d, api) { const first = el !== x; el = x; D = d; A = api; if (first) wire(); paint(); }, busy: typing, name };
+  window.MKTLimits = { show(x, d, api) { const first = el !== x; if (api.page !== page) { page = api.page; msg = ""; editing = null; priceOf = ""; } el = x; D = d; A = api; if (first) wire(); paint(); }, busy: typing, name };
 })();
