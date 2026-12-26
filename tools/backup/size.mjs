@@ -56,3 +56,7 @@ try {
   console.log("\nSeparate stores:");
   for (const g of j.data.viewer.accounts[0].durableObjectsSqlStorageGroups) console.log((names[g.dimensions.namespaceId] || "?").padEnd(14), mb(g.max.storedBytes));
 } catch (e) { console.log("\nSeparate stores: not readable:", e.message); }
+
+// The backups' storage (R2): switched on, and may our key use it?
+try { console.log("\nR2:", (await call(`/accounts/${acc}/r2/buckets`)).result.buckets.map(b => b.name).join(", ") || "no buckets yet"); }
+catch (e) { console.log("\nR2: not usable yet:", e.message); }
