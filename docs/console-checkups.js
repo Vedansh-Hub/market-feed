@@ -16,7 +16,7 @@
     }
     return h + (list ? "</ul>" : "");
   }
-  const html = l => `<div class="bar"><span>Every Saturday around 10:36 AM IST, Claude looks over the site, the feeds, the AI and the week's changes. It changes nothing by itself: to have something from a report done, write it in the "Review" thread.</span></div>`
+  const html = l => `<div class="bar"><span>Every Saturday around 10:36 AM IST, Claude looks over the site, the feeds, the AI and the week's changes. It changes nothing by itself: to have something from a report done, write it in the project chat.</span></div>`
     + (l.length ? l.map((r, i) => `<details class="ck"${i ? "" : " open"} data-day="${esc(r.day)}"><summary><i class="${r.bad && !r.title ? "bad" : r.state === "look" ? "look" : ""}"></i><b>${day(r.day)}</b><span>${r.bad && !r.title ? "This report couldn't be opened." : esc(r.title)}</span></summary><div class="bd">${text(r.text)}</div></details>`).join("") : `<div class="empty">No reports yet.</div>`);
   // Dashboard "Needs you": the newest report until it was opened on this device (localStorage "conCheckup" = its day).
   const last = () => { try { return localStorage.getItem("conCheckup") || ""; } catch { return ""; } };
