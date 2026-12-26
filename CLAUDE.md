@@ -384,6 +384,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   CSP font-src 'self'. Archivo was unused and dropped. Same rendering as before.
 - **Logo + name in Google (22 Dec, owner saw a globe and "mktflash.in"):** Google uses the HOME page only: icon = favicon-96.png
   (PNG; its list has no SVG, >48 px advised; favicon.ico too), name = the WebSite JSON-LD in index.html. Don't rename these files.
+  Signals may be listed by Google since 26 Dec (owner); kept out on purpose: Console, Radar (preview), the empty /paper.
 - **Launch prep (16 Dec, before the owner's X post):** sharing card
   docs/og-image.png (1200×630, rendered from HTML with Inter; redo it if
   feed/source counts change) + og:/twitter: meta tags in index.html; footer
