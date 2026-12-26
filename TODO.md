@@ -68,7 +68,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
   the 10 minutes), then it is locked until 24 h after it was filled, then the same again; the AI starts on a never-added company only after
   those 10 minutes; a removed company (its map and history) is no longer visible to that reader; whoever adds a company sees all we have on it
 
-- ~~**4.14** PIN for posting on X, new pages in steps, privacy page + delete synced data, browser checks before publishing~~ done 26 Dec (owner's part: Cloudflare secret `X_PIN`, six digits)
+- ~~**4.19** PIN for posting on X, new pages in steps, privacy page + delete synced data, browser checks before publishing~~ done 26 Dec (owner's part: Cloudflare secret `X_PIN`, six digits)
 
 ## 5. Long-term
 - **5.1** Move to a proper database and website (owner's plan)
