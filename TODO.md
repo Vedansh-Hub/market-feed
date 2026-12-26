@@ -2,8 +2,9 @@
 
 The owner's numbered task list (kept up to date by Claude). Refer to tasks by
 number, e.g. "do 1.1". Done and crossed-off tasks are removed (git history keeps
-them); the list was renumbered on 18 Dec 2026. Last updated 22 Dec 2026 (night).
-Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec, night); next will be v25.
+them); the list was renumbered on 18 Dec 2026. Last updated 26 Dec 2026 (evening).
+The owner's day-to-day list with its own, newer numbers is the project thread "What's left"; if he says a number, it's from there.
+Background on everything is in CLAUDE.md; latest saved version: **v25** (26 Dec, evening); next will be v26.
 
 ## 1. Now
 - ~~**1.1** Move archive search out of the live hub (Cloudflare D1 + trigram search); archive keeps 365 days; new Archive page (month/day buttons, date range, pinned headings, clean address mktflash.in/archive)~~ ✅ live 18 Dec
@@ -11,29 +12,29 @@ Background on everything is in CLAUDE.md; latest saved version: **v24** (22 Dec,
   Plan: https://claude.ai/artifact/LiSbRkdVCX8YSHR3qXZEhg
 
 ## 2. Feature ideas (whenever)
-- **2.1** Telegram channel auto-posting Important headlines
+- ~~**2.1** Telegram channel auto-posting Important headlines~~ cut by the owner, 26 Dec
 - ~~**2.2** Phone alerts with the app closed~~ ✅ 19 Dec: phone notifications (Important / Notable / chat replies) in the bell menu
 - **2.3** ~~Watchlist~~ ✅ 22 Dec as **Radar** (/radar): works for the owner only, readers see a preview. Later: exchange filings, YouTube business channels; opening it to readers = 4.17
 - ~~**2.4** Bookmarks~~ ✅ live 18 Dec as the Notebook, with sync across devices
-- **2.5** Market calendar
+- ~~**2.5** Market calendar~~ cut by the owner, 26 Dec
 - ~~**2.6** Trending now~~ ✅ 26 Dec: under the live feed's empty search box, top 5 stories by number of publishers; same day "Did you mean…?" for typos in searches
 - ~~**2.7** Share as image~~ ✅ 20 Dec: Share as picture on every page (Picture / Picture + Link / Link, X-sized pictures)
 - ~~**2.8** Invite-only chat~~ ✅ live 18 Dec (mktflash.in/chat, admin at /admin, chat button on the main page, messenger look)
 - ~~**2.9** Important headlines rebuilt with AI~~ ✅ live 18 Dec night: Claude Opus rates Important (red) / Notable (bronze), keyword rules deleted, owner's teach flags + weekly self-written importance guide; Sonnet/Haiku summaries; Haiku tags (108 + COMMODITY - X); Haiku same-story grouping before the rating; each headline held until final (max 30 s). ~$60-80/month estimated.
 - **2.10** More AI extras: briefs, ~~archive Q&A~~ ✅ 26 Dec "Ask the Archive" (Haiku, admin only until the owner opens it) (why-it-matters = the summaries and finer tags are done, see 2.9)
-- **2.11** Chat join requests approved by Claude Haiku (needs a way to prove X ownership)
+- ~~**2.11** Chat join requests approved by Claude Haiku~~ cut by the owner, 26 Dec
 - ~~**2.14** Post share cards to @mktFlashfeed~~ ✅ 21 Dec: Console X queue (Opus writes, owner posts / schedules / rejects), Worker code 158
 - ~~**2.12** Notebook watchlist words matched with Claude Haiku (owner's idea): you list words/companies, Haiku spots matching headlines, not only exact words~~ DONE 26 Dec as "My words" on the live feed: exact words, no AI (owner)
 - ~~**2.15** Notebook export~~ ✅ 26 Dec: spreadsheet file or copied as text, this tab or the whole Notebook
-- **2.13** ~~Signals page (/signals)~~ LIVE 20 Dec (Worker code 90; PUBLIC since ~17:45 UTC with the monthly edition, six Good/Bad numbers and release calendar, code 144-146; button last on PC, first in the phone bar; Notebook up next to Archive). Later: more sources (FPI flows, mutual fund SIPs, IEX power prices)
+- **2.13** ~~Signals page (/signals)~~ LIVE 20 Dec (Worker code 90; PUBLIC since ~17:45 UTC with the monthly edition, six Good/Bad numbers and release calendar, code 144-146; button last on PC, first in the phone bar; Notebook up next to Archive). More sources: cut by the owner, 26 Dec
 
 ## 3. Optional improvements
-- **3.1** Faster first opening (newest ~150 headlines first, then the rest)
+- ~~**3.1** Faster first opening~~ ✅ 24 Dec: newest 300 + Important / Notable first, then the rest of the day
 - **3.2** Code structure: split the big page file, small build step (overlaps 4.4)
 
 ## 4. Later
 - ~~**4.1** (owner) 2FA on Gmail, GitHub, Cloudflare, Hostinger~~ ✅ owner, 21 Dec
-- ~~**4.2**~~ (closed 26 Dec) Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub: both are fully in main, safe to delete. GitHub → Branches → bin icon. (Claude can't: deleting is blocked for it.)
+- ~~**4.2** Delete leftover branches `hub-upgrade`, `dedup-rule` on GitHub~~ ✅ both are gone (26 Dec)
 - ~~**4.3** More wrong tags~~ ✅ 26 Dec: the nine word rules corrected (they only show on copies folded under a story), and the AI's US FED tag is taken off US FDA / Trump / Congress stories (`fixTags`)
 - **4.4** Tests for duplicate-merging (regroup) and market status; move TOPICS into their own file loaded by the page and the tests
 - **4.5** Re-run the Merge check once the archive holds a few weeks of data

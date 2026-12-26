@@ -18,7 +18,8 @@ across 38 sources, newest first, with exact times in IST.
   Telecom, Pharma), Mercom India, Inc42, ThePrint (Economy), Mining Technology, ET Now, PV Magazine India and MediaNama, industry trade sites (Renewable Watch, Powerline,
   T&D India, Indian Infrastructure, India Mining Review, ETGovernment, Defense News), Mining.com,
   Indian Express and Financial Express (its news sitemap), plus the government's important PIB press
-  releases (76 feeds, 38 sources; each source's logo in the Sources picker)
+  releases (76 feeds, 38 sources; each source's logo in the Sources picker). 15 of the 76 are the complete story lists
+  (sitemaps) that ET, Mint, Business Standard and others publish for search engines, so every business section is covered
 - Each site's breaking feed is read every 5 seconds and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
@@ -52,8 +53,12 @@ across 38 sources, newest first, with exact times in IST.
   commodities, money flows, sectors (keyword tags fill in when the AI isn't available)
 - Sections: Markets, Economy, Commodities, Forex, Business, Tech, India, Regulators
   (rupee/forex headlines have their own Forex section, like Commodities)
-- Topic and source pickers (coloured chips, several at once, search) and
-  headline search
+- Topic and source pickers (coloured chips, several at once, search); the nine biggest sources open into their
+  sections, which can be switched off one by one
+- **Search**: every word, in any order, in the headline, summary, Highlights and tags, on every page; "Did you mean…?"
+  for typos and **Trending now** under the empty search box (no AI)
+- **My words**: follow words, companies or names; headlines with one are marked, or show only those (synced, no AI)
+- **Kept off the feed**: sports, entertainment and party politics with nothing in them for investors go to the Archive only
 - The same story from several sources is shown once, under the source that
   delivered it first ("+2 more" lists the others and how much later)
 - "While you were away": a catch-up card (time away, the important headlines,
@@ -66,11 +71,13 @@ across 38 sources, newest first, with exact times in IST.
 
 **Archive**
 - An **Archive** button next to the search box opens a separate, simpler
-  page: the last 365 days of headlines up to the moment you tapped it, with a
-  big search box (searches the whole archive), newest first, no live updates
+  page: the last 365 days of headlines up to the moment you tapped it, with one
+  search box (searches the whole archive), newest first, no live updates
 - The archive has its own database (Cloudflare D1), so searching never slows the
-  live feed; compact rows of month and day buttons with their matches, a date range and
+  live feed; one "All dates" menu (today, yesterday, months with their days as a small calendar, own dates) and
   pinned month/day headings help find your way through a year of results
+- **Ask the Archive** (owner only for now): a question in plain words; Claude Haiku searches our own headlines and
+  answers only from them, with links to the articles
 
 **Government pages**
 - **Govt. Policy Tracker** (mktflash.in/policy): the owner's monthly tracker of Indian government policy and the
@@ -86,7 +93,8 @@ across 38 sources, newest first, with exact times in IST.
 - **One menu on every page** (docs/menu.js): the icon row at the same spot on computers, always in view while you scroll, a round button in the bottom
   middle on phones; pages open in the same tab and the live feed keeps your place
 - **Radar** (mktflash.in/radar): follow companies; Claude Opus reads every story from the five sources (Headlines, Policy,
-  Insights, PIB, Signals) and says in one line why it touches them. Readers see a self-playing preview with
+  Insights, PIB, Signals) and says in one line why it touches them. Tabs: Watchlist, News (made to be left open on a
+  screen) and Company (one red thread of stories). Readers see a short film and a self-playing preview with
   example companies; the working page is owner-only for now
 - **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
   filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points; Archive search over
@@ -94,24 +102,31 @@ across 38 sources, newest first, with exact times in IST.
 - **Signals** (mktflash.in/signals): the economy's pulse from free government data
   (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI): a monthly edition with an AI headline,
   six key numbers marked Good / Bad, and a release calendar (Just out / Coming up)
-- **Share as picture** on every page: a high-quality card of the headline / release / pick / chart, never cut
+- **Share as picture** on every page: a high-quality card of the headline / release / pick / chart, never cut; publishers'
+  stories name the author and say "Full story at …" above our own line
 - **Posting to X** (owner only): Share → X sends a card to the Console's X queue; Claude Opus writes the post,
-  the owner posts now, schedules or rejects (no links, max 50 a day); PIB's daily brief joins the queue by itself each morning
-- **Console** (mktflash.in/console, owner only): dashboard, visitors, AI desk and AI costs, Insights taste guide,
-  X queue and X account, chat members and reports, Force update
+  the owner posts now, schedules or rejects (no links, max 50 a day; a six-digit PIN once a day per device); PIB's daily
+  brief joins the queue by itself each morning
+- **Console** (mktflash.in/console, owner only): dashboard, visitors, AI desk, AI costs page by page and job by job,
+  Insights taste guide, Radar companies, headlines kept off the feed, X queue and X account, chat members and reports, Force update;
+  under System also **Limits** (every service's limit, credit and end date, UptimeRobot), **Spending**, **Backups**, **Checkups** and **New pages**
+- **Nightly backups** of everything to private Cloudflare R2 storage (7 days, 8 weeks, 12 months), with an alert and a restore tool
+- **Privacy** (mktflash.in/privacy): what is stored and for how long; "Delete my synced data" in the sync panel
 - **Scraping guard**: bulk data (Archive, PIB, Insights, Signals) answers only our own pages, with a daily
-  Archive allowance per home; robots.txt blocks AI-training crawlers
+  Archive allowance per home and Cloudflare's "are you human" box after many requests or before a new sync code;
+  robots.txt blocks AI-training crawlers
 
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
   — add your own **notes** to saved headlines or write notes of your own, put **labels** on them, and search/filter it all;
-  tabs Headlines / Notes / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and Highlights
+  tabs Notes / Headlines / PIB / Policy / Insights; saved headlines keep their Important/Notable mark and Highlights;
+  **Export** as a spreadsheet or copied text
 - **Sync**: one private code (no login, no email) keeps your Notebook, settings and
   reading place the same on all your devices, instantly; the cloud button on every
   page shows the state (green check = synced, red cross = not synced) and opens the sync panel
 - **Chat** (mktflash.in/chat): one invite-only room; anyone can read, approved readers
   post under a private chat name (replies, reactions, @mentions, polls, search, 30 days of history) (ask to join by DM to @mktFlashfeed on X); the sync code
-  is the chat's login
+  is the chat's login. It opens beside any page on computers and slides up over the live feed on phones; approved members can share into it from every page
 - **? "How MKT Flash works"** (after the bell): explains every button and label, with a What's new box
 
 **Comfort**
@@ -120,8 +135,8 @@ across 38 sources, newest first, with exact times in IST.
   laptop screen)
 - Light / dark mode switch (follows the device until you choose); each side page (Archive, Notebook, Chat,
   Policy, PIB, Insights, Signals) has its own switch and remembers its own choice
-- Labelled icon row (Search, Archive, Notebook, Chat, Policy, PIB); on computers the Categories / Topics /
-  Sources filters sit in the same row; each day's date bar stays pinned while you scroll
+- Labelled icon row (Search, Archive, Notebook and the other pages); on computers the Categories / Sources
+  filters sit in the same row; each day's date bar stays pinned while you scroll
 - **Installable as an app** (no app store): an icon on the home screen, full
   screen, opens offline with the last saved headlines
 - Designed for phones and desktop alike; bottom sheets on phones
@@ -155,7 +170,7 @@ across 38 sources, newest first, with exact times in IST.
 The AI runs in its own Cloudflare Durable Object ("Rater"), so the feed hub never waits on it beyond the 30 s limit; if the
 AI is down, headlines go out plain at once. Daily caps keep spending safe (ratings 2,500, repeat checks 1,500, tags 3,000,
 red summaries 80, bronze summaries 400). Estimated cost at ~800 headlines a day: ~$60-80 a month all in (estimates from tests).
-The owner's marks (D1 table `ai_teach`) and Opus's weekly importance guide (D1 table `ai_guide`, readable in /admin → AI guide)
+The owner's marks (D1 table `ai_teach`) and Opus's weekly importance guide (D1 table `ai_guide`, readable in the Console → Importance guide)
 are kept on our side, so switching models keeps what it learned.
 
 - **`worker/worker.js`**: the feed list and the RSS reader. Runs on
@@ -182,7 +197,7 @@ with each version: edit the HTML, run `node guide/build-pdf.cjs`, commit both.
 
 ## Versions
 
-Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`, `v23`, `v24`) that never changes.
+Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15`, `v16`, `v17`, `v18`, `v19`, `v20`, `v21`, `v22`, `v23`, `v24`, `v25`) that never changes.
 
 | Version | Highlights |
 |---|---|
@@ -210,6 +225,7 @@ Each version is saved as a branch (`v1` … `v13`, `v14-large-concurrency`, `v15
 | v22 | **Signals public** with a new top: monthly AI edition (headline + why), six key numbers Good / Bad, release calendar (Just out / Coming up), guessed rows removed; **people count = everyone on the whole site**, each browser once, counted by Stats (not the headline hub); Insights centred cover "The daily edit"; test copy on Cloudflare Pages (mktflash.pages.dev, nothing switched); Worker code 146 |
 | v23 | **Posting to X** from the Console (X queue: Opus writes the post, owner posts / schedules / rejects; Connect X with OAuth 2.0); **Insights**: owner's one-click star/hide flags, nightly taste guide the AI learns from (from 23 Dec), Archive search over every day, Moneycontrol removed; **scraping guard** (bulk data only for our pages, Archive daily allowance, heavy users in the Console, robots.txt); Signals vehicle rows from Vahan's month counts; icons move when new Insights / Signals land; Notebook Paper tab + Important marks on saved headlines; Console floating-card look with folding groups and light/dark; What's new box repaired; Worker code 166 |
 | v24 | **One menu on every page** (icon row in the same place on computers and fixed while scrolling, round button in the bottom middle on phones, same tab, Chat last); a red piece in every page icon, open page marked by a short red line; **Radar**: owner-only working page (Opus matches six sources to the followed companies, marks, own bell, watchlist, $5/day limit) + a public self-playing preview; "AI summary" renamed **Highlights** everywhere; **Policy** share on every card with plain-word Highlights; **PIB** brief at 6 AM the next morning after a last look, new month picker, days with 100+ releases fixed, brief joins the X queue; **Paper** missing summaries fixed, sharing owner-only; Notebook opens on Notes, bookmark removes saved policies; guide + install cards side by side for new readers; X posts written as hooks, in the share menu again; Insights learning starts 28 Dec; Worker code 178 |
+| v25 | **Live feed**: runs in order of arrival with "32 min late" labels, a full day + 3 days of Important / Notable in two quick steps, every business section of the big sites (15 whole-site lists), sections in the Sources panel, sports / party politics kept off, one search rule everywhere, "Did you mean…?", Trending now, **My words**; **chat** beside every page on computers and as a sheet on phones, Share → Chat on every page; Aa menu in four steps; light/dark opens as a circle; **Archive** with one box and one dates menu, **Ask the Archive** (owner only); Notebook **Export**; **Radar** rebuilt: News tab, Company thread, company list of NSE + BSE, self-updating descriptions, public film; share pictures name the author + "Full story at"; Today's paper removed (parked); **safety**: nightly backups, human check, privacy page + delete synced data, X PIN, Limits / Spending / Checkups / UptimeRobot in the Console, AI costs job by job, new pages in steps, browser checks before every publish; NSE holidays 2027; Worker code 203, SIDE 38 |
 
 ## Adding or removing a feed
 
@@ -231,6 +247,9 @@ GitHub runs these automatically:
 |---|---|---|
 | Check worker | every code change | Page script, tag / importance / summary / reader tests, every real feed, the deployed Worker (incl. security) |
 | Deploy worker | Worker code changes | Tests, then deploys `worker/worker.js` to Cloudflare and checks it |
+| Publish site | page changes | Fast tests, then **Browser tests** (real browser, four groups), then puts `docs/` live |
+| Backup restore test | by hand | Practice run: puts a nightly backup back into an empty database and compares |
+| Stock list | Sundays, 4 AM IST | Refreshes the list of NSE + BSE companies for Radar |
 | Page startup | by hand | Opens mktflash.in in a real browser: start-up timing, archive, installable |
 | Safari check | by hand | WebKit (Safari's engine) as iPhone 13, iPhone SE and desktop Safari; screenshots on branch `safari-shots` |
 | Hub stress test | by hand | Real Worker code on GitHub's machine with 1,000–10,000 simulated readers |
