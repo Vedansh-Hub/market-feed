@@ -368,7 +368,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "26 · 2026-12-26 (AI costs per job, every page)"; // shown by /reads/status
+const SIDE = "27 · 2026-12-26 (Archive: 300 requests a day per home)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1419,9 +1419,9 @@ const chatRoom = env => env.CHATROOM.get(env.CHATROOM.idFromName("main"), { loca
 const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").split(/[\s,]+/).filter(Boolean));
 // Bulk data addresses → their kind for the scraping guard (see the entry's fetch).
 const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/alt": "alt" };
-const ARCHIVE_DAY_MAX = 1500;
+const ARCHIVE_DAY_MAX = 300, ARCHIVE_ASK_EVERY = 50; // Archive requests (100 headlines each) from one home per IST day; "are you human" after every 50
 const SYNC_NEW_MAX = 100; // new sync codes from one home per IST day (var SYNC_NEW_MAX; 40 until 25 Dec)
-// "Are you human" box before a NEW sync code (Cloudflare Turnstile, 25 Dec, owner). The site key is public; the secret one is the
+// "Are you human" box before a NEW sync code and after every 50 Archive requests (Cloudflare Turnstile, 25 Dec, owner). The site key is public; the secret one is the
 // Cloudflare secret TURNSTILE_SECRET. Either missing = no check. (var HUMAN_SITE: tests)
 const HUMAN_SITE = "";
 // One home connection = one address (25 Dec, owner). The newer kind of address (IPv6) gives every home a whole block
@@ -1437,6 +1437,15 @@ async function guardCount(env, ip, kind, cf) {
   const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "" });
   const r = await statsDO(env).fetch("https://stats/guard?" + q, { method: "POST", headers: { "CF-Connecting-IP": ip } });
   return r.ok ? ((await r.json()).n || 0) : 0;
+}
+// The Archive's allowance (worker/stats.js archiveGate). Stats down = "ok", never a refusal.
+async function archiveGate(env, home, cf, passed) {
+  const step = (env.HUMAN_SITE || HUMAN_SITE) && env.TURNSTILE_SECRET ? +env.ARCHIVE_ASK_EVERY || ARCHIVE_ASK_EVERY : 0;
+  const q = new URLSearchParams({ step, max: +env.ARCHIVE_DAY_MAX || ARCHIVE_DAY_MAX, passed: passed ? 1 : 0, cc: cf?.country || "", net: cf?.asOrganization || "" });
+  try {
+    const r = await statsDO(env).fetch("https://stats/archive-gate?" + q, { method: "POST", headers: { "CF-Connecting-IP": home } });
+    return r.ok ? (await r.json()).say : "ok";
+  } catch { return "ok"; }
 }
 async function overLimit(binding, ip) {
   if (!binding) return false; // no limiter configured (e.g. some local tests)
@@ -1500,25 +1509,26 @@ export default {
     // Scraping guard (21 Dec, owner: "our pages don't have this security"). The bulk data (Archive, PIB, Insights,
     // Signals) answers only our own pages: a browser on mktflash.in always sends its Origin, plain copying
     // scripts usually don't. (A script can fake it; this stops the lazy ones. /pib/rss and the */status checks stay
-    // open.) Each such request is counted per address per IST day in Stats (Console → Visitors → Heavy users),
-    // and the Archive has a daily allowance per address (var ARCHIVE_DAY_MAX, default 1,500 = ~150,000 headlines;
-    // generous: phone networks put many readers behind one address). Stats down = no cap, never a refusal.
-    const bulk = BULK_PATHS[url.pathname];
+    // open.) Each such request is counted per home per IST day in Stats (Console → Visitors → Heavy users).
+    // The Archive has a daily allowance per home (26 Dec, owner): "are you human" after every 50 requests, no more
+    // than 300 (vars ARCHIVE_ASK_EVERY, ARCHIVE_DAY_MAX). Phone networks put many readers behind one address, so
+    // passing the box gives the next 50. Stats down = no cap, never a refusal.
+    const bulk = BULK_PATHS[url.pathname], home = homeOf(ip);
     // "?last=1" = the live page's tiny "anything new?" checks (Insights / Signals icons): Origin still needed, but not
     // counted as bulk use (they'd fill the heavy-users list with ordinary readers, every 15 min).
     if (bulk) {
       if (!origin) {
-        if (env.STATS) ctx.waitUntil(guardCount(env, ip, "refused", request.cf).catch(() => {}));
+        if (env.STATS) ctx.waitUntil(guardCount(env, home, "refused", request.cf).catch(() => {}));
         return refuse(403, "This data is for MKT Flash's own website: https://mktflash.in", origin);
       }
       if (env.STATS) {
         if (bulk === "archive") {
-          const n = await guardCount(env, ip, "archive", request.cf).catch(() => 0);
-          if (n > (Number(env.ARCHIVE_DAY_MAX) || ARCHIVE_DAY_MAX)) {
-            ctx.waitUntil(guardCount(env, ip, "capped", request.cf).catch(() => {}));
-            return refuse(429, "Daily Archive limit reached for this address. Please try again tomorrow.", origin);
-          }
-        } else if (!url.searchParams.has("last")) ctx.waitUntil(guardCount(env, ip, bulk, request.cf).catch(() => {}));
+          let say = await archiveGate(env, home, request.cf, false);
+          if (say === "human" && await humanOk(env.TURNSTILE_SECRET, url.searchParams.get("h"))) say = await archiveGate(env, home, request.cf, true);
+          const no = (status, o) => stamp(new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }), origin);
+          if (say === "human") return no(403, { error: "One quick check first.", why: "human", site: env.HUMAN_SITE || HUMAN_SITE });
+          if (say === "capped") return no(429, { error: "Daily Archive limit reached. Please try again tomorrow.", why: "today" });
+        } else if (!url.searchParams.has("last")) ctx.waitUntil(guardCount(env, home, bulk, request.cf).catch(() => {}));
       }
     }
     if (url.pathname === "/stats") {

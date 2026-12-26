@@ -208,7 +208,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
     `Origin: https://mktflash.in`: any NEW script reading those addresses must too. Each bulk request is counted per
     address per IST day in Stats (`guardCount` → Stats POST /guard; table guard(day, h = 12-hex SHA-256 tag, never
     the IP, k, n, cc, net = Cloudflare asOrganization), 7 days) → report `heavy` → Console Visitors "Heavy users today ·
-    possible scrapers". Archive = daily allowance per address `ARCHIVE_DAY_MAX` 1,500 (var; Stats down = no cap) → 429;
+    possible scrapers". Archive = daily allowance per HOME (`homeOf`; owner, 26 Dec, SIDE 27): 300 requests (`ARCHIVE_DAY_MAX`; was 1,500) → 429 {why "today"}, and once the
+    human check has both keys, Cloudflare's box after every 50 (`ARCHIVE_ASK_EVERY`; Stats `archiveGate`; 403 {why "human", site} → `askHuman` in archive.html → `?h=ticket`). Refused requests don't count. Stats down = no cap. The
+    box is the real stop: the whole Archive was only ~120 requests on 26 Dec. Our own scripts from GitHub get the box too (check-merges reads 60 pages);
     the archive check awaits Stats (one DO round trip on Archive answers only). k "refused"/"capped" = turned away.
     api.mktflash.in/robots.txt = Disallow: / ; docs/robots.txt welcomes search + previews, blocks AI-training crawlers
     (GPTBot, CCBot, ClaudeBot, Google-Extended…), Disallow /console. Test: test/check-guard.mjs (in deploy-worker.yml).
@@ -1732,6 +1734,7 @@ node test/check-menu-place.mjs     # Playwright: icon row in the same place on e
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
+node test/check-archive-human.mjs   # Playwright: the same box in the Archive after many requests, the day's limit, too many in a minute
 node test/check-human.mjs           # Playwright: Cloudflare's box before a new sync code (stand-in): sizes, refused, passed, blocked script
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down

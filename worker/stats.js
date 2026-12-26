@@ -30,7 +30,7 @@ const MAX_PER_IP = 250;          // like the hub's live connections (mobile netw
 // Scraping guard (21 Dec, owner): requests for the bulk data (Archive, PIB, Insights, Paper, Signals) are
 // counted per address per IST day, so the Console can show "heavy users" and the Worker can cap the Archive.
 // The address itself is never stored: only a short SHA-256 tag, the country and the network's name.
-export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "sync", "capped", "refused"]; // sync = new sync codes made (worker/sync.js)
+export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "sync", "capped", "refused", "human"]; // sync = new sync codes made (worker/sync.js)
 const GUARD_DAYS = 7;            // heavy-user counts kept
 
 const IST = 5.5 * 3600e3;
@@ -202,11 +202,26 @@ export class Stats {
       ON CONFLICT (day, h, k) DO UPDATE SET n = n + 1`, day, h, kind, String(cc || "").slice(0, 2), String(net || "").slice(0, 60));
     return this.rows("SELECT n FROM guard WHERE day = ? AND h = ? AND k = ?", day, h, kind)[0]?.n || 0;
   }
+  // The Archive's daily allowance for one home (26 Dec, owner): `step` requests, then "are you human"; each passed check
+  // gives `step` more, up to `max`. step 0 = no check. Refused requests don't use up the allowance.
+  // Answers "ok", "human" (show the box) or "capped" (tomorrow again).
+  async archiveGate(ip, step, max, passed, cc, net, now = Date.now()) {
+    const day = istDay(now), h = await ipTag(ip || "unknown");
+    const n = k => this.rows("SELECT n FROM guard WHERE day = ? AND h = ? AND k = ?", day, h, k)[0]?.n || 0;
+    const used = n("archive");
+    if (used >= max) { await this.guard(ip, "capped", cc, net, now); return "capped"; }
+    if (step && used >= step * (1 + n("human"))) {
+      if (!passed) return "human";
+      this.sql.exec("INSERT OR REPLACE INTO guard (day, h, k, n, cc, net) VALUES (?, ?, 'human', ?, '', '')", day, h, Math.floor(used / step)); // the next `step` from here
+    }
+    await this.guard(ip, "archive", cc, net, now);
+    return "ok";
+  }
   // Today's busiest addresses (by tag), most requests first.
   heavy(day, limit = 15) {
     const by = new Map();
     for (const r of this.rows("SELECT h, k, n, cc, net FROM guard WHERE day = ?", day)) {
-      if (r.k === "sync") continue; // ordinary readers turning sync on, not bulk use
+      if (r.k === "sync" || r.k === "human") continue; // turning sync on / a passed check: not bulk use
       if (!by.has(r.h)) by.set(r.h, { h: r.h, cc: r.cc, net: r.net, total: 0, k: {} });
       const x = by.get(r.h); x.k[r.k] = r.n;
       if (r.k !== "capped" && r.k !== "refused") x.total += r.n;
@@ -270,6 +285,10 @@ export class Stats {
       const r = this.sample(b.home ?? null);
       this.tell(true); // every minute: the number goes to EVERY open page even if unchanged (owner: fixed interval, safety net); silent sockets (phone asleep) drop off here
       return Response.json(r);
+    }
+    if (url.pathname === "/archive-gate" && request.method === "POST") {
+      const p = url.searchParams;
+      return Response.json({ say: await this.archiveGate(request.headers.get("CF-Connecting-IP"), +p.get("step") || 0, +p.get("max") || 300, p.get("passed") === "1", p.get("cc"), p.get("net")) });
     }
     if (url.pathname === "/guard" && request.method === "POST") {
       const n = await this.guard(request.headers.get("CF-Connecting-IP"), url.searchParams.get("k"), url.searchParams.get("cc"), url.searchParams.get("net"));

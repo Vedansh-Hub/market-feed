@@ -104,6 +104,24 @@ statsDown = false;
   ok((await send("a", undefined))[0] === 200 && asked.length === 2, "a code that exists syncs without the check");
   said = "down"; const down = (await send("c", "t"))[0]; said = { success: false, "error-codes": ["invalid-input-secret"] };
   ok(down === 200 && (await send("d", "t"))[0] === 200, "Cloudflare down or our key wrong: readers get through");
+  // 7d. The same box in the Archive: after every 2 requests here (50 live), 5 a day in all; one home = one count.
+  Object.assign(env, { ARCHIVE_ASK_EVERY: "2", ARCHIVE_DAY_MAX: "5" });
+  said = { success: false, "error-codes": ["invalid-input-response"] };
+  const get = async (n, h) => { const r = await call("/archive" + (h ? "?h=" + h : ""), ORIGIN, `2405:201:c00a:78${n}::1`); return [r.status, r.ok ? {} : await r.json()]; };
+  const two = [(await get("01"))[0], (await get("02"))[0]], third = await get("03");
+  ok(two.join() === "200,200" && third[0] === 403 && third[1].why === "human" && third[1].site === "SITE", `Archive: the box after 2 requests from one home, any address in it (${two},${third[0]})`);
+  const before = asked.length;
+  ok((await get("03"))[0] === 403 && asked.length === before && (await get("03", "fake"))[0] === 403 && asked.length === before + 1, "Archive: no ticket or a made-up one is refused");
+  said = { success: true };
+  const more = [(await get("03", "good"))[0], (await get("04"))[0], (await get("04"))[0], (await get("04", "good"))[0]], end = await get("04", "good");
+  ok(more.join() === "200,200,403,200", `Archive: a passed box gives the next 2, then asks again (${more})`);
+  ok(end[0] === 429 && end[1].why === "today", "Archive: the day's limit holds even with a passed box");
+  ok((await call("/archive", ORIGIN, "4.4.4.4")).status === 200, "Archive: another home isn't asked");
+  env.ARCHIVE_ASK_EVERY = "1"; // switched on in the middle of a day: one passed box is enough
+  for (let i = 0; i < 3; i++) { delete env.TURNSTILE_SECRET; await call("/archive", ORIGIN, "4.4.4.5"); env.TURNSTILE_SECRET = "SECRET"; }
+  env.ARCHIVE_ASK_EVERY = "2"; env.ARCHIVE_DAY_MAX = "9";
+  ok((await call("/archive?h=good", ORIGIN, "4.4.4.5")).status === 200, "Archive: switched on midday, one box is enough");
+  env.ARCHIVE_DAY_MAX = "3"; delete env.ARCHIVE_ASK_EVERY;
   delete env.TURNSTILE_SECRET; delete env.HUMAN_SITE; globalThis.fetch = real;
 }
 // 8. Heavy users report: tags (never the address), counts per kind, capped and refused.
@@ -111,8 +129,8 @@ const rep = S.report();
 const top = rep.heavy[0], all = JSON.stringify(rep.heavy);
 ok(Array.isArray(rep.heavy) && rep.heavy.length >= 3, `heavy users listed (${rep.heavy.length})`);
 ok(!/9\.9\.9\.9|1\.2\.3\.4|8\.8\.8\.8/.test(all) && /^[0-9a-f]{12}$/.test(top.h), "only short tags stored, never the address");
-const nine = rep.heavy.find(x => x.k.capped);
-ok(nine && nine.k.archive === 4 && nine.k.capped === 1, "the capped address shows 4 Archive requests, 1 capped");
+const nine = rep.heavy.find(x => x.k.capped && x.k.archive === 3);
+ok(nine?.k.capped === 1, "the capped address shows 3 Archive requests, 1 capped");
 const one = rep.heavy.find(x => x.k.refused);
 ok(one && one.k.refused === 6 && one.k.pib >= 1, "the script address shows 6 refused + its allowed requests");
 ok(top.total >= rep.heavy[rep.heavy.length - 1].total, "busiest first");

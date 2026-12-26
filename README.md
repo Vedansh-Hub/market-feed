@@ -100,7 +100,7 @@ across 38 sources, newest first, with exact times in IST.
 - **Console** (mktflash.in/console, owner only): dashboard, visitors, AI desk and AI costs, Insights taste guide,
   X queue and X account, chat members and reports, Force update
 - **Scraping guard**: bulk data (Archive, PIB, Insights, Signals) answers only our own pages, with a daily
-  Archive allowance per address; robots.txt blocks AI-training crawlers
+  Archive allowance per home; robots.txt blocks AI-training crawlers
 
 **Notebook, sync and chat**
 - A **bookmark** on every headline saves it to the **Notebook** (mktflash.in/notebook)
