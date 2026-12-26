@@ -396,6 +396,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
 </div>
 <nav id="bnav" hidden aria-label="Console groups"></nav>
 <div id="jump" hidden><div class="jp" role="dialog" aria-label="Jump to"><div class="jtop"><input id="jq" type="search" placeholder="Search pages…" autocomplete="off" aria-label="Jump to"><button type="button" id="jumpX" title="Close" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="jl" id="jl"></div></div></div>
+<script src="console-costs.js"></script>
 <script>
   history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console") + location.hash);
   const API = "https://api.mktflash.in/chat/admin/";
@@ -935,49 +936,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       <div class="vscroll"><table class="vt"><tr><th>Day</th><th>Devices</th><th>New</th><th>Opens</th><th>Busiest</th><th>Phones</th><th>App</th><th>Back next day</th><th>Back in 7 days</th></tr>${rows || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
       <p class="vnote">Busiest = the most open pages at any one minute that day. Back next day / in 7 days = of the devices that visited for the first time that day, how many came back (7-day figure shown once 7 days have passed).</p></div>`;
   }
-  // ---------- AI costs (owner, 20 Dec: "all AI costs tracked daily for each page and total") ----------
-  // Worker meters every Anthropic answer's real token use (worker/aicost.js, D1 ai_use) → /ai/console `cost`:
-  // rows {day, page, model, batch, n, i, o, cr, cw, ws, usd}. Dollars = list prices, batch half price, web search $10/1,000.
-  const CPAGES = ["Live feed", "Insights", "PIB", "Signals", "X posts"];
   const usd = v => !v ? "$0" : v < 0.01 ? "<$0.01" : "$" + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString("en-IN"));
-  const tok = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v || 0);
-  const mname = m => /opus/.test(m) ? "Opus" : /sonnet/.test(m) ? "Sonnet" : /haiku/.test(m) ? "Haiku" : m;
-  function costHtml() {
-    const c = data.c?.cost;
-    if (!c || c.error) return `<div class="empty">${c ? "AI costs not available: " + esc(c.error) : "AI cost counting starts with the next Worker update."}</div>`;
-    const rows = c.rows || [], today = c.today;
-    const sum = f => rows.filter(f).reduce((a, r) => a + r.usd, 0);
-    const dayOff = n => new Date(Date.parse(today + "T00:00:00Z") - n * 864e5).toISOString().slice(0, 10);
-    const yest = dayOff(1), d7 = dayOff(6), month = today.slice(0, 7);
-    const days = [...new Set(rows.map(r => r.day))].sort().reverse();
-    const full = days.filter(d => d !== today); // finished days, for the pace
-    const pace = full.length ? sum(r => full.slice(0, 7).includes(r.day)) / Math.min(7, full.length) : sum(r => r.day === today);
-    const pagesOf = [...CPAGES, ...new Set(rows.map(r => r.page).filter(p => !CPAGES.includes(p)))];
-    const tToday = sum(r => r.day === today);
-    const cards = [
-      card("Today so far", usd(tToday), `${num(rows.filter(r => r.day === today).reduce((a, r) => a + r.n, 0))} AI answers since midnight IST`),
-      card("Yesterday", days.includes(yest) ? usd(sum(r => r.day === yest)) : "–", days.includes(yest) ? "whole day" : "not counted (counting started later)"),
-      card("Last 7 days", usd(sum(r => r.day >= d7)), "today included"),
-      card(`This month`, usd(sum(r => r.day.startsWith(month))), "since the 1st (IST)"),
-      card("Month at this pace", usd(pace * 30), full.length ? `average of the last ${Math.min(7, full.length)} full day${full.length > 1 ? "s" : ""} × 30` : "today so far × 30 (rough until a full day is counted)"),
-    ].join("");
-    const byPage = pagesOf.map(p => [p, sum(r => r.day === today && r.page === p)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
-    const max = Math.max(...byPage.map(x => x[1]), 1e-9);
-    const bars = byPage.length ? byPage.map(([p, v]) => `<div class="row"><span class="tx">${esc(p)}</span><span class="m v">${usd(v)} <span style="color:var(--grey);font-weight:500">${Math.round(v / (tToday || 1) * 100)}%</span></span></div><div style="height:4px;margin:-2px 12px 6px;border-radius:2px;background:var(--line)"><div style="height:4px;border-radius:2px;width:${Math.max(2, v / max * 100)}%;background:var(--ink);opacity:.55"></div></div>`).join("") : `<div class="row"><span class="tx" style="color:var(--grey)">No AI answers yet today.</span></div>`;
-    const dayRows = days.map(d => `<tr><td>${esc(d.slice(8) + " " + new Date(d + "T00:00:00Z").toLocaleString("en-IN", { month: "short", timeZone: "UTC" }))}${d === today ? " · so far" : ""}</td>${pagesOf.map(p => `<td>${usd(sum(r => r.day === d && r.page === p))}</td>`).join("")}<td><b>${usd(sum(r => r.day === d))}</b></td></tr>`).join("");
-    // Today in detail: page × model × batch/direct.
-    const det = rows.filter(r => r.day === today).sort((a, b) => b.usd - a.usd).map(r => `<tr><td>${esc(r.page)}</td><td>${esc(mname(r.model))}</td><td>${r.batch ? "Batch (½ price)" : "Direct"}</td><td>${num(r.n)}</td><td>${tok(r.i + r.cr + r.cw)}</td><td>${tok(r.o)}</td><td>${r.ws ? num(r.ws) : "–"}</td><td>${r.n ? (r.usd / r.n * 100).toFixed(2) + "¢" : "–"}</td><td><b>${usd(r.usd)}</b></td></tr>`).join("");
-    const models = [...new Set(rows.map(r => mname(r.model)))].map(m => [m, sum(r => r.day === today && mname(r.model) === m), sum(r => r.day >= d7 && mname(r.model) === m)]).sort((a, b) => b[2] - a[2]);
-    return `${subnav()}<div class="pad"><div class="sub">${esc(when(loaded))} IST · real token counts from every AI answer, priced at Anthropic's list prices · today = Indian day</div>
-      <div class="cards">${cards}</div>
-      <div class="two"><div><h2>Today by page</h2><div class="box">${bars}</div></div>
-        <div><h2>By model</h2><div class="box">${models.length ? `<div class="row"><span class="tx" style="color:var(--grey)">Model</span><span class="m v" style="color:var(--grey)">today · 7 days</span></div>` + models.map(([m, a, b]) => `<div class="row"><span class="tx">${esc(m)}</span><span class="m v">${usd(a)} · ${usd(b)}</span></div>`).join("") : `<div class="row"><span class="tx" style="color:var(--grey)">Nothing counted yet.</span></div>`}</div></div></div>
-      <h2>Day by day</h2><div class="vscroll"><table class="vt"><tr><th>Day</th>${pagesOf.map(p => `<th>${esc(p)}</th>`).join("")}<th>Total</th></tr>${dayRows || `<tr><td colspan="${pagesOf.length + 2}" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
-      <h2>Today in detail</h2><div class="vscroll"><table class="vt"><tr><th>Page</th><th>Model</th><th>How</th><th>Answers</th><th>Tokens in</th><th>Tokens out</th><th>Web searches</th><th>Each</th><th>Cost</th></tr>${det || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">No AI answers yet today.</td></tr>`}</table></div>
-      <p class="vnote">Live feed = Important/Notable ratings, tags, repeat checks, summaries and the weekly guide. Insights = sift, scores, key points, AI search. PIB = judging, summaries, briefs. Signals = PDF and release reading, daily pulse.
-      Prices per million tokens: Opus $4 in / $20 out, Sonnet $2 / $10, Haiku $0.10 / $0.50; cache reads 10% of input; Message Batches half price; web search $10 per 1,000. Batch work is counted on the day its answers come back.
-      Counting started 20 Dec 2026 (Worker code 135); the Anthropic bill is the final word.</p></div>`;
-  }
   // ---------- Site stats (owner, 19 Dec): totals only, nothing about who reads ----------
   function statsHtml() {
     const c = data.c || {};
@@ -1014,10 +973,11 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   }
   async function load(auto) {
     try {
-      if (view === "summary" || view === "stats" || view === "off" || view === "visitors" || view === "vdays" || view === "cost") {
+      if (view === "summary" || view === "stats" || view === "off" || view === "visitors" || view === "vdays") {
         const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null)]);
         counts = l.counts || counts; roomInfo = r || roomInfo; xqCount = xq || xqCount; data = { rows: [], c, req: l.rows || [] };
       }
+      else if (view === "cost") { data = { rows: [], cost: await callAi("costs") }; } // docs/console-costs.js draws it
       else if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
       else if (view === "radar") { data = { rows: [], ...(await callAi("radar/profiles", {})) }; }
@@ -1065,7 +1025,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (view === "stats") { $("#app").innerHTML = statsHtml(); return; }
     if (view === "visitors") { $("#app").innerHTML = visitorsHtml(); return; }
     if (view === "vdays") { $("#app").innerHTML = vdaysHtml(); return; }
-    if (view === "cost") { $("#app").innerHTML = costHtml(); return; }
+    if (view === "cost") { if (data.cost) MKTCosts.show($("#app"), data.cost); else $("#app").innerHTML = `<div class="empty">Adding up the costs…</div>`; return; }
     const c = counts;
     const n = { requests: c.requests, members: c.members, banned: c.banned, reports: roomInfo ? roomInfo.reported.filter(r => r.reports).length || undefined : undefined };
     const help = { requests: "Approve only if a DM with this number came from this X account.", members: "Revoke = their code stops; they can ask again. Ban = they can never ask again.", closed: "Rejected, revoked, banned and expired requests (newest 300).", banned: "Banned X accounts.", log: "Every admin action, newest first.", room: "", reports: "Messages readers reported. 3 reports hide a message until you Delete or Keep it." }[view];

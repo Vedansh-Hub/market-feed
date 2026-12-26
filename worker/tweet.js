@@ -96,7 +96,7 @@ export async function tweetAnswer(body, env, client) {
     model: env.TWEET_MODEL || TWEET_MODEL, max_tokens: 2000, // room for Opus's own thinking (400 left one answer empty in the test)
     output_config: { effort: "low" },
     system: [{ type: "text", text: TWEET_SYSTEM }], messages: [{ role: "user", content: ask }],
-  });
+  }, { job: "tweet" });
   const text = cleanTweet((res.content || []).filter(b => b.type === "text").map(b => b.text).join("\n"));
   if (!text) return [{ error: "The AI gave no text, try Reject for a new one" }, 502];
   if (db) await db.batch([

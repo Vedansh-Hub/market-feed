@@ -51,7 +51,7 @@ jobs:
           node test/check-xpost.mjs
           node test/check-guard.mjs
           node test/check-radar.mjs
-          node test/check-radar-costs.mjs
+          node test/check-costs.mjs
           node test/check-lists.mjs
           node test/check-group.mjs
           node test/check-held.mjs

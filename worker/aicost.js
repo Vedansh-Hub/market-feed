@@ -34,8 +34,21 @@ export function useOf(u = {}) {
     cw1, cw5: Math.max(0, (cc.ephemeral_5m_input_tokens ?? cwAll - cw1) || 0), ws: u.server_tool_use?.web_search_requests || 0 };
 }
 
+// The same per JOB (owner, 26 Dec: "each page's analytics, what's happening, what model is used"): one row per day + page +
+// job + model + batch/direct, `u` = things handled (headlines, titles…), `at` = its last answer. Jobs = worker/aijobs.js.
+// ai_use above stays the total: days before 26 Dec have no jobs. Radar keeps its own table (radar_use, worker/radar.js).
+let jobsReady = null;
+export function jobTable(db) {
+  return (jobsReady ||= db.prepare(`CREATE TABLE IF NOT EXISTS ai_job (day TEXT NOT NULL, page TEXT NOT NULL, job TEXT NOT NULL, model TEXT NOT NULL,
+    batch INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, u INTEGER NOT NULL DEFAULT 0, i INTEGER NOT NULL DEFAULT 0, o INTEGER NOT NULL DEFAULT 0,
+    cr INTEGER NOT NULL DEFAULT 0, cw5 INTEGER NOT NULL DEFAULT 0, cw1 INTEGER NOT NULL DEFAULT 0, ws INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, page, job, model, batch))`).run().catch(e => { jobsReady = null; throw e; }));
+}
+// Which job a bulk answer belongs to: its custom_id's beginning.
+const BULK_JOB = Object.freeze({ Insights: { s_: "score", b_: "points" } });
+
 // Add `count` answers' usage (already summed) to today's row. Never throws: a meter must not break the AI work.
-export async function meterUse(db, page, model, use, batch = false, count = 1, t = Date.now()) {
+export async function meterUse(db, page, model, use, batch = false, count = 1, t = Date.now(), job = null, units = count) {
   if (!db || !model) return;
   try {
     await table(db);
@@ -44,20 +57,27 @@ export async function meterUse(db, page, model, use, batch = false, count = 1, t
       cr = cr + excluded.cr, cw5 = cw5 + excluded.cw5, cw1 = cw1 + excluded.cw1, ws = ws + excluded.ws`)
       .bind(istDay(t), page, model, batch ? 1 : 0, count, use.i, use.o, use.cr, use.cw5, use.cw1, use.ws).run();
   } catch {}
+  if (job) try {
+    await jobTable(db);
+    await db.prepare(`INSERT INTO ai_job (day, page, job, model, batch, n, u, i, o, cr, cw5, cw1, ws, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (day, page, job, model, batch) DO UPDATE SET n = n + excluded.n, u = u + excluded.u, i = i + excluded.i, o = o + excluded.o,
+      cr = cr + excluded.cr, cw5 = cw5 + excluded.cw5, cw1 = cw1 + excluded.cw1, ws = ws + excluded.ws, at = excluded.at`)
+      .bind(istDay(t), page, job, model, batch ? 1 : 0, count, units, use.i, use.o, use.cr, use.cw5, use.cw1, use.ws, t).run();
+  } catch {}
 }
 
-// Batch results (JSON lines): one meter write per model.
+// Batch results (JSON lines): one meter write per job + model.
 export async function meterBatch(db, page, text) {
   const by = new Map();
   for (const line of String(text || "").split("\n")) {
     if (!line.trim()) continue;
-    let m; try { m = JSON.parse(line).result?.message; } catch { continue; }
+    let m, job; try { const x = JSON.parse(line); m = x.result?.message; job = BULK_JOB[page]?.[String(x.custom_id).slice(0, 2)] || ""; } catch { continue; }
     if (!m?.model) continue;
-    const u = useOf(m.usage), s = by.get(m.model) || { n: 0, i: 0, o: 0, cr: 0, cw5: 0, cw1: 0, ws: 0 };
+    const u = useOf(m.usage), k0 = job + "|" + m.model, s = by.get(k0) || { n: 0, i: 0, o: 0, cr: 0, cw5: 0, cw1: 0, ws: 0 };
     s.n++; for (const k of ["i", "o", "cr", "cw5", "cw1", "ws"]) s[k] += u[k];
-    by.set(m.model, s);
+    by.set(k0, s);
   }
-  for (const [model, s] of by) await meterUse(db, page, model, s, true, s.n);
+  for (const [k, s] of by) { const [job, model] = k.split("|"); await meterUse(db, page, model, s, true, s.n, Date.now(), job || null); }
 }
 
 // Dollars for one row.
@@ -81,4 +101,11 @@ export async function meterCalls(db) {
   await table(db);
   const rows = (await db.prepare("SELECT page, SUM(n) AS n FROM ai_use WHERE day = ? GROUP BY page").bind(istDay()).all()).results || [];
   return Object.fromEntries(rows.map(r => [r.page, r.n]));
+}
+// The same per job, for a look from outside that every job is counted (GET /reads/status → meterJobs). No dollars.
+export async function meterJobs(db) {
+  await jobTable(db);
+  const out = {};
+  for (const r of (await db.prepare("SELECT page, job, SUM(n) AS n FROM ai_job WHERE day = ? GROUP BY page, job").bind(istDay()).all()).results || []) (out[r.page] ||= {})[r.job] = r.n;
+  return out;
 }

@@ -12,7 +12,8 @@ import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./ar
 import { syncAnswer, humanOk, syncTidy, syncProblem } from "./sync.js";
 import { cleanAuthor } from "./author.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
-import { costReport, meterCalls } from "./aicost.js";
+import { costReport, meterCalls, meterJobs } from "./aicost.js";
+import { siteCosts } from "./aijobs.js";
 import { tweetAnswer } from "./tweet.js";
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay } from "./pib.js";
@@ -367,7 +368,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "24 · 2026-12-26 (initials in author names)"; // shown by /reads/status
+const SIDE = "25 · 2026-12-26 (AI costs per job, every page)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1295,6 +1296,11 @@ async function aiAnswer(request, env, url) {
     // (code 142: visitors.live.home now comes from Stats itself: the live feed keeps a counter connection too)
     return out({ at: Date.now(), feed, ai, push, pib, reads, teach, visitors, cost, off });
   }
+  // AI costs, page by page and job by job (owner, 26 Dec; Console → AI costs): worker/aijobs.js.
+  if (url.pathname === "/ai/costs") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    try { return out(await siteCosts(env.ARCHIVE, env)); } catch (e) { return out({ error: "The costs can't be added up right now: " + String(e.message || e).slice(0, 120) }, 502); }
+  }
   // Insights marks (21 Dec, owner: hide / 1-3 stars / back to the AI on any pick; the newest marks teach Opus).
   // POST /ai/reads/mark {id, own, r}.
   if (url.pathname === "/ai/reads/mark") {
@@ -1594,6 +1600,7 @@ export default {
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
           st.side = SIDE; st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
+          try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
           return stamp(json(JSON.stringify(st)), origin);
         }

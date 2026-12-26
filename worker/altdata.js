@@ -26,6 +26,7 @@ const UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)";
 const TIMEOUT = 25e3;
 const PDF_MODEL = "claude-haiku-5-5";     // reads the fuel PDFs (~20 one-off for history, then ~2 a month)
 const PULSE_MODEL = "claude-sonnet-5-5";  // the daily pulse (one call a day, only when a number changed)
+export const ALT_MODELS = Object.freeze({ pdf: PDF_MODEL, pulse: PULSE_MODEL });
 const PDF_DAY_MAX = 12;                   // cost guard: PDFs read by AI a day
 const FUEL_BACK_MONTHS = 20;              // history of fuel reports to read once
 const PIB_DAY_MAX = 10;                   // cost guard: PIB releases read by AI a day (figures)
@@ -237,7 +238,7 @@ export async function fuelFromPdf(client, bytes, model = PDF_MODEL) {
   const res = await client.messages.create({
     model, max_tokens: 400, system: FUEL_SYSTEM,
     messages: [{ role: "user", content: [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64(bytes) } }, { type: "text", text: "Give the JSON." }] }],
-  }, { timeout: 90e3 });
+  }, { timeout: 90e3, job: "fuel" });
   return readFuel((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""));
 }
 // Report links: the newest flash report (consumption page) + the Industry Consumption Reports (archive page).
@@ -490,7 +491,7 @@ export function pibPageText(html, title = "") {
 export async function pibFigures(client, kind, title, text, model = PDF_MODEL) {
   const ask = Object.entries(kind.want).map(([id, d]) => `- ${id}: ${d}`).join("\n");
   const res = await client.messages.create({ model, max_tokens: 300, system: PIB_FIG_SYSTEM,
-    messages: [{ role: "user", content: `Wanted figures:\n${ask}\n\nRelease title: ${title}\n\nRelease text:\n${text}` }] }, { timeout: 60e3 });
+    messages: [{ role: "user", content: `Wanted figures:\n${ask}\n\nRelease title: ${title}\n\nRelease text:\n${text}` }] }, { timeout: 60e3, job: "figures" });
   return readPibFigures((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), kind);
 }
 
@@ -587,7 +588,7 @@ export async function writePulse(client, rows, model = PULSE_MODEL, edition = nu
       : x.yoy != null ? ` | ${x.month} vs a year before: ${x.yoy >= 0 ? "+" : ""}${x.yoy.toFixed(1)}${s.share || s.mode === "rate" ? " points" : "%"}` : " | no year-ago figure yet"); });
   if (!lines.length) return null;
   if (edition) lines.unshift(`This is the ${new Date(edition + "-15T00:00:00Z").toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })} edition: build the headline on that month's figures (other rows give context).`);
-  const res = await client.messages.create({ model, max_tokens: 6000, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 90e3 });
+  const res = await client.messages.create({ model, max_tokens: 6000, system: PULSE_SYSTEM, messages: [{ role: "user", content: lines.join("\n") }] }, { timeout: 90e3, job: "edition" });
   const text = (res.content || []).filter(b => b.type === "text").map(b => b.text).join("");
   const p = readPulse(text, Object.keys(l));
   // an unreadable answer used to vanish without a trace (20 Dec, 19:53 UTC): say why in alt_err_pulse
@@ -806,7 +807,7 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
     const lines = newsPmiLines(rows), key = lines.join("\n").length + ":" + lines.slice(0, 3).join("|");
     if (lines.length && key !== (await getMeta(db, "alt_news_key"))) {
       const res = await client.messages.create({ model: env.ALT_PDF_MODEL || PDF_MODEL, max_tokens: 400, system: NEWS_SYSTEM,
-        messages: [{ role: "user", content: `Headlines (date | title | summary):\n${lines.join("\n")}` }] }, { timeout: 60e3 });
+        messages: [{ role: "user", content: `Headlines (date | title | summary):\n${lines.join("\n")}` }] }, { timeout: 60e3, job: "pmi" });
       const pts = readNewsFigures((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""));
       await setMeta(db, "alt_news_key", key);
       log.news = `PMI: ${lines.length} headlines, ${pts.length} figures, ${await savePoints(db, pts, t)} changed`; await ok("news", log.news);
@@ -818,7 +819,7 @@ export async function altTick(db, env = {}, t = new Date(), opts = {}) {
       const to = istDay(t).slice(0, 7), from = `${+to.slice(0, 4) - 2}${to.slice(4)}`;
       const res = await client.messages.create({ model: env.ALT_PULSE_MODEL || PULSE_MODEL, max_tokens: 1500, system: HIST_SYSTEM,
         tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 8, blocked_domains: ["tradingeconomics.com"] }],
-        messages: [{ role: "user", content: `Series: ${HIST_JOBS[id]}\nMonths wanted: ${from} to ${to} (the latest ones may not be out yet).` }] }, { timeout: 120e3 });
+        messages: [{ role: "user", content: `Series: ${HIST_JOBS[id]}\nMonths wanted: ${from} to ${to} (the latest ones may not be out yet).` }] }, { timeout: 120e3, job: "hist" });
       const pts = readHist((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), id);
       done[id] = pts.length >= 12 ? 2 : (done[id] || 0) + 1; await setMeta(db, "alt_hist", JSON.stringify(done));
       log.hist = `${id}: ${pts.length} months found, ${await savePoints(db, pts, t, true)} added`; await ok("hist", log.hist);

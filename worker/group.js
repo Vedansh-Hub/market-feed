@@ -71,7 +71,7 @@ export async function pickSame(client, it, cands, model = GROUP_MODEL, use) {
     model, max_tokens: 1000, output_config: { effort: "low" },
     system: GROUP_SYSTEM,
     messages: [{ role: "user", content: `NEW: ${String(it.title).slice(0, 300)} (${it.site})\n\nEARLIER:\n${list}` }],
-  }, { timeout: 20e3 });
+  }, { timeout: 20e3, job: "group" });
   if (use && r.usage) { use.in += r.usage.input_tokens || 0; use.out += r.usage.output_tokens || 0; }
   if (r.stop_reason === "refusal") return -1;
   const n = parseInt((r.content || []).filter(b => b.type === "text").map(b => b.text).join("").trim().match(/\d+/)?.[0] || "0", 10);

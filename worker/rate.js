@@ -116,7 +116,7 @@ export async function screenOne(client, title, site, model = SCREEN_MODEL, syste
     output_config: { effort: "low" },
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
-  });
+  }, { job: "screen" });
   if (res.stop_reason === "refusal") return null;
   const r = readScreen(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
   if (r) r.usage = res.usage;
@@ -157,7 +157,7 @@ export async function tagOne(client, title, site, model = TAG_MODEL) {
     output_config: { effort: "low" },
     system: [{ type: "text", text: TAG_SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
-  });
+  }, { job: "tag" });
   if (res.stop_reason === "refusal") return null;
   return readTags(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
 }
@@ -168,7 +168,7 @@ export async function rateOne(client, system, title, site, model = MODEL) {
     output_config: { effort: "low" },
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
-  });
+  }, { job: "rate" });
   if (res.stop_reason === "refusal") return null;
   return readAnswer(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
 }
@@ -181,7 +181,8 @@ const day = () => new Date().toISOString().slice(0, 10);
 // slower after each restart. Speed comes first (owner's rule 1), so this one call is made directly.
 // Retries twice on overload / rate limits / server errors, 20 s limit per try.
 // `meter` = {db: raw D1 binding, page: "Insights"…}: every answer's real token use goes to the Console's AI cost page
-// (worker/aicost.js). Optional; a failed meter write never touches the AI work.
+// (worker/aicost.js). `opt.job` = which of the page's jobs asked (worker/aijobs.js), `opt.units` = how many things it
+// handled (headlines, titles, releases). Optional; a failed meter write never touches the AI work.
 export function apiClient(key, base = "https://api.anthropic.com", meter = null) {
   const root = base.replace(/\/$/, "");
   const hdr = { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" };
@@ -207,7 +208,7 @@ export function apiClient(key, base = "https://api.anthropic.com", meter = null)
       if (res.ok) {
         const out = await res.json();
         // Not awaited: the answer goes back at once (a held headline never waits for the meter's database write).
-        if (meter) meterUse(meter.db, meter.page, out.model || body.model, useOf(out.usage), false);
+        if (meter) meterUse(meter.db, meter.page, out.model || body.model, useOf(out.usage), false, 1, Date.now(), opt.job, opt.units);
         return out;
       }
       const retry = res.status === 429 || res.status === 529 || res.status >= 500;
@@ -450,7 +451,7 @@ export async function rewriteGuide(db, client, model, force = false) {
     model, max_tokens: 16000, output_config: { effort: "medium" },
     system: GUIDE_WRITER,
     messages: [{ role: "user", content: user }],
-  }, { timeout: 180e3 });
+  }, { timeout: 180e3, job: "guide" });
   if (res.stop_reason === "refusal") return { ok: false, reason: "refused" };
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
   if (text.length < 200) return { ok: false, reason: "answer too short" };
@@ -541,7 +542,7 @@ function finish(res, short, fromIndex = 0) {
 export async function summarise(client, job, model = MODEL, read = fetchArticle, short = false, canSearch = null) {
   let text = "";
   try { text = await read(job.link, job.note); } catch {}
-  const system = short ? SUMMARY_SHORT : SUMMARY_SYSTEM;
+  const system = short ? SUMMARY_SHORT : SUMMARY_SYSTEM, as = { job: short ? "short" : "red" }; // which job it is, for the Console's AI costs
   const d = String(job.summary || "").replace(/\s+/g, " ").trim();
   if (text.length < 500) {
     if (canSearch && canSearch()) {
@@ -550,7 +551,7 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle,
           model, max_tokens: 3000, output_config: { effort: "low" }, tools: [SEARCH_TOOL],
           system: [{ type: "text", text: system + SEARCH_NOTE }],
           messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}${d ? "\nThe site's short description: " + d : ""}` }],
-        }, { timeout: 25e3 });
+        }, { ...as, timeout: 25e3 });
         job.searched = (res.usage?.server_tool_use?.web_search_requests) || 0;
         const last = res.content.map(b => b.type).lastIndexOf("web_search_tool_result");
         const s = finish(res, short, last + 1);
@@ -566,14 +567,14 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle,
       model, max_tokens: 3000, output_config: { effort: "low" },
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nOnly the news site's short description is available (the article page could not be read). Use only what it says (1 or 2 sentences are enough here), and never mention the description or what it leaves out; if it adds nothing to the headline, answer SKIP. Description:\n${text}` }],
-    });
+    }, as);
     return finish(res, short);
   }
   const res = await client.messages.create({
     model, max_tokens: 3000, output_config: { effort: "low" },
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nArticle text:\n${text}` }],
-  });
+  }, as);
   return finish(res, short);
 }
 // Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.

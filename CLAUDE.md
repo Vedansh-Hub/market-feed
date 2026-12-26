@@ -300,6 +300,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Same day: group names 14.5 px ink (bigger than the pages), card 256 px wide and only as tall as the menu (scrollbar
   hidden); `#side>*{flex-shrink:0}` (the max-height flex column was squashing the group-name buttons). Light/dark switch
   `#themeBtn` in the header (docs/theme.js, own choice "theme:console", else the live page's "theme").
+- **AI costs, page by page and job by job (26 Dec, owner: "revamp the AI cost tab … each page's analytics, what's happening, what model is used, just like what we did for radar page"; SIDE 25):** Console → AI costs = docs/console-costs.js (own file, `MKTCosts.show`)
+  with one tab per page: All pages | Live feed | Insights | PIB | Signals | X posts | Radar. Each: today, a usual day / month, every AI job in plain words (when, model, bulk or at once, price, today + last run, this month), day by day, and "Try another setup"
+  (Live feed, Insights, Radar: a calculator, changes nothing). ₹ / $ switch ("costCur", device). Data: GET /ai/costs (`siteCosts`, worker/aijobs.js: the list of jobs, `PAGES`) from D1 `ai_job` (per job, from 26 Dec) + `ai_use` (per page, from 20 Dec) + Radar's `costs`.
+  **NEW AI CALL = `{ job: "<id>", units }` as its second argument (bulk: `BULK_JOB` in aicost.js by custom_id), one line in `PAGES`, one line of words in `JOB` (console-costs.js)**; check-costs.mjs fails otherwise. `from` = first day like today's setup: move it when a page's AI
+  changes a lot. ₹93 per $ and DeepSeek's price (`DS`) stand in the page's code. Outside check without dollars: /reads/status → `meterJobs`. The next note is how it was before; its Console view `costHtml` is gone.
 - **AI costs in the Console (20 Dec, owner: "all AI related costs tracked daily for each page and total"; Worker code 135):**
   worker/aicost.js. `apiClient(key, base, meter)` (rate.js) takes {db: raw D1 binding, page}; every answer's real `usage`
   goes to D1 table `ai_use` (day IST, page, model, batch 0/1 → n, i, o, cr, cw5, cw1, ws) via `meterUse` (NOT awaited for
@@ -1463,11 +1468,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   lights up when it arrives (the page asks every 2 min), else it steps through the ones on the screen every 7 s; a tap on a story / word / company stays 60 s. "Full screen" uses the whole screen and keeps it from dimming. Code: `Live` in radar.html (rests between steps). The words = `LINKS` (worker/radar.js + radar.html, keep in step): field `t` of a match, asked in one line of `RADAR_SYSTEM`
   beside `c`, which still drives colours and the effect filter; matches from before 24 Dec show the word of their channel. Test: test/check-radar-live.mjs (Playwright, local).
   Copying Screener.in's About texts was asked and turned down: its terms allow personal, non-commercial viewing only.
-  **Costs tab (owner, 26 Dec: "too many costs, each working differently ... build me a dashboard on radar page, for admin only"; SIDE 23):** 4th tab, pushed to VIEWS only on devices with
-  adminKey (keep that when Radar opens to readers). Every AI job with when it runs, model, bulk or at once, one run, today, this month; one more company; day by day; "Try another setup" = a calculator
-  (models x speed x number of companies; changes nothing). Real tokens per job = table `radar_use` (`noteUse`, `as(client, db, t, "<job>")`; from 26 Dec, older days only per model: bulk = reading, Sonnet = grouping,
-  the rest "Before the split"); `ai_use` stays the total and the daily limit's source. NEW AI JOB IN RADAR = wrap its client with `as(…)`, add it to `jobs()` and one `row(…)` in radar.html. A usual month = whole days of
-  the last week (since 24 Dec, `BASE_FROM`). ₹93 per $; assumptions of the calculator (`LIVEX`, half of the answer grows with the list, DeepSeek price `DS`) stand in the code. POST /ai/radar/costs. Test: check-radar-costs.mjs.
+  **Costs moved to the Console on 26 Dec (owner; it was a tab here for a few hours): Console → AI costs → Radar.** Real tokens per job = table `radar_use` (`noteUse`, `as(client, db, t, "<job>")`; from 26 Dec; older days only per model: bulk = reading,
+  Sonnet = grouping, the rest "Before the split"); `ai_use` stays the total and the daily limit's source. NEW AI JOB IN RADAR = wrap its client with `as(…)`, add it to `jobs()` and one `r(…)` in docs/console-costs.js `radarPage`. A usual month = whole days of
+  the last week (since 24 Dec, `BASE_FROM`).
   **Top = owner's pick "B, big title" (22 Dec, from 3 drafts, project files radar/redesign/):** the Red sweep logo itself, no red tile (owner, 23 Dec: ink ring, turning red wedge, as in the menu) and spreading rings, "N of
   your M companies have something new today" (`todayBy`: stories from today, no Policy page, no share-price talk), big main tabs (`.vt`),
   under them the quieter row: sources with counts (`.cs`) + days (`.dt`: Today / 7 days / 30 days / All). Icon "Red sweep" = docs/menu.js + `#radarBtn` (change both).
@@ -1714,7 +1717,7 @@ node test/check-pib.mjs       # PIB page: list reader, days, backfill, schedule,
 node test/check-push.mjs      # phone notifications: encryption a phone can read, VAPID, who gets what
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-radar-live.mjs     # Playwright: Radar's News tab, 9 screen sizes, the place you left, 70 companies, made-up matches
-node test/check-radar-costs.mjs    # Radar's Costs tab: sums per job (node:sqlite) + Playwright, 6 screen sizes, made-up costs
+node test/check-costs.mjs          # Console → AI costs: sums per page and job (node:sqlite), every AI call has a job + Playwright, 6 screen sizes
 node test/check-radar-place.mjs    # Playwright: Radar's "You left here" on two synced devices
 node test/check-radar-thread.mjs   # Playwright: Radar's Company tab (thread) + Watchlist lines, 5 screen sizes, made-up matches
 node test/check-radar-film.mjs     # Playwright: the film on the Radar preview: right file, sound, switch midway, nothing moves by itself

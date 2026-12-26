@@ -579,7 +579,7 @@ export async function writeTaste(db, client, { t = new Date(), model = READS_MOD
       marks.map(m => `- ${word[Math.max(0, Math.min(3, m.own))]}${m.own === 0 && m.ownr ? ` (${m.ownr})` : ""} | AI ${m.score == null ? "?" : Number(m.score).toFixed(1)} | ${m.site} · ${m.title}`).join("\n"),
   ].join("\n\n");
   let res;
-  try { res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "medium" }, system: TASTE_WRITER, messages: [{ role: "user", content: user }] }, { timeout: 180e3 }); }
+  try { res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "medium" }, system: TASTE_WRITER, messages: [{ role: "user", content: user }] }, { timeout: 180e3, job: "taste" }); }
   catch (e) { await setMeta(db, "reads_taste_error", `${t.toISOString()} ${e.message.slice(0, 150)}`); return { ok: false, reason: e.message.slice(0, 80) }; }
   const text = textOf(res).trim();
   if (res.stop_reason === "refusal" || text.length < 200) { await setMeta(db, "reads_taste_error", `${t.toISOString()} answer too short`); return { ok: false, reason: "answer too short" }; }
@@ -610,7 +610,7 @@ export function scoreParams(piece, shownToday = [], model = READS_MODEL, example
 }
 const textOf = res => (res?.content || []).filter(b => b.type === "text").map(b => b.text).join("");
 export async function scoreOne(client, piece, shownToday = [], model = READS_MODEL, examples = "") {
-  const res = await client.messages.create(scoreParams(piece, shownToday, model, examples));
+  const res = await client.messages.create(scoreParams(piece, shownToday, model, examples), { job: "score" });
   if (res.stop_reason === "refusal") return { score: 0 };
   return readScore(textOf(res));
 }
@@ -755,7 +755,7 @@ export async function siftPending(db, client, opts = {}) {
         model, max_tokens: 2000, output_config: { effort: "low" },
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: rows.map((r, i) => `${i + 1}. [${r.site}] ${r.title}` + (withDescr && r.descr ? `\n   ${String(r.descr).replace(/\s+/g, " ").slice(0, 220)}` : "")).join("\n") }],
-      });
+      }, { job: "sift", units: rows.length });
       keep = readSift(textOf(res), rows.length);
       if (!keep) err = "unreadable sift answer";
     } catch (e) { err = e.message; }
@@ -958,7 +958,7 @@ export async function searchSource(client, s, t = new Date(), model = SEARCH_MOD
     system: SEARCH_SYSTEM,
     tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 2, allowed_domains: [s.domain] }],
     messages: [{ role: "user", content: `Website: ${s.domain}\nToday (India): ${istDay(t)}` }],
-  });
+  }, { job: "search" });
   return readSearchList((res.content || []).filter(b => b.type === "text").map(b => b.text).join(""), s.domain);
 }
 

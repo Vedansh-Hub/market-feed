@@ -192,7 +192,7 @@ export async function judgePib(client, rows, model = PIB_MODEL) {
     model, max_tokens: 3000,
     system: [{ type: "text", text: PIB_SYSTEM, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: rows.map(r => `id ${r.id} | ${r.ministry} | ${r.title}`).join("\n") }],
-  });
+  }, { job: "judge", units: rows.length });
   if (res.stop_reason === "refusal") return null;
   return readPibAnswer(res.content.filter(b => b.type === "text").map(b => b.text).join(""), rows.map(r => r.id));
 }
@@ -266,7 +266,7 @@ export async function summarizeOne(db, client, model = PIB_MODEL, { fetchText = 
   if (!err) {
     try {
       const res = await client.messages.create({ model, max_tokens: 400, system: [{ type: "text", text: SUM_SYSTEM, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: `${row.ministry}\n${row.title}\n\n${text}` }] });
+        messages: [{ role: "user", content: `${row.ministry}\n${row.title}\n\n${text}` }] }, { job: "sum" });
       const s = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
       if (s.length >= 40 && !/\b(the|this) (release|text|press release) (says|states|adds)\b/i.test(s)) ai.s = s.slice(0, 700); else err = "empty summary";
     } catch (e) { err = e.message; }
@@ -290,7 +290,7 @@ export async function makeBrief(db, client, day, model = PIB_MODEL, now = new Da
   if (!rows.length) { await db.batch([["INSERT OR REPLACE INTO pib_brief (day, b, n, at) VALUES (?, ?, 0, ?)", [day, "[]", now]]]); return 0; }
   const list = rows.slice(0, 40).map(r => { const a = JSON.parse(r.ai); return `- ${r.ministry} | ${r.title}${a.s ? " | " + a.s : a.w ? " | " + a.w : ""}`; }).join("\n");
   const res = await client.messages.create({ model, max_tokens: 4000, output_config: { effort: "low" }, system: [{ type: "text", text: BRIEF_SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `Releases of ${day}:\n${list}` }] });
+    messages: [{ role: "user", content: `Releases of ${day}:\n${list}` }] }, { job: "brief" });
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
   let b; try { b = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1)); } catch { b = null; }
   // Not clean JSON (seen live, 19 Dec): take the bullet lines instead.
