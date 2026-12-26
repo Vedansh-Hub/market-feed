@@ -12,6 +12,7 @@ import { d1, syncArchive, pruneArchive, archiveReady, searchArchive } from "./ar
 import { syncAnswer, humanOk, syncTidy, syncProblem, NEW_PER_DAY, FULL_AT } from "./sync.js";
 import { cleanAuthor } from "./author.js";
 import { uptimeStatus, uptimeNote } from "./uptime.js";
+import { checkupKey, checkupList, checkupNote } from "./checkup.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
 import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
@@ -371,7 +372,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "35 · 2026-12-26 (limits: spending, why a bill can't be read)"; // shown by /reads/status
+const SIDE = "36 · 2026-12-26 (limits: spending; checkup reports)"; // shown by /reads/status
 const CODE = "2026-12-25b (author names kept for share pictures)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1356,6 +1357,11 @@ async function aiAnswer(request, env, url) {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     return out(await uptimeStatus(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY));
   }
+  // Weekly checkup reports (owner, 26 Dec; Console → System → Checkups): worker/checkup.js.
+  if (url.pathname === "/ai/checkups") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    return out({ list: await checkupList(d1(env.ARCHIVE)) });
+  }
   // Backups (owner, 26 Dec; Console → System → Backups): GET = list; POST {do: "now"} or {do: "link", id}.
   if (url.pathname === "/ai/backup") {
     if (!env.ARCHIVE || !env.BACKUPS) return out({ error: "Backups are not switched on yet." }, 503);
@@ -1611,6 +1617,7 @@ export default {
       if (env.ARCHIVE && /uptimerobot/i.test(request.headers.get("User-Agent") || "")) ctx.waitUntil(noteLimit(env.ARCHIVE, "watchdog", 1)); // the watchdog itself is awake
       return stamp(new Response(JSON.stringify(h, null, 1), { status: h.ok ? 200 : 503, headers: { "Content-Type": "application/json; charset=utf-8" } }), origin);
     }
+    if (url.pathname === "/checkup/key" && env.ARCHIVE) return stamp(json(JSON.stringify({ key: await checkupKey(d1(env.ARCHIVE)) })), origin); // public half only
     if (url.pathname === "/saved") return stamp(await saved(env).fetch("https://saved/"), origin);
     // Site analytics (20 Dec, worker/stats.js): side pages keep a sleeping connection (/live/ws?p=), the live feed
     // sends one GET /live/hit per open. Totals only; never the hub.
@@ -1679,7 +1686,7 @@ export default {
         const db = d1(env.ARCHIVE);
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
-          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = await uptimeNote(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY).catch(() => "?"); st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
+          st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = await uptimeNote(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY).catch(() => "?"); st.checkups = await checkupNote(d1(env.ARCHIVE)).catch(() => "?"); st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
           st.limitKeys = await limitKeys(env.ARCHIVE, env).catch(() => "?"); // are the keys of Console → Limits saved, and do they work
           try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }

@@ -316,6 +316,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   back after saving; `manifest.json` comes last = the copy counts. New tables are copied by themselves; a new SECRET in `meta` must go into `NO_KEYS`. A watched table losing half its rows = /health problem + no old
   copy deleted; no copy for 30 h = /health problem. Console → System → Backups (GET/POST /ai/backup; download = /backup/get?t=ticket, 10 min; Dashboard reminds once a month). Restore: tools/backup/README.md;
   practice = workflow "Backup restore test"; size = "Database size" (26 Dec: 55 MB, one copy ~8 MB). Cloudflare's own undo (Time Travel) covers the last 30 days, every minute. Test: check-backup.mjs. Var BACKUP_OFF="1".
+- **Checkup reports in the Console (26 Dec, owner; SIDE 35):** Console → System → Checkups = docs/console-checkups.js, worker/checkup.js, D1 table `checkup`. After each weekly checkup: `node tools/checkup/send.mjs YYYY-MM-DD good|look "one line" report.md`
+  (same day again = replaced; never commit the report, the repo is public). It is locked with our public key (GET /checkup/key), the workflow "Save checkup report" stores it, the Worker unlocks it. Arrived? /reads/status → `checkups`. The report still goes to the "Review" thread too. Test: check-checkup.mjs.
 - **UptimeRobot in the Console (26 Dec, owner; SIDE 30-31):** worker/uptime.js → GET /ai/uptime (master key): each monitor up / down, uptime 7 / 30 days, answer time, past incidents with the reason. Cloudflare secret `UPTIMEROBOT_KEY` = UptimeRobot's READ-ONLY key
   (missing = {on:false}; /reads/status → `uptimeKey` = works / failing + why). Asked every 10 min by the timer and when the Console asks, ≤ once in 2 min (free plan: 10 a minute); last answer kept in meta "uptime". Shown in the Limits tab. UptimeRobot's own emails stay the real alarm. Test: check-uptime.mjs.
 - **AI costs, page by page and job by job (26 Dec, owner: "revamp the AI cost tab … each page's analytics, what's happening, what model is used, just like what we did for radar page"; SIDE 26):** Console → AI costs = docs/console-costs.js (own file, `MKTCosts.show`)
@@ -1726,6 +1728,7 @@ node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump 
 node test/check-wake.mjs      # Playwright + real Hub: a waking page gets new headlines first, then marks on older ones
 node test/check-held.mjs      # a restart loses no held headline; /health sees when the AI stops (real Hub, node:sqlite)
 node --no-warnings test/check-backup.mjs # nightly backup and putting it back: same rows, no login keys, which copies stay (node:sqlite)
+node --no-warnings test/check-checkup.mjs # checkup reports: locked on the way, shown safely; "page" = Playwright, 6 sizes
 node --no-warnings test/check-uptime.mjs # UptimeRobot's answer read right, its key never shown, asked at most every 2 minutes
 node test/check-author.mjs    # author names: people only, from feed or article page to headline and Insights pick
 node test/check-share-credit.mjs # Playwright: what share pictures say on the live feed, Archive, Notebook, Insights
