@@ -48,6 +48,7 @@ jobs:
           node test/check-stats.mjs
           node test/check-aicost.mjs
           node test/check-tweet.mjs
+          node --no-warnings test/check-ask.mjs
           node test/check-xpost.mjs
           node test/check-guard.mjs
           node test/check-radar.mjs

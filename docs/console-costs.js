@@ -8,13 +8,14 @@
   const LIVEX = 1.15; // Radar asked within 15 minutes = more, smaller requests (assumption)
   const MODEL = { "claude-opus-5-5": "Opus 5.5", "claude-sonnet-5-5": "Sonnet 5.5", "claude-haiku-5-5": "Haiku 5.5", deepseek: "DeepSeek V4 Pro" };
   const mname = m => MODEL[m] || String(m).replace(/^claude-/, "");
-  const NAME = { all: "All pages", live: "Live feed", insights: "Insights", pib: "PIB", signals: "Signals", x: "X posts", radar: "Radar" };
+  const NAME = { all: "All pages", live: "Live feed", insights: "Insights", pib: "PIB", signals: "Signals", x: "X posts", archive: "Archive", radar: "Radar" };
   const SAY = {
     live: "A new headline waits while these run, 30 seconds at most, and then shows once, finished.",
     insights: "From thousands of titles a day to the few pieces worth reading. Nobody waits for these, so the big jobs run in bulk at half price.",
     pib: "Goes through every government press release of the day.",
     signals: "Almost all figures come straight from official files, without AI. These jobs read the ones that only exist as text.",
     x: "Runs only when you ask for it.",
+    archive: "Two short steps for each question typed on the Archive page. Finding the headlines in between costs nothing.",
     radar: "Checks every new story against the companies in your Watchlist.",
   };
   // [what it's called, what it does, when it runs, {x, per: price shown for x runs; plus: a line under the model; rare: not every day; calc: in the calculator; bulk: could run in bulk}]
@@ -48,6 +49,7 @@
       hist: ["Missing history", "Finds older months of PMI and core industries", "Once per series", { per: "for one series", plus: "web search", rare: 1 }],
     },
     x: { tweet: ["Suggested post", "The lines above a share picture", "When you open Share → X, or ask for a new version", { per: "for one post" }] },
+    archive: { askplan: ["Understand the question", "Turns it into a few searches of the Archive", "When a question is asked", { x: 100, per: "for 100 questions" }], ask: ["Answer", "Reads up to 100 headlines and answers from them", "Right after, if headlines were found", { x: 100, per: "for 100 questions" }] },
   };
   // Older answers that can't be told apart any more.
   const OLD = { live: ["Haiku jobs, before the split", "Repeat check, first look and Notable highlights together"], insights: ["Smaller jobs, before the split", "Title check and web search together"], pib: ["All jobs, before the split", ""], signals: ["All jobs, before the split", ""], radar: ["Before the split", "Descriptions and what moves the companies, together"] };

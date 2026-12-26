@@ -52,6 +52,34 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 #q{width:100%;max-width:640px;min-height:52px;padding:10px 20px 10px 50px;border:1.5px solid var(--line);border-radius:26px;font:inherit;font-size:17px;color:var(--ink);
   background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f949b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 18px center/20px}
 #q:focus{border-color:var(--ink);outline:none}
+/* Ask a question (owner, 26 Dec; admin devices only for now) */
+.ask{max-width:640px;margin:12px auto 0;text-align:left}
+.ask[hidden]{display:none}
+.askf{display:flex;gap:8px;align-items:flex-end}
+.askf textarea{flex:1;min-width:0;height:46px;max-height:140px;padding:10px 16px;border:1.5px solid var(--line);border-radius:23px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;line-height:23px;resize:none;overflow-y:auto}
+.askf textarea:focus{border-color:var(--ink);outline:none}
+.askf button{all:unset;box-sizing:border-box;flex:none;height:46px;padding:0 20px;border-radius:23px;background:var(--ink);color:var(--panel);font-weight:650;font-size:15px;cursor:pointer}
+.askf button:focus-visible,.ansx:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.askf button:disabled{opacity:.5;cursor:default}
+.askn{margin:6px 0 0 16px;font-size:12.5px;color:var(--grey)}
+.ans{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow-wrap:anywhere}
+.ans[hidden]{display:none}
+.ansh{display:flex;gap:10px;align-items:flex-start;margin:0 0 8px}
+.ansh b{flex:1;font-size:15px;line-height:1.4}
+.ansx{all:unset;flex:none;width:32px;height:32px;margin:-6px -8px 0 0;text-align:center;line-height:32px;border-radius:50%;color:var(--grey);cursor:pointer}
+.ansx:hover{background:var(--chip)}
+.ans p{margin:0 0 8px;font-size:15.5px;line-height:1.6}
+.ans p.li{padding-left:16px;text-indent:-16px}
+.ans sup{line-height:0}
+.ans sup a{padding:3px 2px;font-size:11.5px;font-weight:700;color:var(--grey);text-decoration:none}
+.ans sup a:hover{color:var(--ink);text-decoration:underline}
+.ans ol{list-style:none;margin:12px 0 0;padding:4px 0 0;border-top:1px solid var(--line)}
+.ans li{display:grid;grid-template-columns:22px minmax(0,1fr);padding:7px 0;font-size:14px;line-height:1.45}
+.ans li>span{color:var(--grey);font-weight:700;font-size:12.5px;line-height:20px}
+.ans li a{color:inherit;text-decoration:none;font-weight:600}
+.ans li a:hover{text-decoration:underline}
+.ans li small{display:block;color:var(--grey);font-size:12.5px}
+.ans p.fine{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--grey)}
 .status{margin:12px 0 0;color:var(--grey);font-size:13px;min-height:20px}
 .tl:not([hidden]) ~ .status:empty{display:none}
 /* 365-day archive (18 Dec, owner): totals, a month strip to jump, a calendar for the chosen month,
@@ -134,6 +162,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     <h1>Archive</h1>
     <p class="when" id="when">Loading…</p>
     <input id="q" type="search" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off">
+    <div class="ask" id="ask" hidden>
+      <form class="askf" id="askForm"><textarea id="askQ" rows="1" maxlength="300" placeholder="Or ask a question" aria-label="Ask the Archive a question"></textarea><button type="submit" id="askGo">Ask</button></form>
+      <p class="askn" id="askNote">For example: What did RBI say about gold loans this week?</p>
+      <div class="ans" id="ans" aria-live="polite" hidden></div>
+    </div>
     <div class="tl" id="tl" hidden>
       <div class="tlh"><p class="sum" id="sum" aria-live="polite"></p><span class="acts"><button type="button" id="allBtn" hidden>All ✕</button><button type="button" id="rngBtn" aria-expanded="false">Dates…</button></span></div>
       <div class="chips" id="chips" aria-label="Months"></div>
@@ -415,6 +448,39 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (es.some(e => e.isIntersecting) && after && !loading && !asking) load(false);
   }, { rootMargin: "800px" }).observe($("#foot"));
   load(true, true);
+
+  // Ask a question (owner, 26 Dec): AI finds the headlines and answers only from them (worker/ask.js). Only on devices with
+  // the Console's key for now; the server checks the key. The search box above stays as it is.
+  {
+    const box = $("#askQ"), ans = $("#ans"), go = $("#askGo");
+    const show = () => { let k = ""; try { k = localStorage.getItem("adminKey"); } catch {} $("#ask").hidden = !k; };
+    show(); addEventListener("storage", show);
+    let turn = 0;
+    const fit = () => { box.style.height = "46px"; if (box.scrollHeight > 48) box.style.height = Math.min(140, box.scrollHeight + 3) + "px"; };
+    const period = d => d.from ? `${fKey.format(new Date(d.from)) === fKey.format(new Date(d.to)) ? "" : shortDay(fKey.format(new Date(d.from))) + " to "}${shortDay(fKey.format(new Date(d.to)))}` : "";
+    const heads = n => `${n} headline${n === 1 ? "" : "s"}`;
+    const card = (q, inner) => { ans.hidden = false; ans.innerHTML = `<div class="ansh"><b>${esc(q)}</b><button type="button" class="ansx" aria-label="Close the answer">✕</button></div>${inner}`; };
+    function answer(q, d) {
+      if (d.none) return card(q, `<p>${d.read ? `Nothing in the Archive answers this. ${heads(d.read)} looked close, but none of them did.` : "The Archive has no headlines about this."}</p><p class="fine">It goes back to ${oldest ? esc(shortDay(fKey.format(new Date(oldest)))) : "November"}. Other words may help.</p>`);
+      const cite = n => { const s = d.sources[n - 1]; return s ? `<sup><a href="${esc(safeUrl(s.link))}" target="_blank" rel="noopener" title="${esc(s.title)}" aria-label="Source ${n}: ${esc(s.title)}">${n}</a></sup>` : ""; };
+      const line = l => { const li = /^[-•]\s+/.test(l), t = l.replace(/^[-•]\s+/, ""); return `<p${li ? ' class="li"' : ""}>${li ? "•&ensp;" : ""}${esc(t).replace(/ ?\[(\d+)\]/g, (_, n) => cite(+n))}</p>`; };
+      card(q, d.text.split("\n").filter(l => l.trim()).map(line).join("") +
+        `<ol>${d.sources.map((s, i) => `<li><span>${i + 1}</span><div><a href="${esc(safeUrl(s.link))}" target="_blank" rel="noopener">${esc(s.title)}</a><small>${esc(s.site)} · ${esc(s.dateOnly ? shortDay(fKey.format(new Date(s.published))) : fWhen.format(new Date(s.published)))}</small></div></li>`).join("")}</ol>` +
+        `<p class="fine">Written by AI from ${heads(d.read)}, ${esc(period(d))}. It can be wrong, so open the source before you rely on it. Not investment advice.</p>`);
+    }
+    async function ask() {
+      const q = box.value.replace(/\s+/g, " ").trim(); if (q.length < 3 || go.disabled) return;
+      const mine = ++turn; go.disabled = true; $("#askNote").hidden = true;
+      card(q, "<p>Reading the headlines…</p>");
+      try { const d = await MKTAdmin.call("ai/ask", { q }); if (mine === turn) answer(q, d); }
+      catch (e) { if (mine === turn) card(q, `<p>${esc(e instanceof TypeError ? "Couldn't reach MKT Flash. Check your connection and try again." : e.message)}</p>`); }
+      finally { go.disabled = false; }
+    }
+    box.addEventListener("input", fit);
+    box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); } });
+    $("#askForm").addEventListener("submit", e => { e.preventDefault(); ask(); });
+    ans.addEventListener("click", e => { if (e.target.closest(".ansx")) { turn++; ans.hidden = true; $("#askNote").hidden = false; box.focus(); } });
+  }
 }
   // "← Live feed" / the logo: if the live feed is the page we just came from in this tab
   // (phones / the app), go BACK to it instead of opening it afresh: the browser may still

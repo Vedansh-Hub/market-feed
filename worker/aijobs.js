@@ -9,6 +9,7 @@ import { PIB_MODEL } from "./pib.js";
 import { READS_MODEL, SIFT_MODEL, BULLET_MODEL, SEARCH_MODEL, TEACH_FROM } from "./mustread.js";
 import { ALT_MODELS } from "./altdata.js";
 import { TWEET_MODEL } from "./tweet.js";
+import { ASK_MODEL } from "./ask.js";
 import { costs as radarCosts, radarSchema } from "./radar.js";
 import { d1 } from "./archive.js";
 
@@ -30,6 +31,7 @@ export const PAGES = env => [
     { id: "edition", model: env.ALT_PULSE_MODEL || ALT_MODELS.pulse, est: 0.04 }, ...["figures", "fuel", "pmi"].map((id, i) => ({ id, model: env.ALT_PDF_MODEL || ALT_MODELS.pdf, est: [0.0005, 0.003, 0.0005][i] })),
     { id: "hist", model: env.ALT_PULSE_MODEL || ALT_MODELS.pulse, est: 0.1 } ] },
   { id: "x", page: "X posts", from: "2026-12-22", was: () => "tweet", jobs: [{ id: "tweet", model: env.TWEET_MODEL || TWEET_MODEL, est: 0.008 }] },
+  { id: "archive", page: "Archive", from: "2026-12-27", was: () => null, jobs: ["askplan", "ask"].map((id, i) => ({ id, model: env.ASK_MODEL || ASK_MODEL, est: [0.0002, 0.0015][i] })) },
 ];
 const USE = ["n", "i", "o", "cr", "cw5", "cw1", "ws"], istDay = (t = Date.now()) => new Date(+t + 5.5 * 3600e3).toISOString().slice(0, 10);
 

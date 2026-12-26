@@ -21,6 +21,7 @@ import { fixTags } from "./tags.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
 import { siteCosts } from "./aijobs.js";
 import { tweetAnswer, TWEET_MAX } from "./tweet.js";
+import { askAnswer, ASK_MAX } from "./ask.js";
 import { limitsAnswer, limitRows, keepSpending, readOutside, noteChanges, limitNote, limitsProblem, noteLimit, saveOwn, limitKeys } from "./limits.js";
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic, xCredit } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay, AI_DAY_MAX, SUM_DAY_MAX, REQ_DAY_MAX } from "./pib.js";
@@ -375,7 +376,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "37 · 2026-12-26 (X PIN, new pages in steps, delete synced data, publish line)"; // shown by /reads/status
+const SIDE = "38 · 2026-12-26 (Ask the Archive, admin only)"; // shown by /reads/status
 const CODE = "2026-12-26 (US FED tag only for the US central bank)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1279,7 +1280,7 @@ async function limitParts(env) {
     part(async () => ({ used: (await radarSpent(db)).today, max: radarDayMax(env) })),
   ]);
   return { rater: rater_, push, health, x, dbBytes, backups, radar, caps: { reads: +env.READS_DAY_MAX || RATE_DAY_MAX, sift: +env.READS_SIFT_MAX || SIFT_DAY_MAX, points: +env.READS_POINTS_MAX || BULLET_DAY_MAX,
-    pib: AI_DAY_MAX, pibSum: SUM_DAY_MAX, pibReq: REQ_DAY_MAX, tweet: +env.AI_TWEET_MAX || TWEET_MAX, syncDay: +env.SYNC_NEW_DAY || NEW_PER_DAY, syncFull: FULL_AT } };
+    pib: AI_DAY_MAX, pibSum: SUM_DAY_MAX, pibReq: REQ_DAY_MAX, tweet: +env.AI_TWEET_MAX || TWEET_MAX, ask: +env.ASK_MAX || ASK_MAX, syncDay: +env.SYNC_NEW_DAY || NEW_PER_DAY, syncFull: FULL_AT } };
 }
 const limitsOutside = (env, force = false) => readOutside(env.ARCHIVE, env, { force, xCredit: env.X_CLIENT_ID ? () => xCredit(env, env.ARCHIVE) : null });
 async function limitsTick(env) {
@@ -1435,6 +1436,13 @@ async function aiAnswer(request, env, url) {
       return out({ ok: true, force: f, live });
     }
     return out({ force: f });
+  }
+  // Ask the Archive a question (owner, 26 Dec; the box on /archive, admin-only for now): worker/ask.js.
+  if (url.pathname === "/ai/ask" && request.method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    const client = env.ANTHROPIC_API_KEY ? apiClient(env.ANTHROPIC_API_KEY, env.AI_BASE_URL, env.ARCHIVE ? { db: env.ARCHIVE, page: "Archive" } : null) : null;
+    try { return out(...await askAnswer(b, env, client)); }
+    catch (e) { console.log("ask failed:", e.message); return out({ error: "The AI didn't answer. Please try again in a minute." }, 502); }
   }
   // Suggested X post for a share picture (owner, 20 Dec; admin-only like everything under /ai/): worker/tweet.js.
   if (url.pathname === "/ai/tweet" && request.method === "POST") {
