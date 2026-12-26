@@ -78,7 +78,7 @@ async function cloudflare(env, now) {
   let plans = null;
   try { plans = ((await ask(`${CF}/accounts/${A}/subscriptions`, { headers: H })).o?.result || []).map(p => ({ name: p.rate_plan?.public_name || p.rate_plan?.id || "Plan", state: p.state, from: p.current_period_start, to: p.current_period_end, price: p.price, cur: p.currency, every: p.frequency })); } catch {}
   // The extra as Cloudflare itself bills it (its running month), and the spending limits set there. Neither is needed for the rest.
-  const list = async path => { try { const l = (await ask(`${CF}/accounts/${A}/${path}`, { headers: H })).o?.result; return Array.isArray(l) ? l : null; } catch { return null; } };
+  const list = async path => { try { const l = (await ask(`${CF}/accounts/${A}/${path}`, { headers: H })).o?.result; if (Array.isArray(l)) return l; no[path] = "no list"; } catch (e) { no[path] = e.status || "no answer"; } return null; }, no = {};
   const [b, c] = await Promise.all([list("billable-usage"), list("billing/spend-policies")]);
   const bill = b?.length ? { usd: b.reduce((n, r) => n + (+r.BilledCost || 0), 0) } : null, caps = c && c.map(p => ({ product: p.product_id, usd: p.threshold_cents / 100, block: p.action === "usage_block", on: !!p.enabled }));
   const w = plans?.find(p => /worker/i.test(p.name) && p.from && p.to), m = w ? { from: Date.parse(w.from), to: Date.parse(w.to) } : planMonth(now);
@@ -93,7 +93,7 @@ async function cloudflare(env, now) {
   // R2: class A = writing and listing, class B = reading.
   const A2 = (x.r || []).filter(r => !/^(Get|Head|Delete|Abort|Usage)/.test(r.dimensions?.actionType || ""));
   const B2 = (x.r || []).filter(r => /^(Get|Head|Usage)/.test(r.dimensions?.actionType || ""));
-  return { ...m, keyEnd: key.expires_on || null, plans, bill, caps, n: { req: sum(x.w, "requests"), cpu: sum(x.w, "cpuTimeUs") / 1000, doReq: sum(x.i, "requests") + sum(x.p, "inboundWebsocketMsgCount") / 20, doDur: sum(x.p, "duration"),
+  return { ...m, keyEnd: key.expires_on || null, plans, bill, caps, no: { bill: no["billable-usage"] || (bill ? null : "empty"), caps: no["billing/spend-policies"] || null }, n: { req: sum(x.w, "requests"), cpu: sum(x.w, "cpuTimeUs") / 1000, doReq: sum(x.i, "requests") + sum(x.p, "inboundWebsocketMsgCount") / 20, doDur: sum(x.p, "duration"),
     d1r: sum(x.d, "rowsRead"), d1w: sum(x.d, "rowsWritten"), doR: sum(x.p, "rowsRead"), doW: sum(x.p, "rowsWritten"), r2a: sum(A2, "requests"), r2b: sum(B2, "requests") } };
 }
 async function github(env) {
@@ -122,7 +122,7 @@ export async function readOutside(db, env, { now = Date.now(), xCredit = null, f
   await table(db); const L = await load(db);
   await Promise.all(JOBS(env, now, xCredit).map(async ([k, every, get]) => {
     const was = L[k], bad = L["err:" + k];
-    if (!force && was && now - was.at < every - 5 * 60e3 && !bad) return;
+    if (!force && was && now - was.at < every - 5 * 60e3 && !bad && !(k === "cf" && !was.v.no)) return; // no `no` = read before Spending existed
     try { await put(db, k, await get(), now); if (bad) await db.prepare("DELETE FROM lim WHERE k = ?").bind("err:" + k).run(); }
     catch (e) { await put(db, "err:" + k, { text: String(e?.message || e).slice(0, 200), status: e?.status || 0, since: bad?.v.since || now, n: (bad?.v.n || 0) + 1 }, now); }
   }));
@@ -131,7 +131,7 @@ export async function readOutside(db, env, { now = Date.now(), xCredit = null, f
 // For /reads/status, open to everyone, so no numbers: is each key saved, and does its service answer?
 export async function limitKeys(db, env) {
   const L = await load(db), say = (has, k) => !has ? "missing" : L["err:" + k] ? "refused " + (L["err:" + k].v.status || "") : L[k] ? "works" : "not asked yet";
-  return { cloudflare: say(env.CF_READ_TOKEN, "cf"), billing: L.cf ? (L.cf.v.plans ? "works" : "not readable") : "-", bill: L.cf ? (L.cf.v.bill ? "works" : "not readable") : "-", spendLimits: L.cf ? (L.cf.v.caps ? "works" : "not readable") : "-", github: say(env.GITHUB_READ_TOKEN, "gh"), x: say(env.X_CLIENT_ID, "x") };
+  return { cloudflare: say(env.CF_READ_TOKEN, "cf"), billing: L.cf ? (L.cf.v.plans ? "works" : "not readable") : "-", bill: L.cf ? (L.cf.v.bill ? "works" : "not readable: " + (L.cf.v.no?.bill || "not asked yet")) : "-", spendLimits: L.cf ? (L.cf.v.caps ? "works" : "not readable: " + (L.cf.v.no?.caps || "not asked yet")) : "-", github: say(env.GITHUB_READ_TOKEN, "gh"), x: say(env.X_CLIENT_ID, "x") };
 }
 
 // ---------- The rows ----------
