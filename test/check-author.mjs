@@ -12,6 +12,7 @@ const is = (got, want, what) => { n++; if (got !== want) { bad++; console.log(`F
 // 1. People.
 for (const [raw, site, want] of [
   ["Subrata Panda", "Business Standard", "Subrata Panda"], ["M. Soundariya Preetha", "The Hindu", "M. Soundariya Preetha"], ["By Dev Chandrasekhar", "The Core", "Dev Chandrasekhar"],
+  ["harini ts", "ThePrint", "Harini TS"], ["ANJANA PV", "Financial Express", "Anjana PV"], ["andrew ng", "X", "Andrew Ng"], ["sumit roy", "Mint", "Sumit Roy"], ["John Ng", "X", "John Ng"],
   ["prashanth perumal", "CNBC-TV18", "Prashanth Perumal"], ["K. Ratna Prabha", "CNBC-TV18 Opinion", "K. Ratna Prabha"], ["C H Unnikrishnan", "CNBC-TV18 Opinion", "C H Unnikrishnan"],
   ["Anne-Marie Slaughter", "Project Syndicate", "Anne-Marie Slaughter"], ["Gemma D’Auria", "McKinsey Insights", "Gemma D’Auria"], ["James O&#8217;Donnell", "MIT Technology Review", "James O’Donnell"], ["Vanessa Badré", "Project Syndicate", "Vanessa Badré"],
   ["Azdhan", "MediaNama", "Azdhan"], ["Md Zakariya Khan", "Inc42", "Md Zakariya Khan"], ["Bradley Bowman and Ryan Brobst", "Defense News Commentary", "Bradley Bowman and Ryan Brobst"],

@@ -11,6 +11,9 @@ const letters = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const NOT_NAME = /\b(desk|bureau|team|staff|editors?|editorial|editor-in-chief|board|correspondents?|reporters?|contributors?|contributed|newsroom|news|online|web|admin|administrator|agenc(y|ies)|press|trust|report|research|media|network|digital|syndicate|wire|guest|author|writers?|columnists?|analysts?|unknown|anonymous|special|sponsored|partner|content|magazine|journal|limited|ltd|pvt|inc|llp|pti|ani|ians|afp|reuters|bloomberg|xinhua|tnn|toi|livemint|mint|businessline|moneycontrol|ndtv|cnbc|cnbctv18|etmarkets|etprime|etbfsi|economic times|business standard|business today|the hindu|theprint|indian express|financial express|project syndicate|financial times)\b/iu;
 const nice = w => w.replace(/(^|[\s.'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
+// Initials at the end lose their capitals in a by-line typed in small letters: "harini ts" → "Harini TS" (Ng is a surname).
+const initials = n => n.replace(/ ([b-df-hj-np-tv-xz]{2,3})$/i, (m, w) => /^ng$/i.test(w) ? m : " " + w.toUpperCase());
+
 function onePerson(raw, site) {
   let n = plain(raw).replace(/^(written |reported |story )?by[:\s]+/i, "").replace(/^[\s,;:|-]+|[\s,;:|-]+$/g, "");
   if (n.length < 3 || n.length > 40 || /[\d_@/\\#:<>|()[\]{}"!?*=+]/.test(n) || /\.\p{L}{2,}/u.test(n)) return "";
@@ -20,8 +23,8 @@ function onePerson(raw, site) {
   if (b && (a.includes(b) || b.includes(a))) return ""; // "Power Line" on Powerline, "Zerodha" on Zerodha Daily Brief
   const one = !n.includes(" ");
   if (one && n === n.toUpperCase()) return ""; // IFP, CSDS…
-  if (n === n.toLowerCase()) n = nice(n); // "prashanth perumal"
-  else if (n === n.toUpperCase()) n = nice(n.toLowerCase()); // "DEV CHANDRASEKHAR"
+  if (n === n.toLowerCase()) n = initials(nice(n)); // "prashanth perumal"
+  else if (n === n.toUpperCase()) n = initials(nice(n.toLowerCase())); // "DEV CHANDRASEKHAR"
   return n;
 }
 // Raw name(s) (text, or a list of texts) → "A", "A and B", "A, B and 2 more", or "" when nobody is named.
