@@ -66,6 +66,12 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   .doc tr{padding:10px 0;border-bottom:1px solid var(--line)}.doc td{border:0;padding:0}
   .doc td:last-child{color:var(--grey)}.doc td:last-child::before{content:"Kept: "}
 }
+.doc a.var{display:inline-flex;align-items:center;background:#c0392f;color:#fff;border-radius:6px;padding:3px 8px;font-weight:800;font-size:13px;letter-spacing:.03em;line-height:1.2;text-decoration:none;vertical-align:1px}
+.doc a.var svg{width:11px;height:11px;margin-left:4px;flex:none}
+.doc ol{margin:0 0 10px;padding-left:20px}.doc .addr{padding:14px 16px;border:1px solid var(--line);border-radius:10px}
+.doc table.refund td:first-child{width:46%}.doc table.refund td:last-child,.doc table.refund th:last-child{width:auto}
+.foot{max-width:720px;margin:0 auto;padding:16px 20px 34px;font-size:13.5px;color:var(--grey);border-top:1px solid var(--line)}.foot a{color:inherit;margin-right:16px;text-underline-offset:3px}
+@media(max-width:600px){.foot{padding:16px 14px 30px}.doc table.reply td:last-child::before{content:"Our answer: "}.doc table.refund td:last-child::before{content:"You get: "}}
 </style>
 </head>
 <body>
@@ -78,7 +84,9 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
   <main class="doc">
     <h1>Privacy</h1>
     <p class="lead">You can read all of MKT Flash without telling us who you are. There are no accounts, no ads and no trackers from other companies, and we never sell or give away anything about you.</p>
-    <p class="upd">Last changed: 26 December 2026</p>
+    <p class="upd">Last changed: 27 December 2026</p>
+
+    <p>MKT Flash is run by <a class="var" href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a> from India.</p>
 
     <h2>What stays on your device</h2>
     <p>Your settings, your Notebook and where you stopped reading are kept in your browser, on your device. We don't see them unless you turn on sync. Clearing this site's data in your browser removes them.</p>
@@ -89,13 +97,14 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
       <tbody>
       <!-- worker/stats.js: DEV_DAYS, SEEN_DAYS, daily 800 days; guard GUARD_DAYS -->
       <tr><td>Visit counts</td><td>Your browser makes up a random number, and we keep a scrambled form of it, to tell new readers from returning ones. With it we count: page opened, country, phone or computer, and the site you came from (like Google or X). Which headlines are opened is counted for everybody together, not per reader.</td><td>400 days after your last visit</td></tr>
-      <tr><td>Heavy use</td><td>To stop copying of the site: how many large requests one internet address made that day, under a scrambled form of the address.</td><td>7 days</td></tr>
+      <tr><td>Heavy use</td><td>To stop copying of the site: how many large requests one internet address made that day, under a scrambled form of the address, with its country and internet provider. New sync codes are counted the same way.</td><td>7 days</td></tr>
       <!-- worker/sync.js -->
       <tr><td>Sync, if you turn it on</td><td>Your Notebook, settings, reading place and chat membership, so that your other devices get them. We don't know your sync code, only a scrambled form of it. The Notebook itself is stored as readable text, so please don't keep passwords in it.</td><td>Until you delete it, or a year after you last used it</td></tr>
       <!-- worker/chat.js -->
-      <tr><td>Chat, if you join</td><td>Your X handle, which only MKT Flash's admin sees, the name you chose, and your messages, which every reader can see.</td><td>Messages 30 days. Handle and name until you ask us to remove them</td></tr>
+      <tr><td>Chat, if you join</td><td>Your X handle, which only MKT Flash's admin sees, the name you chose, and your messages, which every reader can see.</td><td>Messages 30 days. Handle and name until you ask us to remove them, also if your request to join wasn't approved</td></tr>
       <!-- worker/push.js -->
       <tr><td>Phone notifications, if you turn them on</td><td>The address your browser gives us for sending them, and which ones you want.</td><td>Until you turn them off</td></tr>
+      <tr><td>Emails you send us</td><td>Your address and what you wrote.</td><td>1 year after the matter is closed</td></tr>
       </tbody>
     </table>
     <!-- worker/backup.js KEEP + stripSync; Cloudflare D1 Time Travel 30 days -->
@@ -104,7 +113,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     <h2 id="delete">How to delete it</h2>
     <ul>
       <li><b>Synced data:</b> tap the cloud at the top of the live feed, then "Delete my synced data". It is gone at once, and sync stops on all your devices. What is on each device stays there.</li>
-      <li><b>Chat:</b> delete a message yourself within 10 minutes. For older messages, or your handle and name, send a message to <a href="https://x.com/mktFlashfeed" target="_blank" rel="noopener noreferrer">@mktFlashfeed</a> on X.</li>
+      <li><b>Chat:</b> delete a message yourself within 10 minutes. Readers stop seeing it at once, and our own copy goes after 30 days. For older messages, or your handle and name, write to <a href="mailto:mkttflashed@gmail.com">mkttflashed@gmail.com</a> or send a message to <a href="https://x.com/mktFlashfeed" target="_blank" rel="noopener noreferrer">@mktFlashfeed</a> on X.</li>
       <li><b>Notifications:</b> tap the bell and switch them off.</li>
     </ul>
 
@@ -118,8 +127,9 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     </ul>
 
     <h2>Questions</h2>
-    <p>Write to <a href="https://x.com/mktFlashfeed" target="_blank" rel="noopener noreferrer">@mktFlashfeed</a> on X. If this page changes, the date at the top changes with it.</p>
+    <p>Write to <a href="mailto:mkttflashed@gmail.com">mkttflashed@gmail.com</a> or <a href="https://x.com/mktFlashfeed" target="_blank" rel="noopener noreferrer">@mktFlashfeed</a> on X. You can ask what we keep about you, or have it corrected or deleted. For a complaint, see <a href="contact">Contact</a>. If this page changes, the date at the top changes with it.</p>
   </main>
+  <nav class="foot" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="refunds">Refunds</a></nav>
 </div>
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>

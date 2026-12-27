@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Security: this page only runs its own code and sends nothing anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refunds and cancellation · MKT Flash</title>
+<meta name="description" content="MKT Flash is completely free, so there is nothing to cancel or refund.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" id="themeColor" content="#171a1e">
+<script>try { const t = localStorage.getItem("theme:refunds") || localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
+<!-- Fonts served from our own site (16 Dec): Inter, one variable file for all weights (400-700 used), plus a tiny file for ₹ and other currency signs. -->
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-extra.woff2) format("woff2");unicode-range:U+20A0-20AB,U+20AD-20C4,U+2113,U+2020}
+/* Light / dark switch (owner, 19 Dec: on every page), docs/theme.js */
+.tbtn{all:unset;box-sizing:border-box;margin-left:auto;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;display:inline-grid;place-items:center;cursor:pointer;color:var(--grey);flex:none}
+.tbtn:hover{background:var(--chip)}
+.tbtn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tbtn svg{width:18px;height:18px}
+.tbtn .sun{display:none}
+.is-dark .tbtn .sun{display:block}
+.is-dark .tbtn .moon{display:none}
+.tbtn + .cloud{margin-left:0}
+@media (max-width:400px){.tbtn{width:34px;height:34px}}
+</style>
+<style>
+/* Refunds and cancellation. Same look as privacy.html: change them together. */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f1ee,#101214);--panel:light-dark(#fdfcfa,#171a1e);--ink:light-dark(#2b2d31,#d9dbde);
+  --grey:light-dark(#686c72,#8f949b);--line:light-dark(#ebe9e5,#262a30);--chip:light-dark(#f1efeb,#20242a);
+  --red:light-dark(#b83a34,#e07a72)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;background:var(--panel);min-height:100vh;border-top:4px solid var(--red)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+/* The logo: exactly the live page's (index.html .brand), so both pages look the same. */
+.brand{display:inline-flex;align-items:center;gap:7px;font-family:Inter,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px;line-height:1;margin:0;white-space:nowrap;color:var(--ink);text-decoration:none}
+.brand em{font-style:normal;display:inline-flex;align-items:center;gap:4px;background:#c0392f;color:#fff;border-radius:7px;padding:4px 8px 4px 6px;font-size:.8em;letter-spacing:.03em;text-transform:uppercase}
+.brand em svg{width:.62em;height:.86em;flex:none}
+.back{min-height:38px;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:19px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.back:hover{background:var(--chip)}
+.doc{max-width:720px;margin:0 auto;padding:34px 20px 30px;font-size:16px;line-height:1.65}
+.doc h1{margin:0 0 8px;font-size:28px;letter-spacing:-.4px;line-height:1.25}
+.doc .lead{margin:0 0 6px;font-size:17px}
+.doc .upd{margin:0;color:var(--grey);font-size:13.5px}
+.doc h2{margin:30px 0 6px;font-size:18px;letter-spacing:-.2px;line-height:1.35}
+.doc p{margin:0 0 10px;overflow-wrap:anywhere}
+.doc ul{margin:0 0 10px;padding-left:20px}.doc li{margin:0 0 6px}
+.doc a{color:inherit;text-underline-offset:3px}
+.doc table{width:100%;border-collapse:collapse;margin:14px 0 4px;font-size:15px;line-height:1.5}
+.doc th,.doc td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.doc th{font-size:12.5px;color:var(--grey);font-weight:600}
+.doc td:first-child{width:27%;font-weight:600}.doc td:last-child,.doc th:last-child{width:30%;padding-right:0}
+@media(max-width:600px){
+  header{padding:8px 12px}.brand{font-size:19px;gap:6px}.brand em{padding:3px 7px 3px 5px;border-radius:6px}
+  .doc{padding:24px 14px 26px;font-size:15.5px}.doc h1{font-size:24px}
+  .doc table,.doc tbody,.doc tr,.doc td{display:block;width:auto!important}.doc thead{display:none}
+  .doc tr{padding:10px 0;border-bottom:1px solid var(--line)}.doc td{border:0;padding:0}
+  .doc td:last-child{color:var(--grey)}.doc td:last-child::before{content:"Kept: "}
+}
+.doc a.var{display:inline-flex;align-items:center;background:#c0392f;color:#fff;border-radius:6px;padding:3px 8px;font-weight:800;font-size:13px;letter-spacing:.03em;line-height:1.2;text-decoration:none;vertical-align:1px}
+.doc a.var svg{width:11px;height:11px;margin-left:4px;flex:none}
+.doc ol{margin:0 0 10px;padding-left:20px}.doc .addr{padding:14px 16px;border:1px solid var(--line);border-radius:10px}
+.doc table.refund td:first-child{width:46%}.doc table.refund td:last-child,.doc table.refund th:last-child{width:auto}
+.foot{max-width:720px;margin:0 auto;padding:16px 20px 34px;font-size:13.5px;color:var(--grey);border-top:1px solid var(--line)}.foot a{color:inherit;margin-right:16px;text-underline-offset:3px}
+@media(max-width:600px){.foot{padding:16px 14px 30px}.doc table.reply td:last-child::before{content:"Our answer: "}.doc table.refund td:last-child::before{content:"You get: "}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./" aria-label="MKT Flash: back to the live feed">MKT<em><svg viewBox="0 0 26 54" aria-hidden="true"><path d="M24 0 0 32h12L8 54 34 20H20L26 0z" transform="scale(.76 1)" fill="#fff"/></svg>Flash</em></a>
+    <button type="button" id="themeBtn" class="tbtn" data-key="theme:refunds" title="Switch light / dark mode" aria-label="Switch light / dark mode"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <a class="back" href="./">← Live feed</a>
+  </header>
+  <main class="doc">
+    <h1>Refunds and cancellation</h1>
+    <p class="lead">MKT Flash is completely free today. There is nothing to pay, so there is nothing to cancel or refund.</p>
+    <p class="upd">Last changed: 27 December 2026</p>
+
+    <h2>No payments</h2>
+    <p>We don't sell a subscription, and we don't ask for card, bank or UPI details anywhere on the site. If someone asks you for money in the name of MKT Flash, it isn't us. Please don't pay, and tell us at <a href="mailto:mkttflashed@gmail.com">mkttflashed@gmail.com</a>.</p>
+
+    <h2>If that changes</h2>
+    <p>If we ever add something paid, this page will first say how to cancel and when you get your money back. You will see the price and these rules before you pay. Nobody is moved to a paid plan without choosing it.</p>
+
+    <h2>Questions</h2>
+    <p>Write to <a href="mailto:mkttflashed@gmail.com">mkttflashed@gmail.com</a>, or see <a href="contact">Contact</a>.</p>
+  </main>
+  <nav class="foot" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="refunds">Refunds</a></nav>
+</div>
+<script src="flip.js" defer></script>
+<script src="theme.js" defer></script>
+</body>
+</html>
