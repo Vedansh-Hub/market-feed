@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: Day of the report, YYYY-MM-DD (algorithm texts: their label)
+        description: "Day of the report, YYYY-MM-DD (algorithm texts - their label)"
         required: true
       sealed:
         description: The locked report (made by tools/checkup/send.mjs)
