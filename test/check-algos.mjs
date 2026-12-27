@@ -3,9 +3,10 @@
 // With "page": the Console page in a browser (Playwright). node --no-warnings test/check-algos.mjs [page] [folder for pictures]
 import { DatabaseSync } from "node:sqlite";
 import { readFile } from "node:fs/promises";
-import { JOBS, LOCK, texts, models, algoTick as tick1, algoAnswer, algoNote, readIn } from "../worker/algos.js";
+import { JOBS, texts, models, algoTick as tick1, algoAnswer, algoNote, readIn } from "../worker/algos.js";
 import { PAGES } from "../worker/aijobs.js";
 import { jobs as radarJobs } from "../worker/radar.js";
+import { algoTable } from "../worker/feedalgo.js";
 import { checkupKey, seal } from "../worker/checkup.js";
 const algoTick = async (...a) => [...await tick1(...a), ...await tick1(...a)]; // it waits for a second look
 let bad = 0; const ok = (c, t) => { console.log((c ? "ok   " : "FAIL ") + t); if (!c) bad++; };
@@ -20,12 +21,12 @@ if (process.argv[2] !== "page") {
 
   const t0 = Date.UTC(2026, 11, 20), N = "radar.group", old = (v, text, at) => ({ name: N, v, at, state: "old", text, note: `why ${v}`, info: { model: "claude-sonnet-5-5" } });
   ok(!(await algoTick(db, {}, "1", t0)).length, "nothing is saved before the old versions are in");
-  const send = async d => sq.prepare("INSERT INTO algo_mail (at, sealed) VALUES (1, ?)").run(await seal(await checkupKey(db), LOCK, d));
-  await send({ rows: [old(1, "Secret first", t0), old(2, "Secret second", t0 + 1)] }); await send({ rows: [old(2, "Again", t0 + 1)], ready: true }); sq.prepare("INSERT INTO algo_mail (at, sealed) VALUES (1, 'x.y.z')").run();
-  ok(!JSON.stringify(sq.prepare("SELECT * FROM algo_mail").all()).includes("Secret"), "on the way nobody can read it");
+  let no = 0; const send = async d => { const k = `part-${++no}`; await algoTable(db); sq.prepare("INSERT INTO algo_in VALUES (?, 1, ?)").run(k, await seal(await checkupKey(db), k, d)); };
+  await send([old(1, "Secret first", t0), old(2, "Secret second", t0 + 1)]); await send([old(2, "Secret second", t0 + 1)]); await send({ ready: true });
+  ok(!JSON.stringify(sq.prepare("SELECT * FROM algo_in").all()).includes("Secret"), "on the way nobody can read it");
   await readIn(db);
   let a = (await algoAnswer(db, N)).job;
-  ok(a.list.length === 2 && a.list[0].v === 2 && a.list[0].text === "Secret second" && a.list[1].note === "why 1" && !sq.prepare("SELECT COUNT(*) n FROM algo_mail").get().n, "opened once, newest first, twice the same counts once, a broken one is skipped");
+  ok(a.list.length === 2 && a.list[0].v === 2 && a.list[0].text === "Secret second" && a.list[1].note === "why 1" && !sq.prepare("SELECT COUNT(*) n FROM algo_in").get().n, "opened once, newest first, twice the same counts once");
   await tick1(db, {}, "1", t0 + 4); await tick1(db, {}, "0", t0 + 4); ok((await algoAnswer(db, N)).job.list.length === 2, "old and new code taking turns after a deploy: nothing yet");
   const made = await algoTick(db, {}, "1", t0 + 5); a = (await algoAnswer(db, N)).job;
   ok(made.length === Object.keys(T).length && a.list[0].v === 3 && a.list[0].state === "live" && a.list[0].text === T[N] && a.list.filter(x => x.state === "live").length === 1, "the text in the code becomes the version in use");
@@ -38,11 +39,13 @@ if (process.argv[2] !== "page") {
   await send({ notes: [{ name: N, v: 5, note: "Newer model", test: "10 of 10" }] }); a = (await algoAnswer(db, N)).job;
   ok(a.list[0].note === "Newer model" && a.list[0].test === "10 of 10" && a.list[0].model === "claude-opus-6-0" && !(await algoNote(db)).includes(`${N} v5`), "the reason and the test come later, the rest stays");
   const T3 = { ...T2 }; delete T3["x.tweet"]; await algoTick(db, {}, "4", t0 + 10, T3, { ...M, [N]: "claude-opus-6-0" }); ok((await algoAnswer(db, "x.tweet")).job.list[0].state === "old", "an instruction that is gone is no longer \"in use\"");
+  await send([{ name: "feed-base", v: 1, at: t0, state: "live", text: "Secret base", note: "first" }]); await algoTick(db, {}, "5", t0 + 11, T3, M);
+  ok((await algoAnswer(db)).jobs.find(j => j.name === "feed-base").list[0].state === "live", "the live feed's own rows show and are left alone");
   const n = await algoNote(db), l = await algoAnswer(db);
-  ok(!Object.values(T).some(x => n.includes(x.slice(0, 40))) && l.jobs.length === JOBS.filter(j => !j[4]?.own).length && l.jobs.every(j => j.list.every(x => x.text === undefined)) && l.ready && await algoAnswer(db, "nope") === null, "no text in the public status or the list");
+  ok(!Object.values(T).some(x => n.includes(x.slice(0, 40))) && l.jobs.length === JOBS.length - 1 && l.jobs.every(j => j.list.every(x => x.text === undefined)) && l.ready && await algoAnswer(db, "nope") === null, "no text in the public status or the list");
   sq.exec("CREATE TABLE radar_guide (v INTEGER, at INTEGER, model TEXT, marks INTEGER, text TEXT)"); sq.exec("INSERT INTO radar_guide VALUES (1, 5, 'claude-opus-5-5', 12, 'one'), (2, 9, 'claude-opus-5-5', 20, 'two')");
   const g = (await algoAnswer(db, "radar.guides")).job.list; ok(g.length === 2 && g[0].text === "two" && g[0].state === "live" && /20 of your marks/.test(g[0].note), "guides the AI wrote show too");
-  const w = await readFile(new URL("../worker/worker.js", import.meta.url), "utf8"); ok(w.indexOf('auth !== "ok"') < w.indexOf('"/ai/algos"') && (w.match(/algoHistory\(/g) || []).length === 1, "behind the master key");
+  const w = await readFile(new URL("../worker/worker.js", import.meta.url), "utf8"); ok(w.indexOf('auth !== "ok"') < w.indexOf('"/ai/algos"') && w.match(/algoHistory\(/g).length === 1, "behind the master key");
 } else {
   const { createRequire } = await import("node:module"), { createServer } = await import("node:http"), { chromium } = createRequire(import.meta.url)("playwright"), dir = process.argv[3];
   const srv = createServer(async (q, a) => { let p = new URL(q.url, "http://x").pathname; if (p === "/console") p = "/console.html"; try { const f = await readFile(new URL("../docs" + p, import.meta.url)); a.setHeader("Content-Type", p.endsWith("js") ? "text/javascript" : p.endsWith("html") ? "text/html" : "application/octet-stream"); a.end(f); } catch { a.statusCode = 404; a.end(); } }).listen(0);

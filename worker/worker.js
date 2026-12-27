@@ -13,11 +13,12 @@ import { syncAnswer, humanOk, syncTidy, goneAgain, syncProblem, NEW_PER_DAY, FUL
 import { cleanAuthor } from "./author.js";
 import { uptimeStatus, uptimeNote } from "./uptime.js";
 import { checkupKey, checkupList, checkupNote } from "./checkup.js";
-import { algoAnswer as algoHistory, algoNote, algoTick } from "./algos.js";
+import { algoAnswer as algoHistory, algoNote as historyNote, algoTick } from "./algos.js";
 import { earlyOpen, earlyAdmin } from "./early.js";
 import { pinState, pinOpen, pinRefusal, pinUnlock } from "./xpin.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
-import { teachTable, guideTable, currentGuide, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
+import { algoAnswer, algoNote, decide } from "./feedalgo.js";
+import { teachTable, guideTable, SUMMARY_V, apiClient, fetchArticle } from "./rate.js";
 import { fixTags } from "./tags.js";
 import { costReport, meterCalls, meterJobs } from "./aicost.js";
 import { siteCosts } from "./aijobs.js";
@@ -379,7 +380,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "49 · 2026-12-27 (Console: version history of everything we tell the AIs)"; // shown by /reads/status
-const CODE = "2026-12-27 (Highlights: ET sector sites read, no good summary thrown away)";
+const CODE = "2026-12-27 (Important / Notable: new base and lessons, single marks no longer go straight in)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -389,7 +390,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 206; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 207; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -1380,10 +1381,9 @@ async function aiAnswer(request, env, url) {
       part(async () => env.PUSH ? (await pusher(env).fetch("https://push/status")).json() : null),
       part(async () => { if (!db) return null; const s = await pibStatus(db); return { releases: s.releases, important: s.important, summaries: s.summaries, briefs: s.briefs, waitingForAi: s.waitingForAi }; }),
       part(async () => { if (!db) return null; const s = await readsStatus(db); delete s.recent; return s; }),
-      part(async () => { if (!env.ARCHIVE) return null; await teachTable(env.ARCHIVE); await guideTable(env.ARCHIVE);
+      part(async () => { if (!env.ARCHIVE) return null; await teachTable(env.ARCHIVE);
         const m = await env.ARCHIVE.prepare("SELECT COUNT(*) AS n, MAX(at) AS last, SUM(level = 'major') AS major, SUM(level = 'notable') AS notable FROM ai_teach").first();
-        const g = await currentGuide(env.ARCHIVE);
-        return { marks: m?.n || 0, lastMark: m?.last || null, major: m?.major || 0, notable: m?.notable || 0, guideV: g?.v || 0, guideAt: g?.at || null }; }),
+        return { marks: m?.n || 0, lastMark: m?.last || null, major: m?.major || 0, notable: m?.notable || 0, algo: await algoNote(db).catch(() => null) }; }),
       part(async () => env.STATS ? (await statsDO(env).fetch("https://stats/report")).json() : null),
       part(async () => env.ARCHIVE ? costReport(env.ARCHIVE, 35) : null),
       part(async () => db ? offList(db) : null),
@@ -1460,21 +1460,23 @@ async function aiAnswer(request, env, url) {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     return out(await tasteAnswer(d1(env.ARCHIVE), +url.searchParams.get("v") || 0));
   }
-  // The importance guide: GET = newest version + list of earlier ones (?v= for one of them);
-  // POST {"action":"rewrite"} = the model rewrites it now (takes up to a minute or two).
+  // The live feed's algorithm (owner, 27 Dec; worker/feedalgo.js): GET = live texts, the weekly file that waits, versions (?id= for one,
+  // ?old= for a guide from before 27 Dec). POST {do: "write"} = this week's file now; approve / reject / edit / again = decide().
   if (url.pathname === "/ai/guide") {
-    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
-    await guideTable(env.ARCHIVE);
+    if (!env.ARCHIVE || !env.RATER) return out({ error: "not set up" }, 503);
+    const db = d1(env.ARCHIVE); await teachTable(env.ARCHIVE);
     if (request.method === "POST") {
-      if (!env.RATER) return out({ error: "not set up" }, 503);
-      const r = await rater(env).fetch("https://rater/guide/write", { method: "POST", body: JSON.stringify({ force: true }) });
-      return out(await r.json().catch(() => ({ ok: false })));
+      const b = await request.json().catch(() => ({}));
+      if (b.do === "write") return out(await (await rater(env).fetch("https://rater/algo/week", { method: "POST", body: JSON.stringify({ force: true }) })).json());
+      const r = await decide(db, b); if (r.error) return out(r, 400);
+      await rater(env).fetch("https://rater/taught"); // new headlines are judged with it at once
+      return out(r);
     }
-    const v = +url.searchParams.get("v") || 0;
-    const cur = v ? await env.ARCHIVE.prepare("SELECT v, at, model, text, marks, note FROM ai_guide WHERE v = ?").bind(v).first() : await currentGuide(env.ARCHIVE);
-    const list = (await env.ARCHIVE.prepare("SELECT v, at, model, marks, note FROM ai_guide ORDER BY v DESC LIMIT 60").all()).results;
-    let marks = 0; try { await teachTable(env.ARCHIVE); marks = (await env.ARCHIVE.prepare("SELECT COUNT(*) AS n FROM ai_teach").first()).n; } catch {}
-    return out({ guide: cur || null, versions: list, marks });
+    await guideTable(env.ARCHIVE);
+    const old = +url.searchParams.get("old") || 0;
+    if (old) return out({ one: (await db.all("SELECT v, at, text, note FROM ai_guide WHERE v = ?", old))[0] || null });
+    const a = await algoAnswer(db, +url.searchParams.get("id") || 0);
+    return out(a.one !== undefined ? a : { ...a, guides: await db.all("SELECT v, at, note FROM ai_guide ORDER BY v DESC LIMIT 60") });
   }
   // Force update (owner, 19 Dec): POST {page} = every open copy of that page (or "all") reloads to the newest
   // version: open main pages at once over the live connection, the others at their next check (GET /force).
@@ -1775,7 +1777,8 @@ export default {
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
           st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = await uptimeNote(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY).catch(() => "?"); st.checkups = await checkupNote(d1(env.ARCHIVE)).catch(() => "?"); st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
-          st.algos = await algoNote(d1(env.ARCHIVE)).catch(() => "?"); // version history: counts only, never a text
+          st.algos = await historyNote(d1(env.ARCHIVE)).catch(() => "?"); // version history: counts only, never a text
+          st.feedAlgo = await algoNote(d1(env.ARCHIVE)).catch(e => e.message); // versions only, never the text
           st.limitKeys = await limitKeys(env.ARCHIVE, env).catch(() => "?"); // are the keys of Console → Limits saved, and do they work
           try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
@@ -1978,11 +1981,9 @@ export default {
     // X review queue (owner, 21 Dec): a scheduled post that is due goes out (one a minute). Only once X is set up.
     if (env.ARCHIVE && env.X_CLIENT_ID)
       ctx.waitUntil(xQueueTick(env, env.ARCHIVE, event.scheduledTime).then(l => { if (l && (l.posted || l.error)) console.log("x queue:", JSON.stringify(l)); }).catch(e => console.log("x queue failed:", e.message)));
-    // Every hour at :30, the importance guide is rewritten by the model if it is due (no guide yet,
-    // 7+ days old, or 20+ new owner marks since the last one); otherwise just one small D1 query.
-    // worker/rate.js rewriteGuide.
+    // Every hour at :30: is the live feed's weekly file due (Mondays)? worker/feedalgo.js; otherwise nothing is read or asked.
     const t = new Date(event.scheduledTime);
     if (env.RATER && t.getUTCMinutes() === 30)
-      ctx.waitUntil(rater(env).fetch("https://rater/guide/write", { method: "POST", body: "{}" }).then(r => r.text()).then(x => console.log("guide:", x)).catch(e => console.log("guide failed:", e.message)));
+      ctx.waitUntil(rater(env).fetch("https://rater/algo/week", { method: "POST", body: "{}" }).then(r => r.text()).then(x => console.log("weekly file:", x)).catch(e => console.log("weekly file failed:", e.message)));
   },
 };

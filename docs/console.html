@@ -412,6 +412,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
 <script src="console-uptime.js"></script>
 <script src="console-checkups.js"></script>
 <script src="console-algos.js"></script>
+<script src="console-algo.js"></script>
 <script src="console-limits.js"></script>
 <script>
   history.replaceState(null, "", location.pathname.replace(/console\.html$/, "console") + location.hash);
@@ -435,7 +436,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   const SECTIONS = [
     ["today", "Today", [["summary", "Dashboard"]]],
     ["audience", "Audience", [["visitors", "Visitors"], ["vdays", "Day by day"]]],
-    ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["off", "Kept off the feed"], ["cost", "AI costs"], ["guide", "Importance guide"], ["taste", "Taste guide"], ["algos", "Version history"], ["radar", "Radar companies"]]],
+    ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["off", "Kept off the feed"], ["cost", "AI costs"], ["guide", "Feed algorithm"], ["taste", "Taste guide"], ["algos", "Version history"], ["radar", "Radar companies"]]],
     ["x", "X", [["xqueue", "X queue"], ["xacct", "X account"]]],
     ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
     ["system", "System", [["limits", "Limits"], ["spending", "Spending"], ["backups", "Backups"], ["checkups", "Checkups"], ["early", "New pages"], ["force", "Force update"]]],
@@ -512,9 +513,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (!res.ok) throw new Error(a.error || (res.status === 429 ? "Too many tries. Wait a minute." : `Error ${res.status}`));
     return a;
   }
-  // The importance guide (AI): written and rewritten by the model itself from your flags (worker/rate.js).
   const AI_API = API.replace(/chat\/admin\/$/, "ai/");
-  let guideV = 0, guideBusy = false;
+  let guideV = 0; // Taste guide: which version
   // Radar's company descriptions (owner, 23 Dec): AI writes and checks them; nothing waits for the owner; here old and new can be looked up, undone or edited.
   let rdOpen = 0, rdEdit = 0, rdBusy = "", rdMsg = "";
   const RK = { first: "First description", long: "Longer description", quarter: "Quarterly check", wrong: "Reported mistake", many: "Suggestions from 3 people", now: "Checked by you", owner: "Your own words" }, RS = { saved: "In use", same: "Nothing to change", no: "Not used", undone: "Undone" }, SS = { wait: "Waiting", yes: "Added", had: "Already there", no: "Not added" };
@@ -663,6 +663,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const then = pinThen; if (ok) { pinThen = null; then?.(); }
   });
   let xArmed = false, xMsg = (() => { const m = /^#x=(\w+)/.exec(location.hash); return m ? ({ ok: "Connected. Share → X → Send to review on any card, then approve it in X queue.", denied: "Not connected: the app wasn't approved on X.", expired: "That approval took too long or was already used. Tap Connect X again.", failed: "X didn't accept the approval. Check the Client ID / Secret and the callback address, then try again." })[m[1]] || "" : ""; })();
+  if (/^#guide\b/.test(location.hash)) { view = "guide"; history.replaceState(null, "", location.pathname); }
   if (/^#checkups\b/.test(location.hash)) { view = "checkups"; history.replaceState(null, "", location.pathname); }
   if (/^#spending\b/.test(location.hash)) { view = "spending"; history.replaceState(null, "", location.pathname); }
   if (/^#algos\b/.test(location.hash)) { view = "algos"; history.replaceState(null, "", location.pathname); }
@@ -824,15 +825,6 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const id = +e.target.dataset.q, r = qRow(id);
     if (r && qText.has(id) && qText.get(id) !== r.text) { r.text = qText.get(id); callAi("x/qedit", { id, action: "save", text: r.text }).catch(() => {}); }
   });
-  function guideHtml() {
-    const g = data.guide, vs = data.versions || [];
-    const head = g ? `<div class="meta">Version ${g.v} · ${esc(when(g.at))} · written by ${esc(g.model || "")} · ${esc(g.note || "")} · based on ${g.marks || 0} of your flags</div>` : "";
-    return `<div class="post"><div class="l1"><span>${data.marks || 0} flags from you so far. Rewritten by the model once a week (or with Rewrite now).</span>
-        <button type="button" class="main" data-a="guideRewrite"${guideBusy ? " disabled" : ""}>${guideBusy ? "Writing… (about a minute)" : "Rewrite now"}</button></div></div>
-      ${g ? `${head}<div class="it"><div class="txt" style="white-space:pre-wrap">${esc(g.text)}</div></div>` : `<div class="empty">No guide yet. The first one is written within the hour, or tap Rewrite now.</div>`}
-      ${vs.length > 1 ? `<div class="bar"><span>Earlier versions:</span>${vs.map(x => `<button type="button" data-a="guideV" data-v="${x.v}" aria-pressed="${x.v === (g && g.v)}">v${x.v} · ${esc(when(x.at))}</button>`).join("")}</div>` : ""}`;
-  }
-
   // ---------- Overview (owner, 19 Dec): what needs you + today's totals ----------
   const num = v => v == null ? "–" : Number(v).toLocaleString("en-IN");
   const minsAgo = m => m == null ? "–" : m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
@@ -840,7 +832,6 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // A site with two feeds that both fail shows once, with "×2".
   const uniqFails = a => Object.entries((a || []).reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})).map(([x, n]) => n > 1 ? `${x} ×${n}` : x);
   function card(k, v, d, cls = "") { return `<div class="card ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`; }
-  function guideDue(t) { if (!t || !t.guideAt) return null; const d = Math.ceil((t.guideAt + 7 * 864e5 - Date.now()) / 864e5); return d; }
   // ---------- Today = the dashboard (owner picked look A, 20 Dec): what needs you, key numbers with a trend, the day so far ----------
   let rng = ["1", "7", "30"].includes(ls.get("conRange")) ? ls.get("conRange") : "1";
   const greet = () => { const h = +new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false }).format(Date.now()) % 24; return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
@@ -868,7 +859,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const v = c.visitors && !c.visitors.error ? c.visitors : null, T = v?.today || {}, Y = v?.yesterday || {};
     const rep = roomInfo ? roomInfo.reported.filter(r => r.reports) : [];
     const stale = f && f.newestSeenMinAgo != null && f.newestSeenMinAgo > 30, fails = f ? uniqFails(f.failing) : [];
-    const u = ai?.today || {}, paused = roomInfo && !roomInfo.on, due = guideDue(t);
+    const u = ai?.today || {}, paused = roomInfo && !roomInfo.on, al = t?.algo;
     // What needs you: amber = waiting for you, red = something's wrong. One tap goes there.
     const needs = [];
     if (counts.requests) needs.push(["a", `<b>${num(counts.requests)}</b> join request${counts.requests === 1 ? "" : "s"}`, "requests"]);
@@ -884,7 +875,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (paused) needs.push(["r", "Chat is paused", "room"]);
     if (xqCount?.wait) needs.push(["a", `<b>${xqCount.wait}</b> X post${xqCount.wait === 1 ? "" : "s"} to review`, "xqueue"]);
     if (xqCount?.failed) needs.push(["r", `<b>${xqCount.failed}</b> X post${xqCount.failed === 1 ? "" : "s"} didn't go out`, "xqueue"]);
-    if (due != null && due <= 0) needs.push(["g", "AI guide rewrite due within the hour", "guide"]);
+    if (al?.waiting) needs.push(["a", "Lessons from your marks, waiting for your yes", "guide"]);
     // The last publish of the website and of the Worker (26 Dec, owner): checked before every one, noted by tools/publish-log.mjs.
     const pub = c.published && !c.published.error ? c.published : {}, runUrl = x => `https://github.com/vedansh-hub/market-feed/actions/runs/${Number(x.run) || ""}`;
     const pubParts = [["site", "Website"], ["worker", "Worker"]].filter(([k]) => pub[k]);
@@ -924,7 +915,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       H(pib ? "g" : "a", "PIB", pib ? `${num(pib.releases)} releases · ${num(pib.important)} Important` : "not available", "stats"),
       H(rd ? "g" : "a", "Insights", rd ? `${num(rd.shown)} picks shown · ${num(rd.new || 0)} waiting` : "not available", "stats"),
       H(roomInfo ? (paused ? "r" : "g") : "a", "Chat", roomInfo ? `${paused ? "paused" : "open"} · ${num(counts.members)} members · ${num(roomInfo.online)} connected` : "not available", "room"),
-      H("g", "AI guide", t?.guideV ? `v${t.guideV} · ${due > 0 ? `next rewrite in ${due} day${due === 1 ? "" : "s"}` : "rewrite due"}` : "none yet", "guide"),
+      H(al?.waiting ? "a" : "g", "Feed algorithm", al ? `${esc(al.live)} · ${al.waiting ? "new lessons wait for your yes" : `${num(al.fresh)} new mark${al.fresh === 1 ? "" : "s"} since`}` : "–", "guide"),
       H("g", "Worker", f ? `code ${esc(String(f.code).split(" ")[0])}` : "–", "force"),
       ...(pubParts.length ? pubParts.map(([k, l]) => `<a class="hrow" href="${runUrl(pub[k])}" target="_blank" rel="noopener noreferrer"><span class="dot ${pub[k].ok ? "g" : "r"}"></span><b>${l} update</b><span class="hv">${esc(when(pub[k].at))} · ${pub[k].ok ? "all checks passed" : pubBad(k, pub[k])}</span></a>`)
         : [H("a", "Last update", "noted from the next publish on", "force")]),
@@ -938,7 +929,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <div class="pn"><div class="ph">Where from · today <button type="button" class="lnk" data-view="visitors">More →</button></div>${vbars(refs, "No visits counted yet today.")}</div></div>
       <div class="dg half"><div class="pn"><div class="ph">Most read today <button type="button" class="lnk" data-view="visitors">All →</button></div>${top.length ? top.map((x, i) => `<div class="vb vtop"><span class="rk">${i + 1}</span><span class="tt">${esc(x.title)}<small>${esc(x.site)}</small></span><span class="nb">${num(x.n)}</span></div>`).join("") : `<div class="vb"><span class="tx" style="color:var(--grey)">No headline opened yet today.</span></div>`}</div>
         <div class="pn"><div class="ph">How the site is doing <button type="button" class="lnk" data-view="stats">Details →</button></div>${sys}</div></div>
-      <div class="tools"><button type="button" data-view="force">Force update…</button><button type="button" data-view="room">Post in chat as MKT Flash…</button>${roomInfo ? `<button type="button" class="${paused ? "good" : "bad"}" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume chat" : "Pause chat"}</button>` : ""}<button type="button" data-view="guide">Importance guide…</button></div>
+      <div class="tools"><button type="button" data-view="force">Force update…</button><button type="button" data-view="room">Post in chat as MKT Flash…</button>${roomInfo ? `<button type="button" class="${paused ? "good" : "bad"}" data-a="${paused ? "resume" : "pause"}">${paused ? "Resume chat" : "Pause chat"}</button>` : ""}<button type="button" data-view="guide">Feed algorithm…</button></div>
     </div>`;
   }
   // ---------- Visitors (owner, 20 Dec): who's on which page now + daily totals (worker/stats.js). Totals only. ----------
@@ -1069,7 +1060,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         ["Waiting in line", num(ai.waiting)], ["Rating model", esc(ai.model || "")], ["Last error", ai.lastError ? `<span class="bad">${esc(errText(ai.lastError)).slice(0, 160)}</span>` : "none"]] : [], E(ai))}
       ${box("Chat", [["Members", num(counts.members)], ["Join requests waiting", num(counts.requests)], ["Banned accounts", num(counts.banned)], roomInfo && ["Open chat connections", num(roomInfo.online)], roomInfo && ["Messages (last 30 days)", roomInfo.msgs.length >= 300 ? "300+" : num(roomInfo.msgs.length)], roomInfo && ["Chat", roomInfo.on ? "open" : `<span class="bad">paused</span>`]])}
       ${box("Phone notifications", p && !p.error ? [["Phones signed up", num(p.devices)], ["… for Important", num(p.important)], ["… for Notable", num(p.notable)], ["… for chat replies", num(p.replies)], ["Sent today", num(pt.sent || 0)], ["Failed today", num(pt.failed || 0)], ["Removed today (phone gone)", num(pt.gone || 0)], ["Last error", p.lastError ? `<span class="bad">${esc(errText(p.lastError)).slice(0, 160)}</span>` : "none"]] : [], E(p))}
-      ${box("AI teaching", t && !t.error ? [["Your marks", num(t.marks)], ["… Important", num(t.major)], ["… Notable", num(t.notable)], ["Last mark", t.lastMark ? esc(when(t.lastMark)) : "none yet"], ["Importance guide", t.guideV ? `v${t.guideV} · ${esc(when(t.guideAt))}` : "none yet"]] : [], E(t))}
+      ${box("AI teaching", t && !t.error ? [["Your marks", num(t.marks)], ["… Important", num(t.major)], ["… Notable", num(t.notable)], ["Last mark", t.lastMark ? esc(when(t.lastMark)) : "none yet"], ["Algorithm in use", esc(t.algo?.live || "–")]] : [], E(t))}
       ${box("PIB page", pib && !pib.error ? [["Releases stored", num(pib.releases)], ["Important", num(pib.important)], ["Highlights", num(pib.summaries)], ["Daily briefs", num(pib.briefs)], ["Waiting for AI", num(pib.waitingForAi)]] : [], E(pib))}
       ${box("Insights page", rd && !rd.error ? [["Picks shown (score 6+)", num(rd.shown)], ["Pieces rated", num(rd.done || 0)], ["Skipped (rules / old)", num(rd.skip || 0)], ["Waiting to be rated", num(rd.new || 0)]] : [], E(rd))}
     </div></div>`;
@@ -1096,7 +1087,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         counts = l.counts || counts; roomInfo = r || roomInfo; xqCount = xq || xqCount; data = { rows: [], c, req: l.rows || [] };
       }
       else if (view === "cost") { data = { rows: [], cost: await callAi("costs") }; } // docs/console-costs.js draws it
-      else if (view === "guide") { data = { rows: [], ...(await callAi(guideV ? `guide?v=${guideV}` : "guide")) }; }
+      else if (view === "guide") { data = { rows: [], algo: await callAi("guide") }; } // docs/console-algo.js
       else if (view === "taste") { data = { rows: [], ...(await callAi(guideV ? `reads/guide?v=${guideV}` : "reads/guide")) }; }
       else if (view === "radar") { data = { rows: [], ...(await callAi("radar/profiles", {})) }; }
       else if (view === "early") { if (auto && document.activeElement?.id === "earlyQ") return; const [early, m] = await Promise.all([callAi("early"), call("list?view=members")]); counts = m.counts || counts; data = { rows: [], early, mem: m.rows }; }
@@ -1184,12 +1175,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <p class="note">Updated ${esc(when(loaded))}</p>`;
       return;
     }
-    if (view === "guide") {
-      $("#app").innerHTML = `${subnav(n)}
-        <div class="bar"><span>What the AI has learnt about Important and Notable. It is kept in our database, so a new model gets it too.</span></div>${guideHtml()}
-        <p class="note">Updated ${esc(when(loaded))}</p>`;
-      return;
-    }
+    if (view === "guide") { $("#app").innerHTML = data.algo ? MKTAlgo.html(data.algo) : `<div class="empty">Loading…</div>`; return; }
     $("#app").innerHTML = `${subnav(n)}
       <div class="bar"><span>${esc(help)}</span>${view === "banned" ? `<button type="button" data-a="banAsk">Ban a handle…</button>` : ""}</div>
       ${roomTop}${FINDABLE.includes(view) && data.rows.length > 1 ? `<div class="find"><input id="find" type="search" placeholder="Search name, @handle or number" aria-label="Search" value="${esc(q)}" autocomplete="off"><small id="findN"></small></div>` : ""}<div class="list" id="list"></div>
@@ -1247,6 +1233,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (!a) return;
     if (/^q[a-z]/.test(a) && b.closest(".xq")) return qAct(b, a);
     if (/^rd[A-Z]/.test(a)) return rdAct(b, a);
+    if (/^al[A-Z]/.test(a)) return MKTAlgo.act(b, a, { call: x => callAi("guide", x), get: x => callAi("guide?" + x), load, render });
     if (a === "guideV") { guideV = +b.dataset.v; return load(); }
     if (a === "forceCancel") { forceArmed = null; return render(); }
     if (a === "earlyStep") return earlyAct({ page: b.dataset.page, step: b.dataset.step });
@@ -1277,12 +1264,6 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         forceMsg = `Sent: ${name}.` + (k === "all" || k === "home" ? ` ${r.live || 0} open live-feed connection${r.live === 1 ? "" : "s"} told right now.` : "") + " Other open copies update at their next check (≤15 min).";
         data.force = r.force; render();
       } catch (err) { if (err.message !== "locked") { forceMsg = "Not sent: " + err.message; render(); } }
-      return;
-    }
-    if (a === "guideRewrite") {
-      guideBusy = true; render();
-      try { const r = await callAi("guide", { action: "rewrite" }); guideV = 0; guideBusy = false; await load(); if (!r.ok) alertRow($(".post"), "Not rewritten: " + (r.reason || "unknown")); }
-      catch (err) { guideBusy = false; if (err.message !== "locked") { render(); alertRow($(".post"), err.message); } }
       return;
     }
     const it = b.closest(".it"), rid = it?.dataset.rid, handle = it?.dataset.handle;

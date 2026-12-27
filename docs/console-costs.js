@@ -23,13 +23,14 @@
     live: {
       group: ["Repeat check", "Is it the same news as an earlier headline? Then it folds under that one and skips all the steps below", "For every new headline that shares words with an earlier one", { x: 100, per: "for 100 headlines", calc: 1 }],
       screen: ["First look and tags", "Drops routine headlines, gives up to 4 tags, keeps sport and party politics off the feed", "For every new headline that isn't a repeat", { x: 100, per: "for 100 headlines", calc: 1 }],
-      rate: ["Important or Notable", "Decides with your definition, the importance guide and your newest 150 flags", "For the headlines the first look passes on", { x: 100, per: "for 100 headlines", calc: 1 }],
+      rate: ["Important or Notable", "Decides with the live feed algorithm: the base and the lessons from your marks", "For the headlines the first look passes on", { x: 100, per: "for 100 headlines", calc: 1 }],
       red: ["Highlights, Important", "3 to 5 sentences from the article", "Right after a headline is rated Important", { per: "for one headline", plus: "web search if the article can't be opened", calc: 1 }],
       short: ["Highlights, Notable", "2 or 3 sentences from the article", "Right after a headline is rated Notable", { x: 100, per: "for 100 headlines", plus: "web search if the article can't be opened", calc: 1 }],
       line: ["Line under the headline", "Says the publisher's description in our own words", "For every new headline that isn't a repeat and has a description. Asked again if the check refuses it", { x: 100, per: "for 100 lines", calc: 1 }],
       linecheck: ["Second look at the line", "Compares the line with the original: anything added or changed? Refused twice, only the headline shows", "Right after each line", { x: 100, per: "for 100 lines", calc: 1 }],
       tag: ["Tags on their own", "The backup for the first look", "Only when the first look gave no answer", { x: 100, per: "for 100 headlines", rare: 1 }],
-      guide: ["Importance guide", "Turns your flags into written rules, so a new model knows them too", "Once a week, or when you tap Rewrite now", { per: "for one rewrite", rare: 1 }],
+      guide: ["Weekly lessons", "Turns your new marks into proposed lessons, which wait for your yes", "Mondays, if there are new marks, or when you ask for it", { per: "for one week", rare: 1 }],
+      guidetry: ["Trying the lessons out", "Judges your new marks and 40 ordinary headlines again with the proposed lessons, so you see what would change", "Right after the weekly lessons are written", { x: 100, per: "for 100 headlines", rare: 1 }],
     },
     insights: {
       sift: ["Title check", "Drops the obvious misses before anything is opened", "When 15 titles wait, or after 10 minutes", { per: "for up to 40 titles", calc: 1, bulk: 1 }],
