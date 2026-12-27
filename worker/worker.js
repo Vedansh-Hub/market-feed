@@ -377,8 +377,8 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "41 · 2026-12-27 (our own line under headlines)"; // shown by /reads/status
-const CODE = "2026-12-27 (our own line, never the publisher's description)";
+const SIDE = "42 · 2026-12-27 (Highlights: ET sector sites read, no good summary thrown away)"; // shown by /reads/status
+const CODE = "2026-12-27 (Highlights: ET sector sites read, no good summary thrown away)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -388,7 +388,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 205; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 206; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -512,6 +512,12 @@ export class Hub {
       // Notable (bronze): short Haiku summaries (owner, 18 Dec), newest 60 of the last day
       .concat([...this.items.values()].filter(it => it.ai?.l === "notable" && worth(it)).sort(newest).slice(0, 60));
     if (noSum.length) setTimeout(() => this.summarySoon(noSum), 5000);
+    // Once (27 Dec, owner): the Important / Notable ones on the feed that the reading faults of code 205 and before left without.
+    if (!this.listFrom.has("once:refill-206")) setTimeout(() => {
+      this.sql.exec("INSERT OR REPLACE INTO lists (url, at) VALUES (?, ?)", "once:refill-206", Date.now());
+      this.listFrom.set("once:refill-206", Date.now());
+      this.summarySoon([...this.items.values()].filter(it => (it.ai?.l === "major" || it.ai?.l === "notable") && it.link && !it.ai.s && !it.g).sort(newest).slice(0, 20));
+    }, +this.env.REFILL_MS || 60e3); // a minute later: by then the AI desk runs the new code too
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
     this.bump();

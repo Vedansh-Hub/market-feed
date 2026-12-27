@@ -607,6 +607,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Asked in the same moment as the rating (`askLine`, `releaseWithLine`), so it adds ≤6 s (`LINE_WAIT`; later = added live). `summary` of a headline = this line. Important / Notable show it only until their Highlights come; Highlights are still written from `raw` when the article can't be opened.
   Repeats get no line. PIB's description is our own text already. Limit 4,000 a day (`LINE_MAX`, var AI_LINE_MAX; row in Limits), ~$0.00035 a headline, two jobs in AI costs (line, linecheck). Headlines from before 27 Dec keep the publisher's text (hub 90 days, Archive a year). How lines went since the last
   restart: Rater /status `lines`, on /stats. After a change to WRITE or CHECK run the workflow "Important AI check", models = line-check (~$0.10). Test: check-ownline.mjs.
+- **Why Highlights were missing (27 Dec, owner; Worker code 206):** the article link is ALWAYS opened first, a web search only when that gives no summary. Fixed: ET's sector sites (ETEnergyWorld, ETGovernment, ETInfra, ETTelecom…) gave 0
+  characters (no paragraphs: the story is taken from the page's own data, `pageData`); one sentence like "The article gives no market impact" / "the report says" threw away the whole summary (now only that sentence, `SOURCE_TALK`); a paywalled
+  article with too little text (AI: SKIP) now goes on to the search. A headline without Highlights: workflow "Important AI check", models = why-no-summary, says which step stopped it. Insights' reader (`bodyOf`, mustread.js) has the same gap for ET's sector sites.
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
