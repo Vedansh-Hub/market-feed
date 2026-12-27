@@ -1486,7 +1486,7 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   paid feature):** the reader follows companies; anything new in the 6 sources (Headlines, Policy, Insights, Paper, PIB, Signals) that is about one
   or touches its business shows with a one-line reason. worker/radar.js + radar-seed.js (owner's first 17 companies, loaded once), tables `radar_*` in
   the archive's D1, minute cron `radarTick` (timetable at the top of the file), never the hub. **Opus 5.5 reads every story itself** (effort medium, 10
-  stories + at most 20 companies a request (`CO_PER_REQ`; owner, 26 Dec; every design choice must also work for many users later), half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); it has FULL FREEDOM, only 3 rules (explain in one sentence;
+  stories + at most 20 companies a request (`CO_PER_REQ`; owner, 26 Dec; every design choice must also work for many users later), half-price batches sent as soon as 10 stories wait, fewer after 30 min (`plan`, meta radar_wait; owner, 22 Dec), answers may take an hour: owner fine with it); until 27 Dec it had only 3 rules, now his 13, see below (explain in one sentence;
   skip links true for nearly every company / ordinary daily moves; never say up/down). **Reasons never read as advice (owner, 22 Dec: "yes", Worker code 179):**
   `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
   helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =
@@ -1553,7 +1553,6 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   **A group shows a real headline (owner, 25 Dec):** the newest story that was linked to THIS company, with its own headline, time and reason (the group's AI title is never shown: it isn't renewed and
   hid a story from him), the same topic word as News (`word`; colour and filter stay the channel's), and "+3 other sources" as on the live feed (`others`: other sites, each once; tap = all headlines of the group, with their site).
   **Main customers count (owner, 25 Dec, SIDE 22):** one sentence more in `RADAR_SYSTEM`; test (87 stories, twice each way, $0.72; workflow models = radar-customers): 7 / 7 links without, 10 / 9 with, all new ones Eimco's coal customers.
-  A longer guide of 13 rules (attach / leave out) was drafted and waits for his word: not live.
   **The thread = Strands (owner, 25 Dec, second round of drafts, project files radar/thread-motion2/):** eleven fine red strands drift apart between stories and are tied at each dot,
   grey below the point you have scrolled to; dots fill as the thread reaches them. `Strands` in radar.html (one canvas; it replaced `pull` and the SVG line). Turned down: moving light, ping, running lights, unrolling, string, ribbon, lightning.
   Topic words on the thread are bold (owner, 25 Dec; filled labels, pills on the thread, bigger or upright words turned down; same day they looked at simpler tops and kept this one).
