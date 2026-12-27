@@ -10,16 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+      - run: node --no-warnings test/tmp-et.mjs
       - env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          mkdir t && cd t
-          q() { echo "== $1"; npx --yes wrangler@4.175.0 d1 execute mktflash-archive --remote --json --command "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const r of JSON.parse(s)[0].results)console.log(JSON.stringify(r))})'; }
-          q "SELECT day, model, SUM(ws) ws FROM ai_use WHERE page='Live feed' AND ws>0 GROUP BY day, model ORDER BY day"
-          q "SELECT day, job, SUM(n) n, SUM(ws) ws FROM ai_job WHERE page='Live feed' AND ws>0 GROUP BY day, job ORDER BY day"
-          q "SELECT site, state, CASE WHEN score>=6 THEN 'starred' WHEN score IS NULL THEN '-' ELSE 'below' END s, COALESCE(bst,'-') b, COUNT(*) n, SUM(LENGTH(COALESCE(txt,''))>=300) withtext, ROUND(AVG(score),1) av FROM reads WHERE site IN ('ETEnergyWorld','ETBFSI','ETInfra','ETGovernment','ETAuto') AND state IN ('done','shown','ready','batch','new') GROUP BY 1,2,3,4"
-          q "SELECT site, day, title, score, bst, pay, LENGTH(COALESCE(txt,'')) t, LENGTH(COALESCE(full,'')) f, link FROM reads WHERE site IN ('ETEnergyWorld','ETBFSI','ETInfra','ETGovernment','ETAuto') AND score IS NOT NULL ORDER BY score DESC LIMIT 25"
-          q "SELECT CASE WHEN LENGTH(COALESCE(txt,''))>=300 THEN 'text' ELSE 'none' END x, COUNT(*) n, ROUND(AVG(score),2) av, SUM(score>=6) starred FROM reads WHERE state='done' AND day>='2026-12-21' GROUP BY 1"
-          q "SELECT k, v FROM meta WHERE k LIKE 'lim%search%' OR k LIKE 'lim:%peak%' LIMIT 20"
-          q "SELECT name, sql FROM sqlite_master WHERE name LIKE 'lim%'"
+          mkdir /tmp/t && cd /tmp/t; npm i --silent wrangler@4.175.0 >/dev/null
+          q() { npx wrangler d1 execute mktflash-archive --remote --json --command "$1" | Q="$1" node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{console.log("== "+process.env.Q);for(const r of JSON.parse(s)[0].results)console.log(JSON.stringify(r))})'; }
+          q "SELECT k, substr(v,1,1500) v FROM lim WHERE v LIKE '%search%' AND k <> 'own'" &
+          q "SELECT at, row, s, text FROM lim_log WHERE name LIKE '%web search%' OR row LIKE '%search%'" &
+          q "SELECT day, COUNT(*) starred, SUM(bst='none') nopoints FROM reads WHERE state='done' AND score>=6 AND day>='2026-12-21' AND site NOT IN ('ETEnergyWorld','ETBFSI','ETInfra','ETGovernment') GROUP BY day" &
+          q "SELECT site, COUNT(*) starred, SUM(bst='none') nopoints FROM reads WHERE state='done' AND score>=6 AND day>='2026-12-21' GROUP BY site HAVING nopoints>=3 ORDER BY nopoints DESC" &
+          q "SELECT site, COUNT(*) n, SUM(LENGTH(COALESCE(descr,''))>=60) withdescr FROM reads WHERE state='done' AND site IN ('ETEnergyWorld','ETBFSI','ETInfra','ETGovernment') GROUP BY site" &
+          wait
