@@ -215,7 +215,7 @@ export const ewbUrl = y => `${GSTS}ewb-data-${fyName(y)}.xlsx`;
 export const gstUrl = y => `${GSTS}statewise_GST_collection_${fyName(y)}.xlsx`;
 
 // ---- PPAC fuel PDFs: Haiku reads the PDF and answers with numbers --------------------------------------------
-const FUEL_SYSTEM = `You read one monthly report from PPAC (India's Petroleum Planning & Analysis Cell) about consumption (sales) of petroleum products in India.
+export const FUEL_SYSTEM = `You read one monthly report from PPAC (India's Petroleum Planning & Analysis Cell) about consumption (sales) of petroleum products in India.
 Find the ALL-INDIA consumption, in thousand metric tonnes (TMT), of: Petrol (MS), Diesel (HSD), ATF and LPG, for the report's main month AND for the same month one year earlier.
 Use the monthly figures, never the cumulative (April-to-date) ones. If the report gives a figure in another unit, convert to TMT.
 Answer with only JSON: {"month": "YYYY-MM", "rows": {"petrol": [this_month, same_month_last_year], "diesel": [...], "atf": [...], "lpg": [...]}}. Use null for any figure the report does not give.`;
@@ -465,7 +465,7 @@ export function rbiItems(xml) {
   });
 }
 export const pibKind = title => PIB_KINDS.find(x => x.re.test(title) && !(x.not && x.not.test(title))) || null;
-const PIB_FIG_SYSTEM = `You read Indian government and RBI press releases and pull out official monthly or quarterly figures.
+export const PIB_FIG_SYSTEM = `You read Indian government and RBI press releases and pull out official monthly or quarterly figures.
 Answer with only JSON: {"month": "YYYY-MM" (the month the figures are for), "values": {"<id>": [figure for that month, figure for the same month a year before or null]}}.
 Use only numbers printed in the release; never calculate or guess. If the release does not give a wanted figure, leave that id out. If it gives none, answer {"month": null}.`;
 export function readPibFigures(text, kind) {
@@ -498,7 +498,7 @@ export async function pibFigures(client, kind, title, text, model = PDF_MODEL) {
 // ---- figures only reported in the news (PMI): read from our own archive's headlines --------------------------
 // S&P Global's HSBC India PMI isn't published by any government office; its free monthly press release is reported by
 // the news sites we already read. Haiku reads the India readings from those headlines (titles + summaries).
-const NEWS_SYSTEM = `You read Indian business news headlines and pull out India's PMI readings (HSBC India PMI, compiled by S&P Global).
+export const NEWS_SYSTEM = `You read Indian business news headlines and pull out India's PMI readings (HSBC India PMI, compiled by S&P Global).
 Answer with only JSON: {"pmi_mfg": {"YYYY-MM": value}, "pmi_services": {"YYYY-MM": value}} with the month each reading is for.
 Use only numbers printed in the headlines or summaries; never calculate or guess. Ignore other countries' PMIs and the composite PMI. If a month has both a flash and a final reading, use the final one. Leave out anything not given.`;
 export function newsPmiLines(rows) {
@@ -525,7 +525,7 @@ export const HIST_JOBS = Object.freeze({
   pmi_services: "HSBC India Services PMI (S&P Global), final reading of each month",
   core: "growth of India's Index of Eight Core Industries versus the same month a year before, percent, as last published (revised figure where given)",
 });
-const HIST_SYSTEM = `You fill in the history of an Indian economic series for a data board. Search for the official press releases and news reports that published each monthly figure.
+export const HIST_SYSTEM = `You fill in the history of an Indian economic series for a data board. Search for the official press releases and news reports that published each monthly figure.
 Answer with only JSON: {"YYYY-MM": value, ...} for the months asked, using only figures you found in search results (never estimate or interpolate). Leave out months you could not find.`;
 export function readHist(text, id) {
   const m = String(text).match(/\{[\s\S]*\}/); if (!m) return [];
@@ -547,7 +547,7 @@ export function editionMonth(rows) {
   const need = Math.ceil(MONTHLY.length * 0.6);
   return Object.keys(n).filter(m => n[m] >= need).sort().pop() || null;
 }
-const PULSE_SYSTEM = `You write the "economy pulse" for MKT FLASH, a site for Indian stock market investors. You get the latest readings of free government data (alt data) with their change versus the same period a year earlier.
+export const PULSE_SYSTEM = `You write the "economy pulse" for MKT FLASH, a site for Indian stock market investors. You get the latest readings of free government data (alt data) with their change versus the same period a year earlier.
 Answer with only JSON: {"verdict": one of "Strong", "Firm", "Steady", "Mixed", "Soft", "Weak", "head": an eye-catching headline (max 8 words, plain words, no figures, at most one "!") that sums up where the economy is this month, like "Economy running hot" or "Growth cools as prices bite", "line": a short summary (2-3 plain sentences, max 55 words) explaining WHY, citing the key indicators and their figures, "notes": {"<signal id>": one plain sentence (max 18 words) on what that signal's latest reading means for investors}}.
 Rules: lead with what matters most to investors: growth (GDP, industrial output, core industries, PMI), inflation (CPI, WPI), spending (vehicles, fuel, GST, e-way bills, power), money (bank credit, foreign and domestic investor flows) and trade; a small or minor series never makes the headline on its own; use only the numbers given, never invent figures; inflation and growth rates are already yearly rates (their change is in points); money flows (FPI, DII) have no year-ago comparison, read their sign; mention the month or day a figure is for when it matters; no buy/sell advice; plain words, no jargon.`;
 export function readPulse(text, ids) {

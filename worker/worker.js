@@ -13,6 +13,7 @@ import { syncAnswer, humanOk, syncTidy, goneAgain, syncProblem, NEW_PER_DAY, FUL
 import { cleanAuthor } from "./author.js";
 import { uptimeStatus, uptimeNote } from "./uptime.js";
 import { checkupKey, checkupList, checkupNote } from "./checkup.js";
+import { algoAnswer as algoHistory, algoNote, algoTick } from "./algos.js";
 import { earlyOpen, earlyAdmin } from "./early.js";
 import { pinState, pinOpen, pinRefusal, pinUnlock } from "./xpin.js";
 import { backupRead, backupTick, backupProblem, backupStatus, backupAsk, backupLink, backupFile } from "./backup.js";
@@ -377,7 +378,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "47 · 2026-12-27 (Radar and Insights: the AI judges first, our rules and lessons are extra checks)"; // shown by /reads/status
+const SIDE = "49 · 2026-12-27 (Console: version history of everything we tell the AIs)"; // shown by /reads/status
 const CODE = "2026-12-27 (Highlights: ET sector sites read, no good summary thrown away)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1425,6 +1426,12 @@ async function aiAnswer(request, env, url) {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     return out({ list: await checkupList(d1(env.ARCHIVE)) });
   }
+  // Version history of the AIs' instructions (owner, 27 Dec; Console → Content & AI → Version history): worker/algos.js.
+  if (url.pathname === "/ai/algos") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    const a = await algoHistory(d1(env.ARCHIVE), url.searchParams.get("name"));
+    return a ? out(a) : out({ error: "not found" }, 404);
+  }
   // Backups (owner, 26 Dec; Console → System → Backups): GET = list; POST {do: "now"} or {do: "link", id}.
   if (url.pathname === "/ai/backup") {
     if (!env.ARCHIVE || !env.BACKUPS) return out({ error: "Backups are not switched on yet." }, 503);
@@ -1768,6 +1775,7 @@ export default {
         if (url.pathname === "/reads/status") {
           const st = await readsStatus(db, url.searchParams, await hasKey(request, env, ip));
           st.side = SIDE; st.backups = env.BACKUPS ? "on" : "off"; st.uptimeKey = await uptimeNote(d1(env.ARCHIVE), env.UPTIMEROBOT_KEY).catch(() => "?"); st.checkups = await checkupNote(d1(env.ARCHIVE)).catch(() => "?"); st.radarKey = env.RADAR_ANTHROPIC_KEY ? "own" : "site";
+          st.algos = await algoNote(d1(env.ARCHIVE)).catch(() => "?"); // version history: counts only, never a text
           st.limitKeys = await limitKeys(env.ARCHIVE, env).catch(() => "?"); // are the keys of Console → Limits saved, and do they work
           try { st.meterJobs = await meterJobs(env.ARCHIVE); } catch {}
           try { st.meter = await meterCalls(env.ARCHIVE); } catch (e) { st.meter = { error: e.message }; }
@@ -1958,6 +1966,9 @@ export default {
     // Backup (owner, 26 Dec): one copy of everything a night, in small steps (worker/backup.js). Var BACKUP_OFF = "1" stops it.
     if (env.ARCHIVE && env.BACKUPS && env.BACKUP_OFF !== "1")
       ctx.waitUntil(backupTick(d1(env.ARCHIVE), env.BACKUPS, backupStores(env)).then(l => { if (l) console.log("backup:", JSON.stringify(l)); }).catch(e => console.log("backup failed:", e.message)));
+    // Version history (owner, 27 Dec): did a deploy change what we tell an AI? Then the new text is saved as a version. (worker/algos.js)
+    if (env.ARCHIVE)
+      ctx.waitUntil(algoTick(d1(env.ARCHIVE), env, SIDE).then(l => { if (l.length) console.log("new versions:", l.join(", ")); }).catch(e => console.log("version history failed:", e.message)));
     // Limits (owner, 26 Dec): every 10 minutes, is anything running low, used up or ended? (worker/limits.js)
     if (env.ARCHIVE && minute % 10 === 1)
       ctx.waitUntil(limitsTick(env).then(n => { if (n) console.log("limits changed:", n); }).catch(e => console.log("limits failed:", e.message)));

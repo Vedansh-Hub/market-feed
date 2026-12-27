@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "claude/**"]
-    paths: ["policy/*.md", "policy/highlights.mjs"]
+    paths: ["policy/*.md", "policy/highlights.mjs", "worker/policy-words.js"]
 permissions:
   contents: write
   actions: write

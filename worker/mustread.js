@@ -562,11 +562,12 @@ export async function tasteGuide(db, t = new Date()) {
   try { await tasteTable(db); return (await db.all("SELECT v, day, at, model, text, marks, note FROM reads_guide WHERE day <= ? ORDER BY v DESC LIMIT 1", istDay(t)))[0] || null; }
   catch { return null; }
 }
+export const TASTE_HEAD = "THE SITE OWNER'S TASTE (extra checks learned from their marks). They add to your own judgement and never replace it. The list is not complete: a piece it doesn't cover is judged by the rules above:";
 // What scoring gets: the guide + the newest marks made before today's IST midnight.
 export async function teachText(db, t = new Date()) {
   const g = await tasteGuide(db, t), rows = await teachRows(db, TEACH_RECENT, t);
   const parts = [];
-  if (g?.text) parts.push("THE SITE OWNER'S TASTE (extra checks learned from their marks). They add to your own judgement and never replace it. The list is not complete: a piece it doesn't cover is judged by the rules above:\n" + g.text);
+  if (g?.text) parts.push(TASTE_HEAD + "\n" + g.text);
   if (rows.length) parts.push(examplesText(rows));
   return parts.join("\n\n");
 }

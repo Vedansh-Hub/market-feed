@@ -62,6 +62,7 @@ jobs:
           node --no-warnings test/check-backup.mjs
           node --no-warnings test/check-uptime.mjs
           node --no-warnings test/check-checkup.mjs
+          node --no-warnings test/check-algos.mjs
           node --no-warnings test/check-xpin.mjs
           node --no-warnings test/check-early.mjs
           node test/check-publog.mjs

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: Day of the report, YYYY-MM-DD
+        description: Day of the report, YYYY-MM-DD, or "algo" for the version history (tools/algo/history.mjs)
         required: true
       sealed:
         description: The locked report (made by tools/checkup/send.mjs)
