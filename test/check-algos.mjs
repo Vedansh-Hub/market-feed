@@ -58,7 +58,7 @@ if (process.argv[2] !== "page") {
     const over = () => pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(await over() <= 0 && await pg.locator(".al .jb").count() === JOBS.length && /New one waiting/.test(await pg.locator(".al .jb").first().innerText()), `${w} ${th}: all of them, nothing over the edge`);
     if (dir) await pg.screenshot({ path: `${dir}/list-${w}-${th}.png` });
-    await pg.evaluate(() => scrollTo(0, 500)); const y = await pg.evaluate(() => scrollY);
+    await pg.locator(".al .jb").nth(10).scrollIntoViewIfNeeded(); await pg.evaluate(() => scrollBy(0, 90)); const y = await pg.evaluate(() => scrollY);
     await pg.locator(".al .jb").nth(10).click(); await pg.waitForSelector(".al .v");
     await pg.locator('[data-av="4"][data-m="diff"]').click();
     const tx = pg.locator(".al .v").nth(1).locator(".tx");
