@@ -1,0 +1,20 @@
+name: Temp ET read
+on:
+  push:
+    branches: [claude/project-thread-eiht42]
+    paths: [test/tmp-et.mjs]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --no-warnings test/tmp-et.mjs
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir /tmp/t && cd /tmp/t
+          npx --yes wrangler@4.175.0 d1 execute mktflash-archive --remote --json --command "SELECT day, model, SUM(n) n, SUM(i) i, SUM(o) o, SUM(cr) cr, SUM(cw1) cw1 FROM ai_use WHERE page='Insights' AND batch=1 GROUP BY day, model ORDER BY day" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{for(const r of JSON.parse(s)[0].results)console.log(JSON.stringify(r))})'

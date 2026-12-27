@@ -609,7 +609,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   restart: Rater /status `lines`, on /stats. After a change to WRITE or CHECK run the workflow "Important AI check", models = line-check (~$0.10). Test: check-ownline.mjs.
 - **Why Highlights were missing (27 Dec, owner; Worker code 206):** the article link is ALWAYS opened first, a web search only when that gives no summary. Fixed: ET's sector sites (ETEnergyWorld, ETGovernment, ETInfra, ETTelecom…) gave 0
   characters (no paragraphs: the story is taken from the page's own data, `pageData`); one sentence like "The article gives no market impact" / "the report says" threw away the whole summary (now only that sentence, `SOURCE_TALK`); a paywalled
-  article with too little text (AI: SKIP) now goes on to the search. A headline without Highlights: workflow "Important AI check", models = why-no-summary, says which step stopped it. Insights' reader (`bodyOf`, mustread.js) has the same gap for ET's sector sites.
+  article with too little text (AI: SKIP) now goes on to the search. A headline without Highlights: workflow "Important AI check", models = why-no-summary, says which step stopped it. Insights' reader (`bodyOf`, mustread.js) had the same gap for ET's sector sites (124 pieces scored on the title alone): fixed the same day (SIDE 43). `pageData` is never used on a page that says it is for subscribers.
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move

@@ -55,6 +55,7 @@ export function parseBing(xml) {
 import { OWN_WORDS } from "./ownwords.js";
 import { cleanAuthor, pageAuthor } from "./author.js";
 import { SEED_21DEC } from "./reads-seed.js";
+import { pageData } from "./rate.js";
 export const READ_FEEDS = Object.freeze([
   { site: "Project Syndicate", url: "https://www.project-syndicate.org/rss" },
   { site: "Mint Opinion", url: "https://www.livemint.com/rss/opinion" },
@@ -412,7 +413,8 @@ export async function fetchFeed(url, f = {}) {
   return f.bing ? parseBing(r.text) : f.gnews ? parseGnews(r.text) : f.sitemap ? parseNewsSitemap(r.text) : f.sweep ? parseSweep(r.text, url) : f.page ? parsePage(r.text, url, f.page) : parseReads(r.text);
 }
 
-// The article's text: JSON-LD articleBody, else its paragraphs (≥40 characters each).
+// The article's text: JSON-LD articleBody, else its paragraphs (≥40 characters each), else the page's own data
+// (ET's sector sites have neither: until 27 Dec their pieces were scored on the title alone and got no key points).
 export function bodyOf(html) {
   let body = "";
   for (const m of String(html).matchAll(/"articleBody"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) { try { body += JSON.parse(`"${m[1]}"`) + " "; } catch {} }
@@ -421,6 +423,7 @@ export function bodyOf(html) {
     for (const m of String(html).matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) { const t = clean(m[1]); if (t.length >= 40) ps.push(t); }
     body = ps.join(" ");
   }
+  if (body.length < 500) { const d = pageData(String(html)); if (d.length > body.length) body = d; }
   return clean(body);
 }
 // For the key points: the whole text (≤12,000 characters ≈ 2,500 words). "" when the page can't be read.
@@ -1043,6 +1046,10 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   if (!(await getMeta(db, "reads_pts_prev"))) { // one-off (20 Dec): pieces that got no key points before the free-preview rule try again
     await db.batch([["UPDATE reads SET bst = NULL WHERE bst = 'none' AND day >= ?", [istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5))]]]);
     await setMeta(db, "reads_pts_prev", t.toISOString());
+  }
+  if (!(await getMeta(db, "reads_pts_et"))) { // one-off (27 Dec): starred pieces of ET's sector sites, now readable, try again for key points
+    await db.batch([["UPDATE reads SET bst = NULL WHERE bst IN ('none', 'prev') AND site IN ('ETEnergyWorld', 'ETBFSI', 'ETInfra', 'ETGovernment') AND day >= ?", [istDay(new Date(t.getTime() - MAX_AGE_DAYS * 864e5))]]]);
+    await setMeta(db, "reads_pts_et", t.toISOString());
   }
   if (!(await getMeta(db, "reads_fix_pages"))) { // one-off (19 Dec): the first page reads scored old pieces; hide them
     await db.batch([["UPDATE reads SET state = 'skip', why = 'first' WHERE site IN ('MiningVisuals', 'Mint Lounge', 'Moneycontrol Opinion')", []]]);

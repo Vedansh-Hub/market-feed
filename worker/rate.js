@@ -510,7 +510,10 @@ export function articleText(html) {
   if (best.length < 500) { const t = pageData(html); if (t.length > best.length) best = t; }
   return best.slice(0, 15000);
 }
-function pageData(html) {
+// Never on a page that says the story is for subscribers: its data can hold text a visitor isn't shown.
+const LOCKED = /"isAccessibleForFree"\s*:\s*"?false|subscribe to (read|continue)|subscribers? only|subscriber-only|to continue reading|already a subscriber|unlock this (article|story)|this (article|story) is for (paid )?subscribers/i;
+export function pageData(html) {
+  if (LOCKED.test(html)) return "";
   const raw = html.match(/<script\b[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i)?.[1];
   if (!raw) return "";
   let top = "";
