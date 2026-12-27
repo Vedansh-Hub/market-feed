@@ -55,6 +55,7 @@ jobs:
           if [ "${{ inputs.models }}" = "tweet-test" ]; then node test/ai-tweet-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "ask-test" ]; then node --no-warnings test/ai-ask-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "own-words" ]; then ONLY="${{ inputs.compare }}" node test/ai-own-words.mjs; exit 0; fi
+          if [ "${{ inputs.models }}" = "line-check" ]; then node test/ai-line-check.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-1star-test" ]; then ONLY="${{ inputs.compare }}" node test/ai-reads-1star-test.mjs; exit 0; fi
           if [ "${{ inputs.models }}" = "reads-top-test" ]; then node test/ai-reads-top-test.mjs; exit 0; fi
           npm install --no-save @anthropic-ai/sdk
