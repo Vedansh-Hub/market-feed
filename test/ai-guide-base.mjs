@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { hkdfSync, createPrivateKey, createPublicKey, generateKeyPairSync, diffieHellman, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
-import { apiClient, withExamples, readAnswer, MODEL } from "../worker/rate.js";
+import { apiClient, withExamples, readAnswer, SYSTEM_OWNER, MODEL } from "../worker/rate.js";
 import { costOf, useOf } from "../worker/aicost.js";
 
 // This key exists only while the workflow runs; it is made from a secret only GitHub has.
@@ -66,6 +66,7 @@ if (draft.a) {
   parts.forEach((p, i) => { systems["a" + i] = whole(out[`lessons_${i}`]); });
 }
 systems.new = whole(draft.lessons);
+if (draft.bare) systems.bare = SYSTEM_OWNER; // the AI by itself: no guide, no marks
 if (draft.live) systems.live = withExamples(marks, guide.text);
 await Promise.all(Object.values(systems).map(async text => {
   const r = await client.messages.create({ ...ask("", text, { site: "Livemint", title: "Sensex ends flat" }).body }, { timeout: 60e3 });
@@ -74,7 +75,7 @@ await Promise.all(Object.values(systems).map(async text => {
 console.log(`so far $${total().toFixed(2)}`);
 const jobs = [];
 if (draft.a) for (const run of [1, 2]) parts.forEach((p, i) => p.hidden.forEach((m, n) => jobs.push(ask(`hidden_${run}_${i}_${n}`, systems["a" + i], m))));
-for (const run of [1, 2]) marks.forEach((m, n) => jobs.push(ask(`new_${run}_m${n}`, systems.new, m)));
+for (const run of [1, 2]) for (const w of draft.bare ? ["new", "bare"] : ["new"]) marks.forEach((m, n) => jobs.push(ask(`${w}_${run}_m${n}`, systems[w], m)));
 plain.forEach((it, n) => jobs.push(ask(`new_1_p${n}`, systems.new, it)));
 if (draft.live) { marks.forEach((m, n) => jobs.push(ask(`live_1_m${n}`, systems.live, m))); plain.forEach((it, n) => jobs.push(ask(`live_1_p${n}`, systems.live, it))); }
 if (total() + jobs.length * .0045 > (draft.max ?? 2)) throw new Error("dearer than allowed: stopped");
@@ -82,6 +83,7 @@ await batch(jobs);
 const lv = id => readAnswer(out[id] || "")?.l || "?", right = (id, l) => l.filter((m, n) => lv(id(m, n)) === m.level).length;
 if (draft.a) for (const run of [1, 2]) console.log(`A, marks never seen, run ${run}: right ${parts.reduce((s, p, i) => s + right((m, n) => `hidden_${run}_${i}_${n}`, p.hidden), 0)}/${marks.length}`);
 for (const run of [1, 2]) console.log(`B, new draft, run ${run}: right ${right((m, n) => `new_${run}_m${n}`, marks)}/${marks.length}`);
+if (draft.bare) for (const run of [1, 2]) console.log(`the AI by itself, run ${run}: right ${right((m, n) => `bare_${run}_m${n}`, marks)}/${marks.length}`);
 if (draft.live) console.log(`B, today's version: right ${right((m, n) => `live_1_m${n}`, marks)}/${marks.length}`);
 for (const w of ["new", "live"]) if (w === "new" || draft.live) console.log(`ordinary ${plain.length}, ${w}: ${L.map(x => `${x} ${plain.filter((it, n) => lv(`${w}_1_p${n}`) === x).length}`).join(", ")}`);
 console.log(`cost $${total().toFixed(2)}: ${Object.entries(spent).map(([x, v]) => `${x} $${v.toFixed(3)}`).join(", ")}`);
