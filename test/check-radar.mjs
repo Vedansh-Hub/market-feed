@@ -42,7 +42,7 @@ const client = { batches: {
     if (s.startsWith("For an investor's")) return msg(JSON.stringify({ moves: [{ t: "Copper price", c: "costs", w: "raw material" }], sig: /Eimco/.test(p.messages[0].content) ? [{ id: "coal", c: "demand", w: "Mines buy its machines" }, { id: "nonsense", w: "x" }] : [] }));
     if (s === REVIEW_SYSTEM) return rev(p);
     if (s.startsWith("A news radar")) { const l = [...p.messages[0].content.matchAll(/^S(\d+)\. (.*)$/gm)].filter(m => /copper/i.test(m[2])).map(m => +m[1]), e = p.messages[0].content.match(/^E(\d+)\..*copper/im); return msg(JSON.stringify({ g: l.length > 1 || (e && l.length) ? [{ ...(e ? { e: +e[1] } : {}), s: l, t: "Copper at a record" }] : [] })); }
-    if (s.startsWith("You write a short guide")) return msg("Rules\n- " + "Copper links to Sunlite are wanted. ".repeat(4));
+    if (s.startsWith("You write a short list of extra checks")) return msg("Rules\n- " + "Copper links to Sunlite are wanted. ".repeat(4));
     if (s.includes("What if") || p.messages[0].content.startsWith("What if")) return msg('{"m":[{"n":10,"w":"Its raw material","c":"costs"}]}');
     return msg("{}"); } } };
 import { readFileSync } from "node:fs";
@@ -95,9 +95,9 @@ await run(200); ok(!await guideFor(db, at(200)), "no guide the week it is marked
 await radarTick(db, {}, new Date("2026-12-27T18:31:00Z"), { client, getPolicy, getStocks }); ok(!await guideFor(db, new Date("2026-12-27T18:31:00Z")), "nor on Monday 28 December (moved a week)");
 await radarTick(db, {}, new Date("2027-01-03T18:31:00Z"), { client, getPolicy, getStocks });
 const g = await guideFor(db, new Date("2027-01-03T18:31:00Z")); ok(g?.day === "2027-01-04" && g.marks === 1, "Monday 12:01 AM IST: guide written from the marks (one per card)");
-const w = direct.find(p => p.system.startsWith("You write a short guide")).messages[0].content; ok(/WRONG \(Too far\) \| Sunlite/.test(w), "with the owner's reason");
+const w = direct.find(p => p.system.startsWith("You write a short list of extra checks")).messages[0].content; ok(/WRONG \(Too far\) \| Sunlite/.test(w), "with the owner's reason");
 const d0 = direct.length; await radarTick(db, {}, new Date("2027-01-04T10:00:00Z"), { client, getPolicy, getStocks }); await radarTick(db, {}, new Date("2027-01-10T18:35:00Z"), { client, getPolicy, getStocks });
-ok(!direct.slice(d0).some(p => p.system.startsWith("You write a short guide")), "once a week, and only when there are new marks");
+ok(!direct.slice(d0).some(p => p.system.startsWith("You write a short list of extra checks")), "once a week, and only when there are new marks");
 // limit
 raw.prepare("INSERT INTO ai_use VALUES ('2027-01-05','Radar','claude-opus-5-5',1,1,2600000,0,0,0,0,0)").run();
 raw.prepare("INSERT INTO items VALUES ('z','2027-01-05T09:00:00Z',?,'')").run(JSON.stringify({ title: "Copper again", seen: "2027-01-05T09:00:00Z", site: "ET", link: "l" }));
@@ -164,7 +164,7 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   raw.prepare("INSERT INTO items VALUES ('as', '2027-04-11T09:00:00Z', ?, '')").run(JSON.stringify({ title: "Asteroid strikes central India", seen: "2027-04-11T09:00:00Z", site: "ET", link: "https://x.in/as" }));
   for (const m of ["09:11", "09:51", "09:52", "09:54"]) await radarTick(db, { RADAR_DAY_USD: "99" }, new Date(`2027-04-11T${m}:00Z`), { client, getPolicy, getStocks, send: async l => bell.push(l) });
   const F9 = await radarFeed(db, {}, new Date("2027-04-11T09:55:00Z")); ok(F9.all.length === 1 && F9.all[0].w === "Business stops everywhere" && bell.flat().filter(x => /Asteroid/.test(x.title)).length === 1, "the whole way: story, AI, card and bell");
-  const seen = []; await radarTick(db, { RADAR_DAY_USD: "99" }, new Date("2027-04-11T18:31:00Z"), { getPolicy, getStocks, client: { ...client, messages: { create: async p => { if (p.system.startsWith("You write a short guide")) seen.push(p.messages[0].content); return client.messages.create(p); } } } }); ok(seen.some(x => /WRONG \(Not a big shock\) \| Every company/.test(x)), "and the weekly guide learns from it");
+  const seen = []; await radarTick(db, { RADAR_DAY_USD: "99" }, new Date("2027-04-11T18:31:00Z"), { getPolicy, getStocks, client: { ...client, messages: { create: async p => { if (p.system.startsWith("You write a short list of extra checks")) seen.push(p.messages[0].content); return client.messages.create(p); } } } }); ok(seen.some(x => /WRONG \(Not a big shock\) \| Every company/.test(x)), "and the weekly guide learns from it");
   raw.exec("DELETE FROM radar_match WHERE cid = 0; DELETE FROM radar_story WHERE ev = 9001"); }
 const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.cid, "What if");
 await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");

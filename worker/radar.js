@@ -232,7 +232,7 @@ export function readParams(stories, cos, guide = "", model = OPUS, shown = []) {
   const list = "The radar list:\n" + cos.map((c, i) => `${i + 1}. ${c.name}${c.place ? ` (${c.place})` : ""}: ${c.about}`).join("\n");
   return { model, max_tokens: 12000, output_config: { effort: "medium" },
     // The same for every ten stories, so it is remembered for an hour at a lower price (owner, 23 Dec). The words the AI reads are unchanged.
-    system: [{ type: "text", cache_control: { type: "ephemeral", ttl: "1h" }, text: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it within the rules above):\n" + guide, list].filter(Boolean).join("\n\n") }],
+    system: [{ type: "text", cache_control: { type: "ephemeral", ttl: "1h" }, text: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; extra checks for any company; your own judgement still comes first):\n" + guide, list].filter(Boolean).join("\n\n") }],
     messages: [{ role: "user", content: shownShocks(shown) + stories.map((s, i) => `Story ${i + 1}\nSource: ${SRC[s.src]}${s.site ? ", " + s.site : ""}\nTitle: ${s.title}${s.body ? "\n" + s.body : ""}`).join("\n\n") }] };
 }
 export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r, t}] | null = unreadable
@@ -545,7 +545,9 @@ export async function review(db, client, cid, t, kind = "now", model = OPUS) {
   const c = (await db.all("SELECT cid, name, place, about, at, checked, lid FROM radar_co WHERE cid = ?", +cid || 0))[0]; if (!c) return { error: "That company isn't on Radar" };
   const sug = await db.all("SELECT id, kind, text FROM radar_sug WHERE cid = ? AND st = 'wait' ORDER BY kind = 'wrong' DESC, id DESC LIMIT 40", c.cid);
   const news = await db.all("SELECT DISTINCT s.title, s.site, s.t FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = ? AND m.a = 1 AND m.p = 0 AND m.mark IS NOT 0 AND s.t > ? ORDER BY s.t DESC LIMIT 30", c.cid, c.checked || c.at);
-  const text = `Today: ${istDay(t)}\nCompany: ${c.name} (${c.place || "listed"}${c.lid ? `; its ISIN starts with ${c.lid}` : ""})\nLast check: ${c.checked ? istDay(new Date(c.checked)) : "never"}\nPresent description: ${c.about || "(none yet: write the first one in full)"}\n\nReaders' suggestions:\n${sug.map((x, i) => `${i + 1}. ${x.kind === "wrong" ? "Something is wrong" : "Something is missing"}: ${x.text}`).join("\n") || "(none)"}\n\nHeadlines about it since the last check:\n${news.map(x => `- ${istDay(new Date(x.t))} ${x.title}${x.site ? ` (${x.site})` : ""}`).join("\n") || "(none)"}`;
+  // The owner's Wrong marks with a reason: the weekly lesson keeps no company facts, so a wrong fact is put right here.
+  const wrong = await db.all("SELECT m.w, m.why, s.title FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = ? AND m.mark = 0 AND m.lead = 1 AND m.why IS NOT NULL AND m.marka > ? ORDER BY m.marka DESC LIMIT 15", c.cid, c.checked || c.at);
+  const text = `Today: ${istDay(t)}\nCompany: ${c.name} (${c.place || "listed"}${c.lid ? `; its ISIN starts with ${c.lid}` : ""})\nLast check: ${c.checked ? istDay(new Date(c.checked)) : "never"}\nPresent description: ${c.about || "(none yet: write the first one in full)"}\n\nReaders' suggestions:\n${sug.map((x, i) => `${i + 1}. ${x.kind === "wrong" ? "Something is wrong" : "Something is missing"}: ${x.text}`).join("\n") || "(none)"}\n\nHeadlines about it since the last check:\n${news.map(x => `- ${istDay(new Date(x.t))} ${x.title}${x.site ? ` (${x.site})` : ""}`).join("\n") || "(none)"}${wrong.length ? `\n\nStories wrongly linked to it, with what the owner of the radar said (claims to check: is a fact in the description wrong or unclear? If not, change nothing for them):\n${wrong.map(x => `- ${x.title} | the link: ${x.w} | said: ${x.why}`).join("\n")}` : ""}`;
   const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "low" }, system: REVIEW_SYSTEM, messages: [{ role: "user", content: text }], tools: [{ type: "web_search_20250305", name: "web_search", max_uses: sug.length ? 3 : kind === "first" ? 2 : 1 }] }, { timeout: 120e3 });
   const o = jsonOf(textOf(res), "about"), whole = clean(o?.about, 9000);
   const about = whole.length <= ABOUT_MAX ? whole : whole.slice(0, ABOUT_MAX).replace(/^(.*[.;])\s.*$/, "$1"); // a little too long: ends at a whole sentence
@@ -645,7 +647,7 @@ export async function whatIf(db, client, text, model = OPUS) {
   const cos = (await followed(db)).filter(c => c.about), q = clean(text, 300); if (!q || !cos.length) return { error: q ? "Add companies first" : "Type something first" };
   const sys = `${RADAR_SYSTEM.split("\n\n")[0].replace("For each story, on its own, decide which of these companies should see it.", "A reader asks what would happen if something came true. Say which of these companies' businesses it would reach, and how.")}
 
-${RADAR_SYSTEM.split("\n\n")[1].split("\n")[0].replace("Match a company when the story is about it", "Name a company when it is about it")} Each link must be real and explainable in one sentence. The closest first, at most 12; none if it reaches none of them.
+${RADAR_SYSTEM.split("\n\n")[1].split("\n")[0].replace(/^.*?COMES FIRST\. /, "").replace("Attach a story to a company when it is about the company", "Name a company when it is about it")} Each link must be real and explainable in one sentence. The closest first, at most 12; none if it reaches none of them.
 "n" the company's number, "w" how it would reach the company, at most 30 words with the steps in between; never that a share, profit or sales will rise or fall. "c" what it touches: "self", "demand", "costs", "supply", "rules", "loans" or "competition".
 ${WORDING}
 Answer with only one JSON object: {"m":[{"n":1,"w":"","c":"costs"}]}
@@ -669,14 +671,16 @@ export async function mark(db, b, t = new Date()) {
 const midnight = t => new Date(Date.parse(istDay(t) + "T00:00:00+05:30"));
 const monday = t => { const m = midnight(t), wd = new Date(m.getTime() + 5.5 * 3600e3).getUTCDay(); return new Date(m.getTime() - ((wd + 6) % 7) * 864e5); };
 export async function guideFor(db, t = new Date()) { return (await db.all("SELECT v, day, at, text, marks FROM radar_guide WHERE day <= ? ORDER BY v DESC LIMIT 1", istDay(t)))[0] || null; }
-export const GUIDE_WRITER = `You write a short guide for the AI that matches news stories to the companies on an investor's radar. The owner of the radar marked its matches Correct or Wrong, sometimes with a reason. Learn the patterns behind the marks and write them down so the AI makes the same choices on new stories.
-- General rules, not a list of single stories: which kinds of links the owner wants, which they find too weak, too general or simply untrue, and what is special about a company.
-- Only what the marks show. Wrong marks usually teach the most, but also say what to keep doing, so good indirect links aren't lost.
-- Keep what is still supported in the current guide; fix or drop the rest.
-- The AI's own instructions hold numbered rules the owner agreed on. Don't repeat them and never overrule them: your guide only makes them more exact, for example what a rule means for one company. Marks made before those rules may show links the rules already stop; nothing more to say about those.
-- "Every company" in a mark = a story shown to everyone as a big shock. A Wrong there teaches what is not a big shock; never write that big shocks can be left out.
+export const GUIDE_WRITER = `You write a short list of extra checks for the AI that matches news stories to the companies on an investor's radar. The owner of the radar marked its matches Correct or Wrong, sometimes with a reason. Find the patterns behind the marks and write them down as general checks.
+- The AI's own judgement comes first. Your checks only add to it: write what to look at twice, never a fixed truth that decides for it.
+- Every check must work for any company. Never name a company, a brand or a person, and never write something that holds for only one company. Describe the kind of link: "a company that sells to one big customer".
+- A mark that only shows a wrong fact about one company teaches no check. Leave it out: it goes to the check of that company's description.
+- Only what the marks show. One mark without a reason is not a pattern. Wrong marks usually teach the most, but also say what to keep doing, so good indirect links aren't lost.
+- Keep the list short. Sharpen, merge or drop checks of the current list before adding a new one.
+- The AI's instructions hold numbered checks already. Don't repeat them and never overrule them.
+- A Wrong on a story shown to every company teaches what is not a big shock; never write that big shocks can be left out.
 - Never tell the AI to predict shares, profit or sales.
-Plain text, short bullets under short headings, at most 450 words. Write only the guide.`;
+Plain text, short bullets, at most 300 words. Write only the list.`;
 // The first tick of each week (Monday 00:00 IST, from LEARN_FROM on), from every mark made before it.
 export async function learn(db, client, env, t, model = OPUS) {
   const mon = monday(t), day = istDay(mon);
@@ -689,7 +693,7 @@ export async function learn(db, client, env, t, model = OPUS) {
   if (!rows.length || (prev && rows[0].marka < prev.at)) { await setMeta(db, "radar_learned", day); return "no new marks"; }
   await setMeta(db, "radar_learn_try", `${day}|${n + 1}|${t.toISOString()}`);
   const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "medium" }, system: GUIDE_WRITER, messages: [{ role: "user", content:
-    `THE AI'S INSTRUCTIONS (fixed):\n${RADAR_SYSTEM}\n\nTHE CURRENT GUIDE:\n${prev?.text || "(none yet)"}\n\nTHE OWNER'S MARKS (${rows.length}, newest first):\n` +
+    `THE AI'S INSTRUCTIONS (fixed):\n${RADAR_SYSTEM}\n\nTHE CURRENT LIST:\n${prev?.text || "(none yet)"}\n\nTHE OWNER'S MARKS (${rows.length}, newest first):\n` +
     rows.map(r => `- ${r.mark ? "CORRECT" : "WRONG"}${r.why ? ` (${r.why})` : ""} | ${r.name} | ${SRC[r.src]}: ${r.title} | the AI's reason: ${r.w}`).join("\n") }] }, { timeout: 170e3 });
   const text = textOf(res).trim(); if (text.length < 80) throw new Error("guide: answer too short");
   await db.batch([["INSERT INTO radar_guide (day, at, model, text, marks) VALUES (?, ?, ?, ?, ?)", [day, mon.toISOString(), model, text.slice(0, 6000), rows.length]], ["INSERT OR REPLACE INTO meta (k, v) VALUES ('radar_learned', ?)", [day]]]);

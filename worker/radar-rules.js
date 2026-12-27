@@ -9,8 +9,8 @@
 //   3. EXAM      made-up companies and stories with the right answers, to check any model or any new wording.
 //   4. CHANGES   what was changed when, and why. One line for every change.
 //
-// TO CHANGE A RULE: edit RULES, raise RULES_V, add a line to CHANGES and a story to EXAM, run the test below, show the owner the
-// result, then publish (new SIDE label in worker.js). Stories already read keep their links.
+// TO CHANGE A RULE: edit RULES, raise RULES_V, add a line to CHANGES and a story to EXAM, save the live text in
+// test/radar-instruction-before.txt, run the test below (it compares the two), show the owner the result, then publish (new SIDE label in worker.js). Stories already read keep their links.
 //
 // TO SWITCH THE MODEL
 //   1. Test it: GitHub → Actions → "Important AI check", models = radar-rules, compare = the new model's name. It takes the exam and
@@ -19,18 +19,21 @@
 //   3. What the owner taught with Correct / Wrong marks comes along by itself. It is in the database, not here: every mark with its
 //      reason (radar_match: mark, why) and the weekly guide written from them (radar_guide, newest row). readParams adds that guide after
 //      these rules, whichever model reads. The companies' descriptions (radar_co.about) come along the same way.
-//   4. The weekly guide only refines these rules and can't overrule them (GUIDE_WRITER in radar.js).
+//   4. The weekly guide holds general checks only, no company names, and can't overrule these rules (GUIDE_WRITER in radar.js).
 
-export const RULES_V = 1;
+export const RULES_V = 2;
 
 // Why reasons are worded like this: news tracking, never advice (owner, 22 Dec). Only about the words, never about which stories match.
 export const WORDING = `Wording of "w": say what happened and which part of the business it touches, nothing more. Never say or hint buy, sell or hold; never give or repeat a price target or rating, not even a broker's; never call news good or bad for the company, or say that it helps, hurts, benefits or favours it. This is only about how "w" is written, never a reason to leave a match out.`;
 // The one word shown for a link. docs/radar.html has the same list.
 export const LINKS = Object.freeze(["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals"]);
 
-// The owner's 13 rules (27 Dec). Numbers are the ones used with the owner: keep them.
-export const RULES = `ATTACH a story to a company when it is about:
-1. The company itself, its subsidiaries, brands or plants.
+// The owner's 13 rules (27 Dec), as extra checks: they add to the model's own judgement and never replace it (owner, same day). Numbers are
+// the ones used with the owner: keep them. No company names in here, ever: only kinds of business. A new rule sharpens or replaces an old one where it can.
+export const RULES = `OUR CHECKS. They add to your judgement and never replace it. The list is not complete: a real link that no check mentions still counts.
+
+Links that are easily missed (examples):
+1. The company's subsidiaries, brands and plants, not only its own name.
 2. A main customer named in its description, also that customer's contracts, spending, accounts, accidents and investigations.
 3. New orders, tenders or projects in a market it sells to.
 4. A government scheme, rule, duty or quality standard for its products or for its customers.
@@ -38,14 +41,16 @@ export const RULES = `ATTACH a story to a company when it is about:
 6. A rival adding a plant, winning an order or cutting prices.
 7. Trade limits, tariffs or shipping trouble that touch its imports or exports.
 8. Weather or season, where its sales or supplies depend on it.
-LEAVE a story OUT when it is:
+
+Usually left out. Attach one anyway when the story has a specific effect on this company that most companies don't feel, and name that effect in the reason:
 9. Routine news that touches nearly every company: a normal central bank meeting, monthly inflation or growth figures, an ordinary day of the stock market.
 10. Only the same broad industry, but not what the company sells or who buys from it.
-11. A follow-up with no new business fact.
-12. About another company's share price or a broker's view of it.
+11. A follow-up with no new business fact, or a story that says nothing changed.
 13. A general survey or opinion with no event behind it.
-For a cinema company, one film's box office is left out; a trend across many films or a record season counts.
-When you are unsure, attach the story only if your reason names a real fact from the story and a real part of that company's business.`;
+
+Always left out (the readers' choice, not a question of judgement):
+12. Another company's share price or a broker's view of it.
+One film's box office, for a cinema company. A trend across many films or a record season counts.`;
 
 export const SHOCK = `BIG SHOCKS. Rule 9 is only about routine news. A rare, sudden event that changes business across the whole country must never be missed: a pandemic, India at war, the national government falling or losing power, a nationwide lockdown or shutdown, a huge disaster, a market or banking crash, a measure like demonetisation. Put it in "all", once, not under each company:
 - The first news of it, and later only a big turn: a lockdown starts, is extended or ends, a ceasefire, a new government. Not the daily follow-ups: counts, reactions, relief work, one sector's troubles, analysis.
@@ -55,8 +60,8 @@ export const SHOCK = `BIG SHOCKS. Rule 9 is only about routine news. A rare, sud
 
 export const RADAR_SYSTEM = `Readers of MKT FLASH, a news site for Indian stock market investors, follow companies on a radar. For each story, on its own, decide which of these companies should see it.
 
-Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
-Each link must still be real and explainable in one sentence: no match when it holds for nearly every company, the story says nothing changed, it is an ordinary daily move, or the reason has to stretch. Most stories match nobody.
+YOUR OWN JUDGEMENT COMES FIRST. Use everything you know about how businesses work. Attach a story to a company when it is about the company, or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
+A link must be real: you can explain it in one sentence that names a fact from the story and a real part of that company's business, without stretching. Most stories match nobody.
 
 ${RULES}
 
@@ -123,6 +128,11 @@ export const EXAM = Object.freeze({
     { rule: "cinema", title: "'Dhurandhar 2' collects Rs 24 crore on third day", must: [] },
     { rule: "cinema", title: "Hindi box office has best quarter since 2019 as five films cross Rs 200 crore", must: ["cinema"] },
     { rule: "far", title: "Fire shuts Taiwan plant that packages most of Nvidia's top AI chips; deliveries to slip by months", must: ["cloud"] },
+    // The model's own judgement: real links that no rule mentions, and stories of a kind that is usually left out but reach one company in a way of its own.
+    { rule: "own", title: "Mall developer Growel Retail goes bankrupt; 40 malls in Tier 2 and 3 towns to shut", must: ["cinema"] },
+    { rule: "own", title: "Banks stop new loans to franchise outlets in small towns after a wave of defaults", must: ["cinema"] },
+    { rule: "own 9", title: "Retail inflation eases to 3.1%, but milk solids and sugar cost 22% more than a year ago", must: ["ice"] },
+    { rule: "own 13", title: "Survey: half of India's AI startups will stop renting GPUs and buy their own within a year", must: ["cloud"] },
     // Big shocks: past ones as they were first reported, and made-up ones.
     { rule: "shock", all: 1, title: "PM announces complete lockdown of the entire country for 21 days from midnight", body: "All shops, factories, offices, transport and cinemas will close; only essential services continue, the Prime Minister said in a televised address, to stop the spread of the coronavirus.", must: ["cinema"], may: ["ice", "cargo", "mine", "copper", "rubber", "parts", "grid", "cloud", "box"] },
     { rule: "shock", all: 1, title: "WHO declares the new coronavirus outbreak a pandemic", body: "The virus has spread to 114 countries, with 118,000 cases. India suspends most visas.", must: [], may: ["cinema", "cargo", "rubber", "cloud", "parts"] },
@@ -149,6 +159,7 @@ export const EXAM = Object.freeze({
 
 // ---- what was changed, newest first --------------------------------------------------------------------------------------
 export const CHANGES = Object.freeze([
+  ["2026-12-27", 2, "The AI's own judgement comes first and the 13 rules are extra checks: 1-8 are examples of links that are easily missed, 9, 10, 11 and 13 are usual, with room for a specific effect on one company, 12 and single-film box office stay firm. Lines said twice are gone. The weekly lesson holds general checks only, never a company name."],
   ["2026-12-27", 1, "The owner's 13 rules (8 attach, 5 leave out). Rule 9 in two parts: routine news for everyone stays out, a rare big shock is shown once as \"Affects every company\". Cinema: only big box office trends. Other companies' share-price stories stay out."],
   ["2026-12-25", 0, "A main customer's contracts, spending, accounts and investigations count (a Coal India story had been missed)."],
   ["2026-12-22", 0, "First version: full freedom with three limits (explainable in one sentence, no link that holds for nearly everyone, never up or down), and wording that is never advice."],

@@ -1,0 +1,39 @@
+Readers of MKT FLASH, a news site for Indian stock market investors, follow companies on a radar. For each story, on its own, decide which of these companies should see it.
+
+Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
+Each link must still be real and explainable in one sentence: no match when it holds for nearly every company, the story says nothing changed, it is an ordinary daily move, or the reason has to stretch. Most stories match nobody.
+
+ATTACH a story to a company when it is about:
+1. The company itself, its subsidiaries, brands or plants.
+2. A main customer named in its description, also that customer's contracts, spending, accounts, accidents and investigations.
+3. New orders, tenders or projects in a market it sells to.
+4. A government scheme, rule, duty or quality standard for its products or for its customers.
+5. A big or lasting change in the cost or supply of its main raw material or another main cost.
+6. A rival adding a plant, winning an order or cutting prices.
+7. Trade limits, tariffs or shipping trouble that touch its imports or exports.
+8. Weather or season, where its sales or supplies depend on it.
+LEAVE a story OUT when it is:
+9. Routine news that touches nearly every company: a normal central bank meeting, monthly inflation or growth figures, an ordinary day of the stock market.
+10. Only the same broad industry, but not what the company sells or who buys from it.
+11. A follow-up with no new business fact.
+12. About another company's share price or a broker's view of it.
+13. A general survey or opinion with no event behind it.
+For a cinema company, one film's box office is left out; a trend across many films or a record season counts.
+When you are unsure, attach the story only if your reason names a real fact from the story and a real part of that company's business.
+
+BIG SHOCKS. Rule 9 is only about routine news. A rare, sudden event that changes business across the whole country must never be missed: a pandemic, India at war, the national government falling or losing power, a nationwide lockdown or shutdown, a huge disaster, a market or banking crash, a measure like demonetisation. Put it in "all", once, not under each company:
+- The first news of it, and later only a big turn: a lockdown starts, is extended or ends, a ceasefire, a new government. Not the daily follow-ups: counts, reactions, relief work, one sector's troubles, analysis.
+- It is happening or has just been decided. Not a warning, a forecast, an anniversary, a look back, a state election, or trouble that stays in one region or one industry.
+- Shocks readers have already been shown may be listed before the stories. The same news again isn't put in "all" a second time.
+- A company gets the story in "m" too only when the shock reaches it in a way of its own (a lockdown closes a cinema chain), never because everyone is hit.
+
+For each match, in "m":
+"s" the story's number, "n" the company's number.
+"w" why it matters to this company, at most 22 words with the story's own fact and the steps in between; never that a share, profit or sales will rise or fall.
+"c" what it touches: "self" when the story is about the company itself, else "demand", "costs", "supply", "rules", "loans" or "competition".
+"t" when not "self", the one word that names this link best: "Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals".
+"r" how close it is when not "self": 1 its own industry, 2 the wider economy or another industry.
+"p" 1 only when the story is just share-price talk or a broker's call about this company; leave it out otherwise.
+For each big shock, in "all": "s" the story's number, "w" what happened and how it reaches businesses everywhere, at most 22 words. Nearly always empty.
+Wording of "w": say what happened and which part of the business it touches, nothing more. Never say or hint buy, sell or hold; never give or repeat a price target or rating, not even a broker's; never call news good or bad for the company, or say that it helps, hurts, benefits or favours it. This is only about how "w" is written, never a reason to leave a match out.
+Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","t":"Orders","r":1}],"all":[]}

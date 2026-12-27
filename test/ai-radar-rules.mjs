@@ -1,23 +1,24 @@
 // Radar's rules (worker/radar-rules.js) with the real AI (workflow "Important AI check", models = "radar-rules"). Report only, about $0.70, in half-price batches.
-//   1. the exam: made-up companies and stories with the right answers, twice with the rules, once without
-//   2. ~120 real stories against the first 17 companies, twice with the rules and twice without, so chance isn't taken for their effect
+//   1. the exam: made-up companies and stories with the right answers, twice with the file as it is now, once with the instruction before it (test/radar-instruction-before.txt)
+//   2. ~120 real stories against the first 17 companies, twice with each, so chance isn't taken for their effect
 // compare = another model's name: the exam and the real stories once more with that model, beside today's (for a switch). compare = "exam" = part 1 only (~$0.15);
-// "find:rupee,RBI dollars" = the exam and the real stories with these words, with the rules only.
+// "find:rupee,RBI dollars" = the exam and the real stories with these words, with the new text only.
 import { readParams, readMatches, readShocks } from "../worker/radar.js";
-import { EXAM, RULES, SHOCK, RULES_V } from "../worker/radar-rules.js";
+import { EXAM, RADAR_SYSTEM, RULES_V } from "../worker/radar-rules.js";
 import { RADAR_SEED, RADAR_LONG } from "../worker/radar-seed.js";
 import { apiClient } from "../worker/rate.js";
 const client = apiClient(process.env.ANTHROPIC_API_KEY), arg = (process.argv[2] || "").trim(), other = /^claude-/.test(arg) ? arg : "", find = arg.startsWith("find:") ? arg.slice(5).split(",").map(x => x.trim()).filter(Boolean) : null, examOnly = arg === "exam", OPUS = "claude-opus-5-5";
-// The instruction as it was until 27 Dec: without the rules and the shocks, with the sentence on main customers.
-const without = p => { const s = p.system[0]; s.text = s.text.replace(RULES + "\n\n" + SHOCK + "\n\n", "").replace("that a quick reader would miss. ", "that a quick reader would miss. News about a main customer named in a company's description counts, also when it is about that customer's contracts, spending, accounts or investigations. ").replace(/For each big shock, in "all".*\n/, "").replace(',"all":[]}', "}"); if (s.text.includes("ATTACH")) throw new Error("rules still in"); return p; };
+// The instruction that is live today, saved before the file was changed: what the new text is compared with.
+const BEFORE = (await import("node:fs")).readFileSync(new URL("./radar-instruction-before.txt", import.meta.url), "utf8").trim();
+const without = p => { const s = p.system[0]; if (!s.text.startsWith(RADAR_SYSTEM)) throw new Error("instruction not found"); s.text = BEFORE + s.text.slice(RADAR_SYSTEM.length); return p; };
 const chunk = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
 // ---- what is asked ----
 const jobs = [], add = (arm, stories, cos, { rules = 1, model = OPUS, shown = [] } = {}) => { for (const g of chunk(stories, 10)) { const p = readParams(g, cos, "", model, shown); jobs.push({ id: "j" + jobs.length, arm, g, cos, p: rules ? p : without(p) }); } };
 const exCos = EXAM.companies.map(([id, name, about], i) => ({ cid: i + 1, id, name, about })), ex = EXAM.stories.map((s, i) => ({ ...s, src: "h", k: "h:e" + i }));
 const mix = ex.filter(s => !s.shown).map((s, i) => [i * 7 % 41, s]).sort((a, b) => a[0] - b[0]).map(x => x[1]), after = ex.filter(s => s.shown); // the kinds of stories mixed, as on a normal day
-for (const arm of ["exam rules 1", "exam rules 2"]) { add(arm, mix, exCos); add(arm, after, exCos, { shown: EXAM.shown }); }
-if (!examOnly && !find) add("exam without", ex, exCos, { rules: 0 });
+for (const arm of ["exam new 1", "exam new 2"]) { add(arm, mix, exCos); add(arm, after, exCos, { shown: EXAM.shown }); }
+if (!examOnly && !find) { add("exam before", mix, exCos, { rules: 0 }); add("exam before", after, exCos, { rules: 0, shown: EXAM.shown }); }
 if (other) { add("exam " + other, mix, exCos, { model: other }); add("exam " + other, after, exCos, { model: other, shown: EXAM.shown }); }
 let real = []; const long = new Map(RADAR_LONG), cos = RADAR_SEED.map((c, i) => ({ ...c, about: long.get(c.name) || c.about, cid: i + 1 }));
 if (!examOnly) {
@@ -28,7 +29,7 @@ if (!examOnly) {
   const named = pick.size; if (!find) for (const x of fresh(await get(""))) if (pick.size < 120) pick.set(x.id, x);
   real = [...pick.values()].map((x, i) => ({ k: "h:r" + i, src: "h", site: x.site, title: x.title, body: (x.ai?.s || x.summary || "").slice(0, 600) }));
   console.log(`rules version ${RULES_V}; real stories ${real.length} (${named} searched for, the rest the newest), companies ${cos.length}`);
-  for (const n of [1, 2]) { add("real rules " + n, real, cos); if (!find) add("real without " + n, real, cos, { rules: 0 }); }
+  for (const n of [1, 2]) { add("real new " + n, real, cos); if (!find) add("real before " + n, real, cos, { rules: 0 }); }
   if (other) add("real " + other, real, cos, { model: other });
 }
 // ---- ask, half price ----
@@ -50,18 +51,18 @@ for (const arm of Object.keys(got).filter(a => a.startsWith("exam"))) {
   for (const s of ex) {
     const has = m.filter(x => x.k === s.k), ids = has.map(x => exCos[x.cid - 1].id), miss = s.must.filter(x => !ids.includes(x)), extra = ids.filter(x => !s.must.includes(x) && !(s.may || []).includes(x)), shock = all.some(x => x.k === s.k), e = [];
     if (miss.length) e.push("MISSED " + miss); if (extra.length) e.push("EXTRA " + extra.map(x => `${x} (${has.find(y => exCos[y.cid - 1].id === x).w})`).join("; "));
-    if (arm !== "exam without" && shock !== !!s.all) e.push(s.all ? "SHOCK MISSED" : "FALSE SHOCK"); e.length ? bad.push(`   rule ${s.rule}: ${s.title} → ${e.join(" | ")}`) : right++;
+    if (shock !== !!s.all) e.push(s.all ? "SHOCK MISSED" : "FALSE SHOCK"); e.length ? bad.push(`   rule ${s.rule}: ${s.title} → ${e.join(" | ")}`) : right++;
   }
   console.log(`\n=== ${arm}: ${right} of ${ex.length} right`); bad.forEach(x => console.log(x));
 }
-console.log("\nHow the shocks are worded:"); for (const x of got["exam rules 1"].all) console.log(`   ${ex.find(s => s.k === x.k).title} → ${x.w}`);
+console.log("\nHow the shocks are worded:"); for (const x of got["exam new 1"].all) console.log(`   ${ex.find(s => s.k === x.k).title} → ${x.w}`);
 // ---- the real stories ----
-if (find) { const by = n => new Map(got["real rules " + n].m.map(x => [x.k + "|" + x.cid, x])), A = by(1), B = by(2); console.log("\n=== real stories, links (out of 2)"); for (const s of real) { const l = [...new Map([...A, ...B])].filter(([, x]) => x.k === s.k); console.log(`${l.length ? "LINK" : "-"} ${s.title.slice(0, 130)}`); for (const [k, x] of l) console.log(`     ${A.has(k) + B.has(k)} ${cos[x.cid - 1].name} [${x.t || x.c}]: ${x.w}`); } }
+if (find) { const by = n => new Map(got["real new " + n].m.map(x => [x.k + "|" + x.cid, x])), A = by(1), B = by(2); console.log("\n=== real stories, links (out of 2)"); for (const s of real) { const l = [...new Map([...A, ...B])].filter(([, x]) => x.k === s.k); console.log(`${l.length ? "LINK" : "-"} ${s.title.slice(0, 130)}`); for (const [k, x] of l) console.log(`     ${A.has(k) + B.has(k)} ${cos[x.cid - 1].name} [${x.t || x.c}]: ${x.w}`); } }
 else if (!examOnly) {
-  const arms = ["real without 1", "real without 2", "real rules 1", "real rules 2", ...(other ? ["real " + other] : [])], key = x => x.k + "|" + x.cid, S = arms.map(a => new Set(got[a].m.map(key))), W = new Map(arms.flatMap(a => got[a].m.map(x => [key(x), x])));
+  const arms = ["real before 1", "real before 2", "real new 1", "real new 2", ...(other ? ["real " + other] : [])], key = x => x.k + "|" + x.cid, S = arms.map(a => new Set(got[a].m.map(key))), W = new Map(arms.flatMap(a => got[a].m.map(x => [key(x), x])));
   console.log(`\n=== real stories: links ${arms.map((a, i) => `${a.slice(5)} ${S[i].size}`).join(", ")}; shocks ${arms.map(a => got[a].all.length).join("/")}`);
   for (const a of arms) for (const x of got[a].all) console.log(`SHOCK (${a}) ${real.find(s => s.k === x.k).title} → ${x.w}`);
   const rows = [...W].map(([k, x]) => { const o = S[0].has(k) + S[1].has(k), n = S[2].has(k) + S[3].has(k); return { o, n, x, t: `${o}/${n}${other ? "/" + +S[4].has(k) : ""} ${real.find(s => s.k === x.k).title.slice(0, 120)} → ${cos[x.cid - 1].name} [${x.t || x.c}${x.p ? ", price" : ""}]: ${x.w}` }; });
-  for (const [name, f] of [["GONE with the rules", r => r.o > r.n], ["NEW with the rules", r => r.n > r.o], ["THE SAME", r => r.n === r.o]]) { console.log(`\n--- ${name} (without/with, out of 2)`); rows.filter(f).forEach(r => console.log(r.t)); }
+  for (const [name, f] of [["GONE with the new text", r => r.o > r.n], ["NEW with the new text", r => r.n > r.o], ["THE SAME", r => r.n === r.o]]) { console.log(`\n--- ${name} (before/new, out of 2)`); rows.filter(f).forEach(r => console.log(r.t)); }
   console.log("\n--- no link either way"); for (const s of real) if (![...W.values()].some(x => x.k === s.k)) console.log("  " + s.title.slice(0, 130));
 }
