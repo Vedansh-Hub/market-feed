@@ -13,6 +13,9 @@
 .madeby a svg{width:11px;height:11px;margin-left:4px;flex:none}
 .madeby a:hover{filter:brightness(1.12)}
 .madeby a:focus-visible{outline:2px solid light-dark(#1f6feb,#3b82f6);outline-offset:2px}
+.endline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 36px;margin-top:12px;padding:14px 20px 26px;border-top:1px solid var(--line)}.endline .madeby{margin:0;padding:0}
+.legal{display:flex;flex-wrap:wrap;gap:0 20px;font-size:13.5px}.legal a{color:var(--grey);text-decoration:none;padding:6px 0}.legal a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.endline{flex-direction:column-reverse;align-items:flex-start;gap:6px;padding-bottom:84px}.legal{gap:0 24px}.legal a{padding:9px 0}}
 #toTop{all:unset;box-sizing:border-box;position:fixed;right:max(20px,calc((100vw - 1240px) / 2 + 20px));bottom:max(20px,env(safe-area-inset-bottom));z-index:15;width:48px;height:48px;border-radius:50%;
   border:1px solid var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .2s,transform .2s}
 #toTop[hidden]{display:grid;opacity:0;transform:translateY(12px);pointer-events:none}
@@ -24,8 +27,9 @@
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const wrap = document.querySelector(".wrap") || document.body;
   const foot = document.createElement("footer");
-  foot.innerHTML = `<p class="sfoot">${note}</p><p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p>`;
+  foot.innerHTML = `${note ? `<p class="sfoot">${note}</p>` : ""}<div class="endline"><p class="madeby">Made by <a href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></p><nav class="legal" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="refunds">Refunds</a></nav></div>`;
   wrap.appendChild(foot);
+  if (!note) return; // Archive, Notebook: only the last line, no note and no ↑ (owner, 27 Dec: these links at the end of every page)
   const top = document.createElement("button");
   top.type = "button"; top.id = "toTop"; top.hidden = true; top.title = "Back to top"; top.setAttribute("aria-label", "Back to top");
   top.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`;

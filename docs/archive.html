@@ -330,6 +330,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     if (on) { const own = !!(range.from && range.to); $("#rng").hidden = true; $("#rngBtn").setAttribute("aria-expanded", "false"); $("#rngBtn").classList.toggle("on", own); $("#perMenu").scrollTop = 0; }
   }
 
+  const AUTO = 5; let auto = AUTO;
   function renderFoot() {
     $("#foot").innerHTML = after ? `<button class="more" id="more">Load more</button>`
       : count ? `<p class="end">${bounds() ? `That's everything in ${esc(bounds().label)}` : q ? "That's every match" : "That's the start of the archive"}${!bounds() && oldest ? ` (it goes back to ${esc(fWhen.format(new Date(oldest)))})` : ""}.</p>` : "";
@@ -361,7 +362,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   async function load(reset, fresh, ticket) {
     if (loading && !reset) return;
     const mine = reset ? ++run : run;
-    if (reset) { after = null; shownDay = ""; shownMonth = ""; count = 0; $("#list").innerHTML = ""; $("#foot").innerHTML = ""; }
+    if (reset) { auto = AUTO; after = null; shownDay = ""; shownMonth = ""; count = 0; $("#list").innerHTML = ""; $("#foot").innerHTML = ""; }
     if (fresh) { days = null; $("#sum").textContent = ""; }
     loading = true; asking = false;
     $("#status").textContent = reset ? (q ? "Searching…" : "Loading…") : "";
@@ -455,10 +456,11 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     const a = $("#dFrom").value, b = $("#dTo").value;
     if (valid(a) && valid(b)) { openPeriod(false); setRange({ from: a, to: b }); }
   });
-  $("#foot").addEventListener("click", e => { if (e.target.closest("#more")) load(false); });
-  // Load the next page by itself when the end comes near.
+  $("#foot").addEventListener("click", e => { if (e.target.closest("#more")) { auto = AUTO; load(false); } });
+  // Load the next page by itself when the end comes near: 5 pages, then "Load more" waits for a tap, so that the end
+  // of the page (Terms, Privacy, Contact, Refunds; owner, 27 Dec) can be reached.
   if ("IntersectionObserver" in window) new IntersectionObserver(es => {
-    if (es.some(e => e.isIntersecting) && after && !loading && !asking) load(false);
+    if (es.some(e => e.isIntersecting) && after && !loading && !asking && auto > 0) { auto--; load(false); }
   }, { rootMargin: "800px" }).observe($("#foot"));
   load(true, true);
 
@@ -518,6 +520,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 <script src="admin.js" defer></script><!-- admin-only features (owner, 20 Dec) -->
 <script src="spell.js" defer></script><!-- "Did you mean…?" when a search finds nothing (owner, 26 Dec) -->
 <script src="share.js" defer></script>
+<script src="sitefoot.js"></script>
 <script src="fresh.js" defer></script>
 </body>
 </html>
