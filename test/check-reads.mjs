@@ -415,6 +415,7 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(raw.prepare("SELECT full FROM reads WHERE title LIKE 'The quiet shift%'").get().full === null, "article text dropped once used");
   ok(readPoints('{"points": ["a", "A clear point with enough words."]}').length === 1 && readPoints("x") === null, "key points answer read");
   ok(/3 to 5 bullet points/.test(BULLETS_SYSTEM) && /only what the article says/.test(BULLETS_SYSTEM), "key points: 3-5, facts from the article only");
+  ok(BULLETS_SYSTEM.includes((await import("../worker/ownwords.js")).OWN_WORDS) && /in your own words, never a phrase copied/.test(READS_SYSTEM), "key points and the one-line note: never the publisher's wording");
   const stt = await readsStatus(db);
   ok(stt.points.done === 1 && stt.points.prev === 1, "status counts key points: " + JSON.stringify(stt.points));
 }

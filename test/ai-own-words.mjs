@@ -101,7 +101,7 @@ async function partB(items) {
 
 async function partCD() {
   const picks = (await Promise.all(["2026-12-26", "2026-12-24", "2026-12-23"].map(d => get("/reads?d=" + d)))).flatMap(j => j.items || []).filter(p => p.b?.length);
-  const live = [[], []], c = [[], []], left = [9, 9];
+  const live = [[], []], c = [[], []], left = process.env.ONLY === "C" ? [4, 6] : [9, 9];
   await pool(picks.slice(0, 90), 8, async p => {
     const full = await fetchArticleText(p.link).catch(() => ""); if (full.length < 800) return;
     // What the AI really got: a paywalled piece's free opening, else the whole text (prepPoints in mustread.js).
@@ -120,5 +120,6 @@ async function partCD() {
 
 const items = await archive();
 console.log(`${items.length} archive headlines`);
-await Promise.all([partA(items), partB(items), partCD()].map(p => p.catch(e => { console.log("PART FAILED", e.message); process.exitCode = 1; })));
+const only = process.env.ONLY && process.env.ONLY !== "0" ? process.env.ONLY : "ABC"; // workflow input "compare", e.g. C
+await Promise.all([only.includes("A") && partA(items), only.includes("B") && partB(items), only.includes("C") && partCD()].filter(Boolean).map(p => p.catch(e => { console.log("PART FAILED", e.message); process.exitCode = 1; })));
 console.log("Cost, $:", Object.entries(cost).map(([k, v]) => `${k} ${v.toFixed(3)}`).join("  "));

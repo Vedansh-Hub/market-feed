@@ -200,5 +200,12 @@ check(withExamples([], cg.text).includes("importance guide") && withExamples([],
   check(r && got.model === "claude-haiku-5-5" && got.system[0].text === SUMMARY_SHORT && SUMMARY_SHORT.includes("2 or 3 sentences") && !SUMMARY_SHORT.includes("3 to 5"), "Notable: short 2-3 sentence summary, by Haiku");
 }
 
+{ // Our own words (owner, 27 Dec): the rule is in the instructions, and the check that measures it counts right
+  const { SUMMARY_SYSTEM, SUMMARY_SHORT } = await import("../worker/rate.js"), { OWN_WORDS, sharedRun } = await import("../worker/ownwords.js");
+  check(SUMMARY_SYSTEM.includes(OWN_WORDS) && SUMMARY_SHORT.includes(OWN_WORDS), "Highlights: never the publisher's wording (red and bronze)");
+  const src = "The company has bagged an order worth Rs 1,206 crore from Bharat Electronics Limited to supply simulators";
+  check(sharedRun("It has bagged an order worth Rs 1,206 crore.", src).n === 6 && sharedRun("Bharat Electronics Limited pays.", src).n === 0 && sharedRun("", src).n === 0, "shared words: ordinary ones count, names and numbers don't");
+}
+
 console.log(bad ? `\n${bad} check(s) WRONG` : "\nAll Important (Opus) checks passed");
 process.exit(bad ? 1 : 0);
