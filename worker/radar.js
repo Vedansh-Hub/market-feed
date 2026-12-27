@@ -15,6 +15,8 @@
 import { costOf, useOf, PRICE } from "./aicost.js";
 import { SERIES, istDay } from "./altdata.js";
 import { RADAR_SEED, RADAR_LONG, RADAR_IDS } from "./radar-seed.js";
+import { RADAR_SYSTEM, WORDING, LINKS, shownShocks } from "./radar-rules.js"; // what the AI is told: rules, wording, exam for a new model
+export { RADAR_SYSTEM, WORDING, LINKS };
 
 export const PAGE = "Radar"; // the name in the Console's AI costs
 const OPUS = "claude-opus-5-5", SONNET = "claude-sonnet-5-5", HAIKU = "claude-haiku-5-5";
@@ -31,9 +33,8 @@ export const LEARN_FROM = "2026-12-28"; // owner: once a week, starting from Mon
 const POLICY_URL = "https://mktflash.in/policy.json", POLICY_HI = "https://mktflash.in/policy-highlights.json";
 export const SRC = Object.freeze({ h: "Headlines", policy: "Policy", reads: "Insights", paper: "Paper", pib: "PIB", signals: "Signals" });
 export const CHANNELS = Object.freeze(["demand", "costs", "supply", "rules", "loans", "competition"]);
-// The finer word for the same link, shown by the Live tab (owner, 24 Dec: "demand, cost, rival, about it, competition and many more"). Kept beside the channel, in column t; the
-// page has the same list (LINKS in docs/radar.html). Matches from before have none: there the channel is shown.
-export const LINKS = Object.freeze(["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals"]);
+// The finer word for the same link, shown by the Live tab (owner, 24 Dec: "demand, cost, rival, about it, competition and many more"). LINKS in radar-rules.js, kept
+// beside the channel, in column t; the page has the same list. Matches from before have none: there the channel is shown.
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS radar_co (cid INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, nk TEXT NOT NULL UNIQUE, place TEXT, about TEXT NOT NULL, moves TEXT, sig TEXT, ptries INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL)",
@@ -223,31 +224,13 @@ export async function collectSignals(db, t, cos) {
 }
 
 // ---- 2. reading ----------------------------------------------------------------------------------------------------------
-// The instructions the owner agreed on 22 Dec (full freedom; three limits: explainable in one sentence, no link that holds for
-// nearly everyone or an ordinary daily move, never up or down). Tell the owner before changing the first two paragraphs.
-// The sentence about main customers: owner, 25 Dec (a story on Coal India's contracts wasn't linked to Eimco Elecon).
-// How reasons are worded (owner, 22 Dec: "yes"): news tracking, never advice. Only about the words, never about which stories match.
-export const WORDING = `Wording of "w": say what happened and which part of the business it touches, nothing more. Never say or hint buy, sell or hold; never give or repeat a price target or rating, not even a broker's; never call news good or bad for the company, or say that it helps, hurts, benefits or favours it. This is only about how "w" is written, never a reason to leave a match out.`;
-export const RADAR_SYSTEM = `Readers of MKT FLASH, a news site for Indian stock market investors, follow companies on a radar. For each story, on its own, decide which of these companies should see it.
-
-Match a company when the story is about it (or its subsidiary, brand or plant), or when it can really affect its demand, costs, loans, supply, rules or competition. Think beyond the obvious: work through who sells, buys, competes, lends or depends on what the story changes, also two or three steps away, and catch the link that a quick reader would miss. News about a main customer named in a company's description counts, also when it is about that customer's contracts, spending, accounts or investigations. A failed monsoon reaches tractor makers; a gold crash reaches gold lenders; an ethanol order moves maize and so animal feed.
-Each link must still be real and explainable in one sentence: no match when it holds for nearly every company, the story says nothing changed, it is an ordinary daily move, or the reason has to stretch. Most stories match nobody.
-
-For each match:
-"s" the story's number, "n" the company's number.
-"w" why it matters to this company, at most 22 words with the story's own fact and the steps in between; never that a share, profit or sales will rise or fall.
-"c" what it touches: "self" when the story is about the company itself, else "demand", "costs", "supply", "rules", "loans" or "competition".
-"t" when not "self", the one word that names this link best: ${LINKS.map(x => `"${x}"`).join(", ")}.
-"r" how close it is when not "self": 1 its own industry, 2 the wider economy or another industry.
-"p" 1 only when the story is just share-price talk or a broker's call; leave it out otherwise.
-${WORDING}
-Answer with only one JSON object: {"m":[{"s":1,"n":1,"w":"","c":"demand","t":"Orders","r":1}]}`;
-export function readParams(stories, cos, guide = "", model = OPUS) {
+// The instructions themselves: worker/radar-rules.js. Tell the owner before changing them.
+export function readParams(stories, cos, guide = "", model = OPUS, shown = []) { // shown = the big shocks readers have already seen (changes, so never in the remembered part)
   const list = "The radar list:\n" + cos.map((c, i) => `${i + 1}. ${c.name}${c.place ? ` (${c.place})` : ""}: ${c.about}`).join("\n");
   return { model, max_tokens: 12000, output_config: { effort: "medium" },
     // The same for every ten stories, so it is remembered for an hour at a lower price (owner, 23 Dec). The words the AI reads are unchanged.
-    system: [{ type: "text", cache_control: { type: "ephemeral", ttl: "1h" }, text: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it):\n" + guide, list].filter(Boolean).join("\n\n") }],
-    messages: [{ role: "user", content: stories.map((s, i) => `Story ${i + 1}\nSource: ${SRC[s.src]}${s.site ? ", " + s.site : ""}\nTitle: ${s.title}${s.body ? "\n" + s.body : ""}`).join("\n\n") }] };
+    system: [{ type: "text", cache_control: { type: "ephemeral", ttl: "1h" }, text: [RADAR_SYSTEM, guide && "WHAT THE OWNER OF THE RADAR TAUGHT (written from their Correct / Wrong marks; follow it within the rules above):\n" + guide, list].filter(Boolean).join("\n\n") }],
+    messages: [{ role: "user", content: shownShocks(shown) + stories.map((s, i) => `Story ${i + 1}\nSource: ${SRC[s.src]}${s.site ? ", " + s.site : ""}\nTitle: ${s.title}${s.body ? "\n" + s.body : ""}`).join("\n\n") }] };
 }
 export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r, t}] | null = unreadable
   const o = jsonOf(text, "m"); if (!o || !Array.isArray(o.m)) return null;
@@ -258,6 +241,20 @@ export function readMatches(text, ks, cids) { // → [{k, cid, w, a, c, p, r, t}
     out.set(k + "|" + cid, { k, cid, w, a: self ? 1 : 0, c, p: m.p ? 1 : 0, r: self ? 0 : m.r === 2 ? 2 : 1, t: !self && LINKS.includes(m.t) ? m.t : null });
   }
   return [...out.values()];
+}
+
+// The big shocks in an answer (rule 9): kept once, as a match with company 0 = "every company". Only news can be one, not a policy entry or an Insights piece.
+export function readShocks(text, ks) {
+  const o = jsonOf(text, "m"), out = new Map();
+  for (const x of Array.isArray(o?.all) ? o.all : []) { const k = ks[x?.s - 1], w = clean(x?.w, 260); if (/^(h|pib):/.test(k || "") && w) out.set(k, { k, w }); }
+  return [...out.values()];
+}
+const NOT_WRONG = "s.ev NOT IN (SELECT s2.ev FROM radar_match m2 JOIN radar_story s2 ON s2.k = m2.k WHERE m2.cid = 0 AND m2.mark = 0 AND s2.ev IS NOT NULL)"; // the owner said "not a big shock" about one of its stories
+// What the AI is told readers have seen: of each shock of the last 30 days the first news and the newest.
+export async function shocksShown(db, t) {
+  const by = new Map();
+  for (const r of await db.all("SELECT s.k, s.ev, s.t, s.title FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = 0 AND m.mark IS NOT 0 AND s.t > ? ORDER BY s.t LIMIT 300", new Date(t.getTime() - 30 * 864e5).toISOString())) { const id = r.ev || r.k, x = by.get(id); by.set(id, x ? [x[0], r] : [r]); }
+  return [...by.values()].slice(-6).flat().map(r => `${istDay(new Date(r.t))}: ${r.title}`);
 }
 
 // What Radar spent: real use from the cost meter (ai_use), plus an allowance for requests still being answered.
@@ -376,7 +373,7 @@ export async function submit(db, client, env, t) {
   const cos = new Map((await db.all("SELECT cid, name, place, about FROM radar_co")).map(c => [c.cid, c]));
   const need = [...new Set(reqs.flatMap(r => parse(r.ks, [])))], stories = new Map();
   for (const p of chunk(need, 500)) for (const x of await db.all("SELECT k, src, title, site, body FROM radar_story WHERE k IN (SELECT value FROM json_each(?))", JSON.stringify(p))) stories.set(x.k, x);
-  const guide = (await guideFor(db, t))?.text || "", send = [], drop = [];
+  const guide = (await guideFor(db, t))?.text || "", shown = await shocksShown(db, t), send = [], drop = [];
   for (const r of reqs) {
     const ks = parse(r.ks, []).filter(k => stories.has(k)), cids = parse(r.cids, []).filter(c => cos.has(c));
     if (!ks.length || !cids.length) { drop.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]); continue; }
@@ -384,7 +381,7 @@ export async function submit(db, client, env, t) {
   }
   if (drop.length) for (const p of chunk(drop, 80)) await db.batch(p);
   if (!send.length) return null;
-  const b = await client.batches.create(send.map(x => ({ custom_id: "r" + x.r.id, params: readParams(x.ks.map(k => stories.get(k)), x.cids.map(c => cos.get(c)), guide, env?.RADAR_MODEL || OPUS) })));
+  const b = await client.batches.create(send.map(x => ({ custom_id: "r" + x.r.id, params: readParams(x.ks.map(k => stories.get(k)), x.cids.map(c => cos.get(c)), guide, env?.RADAR_MODEL || OPUS, shown) })));
   for (const p of chunk(send, 80)) await db.batch(p.map(x => ["UPDATE radar_req SET bid = ?, ks = ?, cids = ?, at = ? WHERE id = ?", [b.id, JSON.stringify(x.ks), JSON.stringify(x.cids), t.toISOString(), x.r.id]]));
   return `${send.length} requests sent (${b.id})`;
 }
@@ -408,6 +405,7 @@ export async function poll(db, client, t) {
       }
       done++; found += ms.length; parse(r.ks, []).forEach(k => readKs.add(k)); st.push(["DELETE FROM radar_req WHERE id = ?", [r.id]]);
       for (const m of ms) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at, told, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [m.k, m.cid, m.w, m.a, m.c, m.p, m.r, t.toISOString(), r.back, m.t]]);
+      if (!r.back) for (const x of readShocks(textOf(res.message), parse(r.ks, []))) st.push(["INSERT OR IGNORE INTO radar_match (k, cid, w, a, c, p, r, at) VALUES (?, 0, ?, 0, 'all', 0, 2, ?)", [x.k, x.w, t.toISOString()]]);
     }
     for (const p of chunk(st, 80)) await db.batch(p);
     for (const [id, s] of used) { const [job, model] = id.split("|"); await noteUse(db, t, job, model, true, s, s.u, s.n); }
@@ -454,10 +452,19 @@ export async function group(db, client, t, model = SONNET) {
 }
 
 // ---- 4. the bell ---------------------------------------------------------------------------------------------------------
+const BELL_GAP = 3 * 3600e3; // the same shock rings again only for a turn: after three hours without one
 export async function notify(db, send, t) {
+  await db.batch([["UPDATE radar_match SET told = 1 WHERE told = 0 AND cid = 0 AND k IN (SELECT k FROM radar_story WHERE t < ?)", [new Date(t.getTime() - 864e5).toISOString()]]]);
+  const all = await db.all(`SELECT m.k, m.w, s.title, s.t, s.ev FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = 0 AND m.told = 0 AND m.mark IS NOT 0 AND s.ev IS NOT NULL AND ${NOT_WRONG} ORDER BY s.t LIMIT 60`), shocks = [];
+  if (all.length) {
+    const told = new Map((await db.all("SELECT s.ev, MAX(s.t) AS t FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = 0 AND m.told = 1 GROUP BY s.ev")).map(r => [r.ev, Date.parse(r.t)]));
+    for (const r of all) { const was = told.get(r.ev), at = Date.parse(r.t); told.set(r.ev, Math.max(was || 0, at)); if (!was || at - was > BELL_GAP) shocks.push({ name: "Affects every company", title: r.title, w: r.w, a: 1 }); }
+    await db.batch([["UPDATE radar_match SET told = 1 WHERE cid = 0 AND k IN (SELECT value FROM json_each(?))", [JSON.stringify(all.map(r => r.k))]]]);
+    if (shocks.length && send) await send(shocks);
+  }
   const rows = await db.all(`SELECT m.k, m.cid, m.w, m.a, c.name, s.title, s.t, s.ev, m.cid IN (SELECT cid FROM radar_follow) AS f FROM radar_match m JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k
     WHERE m.told = 0 AND m.mark IS NOT 0 AND s.ev IS NOT NULL ORDER BY m.a DESC, s.t DESC LIMIT 200`);
-  if (!rows.length) return null;
+  if (!rows.length) return shocks.length ? `${shocks.length} big shocks for the bell` : null;
   await db.batch([["UPDATE radar_match SET told = 1 WHERE told = 0 AND k IN (SELECT value FROM json_each(?))", [JSON.stringify([...new Set(rows.map(r => r.k))])]]]);
   // An event a company was already told about doesn't ring again; nor does a company nobody follows, news older than a day or share-price talk.
   const seen = new Set((await db.all("SELECT DISTINCT s.ev, m.cid FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.told = 1 AND m.k NOT IN (SELECT value FROM json_each(?)) AND s.ev IN (SELECT value FROM json_each(?))",
@@ -649,8 +656,8 @@ ${cos.map((c, i) => `${i + 1}. ${c.name}: ${c.about}`).join("\n")}`;
 
 // ---- 6. learning from Correct / Wrong ------------------------------------------------------------------------------------
 export async function mark(db, b, t = new Date()) {
-  const v = b.v === null ? null : b.v === 1 ? 1 : b.v === 0 ? 0 : undefined, cid = +b.cid, ks = (Array.isArray(b.ks) ? b.ks : [b.k]).filter(k => typeof k === "string").slice(0, 100);
-  if (v === undefined || !cid || !ks.length) return { error: "bad mark" };
+  const v = b.v === null ? null : b.v === 1 ? 1 : b.v === 0 ? 0 : undefined, cid = b.cid == null ? NaN : +b.cid, ks = (Array.isArray(b.ks) ? b.ks : [b.k]).filter(k => typeof k === "string").slice(0, 100);
+  if (v === undefined || !Number.isInteger(cid) || !ks.length) return { error: "bad mark" };
   // All of this company's stories on the card get the mark; the first one (lead) is what the AI learns from.
   await db.batch([["UPDATE radar_match SET mark = ?, why = ?, marka = ?, lead = CASE WHEN k = ? THEN 1 ELSE 0 END WHERE cid = ? AND k IN (SELECT value FROM json_each(?))",
     [v, v === null ? null : clean(b.why, 200) || null, v === null ? null : t.toISOString(), ks[0], cid, JSON.stringify(ks)]]]);
@@ -663,6 +670,8 @@ export const GUIDE_WRITER = `You write a short guide for the AI that matches new
 - General rules, not a list of single stories: which kinds of links the owner wants, which they find too weak, too general or simply untrue, and what is special about a company.
 - Only what the marks show. Wrong marks usually teach the most, but also say what to keep doing, so good indirect links aren't lost.
 - Keep what is still supported in the current guide; fix or drop the rest.
+- The AI's own instructions hold numbered rules the owner agreed on. Don't repeat them and never overrule them: your guide only makes them more exact, for example what a rule means for one company. Marks made before those rules may show links the rules already stop; nothing more to say about those.
+- "Every company" in a mark = a story shown to everyone as a big shock. A Wrong there teaches what is not a big shock; never write that big shocks can be left out.
 - Never tell the AI to predict shares, profit or sales.
 Plain text, short bullets under short headings, at most 450 words. Write only the guide.`;
 // The first tick of each week (Monday 00:00 IST, from LEARN_FROM on), from every mark made before it.
@@ -673,7 +682,7 @@ export async function learn(db, client, env, t, model = OPUS) {
   const tries = (await getMeta(db, "radar_learn_try") || "").split("|"), n = tries[0] === day ? +tries[1] : 0;
   if (n >= 4 || (n && t.getTime() - Date.parse(tries[2]) < 20 * 60e3)) return null;
   const prev = await guideFor(db, t);
-  const rows = await db.all("SELECT c.name, m.w, m.mark, m.why, s.title, s.src, m.marka FROM radar_match m JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k WHERE m.mark IS NOT NULL AND m.lead = 1 AND m.marka < ? ORDER BY m.marka DESC LIMIT 400", mon.toISOString());
+  const rows = await db.all("SELECT COALESCE(c.name, 'Every company') AS name, m.w, m.mark, m.why, s.title, s.src, m.marka FROM radar_match m LEFT JOIN radar_co c ON c.cid = m.cid JOIN radar_story s ON s.k = m.k WHERE m.mark IS NOT NULL AND m.lead = 1 AND m.marka < ? ORDER BY m.marka DESC LIMIT 400", mon.toISOString());
   if (!rows.length || (prev && rows[0].marka < prev.at)) { await setMeta(db, "radar_learned", day); return "no new marks"; }
   await setMeta(db, "radar_learn_try", `${day}|${n + 1}|${t.toISOString()}`);
   const res = await client.messages.create({ model, max_tokens: 8000, output_config: { effort: "medium" }, system: GUIDE_WRITER, messages: [{ role: "user", content:
@@ -731,6 +740,7 @@ export async function radarTick(db, env, t, { client = null, send = null, getPol
 }
 
 // ---- the page's questions (all under /ai/radar/, master key checked by worker.js) ------------------------------------------
+export const SHOCK_DAYS = 3;
 export async function radarFeed(db, env, t = new Date(), days = 30) {
   await radarSchema(db);
   // soon = the next check of the description is tonight, not at the end of the quarter (the same rule as reviewDue)
@@ -753,10 +763,16 @@ export async function radarFeed(db, env, t = new Date(), days = 30) {
   const events = [...evs.values()].filter(e => e.m.length && e.s.length);
   for (const e of events) { e.s.sort((a, b) => a.t < b.t ? 1 : -1); e.t = e.s[0].t; }
   events.sort((a, b) => a.t < b.t ? 1 : -1);
+  // Big shocks (rule 9): once for everyone, for three days after their latest news.
+  const shocks = new Map();
+  for (const r of await db.all(`SELECT s.k, s.t, s.title, s.site, s.link, s.ev, m.w, m.mark FROM radar_match m JOIN radar_story s ON s.k = m.k WHERE m.cid = 0 AND s.t > ? AND s.ev IS NOT NULL AND ${NOT_WRONG} ORDER BY s.t DESC LIMIT 200`, new Date(t.getTime() - SHOCK_DAYS * 864e5).toISOString())) {
+    const x = shocks.get(r.ev); if (x) { x.ks.push(r.k); continue; }
+    shocks.set(r.ev, { id: r.ev, t: r.t, title: r.title, site: r.site, link: r.link, w: r.w, ks: [r.k], ...(r.mark ? { mark: 1 } : {}) });
+  }
   const money = await spent(db, t), day = istDay(t), read = parse(await getMeta(db, "radar_read_n"), null);
   const wait = (await db.all("SELECT (SELECT COUNT(*) FROM radar_story WHERE st = 'new') AS n, (SELECT COUNT(*) FROM radar_req) AS r"))[0];
   const g = await guideFor(db, t), marks = (await db.all("SELECT SUM(mark = 1) AS y, SUM(mark = 0) AS n FROM radar_match WHERE mark IS NOT NULL AND lead = 1"))[0];
-  return { cos, events, money: { ...money, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === day }, readToday: read?.d === day ? read.n : 0, waiting: wait.n, asking: wait.r,
+  return { cos, events, all: [...shocks.values()], money: { ...money, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === day }, readToday: read?.d === day ? read.n : 0, waiting: wait.n, asking: wait.r,
     readAt: await getMeta(db, "radar_read_at"), error: await getMeta(db, "radar_error"), learn: { from: env?.RADAR_LEARN_FROM || LEARN_FROM, guide: g ? { day: g.day, text: g.text, marks: g.marks } : null, yes: marks?.y || 0, no: marks?.n || 0 } };
 }
 export async function radarAnswer(db, env, what, b, { client, bell, getStocks, t = new Date() } = {}) {
