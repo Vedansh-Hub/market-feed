@@ -193,7 +193,7 @@ if (!window.MKTDevLocked) {
   const SRC = { h: "Headlines", policy: "Policy", reads: "Insights", paper: "Paper", pib: "PIB", signals: "Signals" };
   const LIVE = Object.keys(SRC).filter(k => k !== "paper"); // the paper was taken off the site on 24 Dec: its older stories stay in the lists
   const CH = { self: "About it", demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans", competition: "Rivals" };
-  const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar.js + About it
+  const LINKS = ["Demand", "Orders", "Exports", "Customers", "Govt spending", "Weather", "Raw material", "Fuel", "Costs", "Supply", "Imports", "Currency", "Loans & rates", "Rules", "Duties", "Incentives", "Rivals", "About it"]; // = LINKS in worker/radar-rules.js + About it
   const OF = { demand: "Demand", costs: "Costs", supply: "Supply", rules: "Rules", loans: "Loans & rates", competition: "Rivals", self: "About it" }; // matches from before 24 Dec have only the channel
   const word = x => x.a ? "About it" : LINKS.includes(x.t) ? x.t : OF[x.c] || "Demand"; // the same word on News and Company (owner, 25 Dec)
   const VIEWS = [["watch", "Watchlist", '<path d="m12 3 2.7 5.7 6.2.8-4.6 4.3 1.2 6.2L12 17l-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z"/>'], ["live", "News", '<path d="M3 5.5h7M3 12h7M3 18.5h7M14.5 12H21"/><path d="M10 5.5c3 0 1.5 6.5 4.5 6.5"/>'], ["company", "Company", '<path d="M4 21V5l8-2v18M12 9h8v12M2.5 21h19M8 8v.1M8 12v.1M8 16v.1M16 13v.1M16 17v.1"/>']];
