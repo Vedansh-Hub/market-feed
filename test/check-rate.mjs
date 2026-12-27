@@ -128,10 +128,14 @@ check(articleText(ld).startsWith("RBI raised the repo rate"), "article text from
 const ps = `<nav><p>Home | Markets | Economy and other long menu text here</p></nav>` + Array.from({ length: 8 }, (_, i) => `<p>Paragraph ${i} of the story with enough words to count &amp; more.</p>`).join("") + `<footer><p>Copyright notice that is long enough to count</p></footer>`;
 const pt = articleText(ps);
 check(pt.includes("Paragraph 7") && pt.includes("& more") && !pt.includes("Home | Markets") && !pt.includes("Copyright"), "otherwise the page's paragraphs, without menus and footers");
+{ const story = "The Tamil Nadu government plans to add 44,260MW of capacity over the coming years.<br/><br/>Demand &amp; deficit will rise. ".repeat(8);
+  const et = `<div class="article-content">${story}</div><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { page: { data: { body: "<figure><img alt='x'><figcaption>Photo caption</figcaption></figure>" + story } }, side: [{ desc: "Another story. ".repeat(60) }] } } })}</script>`, t = articleText(et);
+  check(t.length > 500 && t.startsWith("The Tamil Nadu government") && t.includes("Demand & deficit") && !/Photo caption|Another story|<br/.test(t), "ET's sector sites: no paragraphs, the story comes from the page's own data"); }
 const sumClient = text => ({ messages: { create: async () => ({ stop_reason: "end_turn", content: [{ type: "text", text }] }) } });
 const long = async () => "x ".repeat(400);
 check(await summarise(sumClient("RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates."), { title: "t", link: "https://a" }, "m", long) === "RBI raised its rate by half a point to 6.5%, more than expected. Banks may raise loan rates.", "a summary is written from the article");
 check(await summarise(sumClient("The description adds that the remark came during a bilateral meeting with South Korea's president."), { title: "t", link: "https://a" }, "m", long) === null, "a summary that talks about its source (\"The description adds…\") is not shown");
+check(await summarise(sumClient("Congo counts 7,021 deaths among 13,946 confirmed cases, and no approved vaccine exists. The article gives no market impact."), { title: "t", link: "https://a" }, "m", long) === "Congo counts 7,021 deaths among 13,946 confirmed cases, and no approved vaccine exists.", "one closing sentence about the article costs only that sentence, not the whole summary (27 Dec)");
 { const bad = "The article's main body is only two paragraphs, and the rest is unrelated headlines. The coalition said authorities were responding at the site and vowed a firm response to what it called systematic Houthi attacks on civilians and civilian sites. No casualties, damage, or timing details are given beyond the Sunday statement.";
   check(await summarise(sumClient(bad), { title: "t", link: "https://a" }, "m", long) === "The coalition said authorities were responding at the site and vowed a firm response to what it called systematic Houthi attacks on civilians and civilian sites.", "sentences about the page itself (\"The article's main body…\", \"No … details are given\") are dropped, the news stays (live, 20 Dec)");
   check(await summarise(sumClient("The article is only two lines long. No further details are given."), { title: "t", link: "https://a" }, "m", long) === null, "nothing left but talk about the page = no summary");
@@ -158,7 +162,10 @@ check(await summarise(sumClient("never called"), { title: "t", link: "https://a"
   check(r === null && bodies.length === 0, "daily search cap reached and no description: no summary, no AI call");
   bodies = [];
   await summarise(c([found]), { title: "t", link: "https://a" }, "m", long, true, () => true);
-  check(!bodies[0].tools, "article readable: no web search");
+  check(!bodies[0].tools && bodies.length === 1, "article readable: no web search");
+  bodies = [];
+  r = await summarise(c([{ stop_reason: "end_turn", content: [{ type: "text", text: "SKIP" }] }, found]), { title: "t", link: "https://a" }, "m", long, true, () => true);
+  check(r && bodies.length === 2 && bodies[1].tools, "article too thin to summarise (paywall): web search next (27 Dec)");
 }
 
 // 5. The importance guide (D1 shim on node:sqlite)

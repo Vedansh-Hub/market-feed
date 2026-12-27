@@ -504,7 +504,22 @@ export function articleText(html) {
     if (t.length >= 40) paras.push(t);
   }
   const text = paras.join("\n");
-  return text.length > best.length ? text.slice(0, 15000) : best;
+  if (text.length > best.length) best = text;
+  // 3. ET's sector sites (ETEnergyWorld, ETGovernment, ETInfra, ETTelecom…; 27 Dec) have neither: the visible story is plain
+  //    text between line breaks, and the same story stands in the page's own data under "body".
+  if (best.length < 500) { const t = pageData(html); if (t.length > best.length) best = t; }
+  return best.slice(0, 15000);
+}
+function pageData(html) {
+  const raw = html.match(/<script\b[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i)?.[1];
+  if (!raw) return "";
+  let top = "";
+  const look = (o, k, deep) => {
+    if (typeof o === "string") { if (k === "body" && o.length > top.length) top = o; }
+    else if (o && typeof o === "object" && deep < 12) for (const x in o) look(o[x], x, deep + 1);
+  };
+  try { look(JSON.parse(raw), "", 0); } catch { return ""; }
+  return decode(top.replace(/<(script|style|figure)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 }
 // note = {site}: gets `au`, the author the page names (for share pictures; worker/author.js).
 export async function fetchArticle(link, note = null) {
@@ -544,16 +559,17 @@ export function metaSentence(x) {
     || /\b(details?|information|figures|specifics|numbers)\b[^.]*\b(are|is|were|was) (not )?(given|provided|available|offered|included|mentioned)\b/i.test(x)
     || /\b(no|few|little) (further |other |more )?(details?|information|specifics)\b[^.]*\b(given|provided|available|beyond)\b/i.test(x);
 }
+// A sentence that talks about its source ("The description adds that…", seen live 19 Dec) instead of the news. Only that
+// sentence goes (27 Dec): the whole summary used to be thrown away for one closing "The article gives no market impact."
+const SOURCE_TALK = /\b(the|this) (description|article|text|snippet|search|report|results?)\b (adds|says|does not|doesn't|only|gives|notes|mentions|shows?)/i;
 function finish(res, short, fromIndex = 0) {
   if (!res || res.stop_reason === "refusal") return null;
   const out = res.content.slice(fromIndex).filter(b => b.type === "text").map(b => b.text).join("").trim();
   if (!out || /^SKIP\b/.test(out) || /\bSKIP\s*$/.test(out) || out.length < 40) return null;
-  // Talking about its source ("The description adds that…", seen live 19 Dec) instead of the news: not shown.
-  if (/\b(the|this) (description|article|text|snippet|search|report|results?)\b (adds|says|does not|doesn't|only|gives|notes|mentions|shows?)/i.test(out)) return null;
   if (/\b(I searched|I could not|I couldn't|search results|based on (the|my) search)/i.test(out)) return null;
   // Sentences that describe the page instead of the news ("The article's main body is only two paragraphs…",
   // "No casualties … details are given…", seen live 20 Dec) are dropped; what's left must still be a summary.
-  const kept = out.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).filter(x => !metaSentence(x)).join(" ").trim();
+  const kept = out.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).filter(x => !metaSentence(x) && !SOURCE_TALK.test(x)).join(" ").trim();
   if (kept.length < 40) return null;
   return wholeSentences(kept, short ? 400 : 750);
 }
@@ -564,7 +580,16 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle,
   try { text = await read(job.link, job.note); } catch {}
   const system = short ? SUMMARY_SHORT : SUMMARY_SYSTEM, as = { job: short ? "short" : "red" }; // which job it is, for the Console's AI costs
   const d = String(job.summary || "").replace(/\s+/g, " ").trim();
-  if (text.length < 500) {
+  if (text.length >= 500) {
+    const res = await client.messages.create({
+      model, max_tokens: 3000, output_config: { effort: "low" },
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nArticle text:\n${text}` }],
+    }, as);
+    const s = finish(res, short);
+    if (s) return s; // else: only an opening paragraph (paywall) or another story: search, like a page that can't be read
+  }
+  {
     if (canSearch && canSearch()) {
       try {
         const res = await client.messages.create({
@@ -590,12 +615,6 @@ export async function summarise(client, job, model = MODEL, read = fetchArticle,
     }, as);
     return finish(res, short);
   }
-  const res = await client.messages.create({
-    model, max_tokens: 3000, output_config: { effort: "low" },
-    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `Headline: ${job.title}\nSource: ${job.site}\n\nArticle text:\n${text}` }],
-  }, as);
-  return finish(res, short);
 }
 // Never cut a summary in the middle of a sentence: keep whole sentences up to `max` characters.
 export function wholeSentences(t, max) {
