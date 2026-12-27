@@ -39,7 +39,7 @@ export const RULES = `ATTACH a story to a company when it is about:
 7. Trade limits, tariffs or shipping trouble that touch its imports or exports.
 8. Weather or season, where its sales or supplies depend on it.
 LEAVE a story OUT when it is:
-9. Routine news that touches nearly every company: a normal central bank meeting, monthly inflation or growth figures, an ordinary day of the stock market or the rupee.
+9. Routine news that touches nearly every company: a normal central bank meeting, monthly inflation or growth figures, an ordinary day of the stock market.
 10. Only the same broad industry, but not what the company sells or who buys from it.
 11. A follow-up with no new business fact.
 12. About another company's share price or a broker's view of it.
@@ -102,6 +102,9 @@ export const EXAM = Object.freeze({
     { rule: 4, title: "IndiaAI Mission to add 20,000 GPUs under new subsidised computing scheme", must: ["cloud"] },
     { rule: 5, title: "Butadiene prices in Asia jump 28% in a month as two crackers shut", must: ["rubber"] },
     { rule: 5, title: "Copper slips 0.4% on LME in thin trade", must: [] },
+    { rule: 5, title: "Rupee falls past 96 to a dollar for the first time, down 4% in three weeks", must: ["parts"], may: ["cloud", "copper", "rubber", "cargo", "ice", "mine", "grid"] },
+    { rule: 5, title: "Rupee settles 8 paise lower at 90.21 against US dollar", must: [] },
+    { rule: 2, title: "Coal India's quarterly profit falls 9%; raises spending on underground mines to Rs 6,000 crore", must: ["mine"] },
     { rule: 6, title: "PVR INOX to open 100 low-cost screens in small towns with franchise partners", must: ["cinema"] },
     { rule: 7, title: "US raises tariff on Indian packaged food to 35% from next month", must: ["ice"] },
     { rule: 7, title: "Gulf airspace closed for a week as airlines cancel cargo flights to Dubai", must: ["cargo"], may: ["copper", "ice", "parts"] },
