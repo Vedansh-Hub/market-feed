@@ -1487,7 +1487,12 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   `WORDING` (in the matching, "What if" and company-profile instructions): no buy/sell/hold, no price target or rating (not even a broker's), no good/bad or
   helps/hurts for the company; about the words only, never about which stories match. Same stories with/without: 18 vs 19-21 matches (workflow models =
   radar-wording, ~$0.70). "Not investment advice" stands in the footer only (the line under the title went on 24 Dec, owner: said twice). **Tell the owner about ANY change to `RADAR_SYSTEM`** (he objected
-  to an unasked "be strict"). Insights = ALL pieces Opus scores (~380/day), starred or not. **Own Claude key (owner, 23 Dec):** Cloudflare secret `RADAR_ANTHROPIC_KEY` (own workspace "Radar" + monthly limit), the site's key until it exists
+  to an unasked "be strict").
+  **His 13 rules + the teaching file (owner, 27 Dec, SIDE 43): worker/radar-rules.js** holds everything the matching AI is told (`RULES`, `SHOCK`, `WORDING`, `RADAR_SYSTEM`), an exam of made-up companies and stories
+  with the right answers, and a dated list of changes; Radar reads its instructions from it, so it is also what a new model gets (how to switch: top of the file). Changing a rule = `RULES_V` + a `CHANGES` line + an exam story, then workflow
+  "Important AI check", models = radar-rules (~$0.65; compare = exam ~$0.15, find:words, or a new model's name), results to the owner BEFORE it goes live. The Monday guide only refines the rules, never overrules them.
+  **Big shocks (rule 9b):** a pandemic, war, lockdown, fallen government, crash = `all` in the answer = `radar_match` with cid 0 → card "Affects every company" on top of all three tabs, 3 days, first news and big turns only (the AI gets the
+  shocks already shown, `shocksShown`); ✕ = closed on every device ("radarShockOff", synced), "Not a big shock" = marked wrong; rings both bells once, again for a turn 3+ hours later. Test: check-radar-shock.mjs. Insights = ALL pieces Opus scores (~380/day), starred or not. **Own Claude key (owner, 23 Dec):** Cloudflare secret `RADAR_ANTHROPIC_KEY` (own workspace "Radar" + monthly limit), the site's key until it exists
   (`radarClient`; /reads/status → `radarKey` own / site). **Remembered instructions (owner, 23 Dec: "yes go ahead", Worker code 181):** instructions + guide + company list
   = ONE system block with a 1-hour prompt cache (`readParams`; it must stay identical in every request, nothing that changes per request may go in it). Test: 9 of 10
   requests reused it; ~15-30% off story reading; it only pays above ~51% reuse. Measured in real use (24 Dec, midnight to 8 PM IST, 17 companies): 98% reused, $0.83 instead of $2.32 (64% less; the longer descriptions made the list ~6,400 tokens). Figures: Console AI costs / D1 `ai_use` (models = radar-cache-live only sees the site's own key). Repeats aren't read twice (`same`); Sonnet groups stories of one
@@ -1795,6 +1800,7 @@ node test/check-push.mjs      # phone notifications: encryption a phone can read
 node test/check-radar.mjs     # Radar: reading, matching, marks, limit, bell (node:sqlite)
 node test/check-radar-live.mjs     # Playwright: Radar's News tab, 9 screen sizes, the place you left, 70 companies, made-up matches
 node test/check-costs.mjs          # Console → AI costs: sums per page and job (node:sqlite), every AI call has a job + Playwright, 6 screen sizes
+node test/check-radar-shock.mjs    # Playwright: the "Affects every company" card on all three tabs, 6 screen sizes
 node test/check-radar-place.mjs    # Playwright: Radar's "You left here" on two synced devices
 node test/check-radar-thread.mjs   # Playwright: Radar's Company tab (thread) + Watchlist lines, 5 screen sizes, made-up matches
 node test/check-radar-film.mjs     # Playwright: the film on the Radar preview: right file, sound, switch midway, nothing moves by itself
