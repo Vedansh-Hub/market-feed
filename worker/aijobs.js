@@ -23,7 +23,7 @@ export const PAGES = env => [
     { id: "rate", model: env.AI_MODEL || MODEL, est: 0.002 }, { id: "red", model: env.SUMMARY_MODEL || SUMMARY_MODEL, est: 0.005 },
     { id: "short", model: env.SHORT_MODEL || SHORT_MODEL, est: 0.0005 }, { id: "tag", model: env.TAG_MODEL === "same" ? env.AI_MODEL || MODEL : env.TAG_MODEL || TAG_MODEL, est: 0.0001 },
     { id: "line", model: env.LINE_MODEL || LINE_MODEL, est: 0.00015 }, { id: "linecheck", model: env.LINE_MODEL || LINE_MODEL, est: 0.00015 },
-    { id: "guide", model: env.AI_MODEL || MODEL, est: 0.2 } ] },
+    { id: "guide", model: env.AI_MODEL || MODEL, est: 0.1 }, { id: "guidetry", model: env.AI_MODEL || MODEL, est: 0.003 } ] },
   { id: "insights", page: "Insights", from: "2026-12-22", was: (m, b) => b ? /sonnet/.test(m) ? "points" : "score" : null, jobs: [
     { id: "sift", model: env.READS_SIFT_MODEL || SIFT_MODEL, est: 0.0004 }, { id: "score", model: env.READS_MODEL || READS_MODEL, batch: env.READS_BATCH === "0" ? 0 : 1, est: 0.0028 },
     { id: "whole", model: env.READS_MODEL || READS_MODEL, batch: 1, est: 0.0046 },

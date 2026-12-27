@@ -1,15 +1,19 @@
 name: Save checkup report
 
+# Also takes algorithm texts (tools/algo/send.mjs, what = algo), locked the same way.
 # Started by tools/checkup/send.mjs: puts the weekly checkup's report, already locked, into the database for Console → Checkups.
 on:
   workflow_dispatch:
     inputs:
       day:
-        description: Day of the report, YYYY-MM-DD
+        description: Day of the report, YYYY-MM-DD (algorithm texts: their label)
         required: true
       sealed:
         description: The locked report (made by tools/checkup/send.mjs)
         required: true
+      what:
+        description: report or algo
+        default: report
 
 permissions:
   contents: read
@@ -22,6 +26,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: node tools/checkup/save.mjs
         env:
+          WHAT: ${{ inputs.what }}
           DAY: ${{ inputs.day }}
           SEALED: ${{ inputs.sealed }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

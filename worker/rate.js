@@ -18,6 +18,8 @@ import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 import { pickSame, GROUP_MODEL } from "./group.js";
 import { meterUse, meterBatch, useOf } from "./aicost.js";
 import { noteRefusal, noteSpeed } from "./limits.js";
+import { feedAlgo, feedSystem, writeWeek, weekDue } from "./feedalgo.js";
+import { d1 } from "./archive.js";
 export const MODEL = "claude-opus-5-5";
 const DAILY_MAX = 2500;   // ~800 new headlines a day normally; Opus ≈ $0.0016 each → cap ≈ $4/day
 const PARALLEL = 8;       // calls at once (ratings + tags)
@@ -60,6 +62,9 @@ Answer with only JSON: {"level":"major|notable|normal","why":"one short line on 
 // tag rework (18 Dec). SYSTEM_OWNER alone is kept for the model-comparison test and the guide writer.
 export const SYSTEM_TAGGED = SYSTEM_OWNER.replace(/\nAnswer with only JSON:[\s\S]*$/, TAG_RULES +
   '\n\nAnswer with only JSON: {"level":"major|notable|normal","why":"one short line on the opportunity or risk, or empty for normal","tags":["0 to 4 names from the tag list"]}');
+
+// How the AI answers: added to the live feed's own algorithm (worker/feedalgo.js), with the tag list when tags ride in the rating call.
+export const rateEnd = (tagged = false) => tagged ? SYSTEM_TAGGED.slice(SYSTEM_OWNER.indexOf("\nAnswer with only JSON:")).trim() : SYSTEM_OWNER.slice(SYSTEM_OWNER.indexOf("Answer with only JSON:"));
 
 // ---------- Haiku screen before Opus (owner, 20 Dec: cost ideas 1 + 3; TESTING, not live) ----------
 // One cheap Haiku call per new headline does two jobs: picks the topic tags (replaces tagOne) and says
@@ -127,6 +132,7 @@ export async function screenOne(client, title, site, model = SCREEN_MODEL, syste
   return r;
 }
 
+// THE OLD WAY (until 27 Dec), now only used while the database has no algorithm yet (worker/feedalgo.js).
 // The full instructions: the owner's definition (fixed, in this file), then the importance guide
 // (written by the model itself from experience, kept in D1 table ai_guide), then the owner's marks
 // (D1 table ai_teach) as examples. All three live on OUR side, so a different model gets the same
@@ -166,13 +172,13 @@ export async function tagOne(client, title, site, model = TAG_MODEL) {
   return readTags(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
 }
 
-export async function rateOne(client, system, title, site, model = MODEL) {
+export async function rateOne(client, system, title, site, model = MODEL, opt = { job: "rate" }) {
   const res = await client.messages.create({
     model, max_tokens: 2000,
     output_config: { effort: "low" },
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral", ttl: "1h" } }],
     messages: [{ role: "user", content: `Source: ${site}\nHeadline: ${title}` }],
-  }, { job: "rate" });
+  }, opt);
   if (res.stop_reason === "refusal") return null;
   return readAnswer(res.content.filter(b => b.type === "text").map(b => b.text).join(""), site);
 }
@@ -240,14 +246,16 @@ export class Rater {
 
   async system() {
     if (this.examples && Date.now() - this.examplesAt < TEACH_REFRESH) return this.examples;
-    let rows = [], guide = "";
-    try {
-      if (this.env.ARCHIVE) rows = (await this.env.ARCHIVE.prepare("SELECT title, level FROM ai_teach ORDER BY at DESC LIMIT ?").bind(TEACH_MAX).all()).results;
-    } catch {} // no table yet: no examples
-    try { if (this.env.ARCHIVE) guide = (await currentGuide(this.env.ARCHIVE))?.text || ""; } catch {}
-    this.examplesAt = Date.now();
+    const db = this.env.ARCHIVE; let algo = null, rows = [], guide = "";
+    // The live feed's algorithm (base + lessons) from the database; a copy is kept here for when the database doesn't answer.
+    try { if (db) { algo = await feedAlgo(d1(db)); if (algo) this.state.storage.put("algo", algo).catch(() => {}); } }
+    catch { algo = await this.state.storage.get("algo").catch(() => null); }
+    // The owner's marks as examples: the first look (Haiku) gets those that have been through a weekly file, the rating none.
+    try { if (db) rows = (await db.prepare("SELECT title, level FROM ai_teach WHERE at <= ? ORDER BY at DESC LIMIT ?").bind(algo ? algo.until : Date.now(), TEACH_MAX).all()).results; } catch {} // no table yet: no examples
+    try { if (db && !algo) guide = (await currentGuide(db))?.text || ""; } catch {}
+    this.examplesAt = Date.now(); this.algoV = algo?.v || "old way";
     this.screenSys = screenWithMarks(rows);
-    return (this.examples = withExamples(rows, guide, this.tagsInRating()));
+    return (this.examples = algo ? feedSystem(algo, rateEnd(this.tagsInRating())) : withExamples(rows, guide, this.tagsInRating()));
   }
 
   // "same" = tags inside the Opus rating call (code 44); otherwise a separate call on TAG_MODEL.
@@ -389,17 +397,21 @@ export class Rater {
       }));
       return Response.json(out.filter(x => x.same));
     }
-    if (url.pathname === "/guide/write" && request.method === "POST") {
-      // Rewrites the importance guide when it is due (or always, with {"force": true}).
+    // The weekly file (worker/feedalgo.js): the owner's new marks → proposed lessons, waiting in the Console. Mondays after midnight
+    // IST by the timer (three tries, an hour apart), or at once with {"force": true}. It never changes the live algorithm.
+    if (url.pathname === "/algo/week" && request.method === "POST") {
       if (!this.env.ANTHROPIC_API_KEY || !this.env.ARCHIVE) return Response.json({ ok: false, reason: "no key or no database" });
       if (this.writing) return Response.json({ ok: false, reason: "already writing" });
-      let b = {}; try { b = await request.json(); } catch {}
+      const b = await request.json().catch(() => ({})), wk = (await this.state.storage.get("algoWeek")) || {}, monday = weekDue(Date.now(), wk.done);
+      if (!b.force && (!monday || wk.day === monday && wk.tries >= 3)) return Response.json({ ok: false, reason: "not due" });
       this.writing = true;
       try {
-        const r = await rewriteGuide(this.env.ARCHIVE, await this.getClient(), this.env.AI_MODEL || MODEL, !!b.force);
-        if (r.ok) this.examples = null;
+        if (!b.force) await this.state.storage.put("algoWeek", { ...wk, day: monday, tries: wk.day === monday ? wk.tries + 1 : 1 });
+        const client = await this.getClient(), model = this.env.AI_MODEL || MODEL, tagged = this.tagsInRating();
+        const r = await writeWeek(d1(this.env.ARCHIVE), client, model, rateEnd(tagged), (sys, title, site) => rateOne(client, sys, title, site, model, { job: "guidetry" }));
+        if (!b.force) await this.state.storage.put("algoWeek", { done: monday });
         return Response.json(r);
-      } catch (e) { this.lastError = `${new Date().toISOString()} guide ${e.status || ""} ${e.message}`.slice(0, 300); return Response.json({ ok: false, reason: e.message.slice(0, 200) }); }
+      } catch (e) { this.lastError = `${new Date().toISOString()} weekly file ${e.status || ""} ${e.message}`.slice(0, 300); return Response.json({ ok: false, reason: e.message.slice(0, 200) }); }
       finally { this.writing = false; }
     }
     if (url.pathname === "/taught") { this.examples = null; return new Response("ok"); }
@@ -407,7 +419,7 @@ export class Rater {
       if (this.used.day !== day()) this.used = { day: day(), n: 0, v: USED_V };
       return Response.json({ model: this.env.AI_MODEL || MODEL, key: !!this.env.ANTHROPIC_API_KEY, today: this.used, cap: +this.env.AI_DAILY_MAX || DAILY_MAX,
         caps: { rate: +this.env.AI_DAILY_MAX || DAILY_MAX, tag: TAG_MAX, group: +this.env.AI_GROUP_MAX || GROUP_MAX, sum: +this.env.AI_SUMMARY_MAX || SUMMARY_MAX, short: +this.env.AI_SHORT_MAX || SHORT_MAX, search: +this.env.AI_SEARCH_MAX || SEARCH_MAX, line: +this.env.AI_LINE_MAX || LINE_MAX }, // Console → Limits
-        waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {}, lines: this.lines || {} });
+        waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {}, lines: this.lines || {}, algo: this.algoV || null });
     }
     return new Response("not here", { status: 404 });
   }
@@ -418,67 +430,14 @@ export async function teachTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS ai_teach (id TEXT PRIMARY KEY, title TEXT NOT NULL, site TEXT, level TEXT NOT NULL, ai TEXT, at INTEGER NOT NULL)").run();
 }
 
-// ---------- The importance guide (owner, 18 Dec: "a copy, written by the current model, of what is
-// important and what is notable, which it updates from time to time with its own learnings") ----------
-// D1 table ai_guide keeps every version. The newest one is added to the instructions for every rating.
-// It is rewritten by the model itself from: the owner's definition, the current guide, the owner's
-// marks (ai_teach) and its own recent decisions (archive items with `ai`). When: the Worker checks every
-// hour at :30; due when there is no guide yet, when the newest is 7+ days
-// old (owner, 18 Dec: once a week only, no early rewrite after N flags). The owner can also press "Rewrite now" on /admin.
-const GUIDE_DAYS = 7;
+// ---------- The importance guide, 18 to 27 Dec ----------
+// Rewritten whole by the model every week and live at once; worker/feedalgo.js took its place. Its versions stay in D1 ai_guide.
 export async function guideTable(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS ai_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, model TEXT, text TEXT NOT NULL, marks INTEGER, note TEXT)").run();
 }
 export async function currentGuide(db) {
   try { return await db.prepare("SELECT v, at, model, text, marks, note FROM ai_guide ORDER BY v DESC LIMIT 1").first(); }
   catch { return null; } // no table yet
-}
-
-export const GUIDE_WRITER = `You keep the importance guide for MKT FLASH, a live news feed read by Indian stock market investors.
-An AI reads this guide, together with the owner's definition below, before it judges every new headline as "major" (shown to readers as Important, red), "notable" (Notable, bronze) or "normal". That AI may be a different model from you, so the guide must be complete on its own.
-
-Rewrite the WHOLE guide now, improved with what the evidence teaches:
-- The owner's definition and the owner's own marks always win. Where the AI's decisions disagree with the owner's marks, work out the owner's rule and write it down.
-- Keep the lessons from the current guide that are still right; drop or fix the ones the evidence shows are wrong.
-- Be concrete: kinds of news, short example headlines, sizes and thresholds (how big a market move, deal, fine or disaster has to be), India and world.
-- Sections: 1. Important (red)  2. Notable (yellow)  3. Not important  4. Tricky cases and the owner's corrections  5. What changed in this version (2-4 bullets).
-- Plain text, short headings and bullets, at most 900 words. Write only the guide.`;
-
-export async function rewriteGuide(db, client, model, force = false) {
-  await guideTable(db); await teachTable(db);
-  const cur = await currentGuide(db);
-  const marksAll = (await db.prepare("SELECT COUNT(*) AS n FROM ai_teach").first())?.n || 0;
-  const fresh = cur ? marksAll - (cur.marks || 0) : marksAll;
-  const due = force || !cur || Date.now() - cur.at >= GUIDE_DAYS * 864e5;
-  if (!due) return { ok: false, reason: "not due", v: cur?.v, newMarks: fresh };
-  const marks = (await db.prepare("SELECT title, site, level, ai FROM ai_teach ORDER BY at DESC LIMIT 400").all()).results || [];
-  let recent = [];
-  try {
-    const since = new Date(Date.now() - 7 * 864e5).toISOString();
-    recent = ((await db.prepare("SELECT json FROM items WHERE published > ? AND json_extract(json, '$.ai.l') IN ('major', 'notable') ORDER BY published DESC LIMIT 250").bind(since).all()).results || [])
-      .map(r => { try { return JSON.parse(r.json); } catch { return null; } }).filter(Boolean);
-  } catch {}
-  const name = { major: "Important", notable: "Notable", normal: "Not important" };
-  const user = [
-    "THE OWNER'S DEFINITION (fixed):\n" + SYSTEM_OWNER.slice(0, SYSTEM_OWNER.indexOf("Answer with only JSON")).trim(),
-    "THE CURRENT GUIDE:\n" + (cur ? cur.text : "(none yet: write the first version)"),
-    `THE OWNER'S MARKS (${marks.length}, newest first; "AI said" = what the AI had decided before the owner corrected it):\n` +
-      (marks.map(m => `- ${name[m.level] || m.level}${m.ai && m.ai !== m.level ? ` (AI said ${name[m.ai] || m.ai})` : ""}: ${m.title} [${m.site || ""}]`).join("\n") || "(none yet)"),
-    `THE AI'S RECENT DECISIONS (last 7 days, Important and Notable only, ${recent.length}; everything else was judged not important):\n` +
-      (recent.map(it => `- ${name[it.ai.l]}${it.ai.by === "owner" ? " (owner)" : ""}: ${it.title}${it.ai.w ? " | why: " + it.ai.w : ""}`).join("\n") || "(none)"),
-  ].join("\n\n");
-  const res = await client.messages.create({
-    model, max_tokens: 16000, output_config: { effort: "medium" },
-    system: GUIDE_WRITER,
-    messages: [{ role: "user", content: user }],
-  }, { timeout: 180e3, job: "guide" });
-  if (res.stop_reason === "refusal") return { ok: false, reason: "refused" };
-  const text = res.content.filter(b => b.type === "text").map(b => b.text).join("").trim();
-  if (text.length < 200) return { ok: false, reason: "answer too short" };
-  await db.prepare("INSERT INTO ai_guide (at, model, text, marks, note) VALUES (?, ?, ?, ?, ?)")
-    .bind(Date.now(), model, text.slice(0, 15000), marksAll, force ? "rewritten on request" : cur ? "scheduled" : "first version").run();
-  const now = await currentGuide(db);
-  return { ok: true, v: now.v, words: text.split(/\s+/).length };
 }
 
 // ---------- Short summaries of red "Important" articles (owner, 18 Dec) ----------

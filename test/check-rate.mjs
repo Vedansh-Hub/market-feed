@@ -4,7 +4,7 @@
 //   node test/check-rate.mjs
 import { DatabaseSync } from "node:sqlite";
 import { Hub } from "../worker/worker.js";
-import { Rater, readAnswer, withExamples, SYSTEM_OWNER, articleText, summarise, rewriteGuide, currentGuide } from "../worker/rate.js";
+import { Rater, readAnswer, withExamples, SYSTEM_OWNER, articleText, summarise } from "../worker/rate.js";
 process.removeAllListeners("warning");
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log((ok ? "ok    | " : "WRONG | ") + what); };
@@ -167,25 +167,6 @@ check(await summarise(sumClient("never called"), { title: "t", link: "https://a"
   r = await summarise(c([{ stop_reason: "end_turn", content: [{ type: "text", text: "SKIP" }] }, found]), { title: "t", link: "https://a" }, "m", long, true, () => true);
   check(r && bodies.length === 2 && bodies[1].tools, "article too thin to summarise (paywall): web search next (27 Dec)");
 }
-
-// 5. The importance guide (D1 shim on node:sqlite)
-const gdb = new DatabaseSync(":memory:");
-const D1 = { prepare(sql) { const st = gdb.prepare(sql); let args = []; const o = {
-  bind: (...a) => { args = a; return o; }, first: async () => st.all(...args)[0] ?? null,
-  all: async () => ({ results: st.all(...args) }), run: async () => st.run(...args) }; return o; } };
-gdb.exec("CREATE TABLE items (id TEXT PRIMARY KEY, published TEXT, json TEXT, text TEXT)");
-gdb.prepare("INSERT INTO items VALUES (?, ?, ?, '')").run("w", new Date().toISOString(), JSON.stringify({ title: "War breaks out", ai: { l: "major", w: "risk" } }));
-let guidePrompt = "";
-const gClient = { messages: { create: async b => { guidePrompt = b.messages[0].content; return { stop_reason: "end_turn", content: [{ type: "text", text: "1. Important (red)\n" + "Wars, rate decisions and bans. ".repeat(20) }] }; } } };
-const g1 = await rewriteGuide(D1, gClient, "claude-test");
-check(g1.ok && g1.v === 1 && guidePrompt.includes("War breaks out") && guidePrompt.includes("THE OWNER'S DEFINITION"), "no guide yet: the model writes the first one from the definition and its decisions");
-check((await rewriteGuide(D1, gClient, "claude-test")).reason === "not due", "a fresh guide is not rewritten before it is due");
-gdb.prepare("INSERT INTO ai_teach VALUES (?, ?, ?, ?, ?, ?)").run("m1", "Gold up 0.1%", "X", "normal", "notable", Date.now());
-const g2 = await rewriteGuide(D1, gClient, "claude-test", true);
-check(g2.ok && g2.v === 2 && guidePrompt.includes("Not important (AI said Notable): Gold up 0.1%"), "rewrite on request; the owner's corrections are in the evidence");
-const cg = await currentGuide(D1);
-check(cg.v === 2 && cg.marks === 1, "every version is kept; the newest is used");
-check(withExamples([], cg.text).includes("importance guide") && withExamples([], cg.text).includes("Wars, rate decisions"), "the guide goes into the instructions for every rating");
 
 // Summaries v2 (18 Dec: v1 read like the article's opening, cut mid-sentence on phones) + tags (not live yet)
 {
