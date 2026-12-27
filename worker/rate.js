@@ -13,6 +13,7 @@
 
 import { pageAuthor } from "./author.js";
 import { OWN_WORDS } from "./ownwords.js";
+import { ownLine, LINE_MODEL } from "./ownline.js";
 import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 import { pickSame, GROUP_MODEL } from "./group.js";
 import { meterUse, meterBatch, useOf } from "./aicost.js";
@@ -26,6 +27,7 @@ const TEACH_REFRESH = 10 * 60e3;
 const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headlines: ~20 a day)
 const GROUP_MAX = 1500;   // same-story checks a day by Haiku (~400 a day; worker/group.js)
 const USED_V = 2;        // raise to restart today's summary counts once (see the Rater constructor)
+const LINE_MAX = 4000;    // headlines a day that get our own line in place of the publisher's description (~1,300 on a weekday; owner, 27 Dec)
 const SEARCH_MAX = 60;   // summaries written from a web search a day (~$0.01-0.02 each; 200 until 20 Dec, owner: "50-60 max")
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
 export const SUMMARY_MODEL = "claude-sonnet-5-5"; // red summaries (owner, 18 Dec: Sonnet, same detailed 3-5 sentences; Opus still rates)
@@ -262,6 +264,9 @@ export class Rater {
     if (kind === "group") {
       if ((this.used.ng || 0) >= (+this.env.AI_GROUP_MAX || GROUP_MAX)) return false;
       this.used.ng = (this.used.ng || 0) + 1;
+    } else if (kind === "line") {
+      if ((this.used.nl || 0) >= (+this.env.AI_LINE_MAX || LINE_MAX)) return false;
+      this.used.nl = (this.used.nl || 0) + 1;
     } else if (kind === "search") {
       if ((this.used.nw || 0) >= (+this.env.AI_SEARCH_MAX || SEARCH_MAX)) return false;
       this.used.nw = (this.used.nw || 0) + 1;
@@ -292,7 +297,8 @@ export class Rater {
   }
   pump() {
     while (this.active < PARALLEL && this.queue.length) {
-      const job = this.queue.shift();
+      const first = this.queue.findIndex(j => j.kind !== "line"); // ratings, repeats and Highlights go before the lines
+      const [job] = this.queue.splice(Math.max(0, first), 1);
       this.active++;
       (async () => {
         if (!this.take(job.kind)) { (this.capped ||= {})[job.kind || "rate"] = (this.capped[job.kind || "rate"] || 0) + 1; return null; }
@@ -303,6 +309,7 @@ export class Rater {
             : job.kind === "short" ? await summarise(await this.getClient(), job, this.env.SHORT_MODEL || SHORT_MODEL, fetchArticle, true, () => this.take("search"))
             : job.kind === "sum" ? await summarise(await this.getClient(), job, this.env.SUMMARY_MODEL || SUMMARY_MODEL, fetchArticle, false, () => this.take("search"))
             : job.kind === "screen" ? await screenOne(await this.getClient(), job.title, job.site, this.env.SCREEN_MODEL || SCREEN_MODEL, (await this.system(), this.screenSys || SCREEN_SYSTEM)).then(r => (r && delete r.usage, r))
+            : job.kind === "line" ? await ownLine(await this.getClient(), job, this.env.LINE_MODEL || LINE_MODEL)
             : job.kind === "tag" ? await tagOne(await this.getClient(), job.title, job.site, this.env.TAG_MODEL || TAG_MODEL)
             : await rateOne(await this.getClient(), await this.system(), job.title, job.site, model);
           this.done++;
@@ -362,6 +369,14 @@ export class Rater {
       }));
       return Response.json(out.filter(x => x.s || x.au));
     }
+    if (url.pathname === "/line" && request.method === "POST") {
+      // {id, title, site, summary: the publisher's description} → {id, s} (s = our own line, "" = none for good) or {} (no answer: capped, failed)
+      let it = null; try { it = await request.json(); } catch {}
+      if (!this.env.ANTHROPIC_API_KEY || !it?.summary) return Response.json({});
+      const r = await this.run({ kind: "line", title: String(it.title || "").slice(0, 500), site: String(it.site || "").slice(0, 60), summary: String(it.summary).slice(0, 1500) });
+      if (r) { const c = this.lines ||= { ok: 0, second: 0, empty: 0, hidden: 0 }; c[r.w || "ok"]++; if (r.line && r.log.length) c.second++; }
+      return Response.json(r ? { id: it.id, s: r.line } : {});
+    }
     if (url.pathname === "/group" && request.method === "POST") {
       // [{id, title, site, cands: [{id, title, site}]}] → [{id, same}] (same = id of the earlier headline of the same event)
       if (!this.env.ANTHROPIC_API_KEY) return Response.json([]);
@@ -391,8 +406,8 @@ export class Rater {
     if (url.pathname === "/status") {
       if (this.used.day !== day()) this.used = { day: day(), n: 0, v: USED_V };
       return Response.json({ model: this.env.AI_MODEL || MODEL, key: !!this.env.ANTHROPIC_API_KEY, today: this.used, cap: +this.env.AI_DAILY_MAX || DAILY_MAX,
-        caps: { rate: +this.env.AI_DAILY_MAX || DAILY_MAX, tag: TAG_MAX, group: +this.env.AI_GROUP_MAX || GROUP_MAX, sum: +this.env.AI_SUMMARY_MAX || SUMMARY_MAX, short: +this.env.AI_SHORT_MAX || SHORT_MAX, search: +this.env.AI_SEARCH_MAX || SEARCH_MAX }, // Console → Limits
-        waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {} });
+        caps: { rate: +this.env.AI_DAILY_MAX || DAILY_MAX, tag: TAG_MAX, group: +this.env.AI_GROUP_MAX || GROUP_MAX, sum: +this.env.AI_SUMMARY_MAX || SUMMARY_MAX, short: +this.env.AI_SHORT_MAX || SHORT_MAX, search: +this.env.AI_SEARCH_MAX || SEARCH_MAX, line: +this.env.AI_LINE_MAX || LINE_MAX }, // Console → Limits
+        waiting: this.queue.length, active: this.active, ratedSinceStart: this.done, lastError: this.lastError, empty: this.empty || {}, capped: this.capped || {}, lines: this.lines || {} });
     }
     return new Response("not here", { status: 404 });
   }

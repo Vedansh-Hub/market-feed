@@ -29,6 +29,7 @@ import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer, RATE_DAY_MA
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { radarTick, radarAnswer, radarClient, spent as radarSpent, dayMax as radarDayMax, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
+import { worthLine } from "./ownline.js";
 import { LISTS, sectionOf, storyKey } from "./lists.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
@@ -376,17 +377,18 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "40 · 2026-12-27 (Insights in our own words)"; // shown by /reads/status
-const CODE = "2026-12-27 (Highlights never in the publisher's words)";
+const SIDE = "41 · 2026-12-27 (our own line under headlines)"; // shown by /reads/status
+const CODE = "2026-12-27 (our own line, never the publisher's description)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
 const AU_FROM = "2026-12-25T14:32:00Z"; // authors are kept for headlines that arrive from here on (owner: "don't do for old headlines")
+const LINE_WAIT = 6e3; // once rated, a headline waits at most this much longer for our own line; later = added live
 const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work (owner, 18 Dec night)
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 204; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 205; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -453,6 +455,8 @@ export class Hub {
     this.items = new Map();     // id -> headline (with `seen`)
     this.stories = new Map();   // story key -> id: one story in a site's feed and in its whole-site list (worker/lists.js)
     this.held = new Map();      // id -> new headline waiting for its AI work (shown once final; owner, 18 Dec)
+    this.raw = new Map();       // id -> the publisher's description, in memory only: what our own line and Highlights are written from
+    this.lining = new Map();    // id -> our own line being written (askLine)
     this.unsaved = new Map();   // feed url -> { d, ids }: read, but some of its new headlines are still held (saveFeeds)
     this.v = "";                // version code of the list
     this.full = null;           // cached full answer (text)
@@ -525,6 +529,7 @@ export class Hub {
   trimMemory() {
     const from = new Date(Date.now() - MEM_DAYS * 864e5).toISOString();
     for (const [id, it] of this.items) if (arrivedAt(it) < from) this.items.delete(id);
+    for (const id of this.raw.keys()) if (!this.items.has(id) && !this.held.has(id)) this.raw.delete(id);
     if (this.items.size > MEM_MAX) for (const it of this.sorted().slice(MEM_MAX)) this.items.delete(it.id);
   }
   // The archive keeps KEEP_DAYS; older headlines are deleted (about once an hour).
@@ -653,7 +658,11 @@ export class Hub {
           if (!it.published) continue; // undated: skipped, never stamped "now"
           const same = this.stories.get(storyKey(it)); // this site's other feed had it, perhaps under another id
           if (same) it.id = same;
-          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (!h.summary && it.summary) h.summary = it.summary; if (!h.au && it.au) h.au = it.au; waiting.add(it.id); continue; } // waiting for its AI work: not new again
+          // The publisher's description is never stored or shown (owner, 27 Dec): it only waits in memory for our own line and the
+          // Highlights to be written from it. PIB's entries come from our own database: that text is ours already.
+          const words = f.pib ? "" : it.summary || "";
+          if (!f.pib) it.summary = "";
+          if (this.held.has(it.id)) { const h = this.held.get(it.id); if (words && !this.raw.has(it.id)) this.raw.set(it.id, words); if (!h.au && it.au) h.au = it.au; waiting.add(it.id); continue; } // waiting for its AI work: not new again
           const had = this.items.get(it.id);
           // Older than the live list but already in the archive: not new (don't stamp it "seen now").
           if (!had && this.sql.exec("SELECT 1 FROM items WHERE id = ? LIMIT 1", it.id).toArray().length) continue;
@@ -663,7 +672,7 @@ export class Hub {
           if (!had && f.pick && Date.parse(it.published) < Math.max(listDay, now - LIST_OLD)) continue;
           if (had) {
             let touched = false;
-            if (!had.summary && it.summary) { had.summary = it.summary; touched = true; } // lists have no description, feeds do
+            if (words && !had.summary && !this.raw.has(it.id) && !had.nl && !had.g && !had.ai?.s && had.seen && now - Date.parse(had.seen) < 864e5) { this.raw.set(it.id, words); this.lineSoon([had]); } // lists have no description, feeds do
             if (!had.au && it.au && had.seen >= AU_FROM) { had.au = it.au; touched = true; } // nor the author
             for (const s of it.sources) if (!had.sources.includes(s)) { had.sources.push(s); touched = true; }
             // Keep the EARLIEST time seen. Sites (e.g. CNBC) re-stamp a story with a later time when they
@@ -679,6 +688,7 @@ export class Hub {
           if (Date.parse(it.published) > Date.parse(seenAt) + 60000) { it.published = seenAt; it.futureFixed = true; }
           const fillIn = f.pick && Date.parse(it.published) < listFrom; // out before we started reading this list
           this.noteStory(it);
+          if (words) this.raw.set(it.id, words);
           it.seen = fillIn || (firstRead && !f.pick) || this.items.size === 0 ? null : seenAt; // first seen by Market Flash
           timeFromSeen(it); // SEBI (date only): its time = when we first saw it
           delete it.fast;
@@ -842,10 +852,44 @@ export class Hub {
       }
     } finally { this.filling = false; }
   }
+  // ---------- Our own line in place of the publisher's description (owner, 27 Dec; worker/ownline.js) ----------
+  // Asked for at the same moment as the rating, so an ordinary headline waits little longer. Important / Notable ones
+  // show it only until their Highlights are there. No line (refused twice, nothing to add, AI down) = the headline alone.
+  // `nl` = asked, and there is none: never asked again. Repeats get none: they are folded under their story.
+  askLine(it) {
+    const words = this.raw.get(it.id);
+    if (!this.env.RATER || it.summary || it.nl || it.g || !worthLine(it.title, words)) return null;
+    if (this.lining.has(it.id)) return this.lining.get(it.id);
+    const p = rater(this.env).fetch("https://rater/line", { method: "POST", body: JSON.stringify({ id: it.id, title: it.title, site: it.site, summary: words }) })
+      .then(r => r.ok ? r.json() : null).catch(() => null).then(r => {
+        this.lining.delete(it.id);
+        if (typeof r?.s !== "string") return;
+        if (r.s) it.summary = r.s.slice(0, 400); else it.nl = 1;
+        if (this.items.get(it.id) === it) this.saveLine(it); // already out: readers get it now
+      });
+    this.lining.set(it.id, p);
+    return p;
+  }
+  lineSoon(list) { for (const it of list) this.askLine(it); }
+  saveLine(it) {
+    const rev = this.rev = Math.max(Date.now(), this.rev + 1);
+    this.sql.exec("INSERT OR REPLACE INTO items (id, published, json, rev) VALUES (?, ?, ?, ?)", it.id, it.published, JSON.stringify(it), rev);
+    if (!it.summary) return;
+    this.bump();
+    this.push([it]);
+  }
+  // Out as soon as each one's line is there, or after LINE_WAIT without it.
+  releaseWithLine(list) {
+    const now = [], later = [];
+    for (const it of list) { const p = it.ai?.off || it.ai?.s ? null : this.askLine(it); if (p) later.push([it, p]); else now.push(it); }
+    this.release(now);
+    return Promise.all(later.map(([it, p]) => { let t; return Promise.race([p, new Promise(r => { t = setTimeout(r, +this.env.LINE_WAIT_MS || LINE_WAIT); })]).then(() => { clearTimeout(t); this.release([it]); }); }));
+  }
   // Rating (+ tags) for held headlines; red/bronze ones then wait for their summary. Answers for a headline already
   // released (safety limit) update it live instead.
   async rateHeld(list) {
     if (!list.length) return;
+    this.lineSoon(list);
     let res = [];
     try { const r = await rater(this.env).fetch("https://rater/rate", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, site: it.site }))) }); res = r.ok ? await r.json() : []; } catch {}
     const late = [], sum = [], done = [];
@@ -862,11 +906,11 @@ export class Hub {
       if (this.held.get(it.id) !== it) continue;
       if ((it.ai?.l === "major" || it.ai?.l === "notable") && it.link) sum.push(it); else done.push(it);
     }
-    this.release(done);
-    if (!sum.length) return;
+    const plain = this.releaseWithLine(done);
+    if (!sum.length) return plain;
     let out = [];
     try {
-      const r = await rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(sum.slice(0, 30).map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: it.summary || "", short: it.ai.l !== "major" }))) });
+      const r = await rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(sum.slice(0, 30).map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: this.raw.get(it.id) || it.summary || "", short: it.ai.l !== "major" }))) });
       out = r.ok ? await r.json() : [];
     } catch {}
     const lateSum = [];
@@ -879,8 +923,9 @@ export class Hub {
       if (it.ai.l === "major") delete it.ai.sk; else it.ai.sk = 1;
     }
     if (lateSum.length) this.applySummary(lateSum);
-    this.release(sum);
-    this.retrySummary(sum.filter(it => !it.ai?.s));
+    const bare = sum.filter(it => !it.ai?.s);
+    await Promise.all([plain, this.releaseWithLine(sum)]);
+    this.retrySummary(bare.filter(it => !it.ai?.s));
   }
   // No summary yet (article page not ready, or a slow answer): ask again a few minutes later, twice.
   retrySummary(list, step = 0) {
@@ -916,6 +961,7 @@ export class Hub {
     this.bump();
     this.push(out);
     this.notifySoon(out);
+    this.lineSoon(out); // a description that came while it waited
     return out.length;
   }
   // [{id, same}] → `g` stored on the headline, version bumped, pushed.
@@ -939,7 +985,7 @@ export class Hub {
   summarySoon(list) {
     if (!this.env.RATER || !list.length) return;
     if (list.length > 30) { for (let i = 0; i < list.length; i += 30) this.summarySoon(list.slice(i, i + 30)); return; } // Rater takes ≤30 at a time
-    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: it.summary || "", short: it.ai?.l !== "major" }))) })
+    rater(this.env).fetch("https://rater/summary", { method: "POST", body: JSON.stringify(list.map(it => ({ id: it.id, title: it.title, link: it.link, site: it.site, summary: this.raw.get(it.id) || it.summary || "", short: it.ai?.l !== "major" }))) })
       .then(r => r.ok ? r.json() : []).then(res => this.applySummary(res)).catch(() => {});
   }
   // [{id, s}] → stored on the headline's `ai`, version bumped, pushed.
@@ -1118,7 +1164,7 @@ export class Hub {
     }
     if (url.pathname === "/stats") { // + the AI desk's day counts and last error (no secrets), for checks from outside
       const out = JSON.parse(this.statsAnswer());
-      if (this.env.RATER) try { const st = await (await rater(this.env).fetch("https://rater/status")).json(); out.ai = { today: st.today, waiting: st.waiting, active: st.active, empty: st.empty, capped: st.capped, lastError: st.lastError }; } catch {}
+      if (this.env.RATER) try { const st = await (await rater(this.env).fetch("https://rater/status")).json(); out.ai = { today: st.today, waiting: st.waiting, active: st.active, empty: st.empty, capped: st.capped, lastError: st.lastError, lines: st.lines }; } catch {}
       return json(JSON.stringify(out, null, 1));
     }
     if (url.pathname === "/console") { // the owner's Console (entry's /ai/console, master key); 404 from outside

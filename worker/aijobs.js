@@ -5,6 +5,7 @@
 import { costOf, jobTable, meterCalls, PRICE } from "./aicost.js";
 import { MODEL, SCREEN_MODEL, TAG_MODEL, SUMMARY_MODEL, SHORT_MODEL } from "./rate.js";
 import { GROUP_MODEL } from "./group.js";
+import { LINE_MODEL } from "./ownline.js";
 import { PIB_MODEL } from "./pib.js";
 import { READS_MODEL, SIFT_MODEL, BULLET_MODEL, SEARCH_MODEL, TEACH_FROM } from "./mustread.js";
 import { ALT_MODELS } from "./altdata.js";
@@ -21,6 +22,7 @@ export const PAGES = env => [
     { id: "group", model: env.GROUP_MODEL || GROUP_MODEL, est: 0.0001 }, { id: "screen", model: env.SCREEN_MODEL || SCREEN_MODEL, est: 0.0002 },
     { id: "rate", model: env.AI_MODEL || MODEL, est: 0.002 }, { id: "red", model: env.SUMMARY_MODEL || SUMMARY_MODEL, est: 0.005 },
     { id: "short", model: env.SHORT_MODEL || SHORT_MODEL, est: 0.0005 }, { id: "tag", model: env.TAG_MODEL === "same" ? env.AI_MODEL || MODEL : env.TAG_MODEL || TAG_MODEL, est: 0.0001 },
+    { id: "line", model: env.LINE_MODEL || LINE_MODEL, est: 0.00015 }, { id: "linecheck", model: env.LINE_MODEL || LINE_MODEL, est: 0.00015 },
     { id: "guide", model: env.AI_MODEL || MODEL, est: 0.2 } ] },
   { id: "insights", page: "Insights", from: "2026-12-22", was: (m, b) => b ? /sonnet/.test(m) ? "points" : "score" : null, jobs: [
     { id: "sift", model: env.READS_SIFT_MODEL || SIFT_MODEL, est: 0.0004 }, { id: "score", model: env.READS_MODEL || READS_MODEL, batch: env.READS_BATCH === "0" ? 0 : 1, est: 0.0028 },

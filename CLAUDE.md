@@ -550,6 +550,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      the 30 s hold is ignored: a shown headline is never taken away. Console → Content & AI → "Kept off the feed" = last 3 days
      (`offList`). Trial on 5,870 headlines: ~64 a day hidden, 0 of 412 Important/Notable, same Haiku speed; after any change to
      `OFF_RULES` run workflow "Important AI check", models = off-test (~$0.80). No reader-facing Sports / Politics tags.
+  (4b, code 205: at the same moment as 4, our own line in place of the publisher's description, checked twice: see "Our own words".)
   5. **Summaries:** red → **Sonnet 5.5**, 3-5 sentences ~60-100 words; bronze → **Haiku 5.5**, 2-3 sentences.
   6. **Importance guide:** Opus rewrites it **once a week** (hourly due-check costs nothing) or on "Rewrite now" in /admin.
   Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, screen + tags 3,000 (shared), red summaries 80, bronze summaries 400.
@@ -601,7 +602,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   instructions of Highlights (red + bronze), Insights' Key points and, shorter, its one-line note. NEW AI TEXT FROM A PUBLISHER'S ARTICLE = add it there too. Never ask the model to "compare before you answer": Haiku then writes its
   self-check into the text. `sharedRun` measures the longest row of ordinary words shared with the source; test = workflow "Important AI check", models = own-words (~$0.25; compare = A, B or C for one part). Measured: single Key points sharing 8+
   words 19% → 3%; Highlights were already close to none (lists of facts remain). Older texts were not rewritten. It is an instruction, not a guarantee. NEVER more than ~8 AI questions at once in a test: the live site shares the key's limit.
-  **Descriptions under ordinary headlines are still the publisher's own; a Haiku rewrite (`REWRITE` in test/ai-own-words.mjs) is ONLY A PREVIEW: the owner decides first.**
+  **The line under a headline = ours too (owner, 27 Dec: "yes build this publish"; Worker code 205, SIDE 41; worker/ownline.js):** `parseFeed` still reads the publisher's description, but it only waits in the hub's memory (`raw`): never stored, sent, shown or archived.
+  From it Haiku writes ONE sentence (`WRITE`), then our code looks for a row of copied words or a number that isn't there, then a SECOND Haiku compares it with the original (`CHECK`); refused = one more try with the reason, refused twice or nothing to add = the headline alone (`nl: 1`, never asked again).
+  Asked in the same moment as the rating (`askLine`, `releaseWithLine`), so it adds ≤6 s (`LINE_WAIT`; later = added live). `summary` of a headline = this line. Important / Notable show it only until their Highlights come; Highlights are still written from `raw` when the article can't be opened.
+  Repeats get no line. PIB's description is our own text already. Limit 4,000 a day (`LINE_MAX`, var AI_LINE_MAX; row in Limits), ~$0.00035 a headline, two jobs in AI costs (line, linecheck). Headlines from before 27 Dec keep the publisher's text (hub 90 days, Archive a year). How lines went since the last
+  restart: Rater /status `lines`, on /stats. After a change to WRITE or CHECK run the workflow "Important AI check", models = line-check (~$0.10). Test: check-ownline.mjs.
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
@@ -1769,6 +1774,7 @@ node test/check-trim.mjs      # long-open tab trim rule (+ check-trim-page.mjs i
 node test/check-opening.mjs   # opening list + rest of the day (real Hub on node:sqlite)
 node test/check-fullday.mjs   # Playwright + real Hub: nothing lost, every jump lands, page never moves
 node test/check-wake.mjs      # Playwright + real Hub: a waking page gets new headlines first, then marks on older ones
+node --no-warnings test/check-ownline.mjs # our own line: the publisher's description is never shown, sent or stored; two checks, Highlights win (real Hub + Rater)
 node test/check-held.mjs      # a restart loses no held headline; /health sees when the AI stops (real Hub, node:sqlite)
 node --no-warnings test/check-backup.mjs # nightly backup and putting it back: same rows, no login keys, which copies stay (node:sqlite)
 node --no-warnings test/check-checkup.mjs # checkup reports: locked on the way, shown safely; "page" = Playwright, 6 sizes

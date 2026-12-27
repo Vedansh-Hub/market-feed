@@ -44,6 +44,7 @@ across 38 sources, newest first, with exact times in IST.
 - **Shown once final:** a new headline is held for a moment while its AI work runs (repeat check, rating, tags,
   summary) and appears once, complete; plain ones in ~1-2 s, red ones in ~4-10 s, never more than 30 s
   (anything unfinished then goes out as it is and updates live).
+- **The line under a headline** is our own (Claude Haiku, checked by code and by a second Haiku), never the publisher's description
 - **Highlights** (AI-written summaries) under Important (Claude Sonnet, 3-5 sentences) and Notable (Claude Haiku, 2-3 sentences) headlines.
 - **Same story, shown once:** when several sites report the same event, Claude Haiku folds the copies under the first
   headline ("+3 sources"); a repeat is checked before it is rated, so it never costs a rating or sounds an alert.

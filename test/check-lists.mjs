@@ -57,7 +57,7 @@ globalThis.fetch = async url => new Response(web[url] || "<rss><channel></channe
 const asked = [], notes = [];
 const stub = f => ({ idFromName: () => 1, get: () => ({ fetch: f }) });
 const RATER = stub(async (u, o) => { const l = JSON.parse(o.body), p = new URL(u).pathname; asked.push([p, l]);
-  return Response.json(p === "/rate" ? l.map(x => ({ id: x.id, ai: { l: /Budget/.test(x.title) ? "notable" : "normal", w: "", t: [], ...(/cricket/.test(x.title) ? { off: "sport" } : {}) } })) : p === "/summary" ? l.map(x => ({ id: x.id, s: "A summary." })) : l.map(x => ({ id: x.id, same: "" }))); });
+  if (p === "/line") { return Response.json({ id: l.id, s: "Our own line." }); } return Response.json(p === "/rate" ? l.map(x => ({ id: x.id, ai: { l: /Budget/.test(x.title) ? "notable" : "normal", w: "", t: [], ...(/cricket/.test(x.title) ? { off: "sport" } : {}) } })) : p === "/summary" ? l.map(x => ({ id: x.id, s: "A summary." })) : l.map(x => ({ id: x.id, same: "" }))); });
 const PUSH = stub(async (u, o) => { notes.push(...JSON.parse(o.body).items); return Response.json({}); });
 const db = new DatabaseSync(":memory:"), sql = doSql(db);
 const start = () => new Hub({ storage: { sql, getAlarm: async () => null, setAlarm: async () => {} }, blockConcurrencyWhile: f => f(), getWebSockets: () => [] }, { RATER, PUSH });
@@ -92,7 +92,10 @@ check(n && n.seen && n.ai.l === "notable" && !n.summary, "a new story: seen arri
 check(notes.some(x => x.id === n.id), "…and it notifies");
 web[R] = rss([["economy/new/article71000006.ece", "article-71000006", "Budget brand new story", Date.now(), "Now with a description"], ["companies/feedfirst/article71000007.ece", "article-71000007", "Feed brought this first", Date.now(), "Text"]]);
 await again();
-check(find("brand new").length === 1 && find("brand new")[0].summary === "Now with a description" && find("brand new")[0].sources.length === 2, "the section feed's copy adds its description and section, not a second headline");
+check(find("brand new").length === 1 && !find("brand new")[0].summary && find("brand new")[0].sources.length === 2, "the section feed's copy adds its section, not a second headline (it has Highlights: no line needed)");
+rows.unshift(["economy/plain/article71000009.ece", "Ordinary story from the list", Date.now()]); web[L] = xml(rows); await again();
+web[R] = rss([["economy/plain/article71000009.ece", "article-71000009", "Ordinary story from the list", Date.now(), "The publisher's own words about the story"]]); await again();
+check(find("Ordinary story")[0]?.summary === "Our own line.", "an ordinary one gets our own line once the feed brings a description, never the publisher's words");
 rows.unshift(["companies/feedfirst/article71000007.ece", "Feed brought this first", Date.now()]); web[L] = xml(rows);
 await again();
 check(find("Feed brought").length === 1, "and the other way round");

@@ -26,6 +26,8 @@
       rate: ["Important or Notable", "Decides with your definition, the importance guide and your newest 150 flags", "For the headlines the first look passes on", { x: 100, per: "for 100 headlines", calc: 1 }],
       red: ["Highlights, Important", "3 to 5 sentences from the article", "Right after a headline is rated Important", { per: "for one headline", plus: "web search if the article can't be opened", calc: 1 }],
       short: ["Highlights, Notable", "2 or 3 sentences from the article", "Right after a headline is rated Notable", { x: 100, per: "for 100 headlines", plus: "web search if the article can't be opened", calc: 1 }],
+      line: ["Line under the headline", "Says the publisher's description in our own words", "For every new headline that isn't a repeat and has a description. Asked again if the check refuses it", { x: 100, per: "for 100 lines", calc: 1 }],
+      linecheck: ["Second look at the line", "Compares the line with the original: anything added or changed? Refused twice, only the headline shows", "Right after each line", { x: 100, per: "for 100 lines", calc: 1 }],
       tag: ["Tags on their own", "The backup for the first look", "Only when the first look gave no answer", { x: 100, per: "for 100 headlines", rare: 1 }],
       guide: ["Importance guide", "Turns your flags into written rules, so a new model knows them too", "Once a week, or when you tap Rewrite now", { per: "for one rewrite", rare: 1 }],
     },

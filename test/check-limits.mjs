@@ -33,7 +33,7 @@ globalThis.fetch = async (u, x) => { u = String(u); asked.push([u, x]);
   if (u.includes("rdap.veri")) return J({ events: [{ eventAction: "expiration", eventDate: "2027-12-21T07:07:12Z" }], status: [] });
   return J({ error: "?" }, 404); };
 const env = { CF_READ_TOKEN: "secret-cf", CF_ACCOUNT_ID: "acc", GITHUB_READ_TOKEN: "secret-gh", RADAR_ANTHROPIC_KEY: "r", TURNSTILE_SECRET: "t" };
-const parts = { rater: { today: { n: 1000, nt: 2500, nw: 60 }, caps: { rate: 2500, tag: 3000, group: 1500, sum: 80, short: 400, search: 60 } }, push: { devices: 12, today: { sent: 40, failed: 1 } }, health: { feeds: 91, failingNow: ["Mint whole site (5 min)"], problems: [] }, x: { connected: true, user: "mktFlashfeed", today: 3, max: 50, usd: 0.015 }, dbBytes: 58e6, backups: { bytes: 9e6, at: now - 6e7, problem: null }, radar: { used: 1.2, max: 5 }, caps: { reads: 600, sift: 2000, syncDay: 2000, syncFull: 3e9 } };
+const parts = { rater: { today: { n: 1000, nt: 2500, nw: 60, nl: 1300 }, caps: { rate: 2500, tag: 3000, group: 1500, sum: 80, short: 400, search: 60, line: 4000 } }, push: { devices: 12, today: { sent: 40, failed: 1 } }, health: { feeds: 91, failingNow: ["Mint whole site (5 min)"], problems: [] }, x: { connected: true, user: "mktFlashfeed", today: 3, max: 50, usd: 0.015 }, dbBytes: 58e6, backups: { bytes: 9e6, at: now - 6e7, problem: null }, radar: { used: 1.2, max: 5 }, caps: { reads: 600, sift: 2000, syncDay: 2000, syncFull: 3e9 } };
 const rows = async (e = env, t = now, p = parts) => { const l = await limitRows(db, e, p, t); return id => id ? l.find(r => r.id === id) : l; };
 
 let R = await rows({});
