@@ -1,12 +1,11 @@
 // "Our own words, never the publisher's" (owner, 27 Dec). Real check with Claude, run in GitHub Actions (workflow "Important AI
-// check", models = own-words). About $0.80. Four parts at the same time:
+// check", models = own-words). About $0.40. Three parts at the same time:
 //  A. PREVIEW ONLY, not live: Haiku rewrites the publishers' descriptions of 3 weekdays (~1,300)
 //  B. Highlights: old and new instructions on the same articles, longest row of words shared with the article
 //  C. Insights Key points: the same
-//  D. Insights one-line note (and score): the same
 // Prints our texts and the short shared rows only, never whole articles or descriptions (this repository's logs are public).
 import { apiClient, fetchArticle, SUMMARY_SYSTEM, SUMMARY_SHORT, SUMMARY_MODEL, SHORT_MODEL } from "../worker/rate.js";
-import { pointsParams, readPoints, scoreParams, readScore, checkArticle, fetchArticleText } from "../worker/mustread.js";
+import { pointsParams, readPoints, fetchArticleText } from "../worker/mustread.js";
 import { OWN_WORDS, sharedRun } from "../worker/ownwords.js";
 
 const client = apiClient(process.env.ANTHROPIC_API_KEY);
@@ -31,15 +30,15 @@ export const REWRITE = `You write the one short line under a headline on MKT FLA
 - Use only facts from the description and headline: no background, no reasons, no guesses. Keep who claims or reports something, and keep doubt as doubt ("may", "plans to", "proposed", "alleged"). Keep business and legal terms exact (show-cause notice, term sheet, warrants, EBITDA margin).
 - Give what the description adds to the headline, the most useful numbers first. Never talk about the article, report or coverage itself.
 - If the description breaks off in the middle ("…"), use only the part that is complete.
-Answer with only the line. Answer exactly SKIP only when the description holds no fact beyond the headline (a teaser, an advert, page text, the headline again). A description with any new number, name, date or reason is never a SKIP.`;
+Answer with only JSON: {"line": "..."}. Answer {"line": ""} only when the description holds no fact beyond the headline (a teaser, an advert, page text, the headline again). A description with any new number, name, date or reason always gets a line.`;
 
 const get = async u => (await fetch(API + u, H)).json();
 async function archive() {
   const out = [];
-  await Promise.all([["2026-12-22", 5], ["2026-12-23", 6], ["2026-12-24", 6]].map(async ([day, n]) => {
+  await Promise.all([["2026-12-22", 5], ["2026-12-23", 5], ["2026-12-24", 5]].map(async ([day, n]) => {
     let after = "";
     for (let i = 0; i < n; i++) {
-      const j = await get(`/archive?until=2026-12-27T06:00:00Z&from=${day}T03:00:00.000Z&to=${day}T14:30:00.000Z${after ? "&after=" + encodeURIComponent(after) : ""}`);
+      const j = await get(`/archive?until=2026-12-27T06:00:00Z&from=${day}T03:00:00.000Z&to=${day}T14:30:00.000Z${after ? "&after=" + encodeURIComponent(JSON.stringify(after)) : ""}`);
       if (!j.items) { console.log("archive stopped", JSON.stringify(j).slice(0, 150)); break; }
       out.push(...j.items); after = j.after; if (!after) break;
     }
@@ -49,6 +48,7 @@ async function archive() {
 const get2 = async f => JSON.parse(await (await import("node:fs/promises")).readFile(new URL(f, import.meta.url), "utf8"));
 const numbers = t => (String(t).replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
 
+const readLine = t => { try { return String(JSON.parse(t.match(/\{[\s\S]*\}/)[0]).line || "").replace(/\s+/g, " ").trim(); } catch { return ""; } };
 async function partA(items) {
   // 160: half about smaller listed companies (beyond the 500 biggest), half anything.
   const small = (await get2("../docs/stocks.json")).list.slice(500).map(c => c[1]).filter(n => n.length > 5 && /[ A-Z].*[a-z]/.test(n));
@@ -64,12 +64,12 @@ async function partA(items) {
     let out = "", why = "", first = "";
     for (let k = 0; k < 2; k++) {
       const t0 = Date.now();
-      out = await ask("A", { model: "claude-haiku-5-5", max_tokens: 1000, output_config: { effort: "low" }, system: REWRITE, messages }); ms.push(Date.now() - t0);
-      if (/\bSKIP\b/.test(out) || !out) { out = ""; why = "skip"; break; }
+      out = readLine(await ask("A", { model: "claude-haiku-5-5", max_tokens: 1000, output_config: { effort: "low" }, system: REWRITE, messages })); ms.push(Date.now() - t0);
+      if (!out) { why = "skip"; break; }
       const r = sharedRun(out, it.summary), stray = numbers(out).filter(n => !numbers(src).includes(n));
       why = r.n > 6 ? `copied "${r.text}"` : stray.length ? `number ${stray.join(", ")} is not in the text` : "";
       if (!why) break;
-      if (!k) { again++; first = why; messages.push({ role: "assistant", content: out }, { role: "user", content: `Not good enough: ${why}. Write it again, fixing that. Only the line.` }); }
+      if (!k) { again++; first = why; messages.push({ role: "assistant", content: JSON.stringify({ line: out }) }, { role: "user", content: `Not good enough: ${why}. Write it again, fixing that. Only the JSON.` }); }
     }
     if (why === "skip") skip++; else if (why) hidden++; else runs.push(sharedRun(out, it.summary).n);
     line("A", { id: it.id, o: why && why !== "skip" ? "" : out, w: why, f: first });
@@ -83,7 +83,7 @@ async function partB(items) {
   const old = s => s.replace(" " + OWN_WORDS, ""), rows = { red: [[], []], bronze: [[], []] }, live = [];
   for (const [kind, level, model, sys] of [["red", "major", SUMMARY_MODEL, SUMMARY_SYSTEM], ["bronze", "notable", SHORT_MODEL, SUMMARY_SHORT]]) {
     if (!sys.includes(OWN_WORDS)) throw new Error("rule missing in " + kind);
-    let left = kind === "red" ? 10 : 20;
+    let left = kind === "red" ? 9 : 16;
     await pool(items.filter(i => i.ai?.l === level && i.ai.s).slice(0, 60), 8, async it => {
       const text = await fetchArticle(it.link).catch(() => ""); if (text.length < 500) return;
       const src = text + "\n" + (it.summary || "");
@@ -101,31 +101,21 @@ async function partB(items) {
 
 async function partCD() {
   const picks = (await Promise.all(["2026-12-26", "2026-12-24", "2026-12-23"].map(d => get("/reads?d=" + d)))).flatMap(j => j.items || []).filter(p => p.b?.length);
-  const seen = new Set(), live = [], liveW = [], c = [[], []], d = [[], []], ds = []; let left = 16, leftD = 6;
+  const live = [[], []], c = [[], []], left = [9, 9];
   await pool(picks.slice(0, 90), 8, async p => {
     const full = await fetchArticleText(p.link).catch(() => ""); if (full.length < 800) return;
-    live.push(sharedRun(p.b.join(" | "), full).n); if (p.w) liveW.push(sharedRun(p.w, p.title + " | " + full).n);
-    if (left-- > 0) {
-      const body = pointsParams({ ...p, full });
+    // What the AI really got: a paywalled piece's free opening, else the whole text (prepPoints in mustread.js).
+    const given = p.bp ? "FREE PREVIEW (paywalled article; only this part is public):\nOpening: " + full.slice(0, 2500) : full;
+    for (const b of p.b) live[p.bp ? 1 : 0].push(sharedRun(b, full).n);
+    if (left[p.bp ? 1 : 0]-- > 0) {
+      const body = pointsParams({ ...p, full: given });
       if (!body.system[0].text.includes(OWN_WORDS)) throw new Error("rule missing in key points");
-      const oldB = { ...body, system: [{ type: "text", text: body.system[0].text.replace(OWN_WORDS + "\n", "") }] };
-      const [a, b] = (await Promise.all([oldB, { ...body, system: [{ type: "text", text: body.system[0].text }] }].map(x => ask("C", x)))).map(x => readPoints(x) || []);
-      const ra = sharedRun(a.join(" | "), full), rb = sharedRun(b.join(" | "), full);
-      c[0].push(ra.n); c[1].push(rb.n); line("C", { t: p.title, site: p.site, old: a, new: b, ro: ra, rn: rb });
-    }
-    if (leftD-- > 0) {
-      const art = await checkArticle(p.link).catch(() => null);
-      const body = scoreParams({ ...p, text: art?.text || full.slice(0, 1200) }), rule = "; in your own words, never a phrase copied from the title, description or article";
-      if (!body.system[0].text.includes(rule)) throw new Error("rule missing in the note");
-      const [a, b] = (await Promise.all([body.system[0].text.replace(rule, ""), body.system[0].text].map(s => ask("D", { ...body, system: [{ type: "text", text: s }] })))).map(readScore);
-      const src = p.title + " | " + full;
-      if (a?.w) d[0].push(sharedRun(a.w, src).n); if (b?.w) d[1].push(sharedRun(b.w, src).n);
-      ds.push([a?.score, b?.score]); line("D", { t: p.title, old: a, new: b });
+      const pts = readPoints(await ask("C", { ...body, system: [{ type: "text", text: body.system[0].text }] })) || [], rows = pts.map(x => sharedRun(x, full));
+      for (const r of rows) c[p.bp ? 1 : 0].push(r.n);
+      line("C", { t: p.title, site: p.site, bp: p.bp || 0, old: p.b, new: pts, rn: rows.filter(r => r.n > 5).map(r => r.n + " " + r.text) });
     }
   });
-  stats("C. Key points already on the site, against the article", live); stats("C. old instructions", c[0]); stats("C. new instructions", c[1]);
-  stats("D. notes already on the site", liveW); stats("D. old instructions", d[0]); stats("D. new instructions", d[1]);
-  console.log("D. scores old/new:", ds.map(x => x.join("/")).join("  "));
+  for (const [k, name] of [[0, "whole article"], [1, "free preview"]]) { stats(`C. single key points on the site, ${name}`, live[k]); stats(`C. new instructions, ${name}`, c[k]); }
 }
 
 const items = await archive();
