@@ -528,7 +528,7 @@ export const EXAMPLES_MAX = 120;
 const MARK_WORD = ["HIDDEN", "1 STAR", "2 STARS", "3 STARS"];
 export function examplesText(rows) {
   if (!rows?.length) return "";
-  return ["The site owner's own marks on recent pieces (their taste; follow it). HIDDEN = not worth showing; STARS = what it deserves:",
+  return ["The site owner's own marks on recent pieces. They show their taste for similar pieces; every piece is still judged by itself. HIDDEN = not worth showing; STARS = what it deserves:",
     ...rows.map(r => `- ${MARK_WORD[Math.max(0, Math.min(3, r.own))]}${r.own === 0 && r.ownr ? ` (${r.ownr})` : ""}: ${r.site} · ${r.title}`)].join("\n");
 }
 export const dayStartIst = t => new Date(`${istDay(t)}T00:00:00+05:30`).toISOString();
@@ -544,14 +544,16 @@ export const TEACH_RECENT = 20, TASTE_MARKS = 400;
 // No guide and no flags in the scoring before this IST day; the first guide is written just after its midnight.
 // Var READS_TEACH_FROM (YYYY-MM-DD) moves it.
 export const TEACH_FROM = "2027-01-04";
-export const TASTE_WRITER = `You keep the "taste guide" for Insights, a page on MKT FLASH (a site for Indian stock market investors) that lists analysis worth reading, not news. Another AI reads this guide before it scores every new piece 0-10 (6-6.9 = 1 star, 7-7.9 = 2 stars, 8+ = 3 stars, below 6 = not shown). That AI may be a different model from you, so the guide must be complete on its own.
+// Owner, 27 Dec: the AI's own judgement comes first; what we give it are only extra checks, for any piece, and they must stay short.
+export const TASTE_WRITER = `You keep the "taste guide" for Insights, a page on MKT FLASH (a site for Indian stock market investors) that lists analysis worth reading, not news. Another AI reads this guide before it scores every new piece 0-10 (6-6.9 = 1 star, 7-7.9 = 2 stars, 8+ = 3 stars, below 6 = not shown). That AI has judgement of its own and uses it first. The guide only adds what it could not know by itself: where this owner's taste differs from what a sensible reader would expect. It is never a complete rule book.
 
-You get the scoring rules, the current guide (if any) and the site owner's own marks: for each piece the stars the owner gave (HIDDEN = should not have been shown) and the score the AI had given before. Work out the owner's TASTE as patterns, not a list of titles:
-- What the owner hides, what they keep at 1 star, and what they lift to 2 or 3 stars. Name kinds of pieces, sources and topics, with 1-2 short example titles each.
-- Where the AI's score disagreed with the owner, write the rule that fixes it.
-- Keep lessons from the current guide that the marks still support; drop or fix the rest. If the marks are few or mixed, say what is still unclear instead of guessing.
-- Sections: 1. Hide (not worth showing)  2. 1 star  3. 2-3 stars  4. Sources and topics  5. Tricky cases  6. What changed in this version (2-4 bullets).
-- Plain text, short headings and bullets, at most 600 words. Write only the guide.`;
+You get the scoring rules, the current guide (if any) and the site owner's own marks: for each piece the stars the owner gave (HIDDEN = should not have been shown) and the score the AI had given before. Rewrite the WHOLE guide:
+- Look for the patterns behind the marks, above all where the AI's score and the owner disagree. One mark alone is not a pattern: leave it out unless several point the same way. If the marks are few or mixed, say what is still unclear instead of guessing.
+- Write each lesson as a general check for a kind of piece, with the reason behind it, so that it also helps with pieces nobody has seen yet. Never repeat what the scoring rules already say or what any good judge would do anyway.
+- A source alone never decides a score: every piece is judged by itself. Name a source only when many marks show the same thing about it, as a hint to look closer.
+- No lists of past titles, no names of single companies.
+- Keep it short. Before adding a check, see whether an existing one can be sharpened, joined with another or dropped. Drop what the marks no longer support.
+- Plain text, short bullets under three headings: Score higher than you might, Score lower than you might, Tricky or still unclear. At most 400 words. Write only the guide.`;
 async function tasteTable(db) {
   await db.run("CREATE TABLE IF NOT EXISTS reads_guide (v INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, at INTEGER, model TEXT, text TEXT, marks INTEGER, note TEXT)");
 }
@@ -564,7 +566,7 @@ export async function tasteGuide(db, t = new Date()) {
 export async function teachText(db, t = new Date()) {
   const g = await tasteGuide(db, t), rows = await teachRows(db, TEACH_RECENT, t);
   const parts = [];
-  if (g?.text) parts.push("THE SITE OWNER'S TASTE (a guide written from all their marks; follow it):\n" + g.text);
+  if (g?.text) parts.push("THE SITE OWNER'S TASTE (extra checks learned from their marks). They add to your own judgement and never replace it. The list is not complete: a piece it doesn't cover is judged by the rules above:\n" + g.text);
   if (rows.length) parts.push(examplesText(rows));
   return parts.join("\n\n");
 }
