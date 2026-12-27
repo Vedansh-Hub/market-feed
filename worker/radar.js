@@ -27,9 +27,12 @@ export const ABOUT_MAX = 4000;    // only a safety stop against a broken answer;
 // Descriptions are checked on fixed dates, the same for every company (owner, 23 Dec): the last day of each quarter, from midnight IST.
 // A reported mistake or 3 people's suggestions = also the coming night; the fixed date stays.
 export const SUG_PEOPLE = 3, QUARTERS = Object.freeze(["03-31", "06-30", "09-30", "12-31"]);
-export function lastQuarter(t) { const d = istDay(t), y = +d.slice(0, 4), q = QUARTERS.filter(x => x <= d.slice(5)).at(-1); return q ? `${y}-${q}` : `${y - 1}-12-31`; } // IST day
+// Moved once (owner, 27 Dec: a week more to read the descriptions). Same dates in docs/radar.html.
+const MOVED = { "2026-12-31": "2027-01-07" };
+const checkDays = t => { const y = +istDay(t).slice(0, 4); return [y - 1, y, y + 1].flatMap(n => QUARTERS.map(q => MOVED[`${n}-${q}`] || `${n}-${q}`)); }; // IST days
+export const lastQuarter = t => checkDays(t).filter(d => d <= istDay(t)).at(-1), nextQuarter = t => checkDays(t).find(d => d > istDay(t));
 const BODY = 600, READ_DAYS = 3;  // story text sent to the AI; how long an unmatched story is kept
-export const LEARN_FROM = "2026-12-28"; // owner: once a week, starting from Monday
+export const LEARN_FROM = "2027-01-04"; // owner: once a week, on Mondays; the first one moved from 28 Dec (27 Dec: more time to mark)
 const POLICY_URL = "https://mktflash.in/policy.json", POLICY_HI = "https://mktflash.in/policy-highlights.json";
 export const SRC = Object.freeze({ h: "Headlines", policy: "Policy", reads: "Insights", paper: "Paper", pib: "PIB", signals: "Signals" });
 export const CHANNELS = Object.freeze(["demand", "costs", "supply", "rules", "loans", "competition"]);
@@ -299,7 +302,7 @@ export async function costs(db, env, t = new Date()) {
   const slim = x => ({ usd: x.usd, n: x.n, u: x.u });
   const src = Object.fromEntries((await db.all("SELECT src, COUNT(*) AS n FROM radar_story WHERE st = 'read' AND src NOT IN ('policy', 'signals') AND day >= ? AND day < ? GROUP BY src", back(2), today)).map(r => [r.src, r.n]));
   const n = (await db.all("SELECT (SELECT COUNT(*) FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow)) AS cos, (SELECT COUNT(*) FROM radar_story WHERE src = 'policy' AND body IS NOT NULL) AS policies, (SELECT COALESCE(SUM(LENGTH(about)), 0) FROM radar_co WHERE cid IN (SELECT cid FROM radar_follow)) AS chars, (SELECT COUNT(*) FROM radar_req WHERE bid IS NOT NULL) AS open"))[0];
-  const nextQ = [today.slice(0, 4), String(+today.slice(0, 4) + 1)].flatMap(y => QUARTERS.map(q => `${y}-${q}`)).find(d => d > today), mon = istDay(new Date(monday(t).getTime() + 7 * 864e5)), start = env?.RADAR_LEARN_FROM || LEARN_FROM;
+  const nextQ = nextQuarter(t), mon = istDay(new Date(monday(t).getTime() + 7 * 864e5)), start = env?.RADAR_LEARN_FROM || LEARN_FROM;
   return { today, month, split, limit: dayMax(env), capped: await getMeta(db, "radar_capped") === today, cos: n.cos, policies: n.policies, aboutTokens: Math.round(n.chars / 4), open: n.open, perReq: PER_REQ, perCos: CO_PER_REQ, waitMin: WAIT_MAX / 60e3, nextQ, nextGuide: mon < start ? start : mon,
     sum: { today: add(td).usd, month: add(mo).usd, old: { today: slim(add(of(td, "old"))), month: slim(add(of(mo, "old"))) } }, src, base, days, price: PRICE,
     jobs: jobs(env).map(j => { const e = add(of(own, j.id)); return { ...j, today: slim(add(of(td, j.id))), month: slim(add(of(mo, j.id))), one: e.n && e.usd ? e.usd / e.n : null, runs: e.n, at: Math.max(0, ...of(own, j.id).map(r => r.at || 0)) || null }; }) };

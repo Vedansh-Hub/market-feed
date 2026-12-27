@@ -99,7 +99,7 @@ across 38 sources, newest first, with exact times in IST.
   example companies; the working page is owner-only for now
 - **Insights** (mktflash.in/mustread): the day's best analysis from 70+ feeds and whole sites; Claude Haiku
   filters, Claude Opus scores (★ to ★★★, half-price batches), Claude Sonnet writes key points; Archive search over
-  every day's picks; the owner's star/hide flags teach Opus through a nightly taste guide (from 28 Dec 2026)
+  every day's picks; the owner's star/hide flags teach Opus through a nightly taste guide (from 4 Jan 2027)
 - **Signals** (mktflash.in/signals): the economy's pulse from free government data
   (power, vehicles, GST, e-way bills, fuel, RBI, MoSPI, trade, PMI): a monthly edition with an AI headline,
   six key numbers marked Good / Bad, and a release calendar (Just out / Coming up)

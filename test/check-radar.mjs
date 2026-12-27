@@ -91,11 +91,12 @@ await run(195); ok(sentReqs.length === n1 + 1, "the two left over wait"); await 
 const m = cu.m.filter(x => x.k), [r, code] = await radarAnswer(db, {}, "mark", { cid: m[0].cid, ks: m.map(x => x.k), v: 0, why: "Too far" }, { t: at(160) });
 ok(code === 200 && r.ok && !(await radarFeed(db, {}, at(161))).events.some(e => e.id === cu.id && e.m.some(x => m.some(y => y.k === x.k && y.cid === x.cid))), "Wrong = gone from the page at once");
 ok((await radarAnswer(db, {}, "mark", { cid: 1, v: 5 }))[1] === 400, "a bad mark is refused");
-await run(200); ok(!await guideFor(db, at(200)), "no guide before Monday 28 December");
-await radarTick(db, {}, new Date("2026-12-27T18:31:00Z"), { client, getPolicy, getStocks });
-const g = await guideFor(db, new Date("2026-12-27T18:31:00Z")); ok(g?.day === "2026-12-28" && g.marks === 1, "Monday 12:01 AM IST: guide written from the marks (one per card)");
+await run(200); ok(!await guideFor(db, at(200)), "no guide the week it is marked");
+await radarTick(db, {}, new Date("2026-12-27T18:31:00Z"), { client, getPolicy, getStocks }); ok(!await guideFor(db, new Date("2026-12-27T18:31:00Z")), "nor on Monday 28 December (moved a week)");
+await radarTick(db, {}, new Date("2027-01-03T18:31:00Z"), { client, getPolicy, getStocks });
+const g = await guideFor(db, new Date("2027-01-03T18:31:00Z")); ok(g?.day === "2027-01-04" && g.marks === 1, "Monday 12:01 AM IST: guide written from the marks (one per card)");
 const w = direct.find(p => p.system.startsWith("You write a short guide")).messages[0].content; ok(/WRONG \(Too far\) \| Sunlite/.test(w), "with the owner's reason");
-const d0 = direct.length; await radarTick(db, {}, new Date("2026-12-28T10:00:00Z"), { client, getPolicy, getStocks }); await radarTick(db, {}, new Date("2027-01-03T18:35:00Z"), { client, getPolicy, getStocks });
+const d0 = direct.length; await radarTick(db, {}, new Date("2027-01-04T10:00:00Z"), { client, getPolicy, getStocks }); await radarTick(db, {}, new Date("2027-01-10T18:35:00Z"), { client, getPolicy, getStocks });
 ok(!direct.slice(d0).some(p => p.system.startsWith("You write a short guide")), "once a week, and only when there are new marks");
 // limit
 raw.prepare("INSERT INTO ai_use VALUES ('2027-01-05','Radar','claude-opus-5-5',1,1,2600000,0,0,0,0,0)").run();
@@ -136,7 +137,7 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   ok(bad > 0 && bad <= 17 * 3 && raw.prepare("SELECT COUNT(*) AS n FROM radar_rev").get().n === n0, "an unreadable answer: three tries a day at most, nothing changed");
   rev = p => msg(JSON.stringify({ about: p.messages[0].content.match(/^Present description: (.*)$/m)[1], sug: [] })); for (let i = 0; i < 4; i++) await tick(`2027-03-26T06:0${i}:00Z`);
   ok(raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter' AND st = 'same'").get().n === 17 && co(3).about === "My own words about it", "after the quarter's last day everyone is checked once; right texts stay word for word");
-  { const { lastQuarter } = await import("../worker/radar.js"), q = s => lastQuarter(new Date(s)); ok(q("2026-12-30T18:29:00Z") === "2026-09-30" && q("2026-12-30T18:31:00Z") === "2026-12-31" && q("2027-02-01T00:00:00Z") === "2026-12-31" && q("2027-04-01T00:00:00Z") === "2027-03-31" && q("2027-07-05T00:00:00Z") === "2027-06-30", "the fixed dates: last day of each quarter, from midnight IST");
+  { const { lastQuarter } = await import("../worker/radar.js"), q = s => lastQuarter(new Date(s)); ok(q("2026-12-30T18:29:00Z") === "2026-09-30" && q("2026-12-30T18:31:00Z") === "2026-09-30" && q("2027-01-06T18:29:00Z") === "2026-09-30" && q("2027-01-06T18:31:00Z") === "2027-01-07" && q("2027-02-01T00:00:00Z") === "2027-01-07" && q("2027-12-31T00:00:00Z") === "2027-12-31" && q("2027-04-01T00:00:00Z") === "2027-03-31" && q("2027-07-05T00:00:00Z") === "2027-06-30", "the fixed dates: last day of each quarter, from midnight IST");
     const n = () => raw.prepare("SELECT COUNT(*) AS n FROM radar_rev WHERE kind = 'quarter'").get().n, n1 = n(); await tick("2027-03-30T18:29:00Z"); ok(n() === n1, "nothing the evening before"); for (let i = 1; i < 5; i++) await tick(`2027-03-30T18:3${i}:00Z`); ok(n() === n1 + 17, "31 March: everyone again, though checked five days before"); }
   const long = "A whole sentence here. ".repeat(250); rev = () => msg(JSON.stringify({ about: long })); const L5 = (await A("check", { cid: 5 }))[0]; ok(L5.about.length <= 4000 && L5.about.endsWith("here."), "too long: cut at a sentence end"); rev = plain0;
 }

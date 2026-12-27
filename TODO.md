@@ -56,7 +56,7 @@ Background on everything is in CLAUDE.md; latest saved version: **v25** (26 Dec,
 - **4.11** Release system: a staging copy, releases after market close, feature switches, one-tap rollback (owner: "later")
 - ~~**4.12** Delete worker/opus-1000.js~~ ✅ removed 19 Dec (Worker code 68)
 - **4.14** (owner, when ready) Use for mktflash.com (bought 21 Dec): suggested = forward .com → .in, with the Cloudflare move (4.10)
-- **4.15** Insights: after 2-3 weeks of the nightly taste guide (first one 28 Dec IST, moved from 23 Dec), consider writing it weekly instead of daily (owner agreed to revisit)
+- **4.15** Insights: after 2-3 weeks of the nightly taste guide (first one 4 Jan IST, moved from 23 and 28 Dec), consider writing it weekly instead of daily (owner agreed to revisit)
 - **4.16** Scraping: Cloudflare Bot Fight Mode / "block AI bots" after the Cloudflare move; ~~a tighter Archive limit~~ ✅ 26 Dec: 300 requests a day per home, "are you human" after every 50 (Turnstile keys in, switched on 26 Dec)
 - **4.13** (early Jan) Compare real AI spend (/admin, Anthropic bill) with the ~$60-80/month estimate; check grouping links on busy market days
 - **4.17** Before Radar opens to paying users (owner, 22 Dec: "keep a note of this"): (a) its own database (today it shares the

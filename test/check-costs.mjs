@@ -33,7 +33,7 @@ ok(J("read").today.n === 1 && J("read").today.u === 2 && J("policy").today.n ===
 ok(near(C.sum.month, all) && near(C.jobs.reduce((n, j) => n + j.month.usd, 0) + C.sum.old.month.usd, all), "the jobs add up to the site's own meter, nothing twice");
 ok(J("read").month.n === 396 && C.sum.old.month.n === 40 && C.split === "2026-12-26", "older days: bulk = reading, the rest stays together");
 ok(C.base.days === 2 && Math.abs(C.base.read.n - 117.5) < 1e-6, "a usual day = whole days since 24 Dec, not today");
-ok(C.nextQ === "2026-12-31" && C.nextGuide === "2026-12-28" && C.cos === 17 && C.policies === 408 && C.src.h === 60, "dates and counts");
+ok(C.nextQ === "2027-01-07" && C.nextGuide === "2027-01-04" && C.cos === 17 && C.policies === 408 && C.src.h === 60, "dates and counts");
 ok(J("first").one === null && J("group").one > 0, "not run yet = no measured price");
 
 // ---- the other pages
