@@ -597,6 +597,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   Notebook, Paper, PIB, share pictures (share.js default box label), Console. No ✦, no "AI" beside it; notes in this file that
   say "AI summary" pill/label mean this one. That AI writes them is still said in the ⓘ guide and the live feed's tooltip: keep
   that. Insights "Key points", Signals "AI note" and the daily briefs keep their own labels.
+- **Our own words (27 Dec, owner, after his lawyer's first view: no exact wording of articles, summaries are fine; Worker code 204, SIDE 40):** `OWN_WORDS` (worker/ownwords.js) stands in the
+  instructions of Highlights (red + bronze), Insights' Key points and, shorter, its one-line note. NEW AI TEXT FROM A PUBLISHER'S ARTICLE = add it there too. Never ask the model to "compare before you answer": Haiku then writes its
+  self-check into the text. `sharedRun` measures the longest row of ordinary words shared with the source; test = workflow "Important AI check", models = own-words (~$0.25; compare = A, B or C for one part). Measured: single Key points sharing 8+
+  words 19% → 3%; Highlights were already close to none (lists of facts remain). Older texts were not rewritten. It is an instruction, not a guarantee. NEVER more than ~8 AI questions at once in a test: the live site shares the key's limit.
+  **Descriptions under ordinary headlines are still the publisher's own; a Haiku rewrite (`REWRITE` in test/ai-own-words.mjs) is ONLY A PREVIEW: the owner decides first.**
 - **Same-story grouping by Haiku (18 Dec, owner; Worker code 50).** worker/group.js: a new headline (seen arriving) gets
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
