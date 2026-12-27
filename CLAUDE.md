@@ -541,7 +541,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      (`screenOne`, `SCREEN_SYSTEM` = owner's definition + tag list + the owner's Important/Notable marks, `screenWithMarks`)
      answers {screen: major|notable|unsure|routine, tags}. "routine" = stored as normal with Haiku's tags, `ai.sc = 1`, NO
      Opus call (~half of all headlines); anything else goes to **Opus 5.5** (effort low, instructions = owner's definition +
-     model-written guide + owner's newest 150 marks, cached 1 hour): Important (red) / Notable (bronze) / normal, with the
+     the live feed's own algorithm: base + lessons, see "THE LIVE FEED'S ALGORITHM"; cached 1 hour): Important (red) / Notable (bronze) / normal, with the
      screen's tags. Unreadable/capped screen = the old way (Opus + separate Haiku tag call). Haiku's LAST JSON counts (it
      sometimes corrects itself). Test before publishing: 694 Opus-rated headlines, 25/25 Important + 177/179 Notable passed
      on, 49% fewer Opus calls (~$17/month), Haiku ~0.5 s; report /mnt/project-files/important-ai/haiku-screen-test.md,
@@ -555,7 +555,11 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      `OFF_RULES` run workflow "Important AI check", models = off-test (~$0.80). No reader-facing Sports / Politics tags.
   (4b, code 205: at the same moment as 4, our own line in place of the publisher's description, checked twice: see "Our own words".)
   5. **Summaries:** red → **Sonnet 5.5**, 3-5 sentences ~60-100 words; bronze → **Haiku 5.5**, 2-3 sentences.
-  6. **Importance guide:** Opus rewrites it **once a week** (hourly due-check costs nothing) or on "Rewrite now" in /admin.
+  6. **THE LIVE FEED'S ALGORITHM (owner, 27 Dec; Worker code 207, SIDE 48; worker/feedalgo.js; replaces the definition in the code + the guide the AI rewrote by itself + raw marks):** base ("a recommendation of the highest order, not a
+     strict rule, not complete") + numbered lessons, both ONLY in D1 table `algo` (repo is public: never commit or print them). A mark changes its own headline at once and is otherwise only collected. Mondays after midnight IST (first: 4 Jan 2027) Opus turns the
+     new marks into proposed changes, tries them on the marks + 40 ordinary headlines, and they WAIT in Console → Content & AI → Feed algorithm: tick, edit, approve or use none. NOTHING goes in without the owner's yes. Every version stays, "Use again" goes back.
+     Numbers are never used twice. The first look (Haiku) gets as examples only marks that went through a weekly file. No row in `algo` = the old way (`SYSTEM_OWNER`, `withExamples`). D1 down = the Rater's own copy. Which one runs: /reads/status → `feedAlgo`; Rater /status `algo`.
+     Texts travel locked: tools/algo/send.mjs. `algo` is meant for every algorithm. After a change to `WRITER`: workflow "Important AI check", models = week-test (~$0.05). ~$1.50 a month. Notes below about the weekly guide, "Rewrite now" and 150 marks in the instructions are history.
   Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, screen + tags 3,000 (shared), red summaries 80, bronze summaries 400.
   Estimated monthly cost at ~800 headlines/day (from tests, not a bill; BEFORE the code-100 screen, which halves Opus calls, ~$17 less): Opus rating ~$30-35 (less after repeats skip it),
   guide in every rating ~$6, tags ~$4, red summaries ~$2.6, bronze summaries ~$1, repeat checks ~$1, guide rewrites ~$1.
@@ -1780,6 +1784,7 @@ node test/check-page.mjs      # page + archive page scripts have no syntax error
 node test/test-parser.mjs     # RSS reader (23 checks; picture links are no longer read, review 2.5)
 node test/check-tags.mjs      # 50 real headlines → expected keyword tags; page tag list = worker/tags.js
 node test/check-rate.mjs      # Important by Opus: held until final (30 s limit), caps, owner marks win
+node --no-warnings test/check-feedalgo.mjs # live feed's algorithm + weekly file: nothing without the owner's yes; "page" = Playwright, 6 sizes
 node test/check-group.mjs     # same-story grouping: word check, round-ups/price moves, repeat check before rating, hold
 node test/check-summaries.mjs # wire summaries that repeat the headline are hidden
 node test/check-archive.mjs   # archive database (D1 code on node:sqlite) = old hub search
