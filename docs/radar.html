@@ -66,6 +66,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn:hover{background:var(--soft)}.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.btn.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}.btn.main:hover{opacity:.88}.btn[disabled]{opacity:.5;cursor:default}
 .btn.ico{width:38px;padding:0;flex:none}.btn.ico[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 .note{max-width:760px;margin:0 auto 18px;text-align:center;padding:9px 14px;border-radius:12px;background:var(--soft);font-size:14px}
+/* a rare big shock, once for every company (owner, 27 Dec): on top of all three tabs until closed */
+.shk{position:relative;margin:14px 0;padding:13px 52px 13px 18px;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;background:var(--card)}.shk b{display:block;font-size:13px;font-weight:700;color:var(--red)}.shk h2{margin:3px 0 4px;font:500 21px/1.25 Newsreader,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere}.shk h2 a{text-decoration:none}.shk h2 a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.shk p{margin:0;font-size:14.5px;line-height:1.45;color:var(--grey)}.shk .src{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px}.shk .lk{text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}.shk>.x{all:unset;cursor:pointer;position:absolute;right:6px;top:6px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--grey)}.shk>.x:hover{background:var(--soft);color:var(--ink)}.shk>.x:focus-visible{outline:2px solid var(--ink)}
 /* main tabs, then the quieter row under them: where from, and which days */
 .vt{display:flex;width:max-content;margin:0 auto;padding:5px;gap:3px;border-radius:18px;background:var(--soft)}.vt button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:14px;font-size:16px;font-weight:650;color:var(--grey);white-space:nowrap}.vt button:hover{color:var(--ink)}.vt button[aria-pressed=true]{background:light-dark(#fff,#3b3b3b);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.16)}.vt button[aria-pressed=true] svg{color:var(--red)}.vt button:focus-visible{outline:2px solid var(--ink)}.vt em.nn{background:#c0392f!important;color:#fff!important}.vt em{font:650 12px/18px Inter;padding:0 7px;border-radius:9px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--grey)}
 /* a row of choices with counts, and the small menus that open under a button */
@@ -179,6 +181,7 @@ dialog{border:0;padding:0;background:transparent;color:inherit;width:min(620px,c
       <p class="say" id="say"></p>
     </div>
     <div class="note" id="note" role="status" hidden></div>
+    <div id="shock"></div>
     <div id="view"></div>
   </main>
   <dialog id="dlg" aria-labelledby="dlgT"></dialog>
@@ -219,6 +222,13 @@ if (!window.MKTDevLocked) {
     $("#say").innerHTML = !all ? (big ? "Add the companies you follow to begin." : "No companies yet") : !big ? `<b>${n0} of ${all}</b>${n0 === 1 ? "has" : "have"} news today` : n0 ? `<b>${n0} of your ${all} companies</b> ${n0 === 1 ? "has" : "have"} something new today.` : `Nothing new for your ${all} companies today yet.`;
     const n = $("#note"), t = m.capped ? `Today's $${m.limit} is used up. New stories wait and are read after midnight.` : D.error && Date.now() - Date.parse(D.error.slice(0, 24)) < 864e5 && !(D.readAt > D.error.slice(0, 24)) ? `Radar couldn't read new stories at the last try: ${D.error.slice(25)}` : "";
     n.hidden = !t; n.textContent = t;
+  }
+
+  // A rare big shock stands once on top, not under each company (owner, 27 Dec). Closed = gone on every device, until it takes a turn (its news is an hour newer than the tap).
+  const shocks = () => { const off = +store("radarShockOff") || 0; return (D.all || []).filter(x => Date.parse(x.t) > off + (off && 36e5)); };
+  function paintShock() {
+    const el = $("#shock"), h = el.offsetHeight; el.innerHTML = shocks().map(x => { const u = safe(x.link), t = esc(x.title); return `<section class="shk"><b>Affects every company</b><h2>${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</h2><p>${esc(x.w)}</p><div class="src"><span>${esc(x.site || "")}${x.site ? " · " : ""}${when(x)}</span><button type="button" class="lk" data-a="noshock" data-id="${x.id}">Not a big shock</button></div><button type="button" class="x" data-a="shockoff" aria-label="Close" title="Close">${S(X)}</button></section>`; }).join("");
+    if (el.offsetHeight !== h) Live.size();
   }
 
   // ---- what is shown ----
@@ -480,7 +490,7 @@ if (!window.MKTDevLocked) {
     document.addEventListener("visibilitychange", () => { if (document.hidden) return; place0(); if (box) { since = performance.now(); awake(); wake(); if (B.length) { place(); } } });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && box) menu(); });
     addEventListener("resize", () => box && !(sm && st.clientWidth === W) && size()); // a phone's address bar sliding away is not a new size
-    return { show, stop, unseen, synced };
+    return { show, stop, unseen, synced, size: () => box && size() };
   })();
 
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -609,6 +619,7 @@ if (!window.MKTDevLocked) {
     shut(); const key = () => [co, src, chan, per].join(), same = view === "company" && !!$(".th") && key() === shown, y0 = scrollY; if (!same) wday = "";
     const at = same && $(".th").getBoundingClientRect().top < 0 ? [...document.querySelectorAll(".st[data-e]")].find(e => e.getBoundingClientRect().bottom > barH()) : null, was = at?.getBoundingClientRect().top; // the story being read stays where it is
     history.scrollRestoration = view === "live" ? "manual" : "auto"; // a reload on News starts at the newest story
+    paintShock();
     if (view === "live" && D.cos.length) Live.show(); else { Live.stop(); $("#view").innerHTML = V[view](); } // first: the Company view settles which company is open
     if ($(".th")) { document.fonts?.load("500 20px Newsreader").then(l => { if (l.length && !newsr) { newsr = true; layThread(); } }).catch(() => {}); layThread(); const e = at && document.querySelector(`.st[data-e="${at.dataset.e}"]`); scrollTo({ top: e ? scrollY + e.getBoundingClientRect().top - was : y0, behavior: "instant" }); shown = key(); paintDay(); seeDay(); }
     paintTop(); paintViews();
@@ -742,6 +753,8 @@ if (!window.MKTDevLocked) {
     else if (a === "co") { const nx = b.classList.contains("nx") && (b.classList.contains("l") ? ".nx.l" : ".nx.r"), up = view !== "company" || scrollY > 200; co = +id; store("radarCo", id); src = chan = "all"; showAll = {}; view = "company"; here(view); render(); if (up) scrollTo(0, 0); if (nx) $(nx)?.focus({ preventScroll: true }); }
     else if (a === "day") goDay(id);
     else if (a === "mark") { doMark(b.dataset.m, +b.dataset.v); }
+    else if (a === "shockoff") { store("radarShockOff", String(Date.now())); window.MKTSync?.now?.(); paintShock(); }
+    else if (a === "noshock") { const x = D.all.find(x => x.id === +id); D.all = D.all.filter(y => y !== x); last = ""; paintShock(); send({ ks: x.ks, cid: 0 }, 0, "Not a big shock"); toast("Taken off. The AI learns from it on Monday."); }
     else if (a === "undo") { const w = why; why = null; const x = find(w.id); x?.l.forEach(m => delete m.mark); send(w, null); render(); }
     else if (a === "why") saveWhy(b.textContent);
     else if (a === "desc") { const n = +id, o = !openD.has(n), p = b.previousElementSibling; o ? openD.add(n) : openD.delete(n); p.classList.toggle("cut", !o); b.textContent = o ? "Show less" : "Read more"; b.setAttribute("aria-expanded", o); }
@@ -782,7 +795,7 @@ if (!window.MKTDevLocked) {
   addEventListener("DOMContentLoaded", () => { // admin.js is deferred
     $("#adm").innerHTML = MKTAdmin.tag(); paintBell();
     try { const c = store("radarCopy"); if (c) { D = JSON.parse(c); last = c; render(); } } catch { D = null; last = ""; }
-    window.MKTSync?.on(e => { const c = e.changed?.settings || []; if (!c.some(k => /^radar/.test(k))) return; per = store("radarPer") || "7"; busiest = store("radarSort") === "busy"; lines = store("radarLines") !== "0"; if (!D) return; if (view === "watch" && c.includes("radarLines")) render(); if (c.includes("radarAt")) Live.synced(); if (view === "company" && (c.includes("radarPer") || c.includes("radarSort")) && !typing() && !why) { render(); load(); } });
+    window.MKTSync?.on(e => { const c = e.changed?.settings || []; if (!c.some(k => /^radar/.test(k))) return; per = store("radarPer") || "7"; busiest = store("radarSort") === "busy"; lines = store("radarLines") !== "0"; if (!D) return; if (view === "watch" && c.includes("radarLines")) render(); if (c.includes("radarAt")) Live.synced(); if (c.includes("radarShockOff")) paintShock(); if (view === "company" && (c.includes("radarPer") || c.includes("radarSort")) && !typing() && !why) { render(); load(); } });
     load(); if (bellNow() && Date.now() - +(store("radarBellAt") || 0) > 864e5) setTimeout(async () => { try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (s) { await call("bell", { sub: s.toJSON(), x: bellNow() }); store("radarBellAt", String(Date.now())); } } catch {} }, 5000); // keeps the sign-up fresh, once a day
   });
 }

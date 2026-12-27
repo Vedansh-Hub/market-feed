@@ -31,7 +31,8 @@ let batches = {}, bn = 0, sentReqs = [], broken = 0, direct = [];
 const answer = p => {
   const user = p.messages[0].content, list = [...p.system[0].text.matchAll(/^(\d+)\. (.+?) \(/gm)].map(m => m[2]), n = x => list.findIndex(y => y.startsWith(x)) + 1, m = [];
   user.split(/^Story \d+$/m).slice(1).forEach((s, i) => { if (/copper/i.test(s) && n("Sunlite")) m.push({ s: i + 1, n: n("Sunlite"), w: "Copper is its raw material", c: "costs", t: "Raw material", r: 1 }); if (/wagon/i.test(s) && n("Kalyani")) m.push({ s: i + 1, n: n("Kalyani"), w: "It casts wagon parts", c: "demand", r: 1 }); if (/afcom/i.test(s) && n("Afcom")) m.push({ s: i + 1, n: n("Afcom"), w: "Its own order", c: "self" }); });
-  return "Sure: " + JSON.stringify({ m });
+  const all = user.split(/^Story \d+$/m).slice(1).flatMap((s, i) => /asteroid/i.test(s) ? [{ s: i + 1, w: "Business stops everywhere" }] : []);
+  return "Sure: " + JSON.stringify({ m, all });
 };
 const msg = t => ({ content: [{ type: "text", text: t }] });
 const client = { batches: {
@@ -145,6 +146,25 @@ await L("2027-01-05T18:42:00Z"); ok(sentReqs.length > n2, "the next day it goes 
   radarSchemaReset(); await radarSchema(db2); radarSchemaReset(); await radarSchema(db2); raw2.exec("INSERT INTO radar_co (name, nk, about, at) VALUES ('New', 'new', 'Makes new things', 'x')");
   ok(raw2.prepare("SELECT checked, rtry FROM radar_co").all().length === 2, "the old database gets the new columns");
 }
+{ // a rare big shock: once for everyone, first news and turns only; the AI is told what was shown; "not a big shock" takes it off
+  const { readShocks, readParams, notify, shocksShown } = await import("../worker/radar.js"), { EXAM, RULES, RULES_V, CHANGES } = await import("../worker/radar-rules.js");
+  ok(RADAR_SYSTEM.includes(RULES) && [...Array(13)].every((_, i) => RULES.includes(`\n${i + 1}. `)) && CHANGES[0][1] === RULES_V, "all 13 rules are in the instructions, the list of changes is up to date");
+  { const ids = new Set(EXAM.companies.map(c => c[0])), own = [...RADAR_SEED.map(c => c.name)]; ok(EXAM.stories.every(s => [...s.must, ...(s.may || [])].every(x => ids.has(x))) && !own.some(n => JSON.stringify(EXAM).includes(n)), "the exam names only its own made-up companies"); }
+  const a = '{"m":[],"all":[{"s":1,"w":"All shops shut"},{"s":2,"w":"old rule"},{"s":9,"w":"x"},{"s":3}]}'; ok(JSON.stringify(readShocks(a, ["h:1", "policy:2", "h:3"])) === '[{"k":"h:1","w":"All shops shut"}]' && !readShocks('{"m":[]}', ["h:1"]).length && readMatches(a, ["h:1"], [1]).length === 0, "read from the answer; only news can be one");
+  const T1 = Date.parse("2027-04-10T06:00:00Z"), D = m => new Date(T1 + m * 60e3), put = (k, m, title, ev) => { raw.prepare("INSERT INTO radar_story (k, src, day, t, title, site, link, st, ev) VALUES (?, 'h', '2027-04-10', ?, ?, 'ET', 'https://x.in/s', 'read', ?)").run(k, D(m).toISOString(), title, ev); raw.prepare("INSERT INTO radar_match (k, cid, w, c, r, at) VALUES (?, 0, 'Everything shuts', 'all', 2, 'x')").run(k); }, rung = async m => { const l = []; await notify(db, async x => l.push(...x), D(m)); return l; };
+  put("h:s1", 0, "Lockdown from midnight", 9001); put("h:s2", 20, "Country to shut down", 9001); let r = await rung(30);
+  ok(r.length === 1 && r[0].name === "Affects every company" && r[0].a === 1 && !(await rung(31)).length, "the bell rings once for it");
+  const F1 = await radarFeed(db, {}, D(40)); ok(F1.all.length === 1 && F1.all[0].title === "Country to shut down" && F1.all[0].ks.length === 2 && !F1.events.some(e => e.id === 9001), "the page gets it once, on no company");
+  const sh = await shocksShown(db, D(60)), p1 = readParams([{ src: "h", title: "x" }], [{ name: "A", about: "b" }], "", undefined, sh), p0 = readParams([{ src: "h", title: "x" }], [{ name: "A", about: "b" }]); ok(sh.length === 2 && p1.messages[0].content.startsWith("Shocks readers have already been shown:\n- 2027-04-10: Lockdown") && p1.system[0].text === p0.system[0].text && p0.messages[0].content.startsWith("Story 1"), "the AI is told what was shown, outside the remembered part");
+  put("h:s3", 600, "Lockdown extended", 9001); ok((await rung(610)).length === 1 && (await radarFeed(db, {}, D(620))).all[0].title === "Lockdown extended", "a turn rings again and takes its place");
+  ok(!(await radarFeed(db, {}, D(620 + 4 * 1440))).all.length, "after three days it is gone");
+  ok((await radarAnswer(db, {}, "mark", { cid: 0, ks: ["h:s3"], v: 0, why: "Not a big shock" }, { t: D(630) }))[1] === 200 && (await radarAnswer(db, {}, "mark", { ks: ["h:s3"], v: 0 }))[1] === 400, "it can be marked wrong"); put("h:s4", 640, "Lockdown again", 9001);
+  ok(!(await radarFeed(db, {}, D(650))).all.length && !(await rung(650)).length, "then nothing more of it shows or rings");
+  raw.prepare("INSERT INTO items VALUES ('as', '2027-04-11T09:00:00Z', ?, '')").run(JSON.stringify({ title: "Asteroid strikes central India", seen: "2027-04-11T09:00:00Z", site: "ET", link: "https://x.in/as" }));
+  for (const m of ["09:11", "09:51", "09:52", "09:54"]) await radarTick(db, { RADAR_DAY_USD: "99" }, new Date(`2027-04-11T${m}:00Z`), { client, getPolicy, getStocks, send: async l => bell.push(l) });
+  const F9 = await radarFeed(db, {}, new Date("2027-04-11T09:55:00Z")); ok(F9.all.length === 1 && F9.all[0].w === "Business stops everywhere" && bell.flat().filter(x => /Asteroid/.test(x.title)).length === 1, "the whole way: story, AI, card and bell");
+  const seen = []; await radarTick(db, { RADAR_DAY_USD: "99" }, new Date("2027-04-11T18:31:00Z"), { getPolicy, getStocks, client: { ...client, messages: { create: async p => { if (p.system.startsWith("You write a short guide")) seen.push(p.messages[0].content); return client.messages.create(p); } } } }); ok(seen.some(x => /WRONG \(Not a big shock\) \| Every company/.test(x)), "and the weekly guide learns from it");
+  raw.exec("DELETE FROM radar_match WHERE cid = 0; DELETE FROM radar_story WHERE ev = 9001"); }
 const wi = await radarAnswer(db, {}, "whatif", { text: "copper doubles" }, { client, t: at(300) }); ok(wi[0].m?.[0]?.cid, "What if");
 await radarAnswer(db, {}, "remove", { cid: 1 }); ok((await radarFeed(db, {}, at(300))).cos.length === 16, "remove a company");
 { // companies are picked from the list
