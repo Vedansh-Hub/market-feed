@@ -28,7 +28,7 @@ const SUMMARY_MAX = 80;   // article summaries a day (only red "Important" headl
 const GROUP_MAX = 1500;   // same-story checks a day by Haiku (~400 a day; worker/group.js)
 const USED_V = 2;        // raise to restart today's summary counts once (see the Rater constructor)
 const LINE_MAX = 4000;    // headlines a day that get our own line in place of the publisher's description (~1,300 on a weekday; owner, 27 Dec)
-const SEARCH_MAX = 60;   // summaries written from a web search a day (~$0.01-0.02 each; 200 until 20 Dec, owner: "50-60 max")
+const SEARCH_MAX = 200;  // headlines a day whose summary may come from a web search (1 cent a search, at most 2 each; 60 from 20 to 27 Dec; owner, 27 Dec: 200)
 const SHORT_MAX = 400;    // short Notable summaries a day by Haiku (~150 a day; owner, 18 Dec)
 export const SUMMARY_MODEL = "claude-sonnet-5-5"; // red summaries (owner, 18 Dec: Sonnet, same detailed 3-5 sentences; Opus still rates)
 export const SHORT_MODEL = "claude-haiku-5-5"; // Notable summaries: Haiku (tested: same quality for this job, ~$1/month)
@@ -510,7 +510,10 @@ export function articleText(html) {
   if (best.length < 500) { const t = pageData(html); if (t.length > best.length) best = t; }
   return best.slice(0, 15000);
 }
-function pageData(html) {
+// Never on a page that says the story is for subscribers: its data can hold text a visitor isn't shown.
+const LOCKED = /"isAccessibleForFree"\s*:\s*"?false|subscribe to (read|continue)|subscribers? only|subscriber-only|to continue reading|already a subscriber|unlock this (article|story)|this (article|story) is for (paid )?subscribers/i;
+export function pageData(html) {
+  if (LOCKED.test(html)) return "";
   const raw = html.match(/<script\b[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i)?.[1];
   if (!raw) return "";
   let top = "";

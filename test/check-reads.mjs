@@ -78,6 +78,13 @@ ok(fr.pay === "free" && fr.words > 300 && fr.text.length === 1500, `JSON-LD true
 ok(articleCheck(200, longP).pay === "free", "long text, no marks = free");
 ok(articleCheck(200, `<p>${"Teaser paragraph of the article, a few lines only. ".repeat(4)}</p><div>Subscribe to read the full story</div>`).pay === "paid", "lock words + short = paid");
 ok(articleCheck(200, `<p>${"Teaser paragraph of the article, a few lines only. ".repeat(4)}</p>`).pay === null, "short, no marks = unclear");
+{ // ET's sector sites: no paragraphs, the story only in the page's data; a page for subscribers is left alone
+  const story = "<div>Battery storage bids came in below cost in most projects, the study found.</div> ".repeat(50);
+  const et = (extra = "") => `${extra}<div>Menu</div><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { data: { body: story } } } })}</script>`;
+  const a = articleCheck(200, et());
+  ok(a.pay === "free" && a.text.startsWith("Battery storage") && a.words > 300, "ET sector page: story read from the page's data");
+  ok(articleCheck(200, et('<script>{"isAccessibleForFree":false}</script>')).text === "" && articleCheck(200, et("<div>Subscribe to read the full story</div>")).text === "", "a locked page's data is never read");
+}
 ok(articleCheck(200, `<script>{"articleBody": "Line one of the body.\\nLine two ${"more words ".repeat(400)}"}</script>`).pay === "free", "articleBody read");
 
 // 6. Score → stars (owner: 6-6.9 = 1 star, 7-7.9 = 2, 8+ = 3, below 6 hidden).
