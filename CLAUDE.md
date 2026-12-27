@@ -1280,6 +1280,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   logos" workflow (tools/fetch-icons-hd.py + tools/icon-sites-hd.json, report + contact sheet in tools/logos-hd/). BL, The Hindu,
   ET, McKinsey were enlarged by hand (sites only offer ~57 px); RBI = the old 64 px icon enlarged (site blocks GitHub).
   Test: test/check-reads.mjs (in deploy-worker.yml). No What's new line yet (ask the owner).
+  **Second look on the whole article (owner, 27 Dec: "yes first one"; SIDE 44):** the first score still comes from the opening (~1,200 characters). A FREE piece (`pay` "free") that gets `WHOLE_FROM` 5.5+
+  isn't shown yet: its whole text (≤20,000 characters) goes to Opus in a second batch (states `whole` → `whole2` → `batch`; `prepWhole`, `submitWhole`, `applyWhole`) and THAT score counts, up or down. Usually ~10 min later. Paywalled pieces: opening only.
+  No answer in 3 h, text unreadable, or the day's limit (`WHOLE_DAY_MAX` 200, row in Limits) used up = the first score stands. Key points use the text already fetched. Var READS_WHOLE="0" = off. Test (60 pieces, $0.42; workflow "Important AI check",
+  models = reads-whole-test): stars changed on 12 (9 up, 3 down), the same opening scored twice: 1 of 30. Est. ~$9 a month (AI costs → Insights → "Stars, second look").
   **Down To Earth (owner, 23 Dec; Insights only, not the live feed):** read from its news sitemap (downtoearth.org.in/news_sitemap.xml, last
   2-3 days, ~8 a day), because its RSS (/feed forwards to /stories.rss) holds only the newest 0-2 stories. Strict Haiku title check
   (`sift`); its "Daily weather tracker" and "Simply Put:" cartoons are skip rules. Group "Energy, mining, defence".

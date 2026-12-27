@@ -26,6 +26,12 @@ export const BULLET_MODEL = "claude-sonnet-5-5";
 export const SIFT_DAY_MAX = 2000;  // Haiku calls a day (≤40 titles each ≈ 80,000 titles; owner: "limit not necessary, I will add 100s of sources"; only a runaway guard)
 const SIFT_SIZE = 40;       // titles per Haiku call
 export const BULLET_DAY_MAX = 250; // Sonnet key-point sets a day
+// The second look (owner, 27 Dec): a FREE piece whose opening scores WHOLE_FROM or more is scored again on its whole text,
+// and that score counts. Test: 12 of 60 pieces got other stars, all with an opening of 5.6+ (test/ai-reads-whole-test.mjs).
+export const WHOLE_FROM = 5.5;
+export const WHOLE_DAY_MAX = 200;  // second looks a day (≈ $0.0046 each, ~60-80 on a weekday)
+const WHOLE_CHARS = 20000;  // of the article, as in the test
+const WHOLE_WAIT_H = 3;     // no answer by then = the opening's score stands
 const PREP_PER_RUN = 6;     // article pages opened a minute (paywall check, opening text) before the batch
 const BATCH_MAX = 100;      // requests per batch
 const MAX_AGE_DAYS = 3;     // pieces older than this when first seen are stored but never rated
@@ -427,8 +433,9 @@ export function bodyOf(html) {
   return clean(body);
 }
 // For the key points: the whole text (≤12,000 characters ≈ 2,500 words). "" when the page can't be read.
-export async function fetchArticleText(link) {
-  try { const r = await get(link); return r.ok ? bodyOf(r.text).slice(0, 12000) : ""; } catch { return ""; }
+const POINTS_CHARS = 12000;
+export async function fetchArticleText(link, max = POINTS_CHARS) {
+  try { const r = await get(link); return r.ok ? bodyOf(r.text).slice(0, max) : ""; } catch { return ""; }
 }
 // ---- the paywall check (the article's own page, opened once) -------------------------------------------------
 // → { pay: "free" | "paid" | null, text (the article's opening, ≤1,500 chars), words (null if unknown) }
@@ -601,7 +608,8 @@ export async function tasteAnswer(db, v = 0) {
 export function scoreParams(piece, shownToday = [], model = READS_MODEL, examples = "") {
   const lines = [`Source: ${piece.site}`, `Title: ${piece.title}`];
   if (piece.descr) lines.push(`Description: ${piece.descr}`);
-  if (piece.text) lines.push(`Opening of the article: ${piece.text.slice(0, 1200)}`);
+  if (piece.whole) lines.push(`The whole article: ${piece.whole}`);
+  else if (piece.text) lines.push(`Opening of the article: ${piece.text.slice(0, 1200)}`);
   if (shownToday.length) lines.push("", "Already shown today:", ...shownToday.slice(0, 30).map(t => `- ${t}`));
   return {
     model, max_tokens: 1500, output_config: { effort: "low" },
@@ -815,6 +823,76 @@ export async function submitScores(db, client, opts = {}) {
   return rows.length;
 }
 
+// 2c. The second look, on the whole text: free pieces whose opening did well (state "whole", see applyScores).
+// ai.s1 = { s, at }: the opening's score and when. Whatever goes wrong here, that score stands: no piece gets lost.
+const settle = async (db, rows, t, c, by = {}) => { // rows [{ id, ai, txt }] → done; by[id] = the whole text's score, if there is one
+  const sets = [];
+  let shownId = null;
+  for (const r of rows) {
+    const { s1, ...ai } = r.ai ? JSON.parse(r.ai) : {}, got = by[r.id];
+    const score = got ? got.score : s1?.s ?? 0;
+    if (got) { delete ai.w; delete ai.t; if (got.w) ai.w = got.w; if (got.t) ai.t = got.t; }
+    // The text is already here: a starred piece's key points are written from it, without opening the page again.
+    const keep = got && score >= c[0] && r.txt?.length >= 800 ? r.txt.slice(0, POINTS_CHARS) : null;
+    sets.push(["UPDATE reads SET state = 'done', why = NULL, score = ?, ai = ?, txt = NULL, bst = COALESCE(?, bst), full = COALESCE(?, full) WHERE id = ?", [score, JSON.stringify(ai), keep ? "ready" : null, keep, r.id]]);
+    if (score >= c[0]) shownId = r.id;
+  }
+  if (!sets.length) return 0;
+  await db.batch(sets);
+  await setMeta(db, "reads_last_rated", t.toISOString());
+  if (shownId) await setMeta(db, "reads_last_shown", `${t.toISOString()}|${shownId}`);
+  return sets.length;
+};
+// Every minute: fetch the waiting ones' whole text. off = the switch READS_WHOLE="0": what waits gets its first score.
+export async function prepWhole(db, opts = {}) {
+  const { t = new Date(), c = [6, 7, 8], n = PREP_PER_RUN, text = fetchArticleText, off = false } = opts;
+  const late = new Date(t.getTime() - WHOLE_WAIT_H * 3600e3).toISOString();
+  await settle(db, await db.all("SELECT id, ai FROM reads WHERE state IN ('whole', 'whole2') AND (? OR json_extract(ai, '$.s1.at') < ?) LIMIT 100", off ? 1 : 0, late), t, c);
+  if (off) return 0;
+  const rows = await db.all("SELECT id, link, ai, txt FROM reads WHERE state = 'whole' ORDER BY published DESC LIMIT ?", n);
+  for (const r of rows) {
+    const full = await text(r.link, WHOLE_CHARS);
+    if (full.length > 1200) await db.batch([["UPDATE reads SET state = 'whole2', txt = ? WHERE id = ?", [full, r.id]]]);
+    else await settle(db, [r], t, c); // nothing more to read than Opus already saw
+  }
+  return rows.length;
+}
+// Every 5 minutes: those go to Opus as one batch, with their own day's limit; used up = the first score stands.
+export async function submitWhole(db, client, opts = {}) {
+  const { t = new Date(), model = READS_MODEL, c = [6, 7, 8], dayMax = WHOLE_DAY_MAX } = opts;
+  const key = `reads_whole_${istDay(t)}`, used = +(await getMeta(db, key)) || 0;
+  const rows = await db.all("SELECT id, site, title, descr, txt, ai FROM reads WHERE state = 'whole2' ORDER BY published DESC LIMIT ?", BATCH_MAX);
+  if (!rows.length) return 0;
+  const go = rows.slice(0, Math.max(0, dayMax - used)), rest = rows.slice(go.length);
+  if (rest.length) await settle(db, rest, t, c);
+  if (!go.length) return 0;
+  const since = new Date(t.getTime() - 24 * 3600e3).toISOString();
+  const shown = (await db.all(`SELECT title FROM reads WHERE state = 'done' AND ${SHOWN} AND seen >= ? ORDER BY score DESC LIMIT 30`, c[0], since)).map(x => x.title);
+  const ex = opts.teach ? await teachText(db, t) : "";
+  let b;
+  try { b = await client.batches.create(go.map(r => ({ custom_id: "w_" + r.id, params: scoreParams({ ...r, whole: r.txt }, shown.filter(x => x !== r.title), model, ex) }))); }
+  catch (e) { await setMeta(db, "reads_ai_error", `${t.toISOString()} whole batch: ${e.message.slice(0, 140)}`); return 0; }
+  const list = await openBatches(db);
+  list.push({ id: b.id, k: "w", at: t.toISOString(), n: go.length });
+  await db.batch([
+    ...go.map(r => ["UPDATE reads SET state = 'batch', why = ? WHERE id = ?", [b.id, r.id]]),
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", ["reads_batches", JSON.stringify(list)]],
+    ["INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", [key, String(used + go.length)]],
+  ]);
+  return go.length;
+}
+async function applyWhole(db, batchId, got, t, c) {
+  const rows = await db.all("SELECT id, ai, txt FROM reads WHERE state = 'batch' AND why = ?", batchId), by = {};
+  for (const r of rows) {
+    const res = got.get("w_" + r.id), msg = res?.type === "succeeded" && res.message.stop_reason !== "refusal" ? res.message : null;
+    const sc = msg && readScore(textOf(msg));
+    if (sc) by[r.id] = sc;
+  }
+  const missed = rows.length - Object.keys(by).length;
+  if (missed) await setMeta(db, "reads_ai_error", `${t.toISOString()} ${missed} whole-article answers missing: the opening's score stands`);
+  return settle(db, rows, t, c, by);
+}
+
 // 3. Key points (owner, 20 Dec: "bullet points for all" starred pieces): Sonnet reads the whole article.
 export const BULLETS_SYSTEM = `You write the key points of an article for the "Insights" page of MKT FLASH, read by Indian investors.
 From the article text, write 3 to 5 bullet points with its most important insights: the core argument, the key numbers or findings, what it means, and what to watch next. Each point is one plain sentence of at most 28 words. Use only what the article says (never add outside facts or your own opinion). No hype. Never write "the article", "the author", "the writer", "the preview" or "the piece".
@@ -877,7 +955,7 @@ export async function submitPoints(db, client, opts = {}) {
 // 4. Every 2 minutes: ask about open batches; a finished one's answers are applied (the stars show up then).
 // A request that failed goes back to waiting (3 tries); a batch still open after 26 h is given up and re-queued.
 export async function pollBatches(db, client, opts = {}) {
-  const { t = new Date(), c = [6, 7, 8] } = opts;
+  const { t = new Date(), c = [6, 7, 8], whole = false } = opts;
   const list = await openBatches(db);
   if (!list.length) return { open: 0, applied: 0 };
   const keep = [];
@@ -893,14 +971,14 @@ export async function pollBatches(db, client, opts = {}) {
       try { text = await client.batches.results(info.results_url); } catch (e) { keep.push(bt); await setMeta(db, "reads_ai_error", `${t.toISOString()} batch results: ${e.message.slice(0, 140)}`); continue; }
       for (const line of text.split("\n")) { if (!line.trim()) continue; try { const x = JSON.parse(line); got.set(x.custom_id, x.result); } catch {} }
     }
-    applied += await (bt.k === "b" ? applyPoints(db, bt.id, got, t) : applyScores(db, bt.id, got, t, c));
+    applied += await (bt.k === "b" ? applyPoints(db, bt.id, got, t) : bt.k === "w" ? applyWhole(db, bt.id, got, t, c) : applyScores(db, bt.id, got, t, c, whole));
     await setMeta(db, "reads_last_batch", `${t.toISOString()} ${bt.k} ${bt.n} ${info.processing_status}`);
   }
   await setMeta(db, "reads_batches", JSON.stringify(keep));
   return { open: keep.length, applied };
 }
-async function applyScores(db, batchId, got, t, c) {
-  const rows = await db.all("SELECT id, ai FROM reads WHERE state = 'batch' AND why = ?", batchId);
+async function applyScores(db, batchId, got, t, c, whole) {
+  const rows = await db.all("SELECT id, ai, pay, link FROM reads WHERE state = 'batch' AND why = ?", batchId);
   const sets = [];
   let done = 0, shownId = null, err = "";
   for (const r of rows) {
@@ -915,6 +993,10 @@ async function applyScores(db, batchId, got, t, c) {
     const old = r.ai ? JSON.parse(r.ai) : {};
     const w = old.aw || old.fw;
     const ai = { ...(sc.w ? { w: sc.w } : {}), ...(sc.t ? { t: sc.t } : {}), ...(w ? { m: Math.max(1, Math.round(w / 230)) } : {}) };
+    if (whole && r.pay === "free" && sc.score >= WHOLE_FROM && !isGnews(r.link)) { // not shown yet: the whole text decides
+      sets.push(["UPDATE reads SET state = 'whole', why = NULL, ai = ?, txt = NULL WHERE id = ?", [JSON.stringify({ ...ai, s1: { s: sc.score, at: t.toISOString() } }), r.id]]);
+      continue;
+    }
     sets.push(["UPDATE reads SET state = 'done', why = NULL, score = ?, ai = ?, txt = NULL WHERE id = ?", [sc.score, JSON.stringify(ai), r.id]]);
     done++;
     if (sc.score >= c[0]) shownId = r.id;
@@ -1161,13 +1243,16 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
     return log;
   }
   try {
+    const whole = env.READS_WHOLE !== "0";
     log.prepped = await prepPending(db, { t, check });
     if (m % 10 === 4) log.batched = await submitScores(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_DAY_MAX || RATE_DAY_MAX, teach: teachOn });
     if (env.READS_POINTS !== "0") {
       log.points = await prepPoints(db, { t, c, text: opts.text || fetchArticleText });
       if (m % 10 === 9) log.pointsBatched = await submitPoints(db, client, { t, model: env.READS_POINTS_MODEL || BULLET_MODEL, dayMax: +env.READS_POINTS_MAX || BULLET_DAY_MAX });
     }
-    if (m % 2 === 0) log.polled = await pollBatches(db, client, { t, c });
+    if (m % 2 === 0) log.polled = await pollBatches(db, client, { t, c, whole });
+    log.whole = await prepWhole(db, { t, c, text: opts.text || fetchArticleText, off: !whole });
+    if (whole && m % 5 === 4) log.wholeBatched = await submitWhole(db, client, { t, model: env.READS_MODEL || READS_MODEL, c, dayMax: +env.READS_WHOLE_MAX || WHOLE_DAY_MAX, teach: teachOn });
   } catch (e) { log.aiError = e.message.slice(0, 160); }
   return log;
 }
@@ -1211,7 +1296,7 @@ export async function readsAnswer(db, params, env = {}) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(want || "") ? want : days[0]?.[0] || istDay(new Date());
   const items = (await db.all(`SELECT id, site, title, link, published, pay, score, own, ai, bul, bst, au FROM reads WHERE day = ? AND state = 'done' AND ${SHOWN} ORDER BY COALESCE(own, 0) DESC, score DESC, published DESC LIMIT 150`, day, c[0]))
     .map(r => pickOut(r, c)).sort((a, b) => b.stars - a.stars || b.score - a.score).slice(0, 100);
-  const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch')"))[0]?.n || 0;
+  const waiting = (await db.all("SELECT COUNT(*) AS n FROM reads WHERE state IN ('sift', 'siftl', 'new', 'ready', 'batch', 'whole', 'whole2')"))[0]?.n || 0;
   return { day, today: istDay(new Date()), items, days, cut: c, waiting, sources: allSources().length, feeds: READ_FEEDS.length + SWEEP_SITES.length + SEARCH_SOURCES.length, updated: await getMeta(db, "reads_last_rated") };
 }
 // Search (owner, 21 Dec: "no search for previous articles on Insights"): every SHOWN pick of every day whose title,
@@ -1264,6 +1349,6 @@ export async function readsStatus(db, params, full = true) {
   const recent = (await db.all("SELECT score, site, title FROM reads WHERE state = 'done' ORDER BY rowid DESC LIMIT 40")).map(r => [r.score, r.site, r.title.slice(0, 90)]);
   const points = (await db.all("SELECT CASE WHEN bst LIKE 'b:%' THEN 'batch' ELSE bst END AS s, COUNT(*) AS n FROM reads WHERE bst IS NOT NULL GROUP BY s")).reduce((o, r) => (o[r.s] = r.n, o), {});
   const why = (await db.all("SELECT why, COUNT(*) AS n FROM reads WHERE state = 'skip' AND seen >= ? GROUP BY why", new Date(Date.now() - 864e5).toISOString())).reduce((o, r) => (o[r.why || "-"] = r.n, o), {});
-  const kept = (await db.all("SELECT site, title FROM reads WHERE why IS NOT 'feed' AND site IN (" + SWEEP_SITES.map(() => "?").join(",") + ") AND state IN ('new', 'ready', 'batch', 'done') ORDER BY rowid DESC LIMIT 15", ...SWEEP_SITES.map(x => x.site))).map(r => [r.site, r.title.slice(0, 90)]);
+  const kept = (await db.all("SELECT site, title FROM reads WHERE why IS NOT 'feed' AND site IN (" + SWEEP_SITES.map(() => "?").join(",") + ") AND state IN ('new', 'ready', 'batch', 'whole', 'whole2', 'done') ORDER BY rowid DESC LIMIT 15", ...SWEEP_SITES.map(x => x.site))).map(r => [r.site, r.title.slice(0, 90)]);
   return { ...n, shown, points, skipped24h: why, ...m, recent, sweepKept: kept };
 }

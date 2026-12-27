@@ -2,7 +2,7 @@
 // the timer (one feed a minute), the daily cost cap and the page's question. Node's built-in SQLite, no network.
 //   node test/check-reads.mjs
 import { DatabaseSync } from "node:sqlite";
-import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, SIFT_LENIENT, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, siteStart, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
+import { parseSweep, siftPending, readSift, prepPending, submitScores, pollBatches, prepPoints, submitPoints, prepWhole, submitWhole, WHOLE_FROM, READS_V, readPoints, feedCacheReset, SWEEP_SITES, allSources, SIFT_SYSTEM, SIFT_LENIENT, BULLETS_SYSTEM, parseReads, readId, skipTitle, saveReads, siteStart, articleCheck, readScore, starsOf, cuts, ratePending, readsTick, readsAnswer, readsStatus, readsSchemaReset, READ_FEEDS, READS_SYSTEM, istDay, parsePage, readSearchList, searchSource } from "../worker/mustread.js";
 
 let fails = 0, n = 0;
 const ok = (c, what) => { n++; if (!c) { fails++; console.log("FAIL", what); } };
@@ -425,6 +425,54 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   ok(BULLETS_SYSTEM.includes((await import("../worker/ownwords.js")).OWN_WORDS) && /in your own words, never a phrase copied/.test(READS_SYSTEM), "key points and the one-line note: never the publisher's wording");
   const stt = await readsStatus(db);
   ok(stt.points.done === 1 && stt.points.prev === 1, "status counts key points: " + JSON.stringify(stt.points));
+}
+
+// 10b. The second look: a free piece whose opening does well is scored again on the whole article (owner, 27 Dec).
+{
+  readsSchemaReset();
+  const raw = new DatabaseSync(":memory:"); raw.exec("CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT)");
+  const db = { run: async (q, ...p) => { raw.prepare(q).run(...p); }, all: async (q, ...p) => raw.prepare(q).all(...p), batch: async l => { for (const [q, p] of l) raw.prepare(q).run(...p); } };
+  await readsStatus(db);
+  const at = m => new Date(Date.parse("2026-12-20T07:04:00Z") + m * 60e3), long = "Whole text of the article. ".repeat(900);
+  let sent = [], say = {}, broken = false;
+  const ai = { messages: { create: async () => { throw new Error("no direct calls"); } }, batches: {
+    create: async reqs => { if (broken) throw new Error("down"); sent.push(reqs); return { id: "msgbatch_" + sent.length }; },
+    get: async id => ({ processing_status: "ended", results_url: id }),
+    results: async id => sent[+id.split("_")[1] - 1].map(r => { const s = say[r.custom_id]; return JSON.stringify({ custom_id: r.custom_id, result: s == null ? { type: "errored", error: {} } : { type: "succeeded", message: { content: [{ type: "text", text: JSON.stringify({ score: s, why: "Note " + r.custom_id[0], topic: "Power" }) }] } } }); }).join("\n") } };
+  const add = (id, pay, first) => { raw.prepare("INSERT INTO reads (id, site, title, link, day, published, seen, state, pay, txt, ai, tries) VALUES (?, 'Finshots', ?, ?, '2026-12-20', '2026-12-20T05:00:00Z', '2026-12-20T05:00:00Z', 'ready', ?, 'Opening.', '{\"aw\":1150}', 0)").run(id, "Piece " + id, "https://finshots.in/" + id, pay); say["s_" + id] = first; };
+  const row = id => { const r = raw.prepare("SELECT * FROM reads WHERE id = ?").get(id); return { ...r, ai: JSON.parse(r.ai) }; };
+  const first = async m => { await submitScores(db, ai, { t: at(m) }); await pollBatches(db, ai, { t: at(m + 2), whole: true }); };
+  const text = async () => long;
+  add("up", "free", 6.8); add("down", "free", 6.2); add("hid", "free", 5.6); add("low", "free", WHOLE_FROM - 0.1); add("paid", "paid", 7.1); add("unsure", null, 6.4); add("fails", "free", 7.2);
+  await first(0);
+  ok(["up", "down", "hid", "fails"].every(i => row(i).state === "whole" && row(i).score == null) && ["low", "paid", "unsure"].every(i => row(i).state === "done"), "second look: only free pieces with 5.5+ on the opening wait for it");
+  const page = async () => (await readsAnswer(db, new URLSearchParams("d=2026-12-20"), {})).items;
+  ok((await page()).length === 2, "a piece waiting for its second look isn't on the page yet");
+  let asked = null; await prepWhole(db, { t: at(3), text: async (l, n) => { asked = n; return long.slice(0, n); } });
+  ok(asked === 20000 && row("up").state === "whole2" && row("up").txt.length === 20000, "whole text fetched, 20,000 characters at most");
+  Object.assign(say, { w_up: 7.4, w_down: 5.4, w_hid: 6.3, w_fails: null });
+  ok(await submitWhole(db, ai, { t: at(5) }) === 4 && sent[1].every(r => /^w_/.test(r.custom_id) && r.params.messages[0].content.includes("The whole article: Whole text") && !r.params.messages[0].content.includes("Opening of the article")), "one batch, with the whole article in place of the opening");
+  await pollBatches(db, ai, { t: at(8), whole: true });
+  ok(row("up").score === 7.4 && row("up").ai.w === "Note w" && row("up").ai.m === 5 && !row("up").ai.s1 && row("hid").score === 6.3 && row("down").score === 5.4 && !row("down").ai.w, "the whole article's score counts, up and down");
+  ok(row("fails").state === "done" && row("fails").score === 7.2 && row("fails").ai.w === "Note s", "no answer the second time: the first score stands");
+  ok(row("up").bst === "ready" && row("up").full.length === 12000 && row("down").bst === null && row("down").full === null && row("fails").bst === null, "key points use the text already fetched, only for starred pieces");
+  ok((await page()).map(i => i.stars).join() === "2,2,2,1,1", "the page shows the final stars");
+  add("short", "free", 6.6); add("late", "free", 6.7); await first(20);
+  await prepWhole(db, { t: at(23), text: async l => l.endsWith("short") ? "Too little." : long });
+  ok(row("short").state === "done" && row("short").score === 6.6, "nothing more to read: the first score stands");
+  broken = true; await submitWhole(db, ai, { t: at(25) }); broken = false;
+  ok(row("late").state === "whole2", "the AI can't be reached: tried again"); await prepWhole(db, { t: at(240), text });
+  ok(row("late").state === "done" && row("late").score === 6.7, "still nothing after 3 hours: the first score stands");
+  add("c1", "free", 6.6); add("c2", "free", 6.6); await first(250); await prepWhole(db, { t: at(253), text }); say.w_c1 = say.w_c2 = 7;
+  ok(await submitWhole(db, ai, { t: at(255), dayMax: 5 }) === 1 && [row("c1"), row("c2")].filter(r => r.state === "done" && r.score === 6.6).length === 1, "the day's limit: beyond it the first score stands");
+  await pollBatches(db, ai, { t: at(258), whole: true });
+  add("off", "free", 6.6); await first(260); await prepWhole(db, { t: at(263), text, off: true });
+  ok(row("off").state === "done" && row("off").score === 6.6, "switched off: waiting pieces get their first score");
+  // The timer itself, minute by minute: from an opened article to its final stars.
+  raw.prepare("INSERT INTO meta (k, v) VALUES ('reads_v', ?)").run(String(READS_V));
+  add("tick", "free", 6.5); say.w_tick = 7.8; let mins = null;
+  for (let m = 1440; m < 1470 && mins == null; m++) { await readsTick(db, {}, at(m), { client: ai, fetch: async () => { throw new Error("no network"); }, sweep: [], text, check: async () => ({ pay: null, text: "" }) }); if (row("tick").state === "done") mins = m - 1440; }
+  ok(mins != null && mins <= 12 && row("tick").score === 7.8, `the minute timer does it all: ${mins} minutes from the first batch to the final stars`);
 }
 
 // 11. The page's Sources list names exactly the Worker's sources (docs/mustread.html GROUPS).

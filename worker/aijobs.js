@@ -26,6 +26,7 @@ export const PAGES = env => [
     { id: "guide", model: env.AI_MODEL || MODEL, est: 0.2 } ] },
   { id: "insights", page: "Insights", from: "2026-12-22", was: (m, b) => b ? /sonnet/.test(m) ? "points" : "score" : null, jobs: [
     { id: "sift", model: env.READS_SIFT_MODEL || SIFT_MODEL, est: 0.0004 }, { id: "score", model: env.READS_MODEL || READS_MODEL, batch: env.READS_BATCH === "0" ? 0 : 1, est: 0.0028 },
+    { id: "whole", model: env.READS_MODEL || READS_MODEL, batch: 1, est: 0.0046 },
     { id: "points", model: env.READS_POINTS_MODEL || BULLET_MODEL, batch: 1, est: 0.0032 }, { id: "search", model: SEARCH_MODEL, est: 0.02 },
     { id: "taste", model: env.READS_MODEL || READS_MODEL, est: 0.12 } ] },
   { id: "pib", page: "PIB", from: "2026-12-22", was: () => null, jobs: ["judge", "sum", "brief"].map((id, i) => ({ id, model: env.PIB_MODEL || PIB_MODEL, est: [0.0004, 0.0003, 0.001][i] })) },

@@ -33,7 +33,8 @@
     },
     insights: {
       sift: ["Title check", "Drops the obvious misses before anything is opened", "When 15 titles wait, or after 10 minutes", { per: "for up to 40 titles", calc: 1, bulk: 1 }],
-      score: ["Stars", "Scores each piece from 0 to 10. 6 or more goes on the page", "Sent every 10 minutes. Answers take minutes, sometimes longer", { x: 100, per: "for 100 pieces", calc: 1, bulk: 1 }],
+      score: ["Stars", "Scores each piece from 0 to 10 on its opening. 6 or more goes on the page", "Sent every 10 minutes. Answers take minutes, sometimes longer", { x: 100, per: "for 100 pieces", calc: 1, bulk: 1 }],
+      whole: ["Stars, second look", "Reads the whole article when it is free and its opening scored 5.5 or more. This score counts", "Within 10 minutes of the first score", { x: 100, per: "for 100 pieces", calc: 1, bulk: 1 }],
       points: ["Key points", "3 to 5 points from each piece that got a star", "Sent every 10 minutes, once the article is read", { x: 100, per: "for 100 pieces", calc: 1, bulk: 1 }],
       search: ["AI web search", "Finds new pieces on sites that block us or stopped working", "At 9:37 AM, 1:37 PM and 6:37 PM", { per: "for one search", plus: "web search" }],
       taste: ["Taste guide", "Learns from the stars you give and the picks you hide", "Every night, if there are new flags", { per: "for one night", rare: 1 }],

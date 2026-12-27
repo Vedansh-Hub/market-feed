@@ -25,7 +25,7 @@ import { askAnswer, ASK_MAX } from "./ask.js";
 import { limitsAnswer, limitRows, keepSpending, readOutside, noteChanges, limitNote, limitsProblem, noteLimit, saveOwn, limitKeys } from "./limits.js";
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic, xCredit } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay, AI_DAY_MAX, SUM_DAY_MAX, REQ_DAY_MAX } from "./pib.js";
-import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer, RATE_DAY_MAX, SIFT_DAY_MAX, BULLET_DAY_MAX } from "./mustread.js";
+import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer, RATE_DAY_MAX, WHOLE_DAY_MAX, SIFT_DAY_MAX, BULLET_DAY_MAX } from "./mustread.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { radarTick, radarAnswer, radarClient, spent as radarSpent, dayMax as radarDayMax, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
@@ -377,7 +377,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "43 · 2026-12-27 (Insights: ET sector sites read; up to 200 web searches a day for Highlights)"; // shown by /reads/status
+const SIDE = "44 · 2026-12-27 (Insights: free pieces that do well are scored again on the whole article)"; // shown by /reads/status
 const CODE = "2026-12-27 (Highlights: ET sector sites read, no good summary thrown away)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1331,7 +1331,7 @@ async function limitParts(env) {
     part(async () => { if (!env.BACKUPS) return null; const s = await backupStatus(db, env.BACKUPS); return { bytes: s.copies.reduce((n, c) => n + c.bytes, 0), at: s.last?.at, problem: s.problem }; }),
     part(async () => ({ used: (await radarSpent(db)).today, max: radarDayMax(env) })),
   ]);
-  return { rater: rater_, push, health, x, dbBytes, backups, radar, caps: { reads: +env.READS_DAY_MAX || RATE_DAY_MAX, sift: +env.READS_SIFT_MAX || SIFT_DAY_MAX, points: +env.READS_POINTS_MAX || BULLET_DAY_MAX,
+  return { rater: rater_, push, health, x, dbBytes, backups, radar, caps: { reads: +env.READS_DAY_MAX || RATE_DAY_MAX, whole: +env.READS_WHOLE_MAX || WHOLE_DAY_MAX, sift: +env.READS_SIFT_MAX || SIFT_DAY_MAX, points: +env.READS_POINTS_MAX || BULLET_DAY_MAX,
     pib: AI_DAY_MAX, pibSum: SUM_DAY_MAX, pibReq: REQ_DAY_MAX, tweet: +env.AI_TWEET_MAX || TWEET_MAX, ask: +env.ASK_MAX || ASK_MAX, syncDay: +env.SYNC_NEW_DAY || NEW_PER_DAY, syncFull: FULL_AT } };
 }
 const limitsOutside = (env, force = false) => readOutside(env.ARCHIVE, env, { force, xCredit: env.X_CLIENT_ID ? () => xCredit(env, env.ARCHIVE) : null });

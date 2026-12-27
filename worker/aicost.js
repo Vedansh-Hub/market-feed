@@ -45,7 +45,7 @@ export function jobTable(db) {
     PRIMARY KEY (day, page, job, model, batch))`).run().catch(e => { jobsReady = null; throw e; }));
 }
 // Which job a bulk answer belongs to: its custom_id's beginning.
-const BULK_JOB = Object.freeze({ Insights: { s_: "score", b_: "points" } });
+const BULK_JOB = Object.freeze({ Insights: { s_: "score", w_: "whole", b_: "points" } });
 
 // Add `count` answers' usage (already summed) to today's row. Never throws: a meter must not break the AI work.
 export async function meterUse(db, page, model, use, batch = false, count = 1, t = Date.now(), job = null, units = count) {
