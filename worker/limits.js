@@ -9,7 +9,7 @@
 //   bell: true = a change for the worse goes to the phones that asked for it (push.js, column w)
 // Timer: every 10 minutes the rows are worked out and compared with the last time (`limitsTick`); the services themselves are
 // asked once an hour, X every 6 hours, the domain registries once a day (`readOutside`). No AI, never the hub's answer path.
-import { costOf, jobTable } from "./aicost.js";
+import { costOf, jobTable, testUse } from "./aicost.js";
 import { PLAN, passed, cfCost, spendRows, spendAnswer, keepMonth } from "./spend.js";
 
 const DAY = 864e5, HOUR = 36e5;
@@ -154,9 +154,10 @@ export async function limitRows(db, env, o = {}, now = Date.now()) {
   // --- Claude: no way to read the credit that is left, so: the amount the owner typed in minus what we have spent since.
   const spent = await all(db, "SELECT * FROM ai_use WHERE day >= ?", [month + "-01", istDay(now - 8 * DAY), own.credit?.day || today].sort()[0]).catch(() => []);
   const sum = f => spent.filter(f).reduce((n, r) => n + costOf(r), 0), week = [1, 2, 3, 4, 5, 6, 7].map(i => istDay(now - i * DAY)), had = week.filter(d => spent.some(r => r.day === d));
+  const tests = await testUse(db, month + "-01").catch(() => []), tsum = f => tests.filter(f).reduce((n, r) => n + costOf(r), 0); // on the site's key, Radar's too
   const aDay = had.length ? sum(r => had.includes(r.day)) / had.length : 0, C = "Claude (Anthropic)", BILL = "https://platform.claude.com/settings/billing", LIM = "https://platform.claude.com/settings/limits";
   if (own.credit && !own.credit.auto) {
-    const left = own.credit.usd - (sum(r => r.day >= own.credit.day) - own.credit.used), days = aDay ? left / aDay : Infinity;
+    const left = own.credit.usd - (sum(r => r.day >= own.credit.day) - own.credit.used) - tsum(r => r.at >= own.credit.at), days = aDay ? left / aDay : Infinity;
     add({ id: "claude:credit", svc: C, name: "Credit left", how: "typed", bell: true, link: BILL, left: Math.max(0, left), max: own.credit.usd, unit: "$", s: days < CREDIT_DAYS || left <= 0 ? "low" : "ok",
       text: left <= 0 ? `The ${usd(own.credit.usd)} of ${date(own.credit.at)} should be used up` : `About ${usd(left)} of ${usd(own.credit.usd)} left${aDay ? `, enough for ${days > 365 ? "over a year" : plural(Math.floor(days), "day")}` : ""}`, stops: "All AI stops: headlines come in plain, no Highlights, no Insights, no Radar." });
   } else add({ id: "claude:credit", svc: C, name: "Credit left", how: "typed", link: BILL, s: own.credit ? "ok" : "wait", text: own.credit ? "Automatic top-up is on" : "Anthropic doesn't let any program read this. Type in the credit you have and it is counted down from there.", stops: "All AI stops: headlines come in plain, no Highlights, no Insights, no Radar." });
@@ -166,8 +167,8 @@ export async function limitRows(db, env, o = {}, now = Date.now()) {
     const no = L["no:" + k], bad = no && no.at > lastOk[k] ? no : null; // an answer after the refusal = it works again
     add({ id: "claude:" + k, svc: C, name: `${name} works`, how: "read", bell: true, stop: true, link: bad?.v.why === "key" ? "https://platform.claude.com/settings/keys" : bad?.v.why === "spend" ? LIM : BILL, s: bad ? bad.v.why === "speed" ? "low" : "out" : lastOk[k] ? "ok" : "wait",
       text: bad ? `${WHY[bad.v.why]}, since ${new Date(bad.at + 330 * 60e3).toISOString().slice(11, 16)} IST` : lastOk[k] ? "Answering" : "No answer counted yet", at: lastOk[k] || null, stops });
-    const cap = k === "site" ? own.siteMonth : own.radarMonth, m = sum(r => r.day.startsWith(month) && keyOf(r.page) === k);
-    if (cap) add(capRow({ id: "claude:month:" + k, svc: C, name: `${name}: spending limit this month`, how: "typed", bell: true, link: LIM, used: m, max: cap, unit: "$", text: "Tests run outside the site aren't in this number", stops }));
+    const cap = k === "site" ? own.siteMonth : own.radarMonth, m = sum(r => r.day.startsWith(month) && keyOf(r.page) === k) + (k === "site" ? tsum(r => r.day.startsWith(month)) : 0);
+    if (cap) add(capRow({ id: "claude:month:" + k, svc: C, name: `${name}: spending limit this month`, how: "typed", bell: true, link: LIM, used: m, max: cap, unit: "$", text: k === "site" ? "Our test runs are included" : "", stops }));
     const sp = L["speed:" + k]; if (sp?.v.day === today) add({ ...capRow({ id: "claude:speed:" + k, svc: C, name: `${name}: speed limit, tightest minute today`, how: "read", link: LIM, used: sp.v.used, max: sp.v.max, unit: `${sp.v.k.replace("-", " ")} a minute` }), s: sp.v.p >= 0.95 ? "low" : "ok", text: String(sp.v.model || "").replace("claude-", ""), stops: "Answers wait a moment and are asked again." });
   }
 
@@ -289,7 +290,7 @@ export async function saveOwn(db, b, now = Date.now()) {
 // What everything costs (worker/spend.js): this month's AI use is read here, the rest was already asked for.
 async function spending(db, L, o, now) {
   const from = [istDay(now).slice(0, 7) + "-01", istDay(now - 8 * DAY)].sort()[0];
-  return spendRows({ L, own: L.own?.v || {}, use: await all(db, "SELECT * FROM ai_use WHERE day >= ?", from).catch(() => []), x: o.x, radarDay: o.radar?.max, domains: DOMAINS.map(d => d[0]) }, now);
+  return spendRows({ L, own: L.own?.v || {}, use: await all(db, "SELECT * FROM ai_use WHERE day >= ?", from).catch(() => []), tests: await testUse(db, from).catch(() => []), x: o.x, radarDay: o.radar?.max, domains: DOMAINS.map(d => d[0]) }, now);
 }
 export async function keepSpending(db, o, now = Date.now()) {
   await table(db); const L = await load(db), m = keepMonth(L, await spending(db, L, o, now), now);

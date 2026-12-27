@@ -80,8 +80,21 @@ export async function meterBatch(db, page, text) {
   for (const [k, s] of by) { const [job, model] = k.split("|"); await meterUse(db, page, model, s, true, s.n, Date.now(), job || null); }
 }
 
+// Test runs (owner, 27 Dec: "add a tab calling Test Runs"): tests run on GitHub, on the site's key, so they are on Anthropic's bill
+// but not in ai_use. Each run stores its own rows here (tools/ai-tests). usd = a cost taken from the log of a run from before that; est = estimated.
+export const testTable = `CREATE TABLE IF NOT EXISTS ai_test (run TEXT NOT NULL, test TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, day TEXT NOT NULL,
+  model TEXT NOT NULL, batch INTEGER NOT NULL DEFAULT 0, n INTEGER NOT NULL DEFAULT 0, i INTEGER NOT NULL DEFAULT 0, o INTEGER NOT NULL DEFAULT 0, cr INTEGER NOT NULL DEFAULT 0,
+  cw5 INTEGER NOT NULL DEFAULT 0, cw1 INTEGER NOT NULL DEFAULT 0, ws INTEGER NOT NULL DEFAULT 0, usd REAL, est INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (run, model, batch))`;
+let testsReady = null;
+export async function testUse(db, from) { // db = the raw D1 binding or our d1() wrapper
+  if (!db.prepare) { await db.run(testTable.replace(/\s+/g, " ")); return db.all("SELECT * FROM ai_test WHERE day >= ?", from); }
+  await (testsReady ||= db.prepare(testTable).run().catch(e => { testsReady = null; throw e; }));
+  return (await db.prepare("SELECT * FROM ai_test WHERE day >= ?").bind(from).all()).results || [];
+}
+
 // Dollars for one row.
 export function costOf(r) {
+  if (r.usd != null) return r.usd; // a test's cost from its log
   const p = PRICE[r.model] || PRICE[Object.keys(PRICE).find(k => String(r.model).startsWith(k))] || FALLBACK;
   const tokens = (r.i * p[0] + r.o * p[1] + r.cr * p[2] + r.cw5 * p[0] * 1.25 + r.cw1 * p[0] * 2) / 1e6;
   return (r.batch ? tokens / 2 : tokens) + r.ws * SEARCH_PRICE;

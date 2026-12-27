@@ -3,10 +3,12 @@
 // node test/check-costs.mjs [folder for pictures]      (the page part needs Playwright: local, not in CI)
 import { DatabaseSync } from "node:sqlite";
 import { createServer } from "node:http";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { costs, radarSchema, poll } from "../worker/radar.js";
-import { costOf, meterUse, meterBatch, useOf } from "../worker/aicost.js";
+import { costOf, meterUse, meterBatch, useOf, testTable } from "../worker/aicost.js";
+import { rowsOf, insert } from "../tools/ai-tests/save.mjs";
 import { siteCosts, PAGES } from "../worker/aijobs.js";
 import { apiClient } from "../worker/rate.js";
 let bad = 0; const ok = (c, t) => { console.log((c ? "ok   " : "FAIL ") + t); if (!c) bad++; }, near = (a, b) => Math.abs(a - b) < 1e-6;
@@ -65,13 +67,28 @@ const words = await readFile(new URL("../docs/console-costs.js", import.meta.url
 for (const f of (await readdir(new URL("../worker/", import.meta.url))).filter(f => /\.js$/.test(f) && f !== "radar.js")) { const x = await readFile(new URL("../worker/" + f, import.meta.url), "utf8"), n = x.split("client.messages.create(").length - 1, l = [...x.matchAll(/\bjob: (?:short \? "short" : )?"(\w+)"/g)]; for (const m of l) used.add(m[1]); if (f === "rate.js") used.add("short"); if (f === "aicost.js") used.add("points").add("whole"); if (n && !l.length || n > l.length + (f === "rate.js" ? 2 : 0)) blind.push(f + " " + n + "/" + l.length); }
 ok(!blind.length && [...used].every(j => ids.has(j)) && [...ids].every(j => used.has(j) && new RegExp(`\\b${j}: \\["`).test(words)), "every AI call has a job, every job has its words " + blind);
 
+// ---- test runs: counted on the way (tools/ai-tests/meter.mjs), stored, and shown apart from the site
+const tf = `${tmpdir()}/ai-test-${process.pid}.jsonl`, use = { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 5000, server_tool_use: { web_search_requests: 1 } }; process.env.AI_TEST_USE = tf;
+globalThis.fetch = async (u, x) => new Response(/results$/.test(u) ? [1, 2].map(i => JSON.stringify({ custom_id: "a" + i, result: { type: "succeeded", message: { model: O, usage: use } } })).join("\n") : /batches$/.test(u) ? '{"id":"mine"}' : /example/.test(u) ? "plain" : JSON.stringify({ model: H, usage: use, content: [{ type: "text", text: "hi" }] }), { status: /broken/.test(x?.body || "") ? 500 : 200 });
+await import("../tools/ai-tests/meter.mjs"); const A = "https://api.anthropic.com/v1/messages", post = b => ({ method: "POST", body: b });
+ok((await (await fetch(A, post("{}"))).json()).content[0].text === "hi" && (await fetch(A, post("broken"))).status === 500 && await (await fetch("https://example.com")).text() === "plain", "a test gets its answers as before");
+await fetch(A + "/batches", post("{}")); for (const id of ["mine", "mine", "site"]) await (await fetch(`${A}/batches/${id}/results`)).text();
+globalThis.fetch = realFetch; const rows = rowsOf(await readFile(tf, "utf8"), { run: "1.1", test: "off-test", note: "", at: at("2026-12-26") }), R1 = m => rows.find(r => r.model === m); await rm(tf);
+ok(rows.length === 2 && R1(H).n === 1 && R1(H).ws === 1 && R1(H).batch === 0 && R1(O).n === 2 && R1(O).batch === 1 && R1(O).i === 2000 && R1(O).day === "2026-12-26", "every answer once, bulk ones too, the site's own bulk answers never");
+const store = async r => { const q = insert(r); await D1.prepare(q.sql).bind(...q.params).run(); }; await D1.prepare(testTable).run(); for (const r of rows) await store(r); for (const r of rows) await store(r);
+await store({ ...R1(O), run: "2.1", test: "radar-models", model: O + "," + N, at: at("2026-12-25"), day: "2026-12-25", n: 0, usd: 2.815 }); for (let i = 0; i < 18; i++) await store({ ...R1(H), run: "3." + i, test: i ? "why-no-summary" : "new-<b>one", at: at("2026-12-22") + i, day: "2026-12-22", n: 0, usd: .05, est: 1 });
+const S4 = await siteCosts(D1, {}, t), Z = S4.tests, cost1 = rows.reduce((n, r) => n + costOf(r), 0);
+ok(near(Z.today, cost1) && near(Z.yesterday, 2.815) && near(Z.month, cost1 + 2.815 + .9) && Z.runs.length === 20 && Z.runs[0].n === 3 && Z.runs[1].models.length === 2 && near(S4.sum.month, S.sum.month) && near(S4.pages.find(p => p.id === "live").usual, P("live").usual), "test runs are summed per run, saving twice counts once, the site's own figures stay the same");
+const yml = await readFile(new URL("../.github/workflows/important-ai.yml", import.meta.url), "utf8"), names = [...new Set([...yml.matchAll(/if \[ "\$\{\{ inputs\.models \}\}" = "([\w-]+)"/g)].map(m => m[1]))], flows = []; for (const f of await readdir(new URL("../.github/workflows/", import.meta.url))) { const x = await readFile(new URL("../.github/workflows/" + f, import.meta.url), "utf8"); if (/secrets\.ANTHROPIC_API_KEY/.test(x) && !(/ai-tests\/meter\.mjs/.test(x) && /ai-tests\/save\.mjs/.test(x))) flows.push(f); }
+const mute = names.filter(n => !words.includes(`"${n}": ["`)); ok(names.length > 25 && !mute.length && !flows.length, "every test has its words in the Console, every workflow with the AI key counts its cost " + mute + flows);
+
 let chromium; try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch { console.log("no browser here: page not checked"); process.exit(bad ? 1 : 0); }
 const out = process.argv[2], root = new URL("../docs/", import.meta.url);
-const later = structuredClone(S); for (const id of ["live", "insights"]) { const p = later.pages.find(p => p.id === id); p.apart = 2; p.jobs.forEach(j => j.base = { n: 500, i: 5e4, o: 3e4, cr: 3e6, cw5: 0, cw1: 2e4, ws: 0 }); }
+const later = structuredClone(S4); for (const id of ["live", "insights"]) { const p = later.pages.find(p => p.id === id); p.apart = 2; p.jobs.forEach(j => j.base = { n: 500, i: 5e4, o: 3e4, cr: 3e6, cw5: 0, cw1: 2e4, ws: 0 }); }
 const srv = createServer(async (q, r) => { const p = q.url.split("?")[0].slice(1); try { const f = await readFile(new URL(/\./.test(p) ? p : p + ".html", root)); r.writeHead(200, { "content-type": { html: "text/html", js: "text/javascript", svg: "image/svg+xml", json: "application/json", woff2: "font/woff2", png: "image/png" }[(/\.(\w+)$/.exec(p) || [, "html"])[1]] || "text/plain" }); r.end(f); } catch { r.writeHead(404); r.end(); } }).listen(0);
 await new Promise(r => srv.on("listening", r)); const b = await chromium.launch();
 for (const [w, h, theme] of [[1280, 900, "light"], [900, 800, "dark"], [1920, 1000, "dark"], [412, 900, "light"], [360, 740, "dark"], [320, 640, "light"]]) {
-  const tag = `${w} ${theme}: `, c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, serviceWorkers: "block" }), p = await c.newPage(); p.setDefaultTimeout(5000); let err = "", ans = S;
+  const tag = `${w} ${theme}: `, c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 500, serviceWorkers: "block" }), p = await c.newPage(); p.setDefaultTimeout(5000); let err = "", ans = S4;
   p.on("pageerror", e => err += e.message); p.on("console", m => { if (m.type() === "error" && !/Failed to load/.test(m.text())) err += m.text(); });
   await c.route("https://api.mktflash.in/**", q => q.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, contentType: "application/json", body: JSON.stringify(/ai\/costs/.test(q.request().url()) ? ans : { rows: [], counts: {}, msgs: [], reported: [], mutes: [] }) }));
   await c.addInitScript(t => { localStorage.setItem("adminKey", "x"); localStorage.setItem("theme:console", t); }, theme);
@@ -79,14 +96,16 @@ for (const [w, h, theme] of [[1280, 900, "light"], [900, 800, "dark"], [1920, 10
   const over = () => p.evaluate(() => { const box = document.querySelector("#app").getBoundingClientRect(), bad = [...document.querySelectorAll(".aic *")].filter(e => !e.closest(".a-tabs") && (e.getBoundingClientRect().right > box.right + 1 || e.scrollWidth > e.clientWidth + 2 && e.clientWidth && getComputedStyle(e).display !== "inline" && !e.closest(".a-x,select,thead"))).map(e => (e.className || e.tagName) + ":" + e.textContent.slice(0, 20)); return [document.documentElement.scrollWidth - innerWidth, bad.slice(0, 4)]; });
   const fits = async t => { const o = await over(); ok(o[0] <= 0 && !o[1].length, tag + t + " fits " + JSON.stringify(o)); };
   const open = async id => { await p.click(`.a-tabs [data-ct="${id}"]`); await p.waitForTimeout(80); await fits(id); if (out) await p.screenshot({ path: `${out}/${w}-${id}.png`, fullPage: true }); };
-  for (const id of ["all", "live", "insights", "pib", "signals", "x", "radar"]) await open(id);
+  for (const id of ["all", "live", "insights", "pib", "signals", "x", "tests", "radar"]) await open(id);
+  await p.click('.a-tabs [data-ct="all"]'); ok(/of it test runs/.test(await p.textContent(".a-t")), tag + "All pages says how much was tests"); await p.click('.go[data-ct="tests"]'); const rowsN = () => p.locator(".a-p tbody tr").count(), txt = await p.textContent(".aic");
+  ok(await rowsN() === 15 && /Which model for Radar/.test(txt) && /Dearest this month/.test(txt) && txt.includes("Sport and politics off the feed") && /≈ ₹/.test(txt), tag + "Test Runs lists the newest 15 in plain words"); await p.click("[data-cx]"); ok(await rowsN() === 20 && (await p.textContent(".aic")).includes("new-<b>one"), tag + "and all of them on a tap, an unknown name as it is"); await fits("all tests"); await p.click('.a-tabs [data-ct="radar"]');
   const plr = () => p.textContent("#aOut"), base = await plr(); ok(/^≈ ₹[\d,]+ a month, ₹[\d,.]+ per company\./.test(base), tag + base);
   await p.click('[data-cs="1"]'); ok(/more than the setup of today/.test(await plr()), tag + "Radar live costs more"); ok(await p.locator('[data-cp="h"][data-i="1"]').isEnabled(), tag + "speed can be chosen"); await p.click('[data-cs="2"]'); ok(await p.locator('[data-cp="h"][data-i="1"]').isDisabled(), tag + "DeepSeek has no bulk choice");
   await p.selectOption('[data-cp="r"][data-i="0"]', "claude-sonnet-5-5"); ok((await p.textContent(".aic")).includes("28 weak ones"), tag + "what the test said stands under Sonnet"); await p.locator("#aCos").fill("61"); ok((await p.textContent("#aCosN")) === "61", tag + "number of companies");
   await p.click('[data-cd] >> nth=0'); ok(/^2\d Dec/.test(await p.textContent(".a-v")), tag + "a day on a tap"); await p.click('[data-cc="usd"]'); ok(/\$/.test(await p.textContent(".a-t")), tag + "dollars"); await fits("dollars");
   ans = later; await p.click("#refresh"); await p.waitForTimeout(150); await open("live"); ok(await p.locator('[data-cp="rate"][data-i="1"]').isDisabled(), tag + "live feed: nothing in bulk, readers wait"); await p.click('[data-cs="1"]'); ok(/less than the setup of today/.test(await plr()) && (await p.textContent(".aic")).includes("207 Important"), tag + "live feed on Sonnet: " + await plr());
   await open("insights"); ok(await p.locator('[data-cp="score"][data-i="1"]').isEnabled(), tag + "Insights can go either way"); await p.click('[data-ct="all"]'); await p.click('.go[data-ct="pib"]'); ok(await p.locator('.a-tabs [aria-pressed=true]').textContent() === "PIB", tag + "a page opens from the list");
-  ans = { ...S, radar: { error: "no such table" } }; await p.click("#refresh"); await p.waitForTimeout(150); await p.click('.a-tabs [data-ct="all"]'); await fits("without Radar"); await p.click('.a-tabs [data-ct="radar"]'); ok((await p.textContent(".aic")).includes("can't be loaded"), tag + "Radar missing is said"); ok(!err, tag + "no errors " + err);
+  ans = { ...S4, radar: { error: "no such table" } }; await p.click("#refresh"); await p.waitForTimeout(150); await p.click('.a-tabs [data-ct="all"]'); await fits("without Radar"); await p.click('.a-tabs [data-ct="radar"]'); ok((await p.textContent(".aic")).includes("can't be loaded"), tag + "Radar missing is said"); ok(!err, tag + "no errors " + err);
   if (w === 1280) { await p.goto(`http://localhost:${srv.address().port}/radar`); await p.waitForTimeout(500); ok(!(await p.locator('.vt [data-id="costs"]').count()), "no Costs tab on Radar"); }
   await c.close();
 }

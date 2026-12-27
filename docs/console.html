@@ -910,7 +910,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     const sys = [
       H(f ? (fails.length || stale ? "r" : "g") : "a", "Feeds", f ? `${okFeeds} of ${f.feeds} OK · newest headline ${minsAgo(f.newestSeenMinAgo)}` : "not available", "stats"),
       H(ai ? (ai.lastError ? "a" : "g") : "a", "AI desk", ai ? `${num(u.n || 0)} rated · ${num((u.s || 0) + (u.ns || 0))} summaries · ${ai.lastError ? "last error: " + esc(errText(ai.lastError)).slice(0, 60) : "no errors"}` : "not available", "stats"),
-      H(c.cost && !c.cost.error ? "g" : "a", "AI costs", c.cost && !c.cost.error ? `${usd((c.cost.rows || []).filter(r => r.day === c.cost.today).reduce((a, r) => a + r.usd, 0))} today so far` : "not available", "cost"),
+      H(c.cost && !c.cost.error ? "g" : "a", "AI costs", c.cost && !c.cost.error ? `${usd((c.cost.rows || []).filter(r => r.day === c.cost.today).reduce((a, r) => a + r.usd, 0))} today so far on the site` : "not available", "cost"),
       H(p ? (p.lastError ? "a" : "g") : "a", "Phone alerts", p ? `${num(p.today?.sent || 0)} sent · ${num(p.today?.gone || 0)} phones gone` : "not available", "stats"),
       H(pib ? "g" : "a", "PIB", pib ? `${num(pib.releases)} releases · ${num(pib.important)} Important` : "not available", "stats"),
       H(rd ? "g" : "a", "Insights", rd ? `${num(rd.shown)} picks shown · ${num(rd.new || 0)} waiting` : "not available", "stats"),

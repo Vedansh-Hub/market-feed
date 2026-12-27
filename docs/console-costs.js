@@ -8,7 +8,7 @@
   const LIVEX = 1.15; // Radar asked within 15 minutes = more, smaller requests (assumption)
   const MODEL = { "claude-opus-5-5": "Opus 5.5", "claude-sonnet-5-5": "Sonnet 5.5", "claude-haiku-5-5": "Haiku 5.5", deepseek: "DeepSeek V4 Pro" };
   const mname = m => MODEL[m] || String(m).replace(/^claude-/, "");
-  const NAME = { all: "All pages", live: "Live feed", insights: "Insights", pib: "PIB", signals: "Signals", x: "X posts", archive: "Archive", radar: "Radar" };
+  const NAME = { all: "All pages", live: "Live feed", insights: "Insights", pib: "PIB", signals: "Signals", x: "X posts", archive: "Archive", radar: "Radar", tests: "Test Runs" };
   const SAY = {
     live: "A new headline waits while these run, 30 seconds at most, and then shows once, finished.",
     insights: "From thousands of titles a day to the few pieces worth reading. Nobody waits for these, so the big jobs run in bulk at half price.",
@@ -63,7 +63,65 @@
     red: { "claude-opus-5-5": "Opus did this job until 18 Dec." }, radar: { "claude-sonnet-5-5": "Tested on 22 Dec: about as many good links, but 28 weak ones where Opus had 2." },
   };
 
-  const css = `.aic{container-type:inline-size;padding:10px 20px 30px;--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05)}
+  // Tests run on GitHub, by the name their workflow gives them: [what it's called, the page it was for, what it tried]
+  const TEST = {
+    "live-only": ["Is the AI answering?", "live", "One headline, one answer"],
+    "summary-check": ["Highlights on real headlines", "live", "Reads the articles and writes the Highlights of Important headlines"],
+    "red-summaries": ["Highlights of Important, Sonnet and Opus", "live", "The same headlines written by both"],
+    "notable-summaries": ["Highlights of Notable headlines", "live", "Which model writes them well enough"],
+    "notable-missing": ["Notable headlines without Highlights", "live", "Why they had none"],
+    "why-no-summary": ["Why Highlights were missing", "live", "Follows single headlines step by step"],
+    "tags-proposal": ["A new list of tags", "live", "Opus proposes tags from real headlines"],
+    "tags-test": ["Tags by Opus", "live", "1,000 headlines tagged again"],
+    "tags-haiku": ["Tags by Haiku", "live", "1,000 headlines, compared with Opus"],
+    "tags-sonnet": ["Tags by Sonnet", "live", "1,000 headlines, compared with Opus"],
+    "fed-test": ["The US FED tag", "live", "Another wording of the tag list"],
+    "group-test": ["Repeat check", "live", "Does it fold the right headlines together?"],
+    "screen-test": ["Haiku before Opus", "live", "Does the first look pass on everything that matters?"],
+    "off-test": ["Sport and politics off the feed", "live", "All headlines of six days"],
+    "missed-test": ["Headlines rated too low", "live", "Rates old headlines again to find missed ones"],
+    "guide-look": ["Live feed algorithm, first look", "live", "Gathers your marks"],
+    "guide-test": ["Live feed algorithm, short guide", "live", "Rates your marks and ordinary headlines again"],
+    "guide-base": ["Live feed algorithm, new base", "live", "Rates your marks and ordinary headlines again"],
+    "week-test": ["Weekly lessons", "live", "Writes one week's lessons and tries them out"],
+    "line-check": ["Line under the headline", "live", "200 lines in our own words, each checked twice"],
+    "own-words": ["Our own words", "live", "Highlights and Key points with the rule against copied wording"],
+    models: ["Models compared", "live", "The same headlines rated by several models"],
+    "batch-usage": ["What bulk answers cost", "insights", "Only reads our own bulk answers"],
+    "sift-feeds-test": ["Title check on analysis feeds", "insights", "Would it drop pieces that earned a star?"],
+    "points-test": ["Key points, Sonnet and Haiku", "insights", "15 articles written by both"],
+    "reads-1star-test": ["Stricter 1★", "insights", "Your keep and drop marks, scored again"],
+    "reads-top-test": ["Stricter 1★ on the best picks", "insights", "Do ★★ and ★★★ picks keep their stars?"],
+    "reads-whole-test": ["Stars from the whole article", "insights", "60 pieces scored on the opening and on the whole text"],
+    "ask-test": ["Ask the Archive", "archive", "About 17 real questions"],
+    "tweet-test": ["Suggested X posts", "x", "Posts for real headlines"],
+    policy: ["Policy Highlights", "Policy", "Writes the share pictures' texts for new or changed policies"],
+    altdata: ["First run of Signals", "signals", "Reads the official files before the page went live"],
+    "radar-e2e": ["Radar rehearsal", "radar", "The whole of Radar once, from story to match"],
+    "radar-rules": ["Radar's 13 rules", "radar", "The exam and real stories, with the old and the new rules"],
+    "radar-wording": ["Reasons that aren't advice", "radar", "The same stories with and without the rule"],
+    "radar-customers": ["Main customers count", "radar", "87 stories, with and without the rule"],
+    "radar-review": ["Company descriptions", "radar", "Updates some and writes new ones"],
+    "radar-review-2": ["Company descriptions, again", "radar", "Two companies"],
+    "radar-sizes": ["Length of a description", "radar", "Small and large companies"],
+    "radar-update": ["Updating a description", "radar", "With suggestions from readers"],
+    "radar-long": ["Longer descriptions", "radar", "Do they link more news?"],
+    "radar-improve": ["The Improve box", "radar", "Better descriptions, tried and replaced the same day"],
+    "radar-cache": ["Remembered instructions", "radar", "How much they save"],
+    "radar-cache-live": ["Remembered instructions, live", "radar", "Only reads our own bulk answers"],
+    "radar-test": ["Radar, first try", "radar", "230 stories with Haiku and Sonnet"],
+    "radar-drivers": ["What moves a company", "radar", "First texts"],
+    "radar-check": ["Checking the links", "radar", "A second model looks at each link"],
+    "radar-free": ["Radar without a filter", "radar", "Every story read by three models"],
+    "radar-pack": ["Stories per question", "radar", "10, 25 or more at once"],
+    "radar-extra": ["Radar inside the first look", "radar", "Could Haiku pick stories for Radar too?"],
+    "radar-models": ["Which model for Radar", "radar", "500 stories with Sonnet and Opus"],
+    "radar-both": ["Second look at the links", "radar", "78 links checked again"],
+    "radar-wide": ["Any company, Opus and Sonnet", "radar", "300 stories without a Watchlist"],
+    "radar-deep": ["Any company, with more thinking", "radar", "300 stories with Sonnet"],
+  };
+
+  const css = `.aic{container-type:inline-size;padding:10px 20px 30px;--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#8d939c,#878e98)}
 .aic h2{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}.aic p{margin:0}
 .a-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}.a-tabs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.a-tabs::-webkit-scrollbar{display:none}
 .a-tabs button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;padding:0 13px;height:42px;line-height:42px;font-size:14.5px;font-weight:600;color:var(--grey);white-space:nowrap}.a-tabs button:hover{color:var(--ink)}.a-tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px #c0392f}.a-tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px;border-radius:8px}
@@ -88,7 +146,7 @@
 
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  let box = null, D = null, R = null, tab = store("costTab") || "all", cur = store("costCur") || "rs", dayOn = "", plans = {}, cos = 0;
+  let box = null, D = null, R = null, tab = store("costTab") || "all", cur = store("costCur") || "rs", dayOn = "", allTests = false, plans = {}, cos = 0;
   const usd = (v, est) => { const x = cur === "usd" ? v : v * RS, d = !x ? 0 : cur === "usd" ? (x < .1 ? 3 : 2) : x < .1 ? 3 : x < 1 ? 2 : x < 10 ? 1 : 0, s = cur === "usd" ? "$" : "₹"; return (est ? "≈ " : "") + (x && x < .0005 ? `under ${s}0.001` : s + x.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })); };
   const fmt = (t, o) => new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...o });
   const dday = d => fmt(d + "T12:00:00+05:30", { day: "numeric", month: "short" }), mon = () => fmt(D.today + "T12:00:00+05:30", { month: "long" });
@@ -106,7 +164,7 @@
   const table = (body, today, month, split, foot = "") => `<div class="a-c"><h2>Every AI job</h2>${split === D.today || !split ? `<p>Costs are counted per job ${split ? "since today" : "from its next run on"}. Older days are known per model only.</p>` : ""}<table class="a-j"><thead><tr><th>Job</th><th>When it runs</th><th>Model</th><th class="m">Price</th><th class="m">Today</th><th class="m">${mon()}</th></tr></thead><tbody>${body}
 <tr class="tt"><td class="w" colspan="4">All together</td><td class="m" data-t="Today">${usd(today)}</td><td class="m" data-t="${mon()}">${usd(month)}</td></tr></tbody></table><p class="a-f">≈ means expected: that job hasn't run yet since jobs are counted apart.${foot}</p></div>`;
 
-  // ---- day by day: up to four parts, stacked
+  // ---- day by day: up to five parts, stacked
   function chart(l, K) { // l = [{d, <key>: dollars}], K = [[key, name]]
     if (!l.length) return ""; const sum = x => K.reduce((n, [k]) => n + (x[k] || 0), 0), max = Math.max(...l.map(sum), 1e-9), d = l.find(x => x.d === dayOn) || l.at(-1), step = Math.max(2, Math.ceil(l.length / (box.clientWidth < 700 ? 5 : 12)));
     return `<div class="a-c"><h2>Day by day</h2><div class="a-l">${K.map(([, t], i) => `<span><i style="background:var(--c${i + 1})"></i>${t}</span>`).join("")}</div>
@@ -121,14 +179,30 @@
     const rows = [...D.pages.filter(p => !p.gone), ...(radarOk() ? [{ id: "radar", page: "Radar", today: R.sum.today, month: R.sum.month, usual: pace(), models: [...new Set(R.jobs.map(j => j.model))], jobs: R.jobs, days: R.days.map(x => ({ d: x.d, all: x.read + x.group + x.other })) }] : [])].sort((a, b) => b.month - a.month), gone = D.pages.filter(p => p.gone && p.month > 0);
     const waits = rows.filter(p => p.usual == null), usual = rows.reduce((n, p) => n + (p.usual || 0), 0), day = p => p.days.map(x => ({ d: x.d, v: x.all ?? Object.entries(x).reduce((n, [k, v]) => n + (k === "d" ? 0 : v), 0) }));
     const by = {}; for (const p of [...rows, ...D.pages.filter(p => p.gone)]) for (const x of day(p)) { const k = ["live", "insights", "radar"].includes(p.id) ? p.id : "rest", o = by[x.d] ||= { d: x.d }; o[k] = (o[k] || 0) + x.v; }
-    return `<div class="a-t">${tile("Today so far", usd(D.sum.today), `${D.sum.n.toLocaleString("en-IN")} AI answers since midnight`)}${tile("Yesterday", usd(D.sum.yesterday), "whole day")}${tile(mon() + " so far", usd(D.sum.month), D.since > D.month + "-01" ? "counting began on " + dday(D.since) : "from the 1st")}${tile("A usual month", usd(usual, 1), waits.length ? `without ${waits.map(p => p.page).join(", ")}: needs one whole day` : "all pages at their usual pace")}</div>
+    const X = D.tests || { today: 0, yesterday: 0, month: 0, runs: [] }, plus = (v, t) => v > 0 ? `${usd(v)} of it test runs` : t; for (const r of X.runs) { const o = by[r.day] ||= { d: r.day }; o.tests = (o.tests || 0) + r.usd; }
+    return `<div class="a-t">${tile("Today so far", usd(D.sum.today + X.today), plus(X.today, `${D.sum.n.toLocaleString("en-IN")} AI answers since midnight`))}${tile("Yesterday", usd(D.sum.yesterday + X.yesterday), plus(X.yesterday, "whole day"))}${tile(mon() + " so far", usd(D.sum.month + X.month), plus(X.month, "")? plus(X.month, "") : D.since > D.month + "-01" ? "counting began on " + dday(D.since) : "from the 1st")}${tile("A usual month", usd(usual, 1), waits.length ? `without ${waits.map(p => p.page).join(", ")}: needs one whole day` : "all pages at their usual pace, no test runs")}</div>
 <div class="a-c"><h2>Each page</h2><p>Tap a page to see its jobs.</p><table class="a-j a-p"><thead><tr><th>Page</th><th>Models it uses</th><th class="m">Today</th><th class="m">${mon()}</th><th class="m">A usual month</th></tr></thead><tbody>
 ${rows.map(p => `<tr><td class="w"><button type="button" class="go" data-ct="${p.id}">${esc(NAME[p.id] || p.page)}</button><span>${p.jobs.length} ${p.jobs.length === 1 ? "job" : "jobs"}</span></td><td class="w"><span>${p.models.map(m => esc(mname(m))).join(", ")}</span></td><td class="m" data-t="Today">${usd(p.today)}</td><td class="m" data-t="${mon()}">${usd(p.month)}</td><td class="m" data-t="A usual month">${p.usual == null ? "not yet" : usd(p.usual, 1)}</td></tr>`).join("")}
 ${gone.map(p => `<tr><td class="w"><b>${esc(p.page)}</b><span>taken off the site</span></td><td class="w"></td><td class="m" data-t="Today">${usd(p.today)}</td><td class="m" data-t="${mon()}">${usd(p.month)}</td><td class="m" data-t="A usual month">–</td></tr>`).join("")}
-<tr class="tt"><td class="w" colspan="2">All together</td><td class="m" data-t="Today">${usd(D.sum.today)}</td><td class="m" data-t="${mon()}">${usd(D.sum.month)}</td><td class="m" data-t="A usual month">${usd(usual, 1)}</td></tr></tbody></table>${R?.error ? `<p class="a-f">Radar's own figures can't be loaded right now: ${esc(R.error)}</p>` : ""}</div>
-${chart(Object.values(by).sort((a, b) => a.d < b.d ? -1 : 1), [["live", "Live feed"], ["insights", "Insights"], ["radar", "Radar"], ["rest", "Other pages"]])}
-<div class="a-c"><h2>Each model</h2><table class="a-j a-p"><thead><tr><th>Model</th><th>Price per million tokens</th><th class="m">Answers today</th><th class="m">Today</th><th class="m">${mon()}</th></tr></thead><tbody>${D.models.map(x => { const P = D.price[x.m]; return `<tr><td class="w"><b>${esc(mname(x.m))}</b></td><td class="w"><span>${P ? `$${P[0]} for reading, $${P[1]} for writing, $${P[2]} for text it remembers` : "not in our price list, counted like Opus"}</span></td><td class="m" data-t="Answers today">${x.n.toLocaleString("en-IN")}</td><td class="m" data-t="Today">${usd(x.today)}</td><td class="m" data-t="${mon()}">${usd(x.month)}</td></tr>`; }).join("")}</tbody></table>
-<p class="a-f">A token is about three quarters of a word. In bulk is half price, a web search is $0.01. Every figure is the real number of tokens at Anthropic's list prices. Not in here: one-off tests we run outside the site, and Cloudflare's $5 a month. Anthropic's bill has the last word.</p></div>`;
+<tr><td class="w"><button type="button" class="go" data-ct="tests">Test Runs</button><span>tries outside the site</span></td><td class="w"><span>${[...new Set(X.runs.flatMap(r => r.models))].map(m => esc(mname(m))).join(", ")}</span></td><td class="m" data-t="Today">${usd(X.today)}</td><td class="m" data-t="${mon()}">${usd(X.month)}</td><td class="m" data-t="A usual month">only when needed</td></tr>
+<tr class="tt"><td class="w" colspan="2">All together</td><td class="m" data-t="Today">${usd(D.sum.today + X.today)}</td><td class="m" data-t="${mon()}">${usd(D.sum.month + X.month)}</td><td class="m" data-t="A usual month">${usd(usual, 1)}</td></tr></tbody></table>${R?.error ? `<p class="a-f">Radar's own figures can't be loaded right now: ${esc(R.error)}</p>` : ""}</div>
+${chart(Object.values(by).sort((a, b) => a.d < b.d ? -1 : 1), [["live", "Live feed"], ["insights", "Insights"], ["radar", "Radar"], ["rest", "Other pages"], ["tests", "Test runs"]])}
+<div class="a-c"><h2>Each model, on the site</h2><table class="a-j a-p"><thead><tr><th>Model</th><th>Price per million tokens</th><th class="m">Answers today</th><th class="m">Today</th><th class="m">${mon()}</th></tr></thead><tbody>${D.models.map(x => { const P = D.price[x.m]; return `<tr><td class="w"><b>${esc(mname(x.m))}</b></td><td class="w"><span>${P ? `$${P[0]} for reading, $${P[1]} for writing, $${P[2]} for text it remembers` : "not in our price list, counted like Opus"}</span></td><td class="m" data-t="Answers today">${x.n.toLocaleString("en-IN")}</td><td class="m" data-t="Today">${usd(x.today)}</td><td class="m" data-t="${mon()}">${usd(x.month)}</td></tr>`; }).join("")}</tbody></table>
+<p class="a-f">A token is about three quarters of a word. In bulk is half price, a web search is $0.01. Every figure is the real number of tokens at Anthropic's list prices. Not in here: Cloudflare's $5 a month. Anthropic's bill has the last word.</p></div>`;
+  }
+
+  // ---- test runs
+  function testPage() {
+    const X = D.tests || { today: 0, yesterday: 0, month: 0, runs: [] }, l = X.runs, here = l.filter(r => r.day.startsWith(D.month)), top = [...here].sort((a, b) => b.usd - a.usd)[0], word = r => TEST[r.test] || (/claude-/.test(r.test) ? TEST.models : [esc(r.test), "", ""]);
+    const say = '<p class="a-say">One-off tries on GitHub, before something new goes live. They use the same Claude key as the site, so they are on the same bill, but no reader ever causes one.</p>';
+    if (!l.length) return say + '<div class="a-c"><h2>No test runs yet</h2><p>The next one shows up here by itself as soon as it has ended.</p></div>';
+    const by = {}; for (const r of l) by[r.day] = (by[r.day] || 0) + r.usd; const days = []; for (let t = Date.parse(l.at(-1).day), e = Date.parse(D.today); t <= e; t += 864e5) { const d = new Date(t).toISOString().slice(0, 10); days.push({ d, tests: by[d] || 0 }); }
+    const n = (d, l2 = l.filter(r => r.day === d)) => l2.length ? `${l2.length} ${l2.length === 1 ? "test" : "tests"}` : "no tests", shown = allTests ? l : l.slice(0, 15), when = r => `${dday(r.day)}, ${fmt(r.at, { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+    return `${say}<div class="a-t">${tile("Today so far", usd(X.today), n(D.today))}${tile("Yesterday", usd(X.yesterday), n(new Date(Date.parse(D.today) - 864e5).toISOString().slice(0, 10)))}${tile(mon() + " so far", usd(X.month), n("", here))}${top ? tile("Dearest this month", usd(top.usd, top.est), `${word(top)[0]}, ${dday(top.day)}`) : tile("Dearest this month", "–", "no tests yet")}</div>
+${chart(days, [["tests", "Test runs"]])}
+<div class="a-c"><h2>Every test</h2><table class="a-j a-p"><thead><tr><th>Test</th><th>What it tried</th><th class="m">When</th><th class="m">For</th><th class="m">Cost</th></tr></thead><tbody>
+${shown.map(r => { const [t, pg, what] = word(r); return `<tr><td class="w"><b>${t}</b><span>${r.models.map(m => esc(mname(m))).join(", ")}</span></td><td class="w"><span>${what}</span></td><td class="m" data-t="When">${when(r)}</td><td class="m" data-t="For">${NAME[pg] || pg || "–"}</td><td class="m" data-t="Cost">${usd(r.usd, r.est)}${r.n ? `<span>${r.n.toLocaleString("en-IN")} ${r.n === 1 ? "answer" : "answers"}</span>` : ""}</td></tr>`; }).join("")}</tbody></table>
+${l.length > 15 ? `<div class="a-s" style="margin:12px 0 0"><button type="button" data-cx="1">${allTests ? "Show the newest 15" : `Show all ${l.length}`}</button></div>` : ""}<p class="a-f">Each test counts its own tokens, at Anthropic's list prices.${l.some(r => !r.n) ? " Tests without a number of answers ran before 28 Dec: their cost is taken from their logs, and ≈ marks the ones that had to be estimated." : ""}</p></div>`;
   }
 
   // ---- one page
@@ -206,15 +280,16 @@ ${chart(R.days, [["read", "Reading stories"], ["group", "Joining repeats"], ["ot
   }
 
   function draw(focus) {
-    if (!box?.isConnected || !D) return; const y = scrollY, x = box.querySelector(".a-tabs")?.scrollLeft; if (!NAME[tab] || tab !== "all" && tab !== "radar" && !pg()) tab = "all";
-    box.innerHTML = `<div class="aic"><div class="a-top"><div class="a-tabs" role="group" aria-label="Page">${Object.entries(NAME).map(([k, t]) => `<button type="button" data-ct="${k}" aria-pressed="${k === tab}">${t}</button>`).join("")}</div><div class="seg" role="group" aria-label="Currency">${[["rs", "₹", "Rupees"], ["usd", "$", "Dollars"]].map(([k, t, l]) => `<button type="button" data-cc="${k}" aria-label="${l}" aria-pressed="${cur === k}">${t}</button>`).join("")}</div></div>${tab === "all" ? allPage() : tab === "radar" ? radarPage() : onePage()}</div>`;
+    if (!box?.isConnected || !D) return; const y = scrollY, x = box.querySelector(".a-tabs")?.scrollLeft; if (!NAME[tab] || !["all", "radar", "tests"].includes(tab) && !pg()) tab = "all";
+    box.innerHTML = `<div class="aic"><div class="a-top"><div class="a-tabs" role="group" aria-label="Page">${Object.entries(NAME).map(([k, t]) => `<button type="button" data-ct="${k}" aria-pressed="${k === tab}">${t}</button>`).join("")}</div><div class="seg" role="group" aria-label="Currency">${[["rs", "₹", "Rupees"], ["usd", "$", "Dollars"]].map(([k, t, l]) => `<button type="button" data-cc="${k}" aria-label="${l}" aria-pressed="${cur === k}">${t}</button>`).join("")}</div></div>${tab === "all" ? allPage() : tab === "radar" ? radarPage() : tab === "tests" ? testPage() : onePage()}</div>`;
     paintOut(); const tabs = box.querySelector(".a-tabs"), on = tabs.querySelector("[aria-pressed=true]"); if (x != null) tabs.scrollLeft = x; const a = on.offsetLeft - tabs.offsetLeft; if (a < tabs.scrollLeft || a + on.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = a - 30;
     scrollTo({ top: y, behavior: "instant" }); if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
   }
   document.addEventListener("click", e => {
-    const b = e.target.closest?.("[data-ct],[data-cc],[data-cd],[data-cs]"); if (!b || !box?.contains(b)) return; const d = b.dataset;
+    const b = e.target.closest?.("[data-ct],[data-cc],[data-cd],[data-cs],[data-cx]"); if (!b || !box?.contains(b)) return; const d = b.dataset;
     if (d.ct) { const inTable = b.classList.contains("go"); tab = d.ct; store("costTab", tab); draw(`.a-tabs [data-ct="${tab}"]`); if (inTable) scrollTo({ top: 0, behavior: "instant" }); }
     else if (d.cc) { cur = d.cc; store("costCur", cur); draw(`[data-cc="${cur}"]`); }
+    else if (d.cx) { allTests = !allTests; draw("[data-cx]"); }
     else if (d.cd) { dayOn = d.cd; draw(`[data-cd="${d.cd}"]`); }
     else { plans[tab] = tab === "radar" ? RSETS[+d.cs][1]() : SETS[+d.cs][1](pg()); draw(`[data-cs="${d.cs}"]`); }
   });

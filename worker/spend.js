@@ -31,7 +31,7 @@ export function cfCost(cf, now) {
 export const perMonth = d => d.amt ? d.amt / (d.cur === "$" ? 1 : RS) / (d.every || 12) : 0;
 
 // L = the table `lim`, own = what the owner typed in, use = rows of ai_use since the 1st, x = xStatus, domains = [names].
-export function spendRows({ L, own, use, x, radarDay, domains }, now) {
+export function spendRows({ L, own, use, tests = [], x, radarDay, domains }, now) {
   const day = istDay(now), month = day.slice(0, 7), [y, m, d] = day.split("-").map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), rows = [], caps = own.caps || { cfAlert: 10 }; // the $10 alert: owner, 17 Dec
   // --- Claude: every answer is counted by us (ai_use). Whole days of the last week give the pace.
   const week = [1, 2, 3, 4, 5, 6, 7].map(i => istDay(now - i * DAY)), isRadar = r => r.page === "Radar";
@@ -39,9 +39,12 @@ export function spendRows({ L, own, use, x, radarDay, domains }, now) {
     const l = use.filter(mine), had = week.filter(w => l.some(r => r.day === w)), pace = had.length ? sum(l.filter(r => had.includes(r.day)), costOf) / had.length : 0;
     const so = sum(l.filter(r => r.day.startsWith(month)), costOf), today = sum(l.filter(r => r.day === day), costOf), from = l.map(r => r.day).filter(k => k.startsWith(month)).sort()[0];
     rows.push({ id, name, how: "count", so, month: so - today + Math.max(today, pace) + pace * (days - d), pace: pace * 30, link: "https://platform.claude.com/settings/limits",
-      text: `Grows with the news, not with readers${from && from > month + "-01" ? `. Counted since ${+from.slice(8)} ${new Date(from).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}` : ""}. Tests run outside the site aren't in it`,
+      text: `Grows with the news, not with readers${from && from > month + "-01" ? `. Counted since ${+from.slice(8)} ${new Date(from).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}` : ""}`,
       caps: [cap ? { t: `Stops at ${usd(cap)} a month`, s: "stop" } : { t: "Monthly limit: not typed in", s: "none" }, ...(id === "radar" && radarDay ? [{ t: `Our own stop at ${usd(radarDay)} a day`, s: "stop" }] : [])] });
   }
+  // --- Tests we run outside the site, on the site's key: only what was really run, no forecast (aicost.js ai_test)
+  const ran = tests.filter(r => r.day.startsWith(month));
+  if (ran.length) rows.push({ id: "tests", name: "Claude: our test runs", how: "count", so: sum(ran, costOf), month: sum(ran, costOf), pace: 0, link: "https://platform.claude.com/settings/limits", text: `${new Set(ran.map(r => r.run)).size} tests this month, only when we try a change`, caps: [{ t: "Counts towards the site key's limit", s: "none" }] });
   // --- Cloudflare: the plan and what goes beyond it
   const cf = L.cf?.v, link = "https://dash.cloudflare.com/?to=/:account/billing";
   if (cf) {

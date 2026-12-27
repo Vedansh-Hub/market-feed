@@ -2,7 +2,7 @@
 // model is used, just like what we did for radar"). GET /ai/costs (master key) → docs/console-costs.js draws it and holds
 // the plain-words description of each job. Real tokens per job = D1 ai_job (worker/aicost.js), per page = ai_use (since 20 Dec).
 // NEW AI JOB = give its call { job: "<id>" } (rate.js apiClient), one line here, one line of words in docs/console-costs.js.
-import { costOf, jobTable, meterCalls, PRICE } from "./aicost.js";
+import { costOf, jobTable, meterCalls, testUse, PRICE } from "./aicost.js";
 import { MODEL, SCREEN_MODEL, TAG_MODEL, SUMMARY_MODEL, SHORT_MODEL } from "./rate.js";
 import { GROUP_MODEL } from "./group.js";
 import { LINE_MODEL } from "./ownline.js";
@@ -64,6 +64,11 @@ export async function siteCosts(binding, env = {}, t = new Date()) {
   for (const name of new Set(meter.map(r => r.page))) if (!known.has(name)) pages.push({ ...page("gone:" + name, name, () => null, [], "9999"), gone: true }); // Paper, taken off on 24 Dec
   let radar; try { await radarSchema(db); radar = await radarCosts(db, env, t); } catch (e) { radar = { error: String(e.message || e).slice(0, 160) }; }
   const models = [...new Set(meter.map(r => r.model))].map(m => ({ m, today: usd(meter, r => r.model === m && r.day === today), month: usd(meter, r => r.model === m && r.day.startsWith(month)), n: num(meter.filter(r => r.model === m && r.day === today)) })).sort((a, b) => b.month - a.month);
+  // Test runs on GitHub: one entry per run, its models together. They never count as part of "a usual month".
+  const runs = new Map(), tl = await testUse(binding, from).catch(() => []);
+  for (const r of tl) { const o = runs.get(r.run) || { test: r.test, note: r.note, at: r.at, day: r.day, n: 0, usd: 0, est: 0, models: [] }; o.n += r.n; o.usd += costOf(r); o.est ||= r.est; for (const m of r.model.split(",")) if (m && !o.models.includes(m)) o.models.push(m); // an older run: all its models in one row
+    runs.set(r.run, o); }
+  const tests = { today: usd(tl, r => r.day === today), yesterday: usd(tl, r => r.day === back(1)), month: usd(tl, r => r.day.startsWith(month)), runs: [...runs.values()].sort((a, b) => b.at - a.at) };
   const y = back(1);
-  return { at: t.getTime(), today, month, since: meter.map(r => r.day).sort()[0] || null, sum: { today: usd(meter, r => r.day === today), yesterday: usd(meter, r => r.day === y), month: usd(meter, r => r.day.startsWith(month)), n: num(meter.filter(r => r.day === today)) }, pages, radar, models, price: PRICE, tasteFrom: env.READS_TEACH_FROM || TEACH_FROM };
+  return { at: t.getTime(), today, month, since: meter.map(r => r.day).sort()[0] || null, sum: { today: usd(meter, r => r.day === today), yesterday: usd(meter, r => r.day === y), month: usd(meter, r => r.day.startsWith(month)), n: num(meter.filter(r => r.day === today)) }, pages, radar, tests, models, price: PRICE, tasteFrom: env.READS_TEACH_FROM || TEACH_FROM };
 }

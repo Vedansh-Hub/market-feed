@@ -25,6 +25,16 @@ jobs:
       - run: node policy/highlights.mjs && node policy/highlights.mjs --check
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NODE_OPTIONS: --import file://${{ github.workspace }}/tools/ai-tests/meter.mjs # counts what the run costs (Console → AI costs → Test Runs)
+          AI_TEST_USE: /tmp/ai-test-use.jsonl
+      - name: What this run cost
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AI_TEST_USE: /tmp/ai-test-use.jsonl
+          TEST: policy
+        run: node tools/ai-tests/save.mjs
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
