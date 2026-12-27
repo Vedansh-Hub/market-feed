@@ -52,6 +52,7 @@ export function parseBing(xml) {
   }
   return out;
 }
+import { OWN_WORDS } from "./ownwords.js";
 import { cleanAuthor, pageAuthor } from "./author.js";
 import { SEED_21DEC } from "./reads-seed.js";
 export const READ_FEEDS = Object.freeze([
@@ -472,7 +473,7 @@ Scale (the site shows 8.0+ as 3 stars, 7.0-7.9 as 2 stars, 6.0-6.9 as 1 star, be
 - below 6: a plain news report (who said or did what today), a product launch or review, shopping or deals, how-to or consumer tips, celebrity, sport, health or lifestyle advice, politics with no economic or business angle, or anything with nothing to learn.
 How to calibrate: the sources were hand-picked by the site owner for quality, so a typical analysis, explainer or opinion piece from them deserves 6-7, and a good one 7-8. For example, "Why does India's biggest state discom want to go public?" (a plain explainer of discom finances) ≈ 7.2; "Trade deals won't save India from the China shock, but here's what might" (an argued column with facts) ≈ 7.5; "Is the US running out of people to build datacenters?" (original research on a new bottleneck) ≈ 8.2. Judge the piece itself, not how well the title is written. Keep 8+ for the clearly special. Relevance to Indian markets, companies or policy counts in a piece's favour. A paywall never changes the score. If it repeats a story already shown today (listed below the piece), score it lower unless it adds something clearly new.
 
-Answer with only JSON: {"score": <0-10, one decimal>, "why": "<only if score >= 6: one plain sentence, at most 22 words, on what the reader will learn or why it matters; no hype, never 'this article'>", "topic": "<only if score >= 6: 1-3 words, e.g. AI, Power, Trade, Defence, Mining, Markets, Banking, Climate>"}`;
+Answer with only JSON: {"score": <0-10, one decimal>, "why": "<only if score >= 6: one plain sentence, at most 22 words, on what the reader will learn or why it matters; no hype, never 'this article'; in your own words, never a phrase copied from the title, description or article>", "topic": "<only if score >= 6: 1-3 words, e.g. AI, Power, Trade, Defence, Mining, Markets, Banking, Climate>"}`;
 
 // The stricter 1-star rule tried on 21 Dec (test/ai-reads-1star-test.mjs): it hid half of what the owner dropped but
 // also half of what they kept, and pulled most 2-star picks down to 1. NOT used; kept for a later test.
@@ -814,6 +815,7 @@ export async function submitScores(db, client, opts = {}) {
 // 3. Key points (owner, 20 Dec: "bullet points for all" starred pieces): Sonnet reads the whole article.
 export const BULLETS_SYSTEM = `You write the key points of an article for the "Insights" page of MKT FLASH, read by Indian investors.
 From the article text, write 3 to 5 bullet points with its most important insights: the core argument, the key numbers or findings, what it means, and what to watch next. Each point is one plain sentence of at most 28 words. Use only what the article says (never add outside facts or your own opinion). No hype. Never write "the article", "the author" or "the piece".
+${OWN_WORDS}
 If the text is marked FREE PREVIEW (the opening of a paywalled article and its description), write only 2 or 3 points, strictly from what the preview says.
 Answer with only JSON: {"points": ["...", "..."]}. If the text is not a real article (a paywall notice, a cookie or login page, a list of links, a video page), answer {"points": []}.`;
 export function readPoints(text) {

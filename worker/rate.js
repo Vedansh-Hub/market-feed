@@ -12,6 +12,7 @@
 // the next day. One Rater object for everyone, near India.
 
 import { pageAuthor } from "./author.js";
+import { OWN_WORDS } from "./ownwords.js";
 import { TAG_RULES, TAG_SYSTEM, cleanTags, readTags } from "./tags.js";
 import { pickSame, GROUP_MODEL } from "./group.js";
 import { meterUse, meterBatch, useOf } from "./aicost.js";
@@ -505,7 +506,7 @@ Write a real summary of the article in 3 to 5 sentences, about 60 to 100 words:
 - the key facts the headline does not already say: the main numbers, who, when, what comes next;
 - the background a reader needs to understand it;
 - what it means for investors: which sectors, stocks, rates or prices it affects and how, if the article supports it.
-Rules: plain words, your own wording. Do not repeat the headline. Do not retell the article's opening paragraph, and do not start with "X said" or a dateline. No quotes, no "on Friday"-style filler. Only facts from the article; no advice, no opinions.
+Rules: plain words, your own wording. ${OWN_WORDS} Do not repeat the headline. Do not retell the article's opening paragraph, and do not start with "X said" or a dateline. No quotes, no "on Friday"-style filler. Only facts from the article; no advice, no opinions.
 Never describe the article or page itself (its length, layout, what it contains or leaves out); write only about the news.
 If the text is not the article for this headline (a paywall, a cookie or error page, a different story) or has too little to summarise, answer exactly: SKIP`;
 export const SUMMARY_SHORT = SUMMARY_SYSTEM.replace(/Write a real summary[\s\S]*?\n(?=Rules:)/,
