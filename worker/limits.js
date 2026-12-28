@@ -27,7 +27,11 @@ export const limitsReset = () => { ready = null; };
 const table = db => ready ||= db.batch([db.prepare("CREATE TABLE IF NOT EXISTS lim (k TEXT PRIMARY KEY, at INTEGER NOT NULL, v TEXT NOT NULL)"),
   db.prepare("CREATE TABLE IF NOT EXISTS lim_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, row TEXT NOT NULL, name TEXT NOT NULL, s TEXT NOT NULL, text TEXT)")]).catch(e => { ready = null; throw e; });
 const all = async (db, sql, ...p) => (await db.prepare(sql).bind(...p).all()).results || [];
-const put = (db, k, v, at = Date.now()) => db.prepare("INSERT OR REPLACE INTO lim (k, at, v) VALUES (?, ?, ?)").bind(k, at, JSON.stringify(v)).run();
+const putter = (db, k, v, at) => db.prepare("INSERT OR REPLACE INTO lim (k, at, v) VALUES (?, ?, ?)").bind(k, at, JSON.stringify(v));
+const put = (db, k, v, at = Date.now()) => putter(db, k, v, at).run();
+const isDbError = e => /^D1_|\bD1 DB\b/.test(String(e?.message || e));
+// Cloudflare repeats a failed read by itself, never a failed save: one more try after a second.
+const again = async f => { try { return await f(); } catch { await new Promise(r => setTimeout(r, 1000)); return f(); } };
 const load = async db => Object.fromEntries((await all(db, "SELECT k, at, v FROM lim")).map(r => [r.k, { at: r.at, v: JSON.parse(r.v) }]));
 
 // ---------- Notes left by other parts of the Worker. None of them may ever throw or slow anything down. ----------
@@ -120,12 +124,23 @@ const JOBS = (env, now, xCredit) => [
 // A reading that fails keeps the last good one and notes the error and since when; it is tried again after 10 minutes.
 export async function readOutside(db, env, { now = Date.now(), xCredit = null, force = false } = {}) {
   await table(db); const L = await load(db);
+  let dbErr = null; // our own database's trouble is not the service's (28 Dec: a save that failed was shown as "website not answering")
   await Promise.all(JOBS(env, now, xCredit).map(async ([k, every, get]) => {
     const was = L[k], bad = L["err:" + k];
     if (!force && was && now - was.at < every - 5 * 60e3 && !bad && !(k === "cf" && !was.v.no)) return; // no `no` = read before Spending existed
-    try { await put(db, k, await get(), now); if (bad) await db.prepare("DELETE FROM lim WHERE k = ?").bind("err:" + k).run(); }
-    catch (e) { await put(db, "err:" + k, { text: String(e?.message || e).slice(0, 200), status: e?.status || 0, since: bad?.v.since || now, n: (bad?.v.n || 0) + 1 }, now); }
+    let v, e = null;
+    try { v = await get(); } catch (x) { e = x; }
+    if (e && isDbError(e)) { dbErr = e; return; } // X's login is read from our database first
+    try {
+      if (e) await again(() => put(db, "err:" + k, { text: String(e?.message || e).slice(0, 200), status: e?.status || 0, since: bad?.v.since || now, n: (bad?.v.n || 0) + 1 }, now));
+      else await again(() => db.batch([putter(db, k, v, now), db.prepare("DELETE FROM lim WHERE k = ?").bind("err:" + k)]));
+    } catch (x) { dbErr = x; } // not saved: still due, so asked again at the next look
   }));
+  const bad = L["err:db"]?.v;
+  try {
+    if (dbErr) await put(db, "err:db", { text: String(dbErr?.message || dbErr).slice(0, 200), since: bad?.since || now, n: (bad?.n || 0) + 1 }, now);
+    else if (bad) await db.prepare("DELETE FROM lim WHERE k = 'err:db'").run();
+  } catch {}
 }
 
 // For /reads/status, open to everyone, so no numbers: is each key saved, and does its service answer?
@@ -187,6 +202,7 @@ export async function limitRows(db, env, o = {}, now = Date.now()) {
     if (old("cf")) add({ id: "cf:key", svc: F, name: "Reading Cloudflare's numbers", how: "read", bell: true, link: dash, s: "low", text: old("cf").trim(), stops: "Only this page: the numbers above are old." });
     else if (cf.keyEnd) add(endRow({ id: "cf:key", svc: F, name: "Key for reading these numbers", how: "read", bell: true, link: "https://dash.cloudflare.com/profile/api-tokens", stops: "Only this page: Cloudflare's numbers stop here." }, cf.keyEnd, now, "Ended"));
   } else add({ id: "cf:all", svc: F, name: "Requests, computing time, databases", how: "read", s: "wait", key: "cf", link: dash, text: err("cf") ? `Cloudflare refused: ${err("cf").text}` : "Exact numbers once the reading key is added (see the end of this page)", stops: "Nothing stops. Cloudflare charges the extra." });
+  const dbe = err("db"); add({ id: "cf:dbup", svc: F, name: "Main database: answers", how: "read", bell: dbe?.n >= 3, link: dash, s: dbe?.n >= 3 ? "out" : dbe ? "low" : "ok", text: dbe ? `Our database didn't answer (${dbe.text})` : "Answering", stops: "Archive, PIB, Insights and Signals may not open. New headlines keep coming." });
   if (o.dbBytes) add({ ...capRow({ id: "cf:db", svc: F, name: "Main database: size", how: "read", bell: true, link: dash, used: o.dbBytes, max: 10e9, unit: "B", stops: "New headlines could no longer be stored." }), stop: true, text: "The most one database may hold" });
   if (o.backups) add({ ...capRow({ id: "cf:r2", svc: F, name: "Backup storage: size", how: "read", link: dash, used: o.backups.bytes, max: 10e9, unit: "B", stops: "Nothing stops. $0.015 a month per extra GB." }), text: "Free up to here" });
   const tk = L["no:turnstile"], tkBad = tk && now - tk.at < 2 * DAY;

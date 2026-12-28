@@ -305,6 +305,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **Limits (26 Dec, owner: "a monitor on all these limits … I should have a note of it"; SIDE 31):** Console → System → Limits = worker/limits.js (one row per limit, credit, plan or end date; the header there explains a row) + docs/console-limits.js (`MKTLimits`).
   **OWNER'S STANDING RULE: anything new on the site with a limit, cost cap, subscription or end date gets a row there, and remind the owner about it.** Sources: read (service's own number: GET hourly, X 6 h, domains daily via the registries' RDAP), counted by us, typed in by the owner (table `lim`, key "own").
   Timer: minutes ending in 1 (`limitsTick`): changes → `lim_log` (a year), the phones that switched on "Warn me on this device" (push.js column `w`), Dashboard "Needs you", and /health only for rows with `stop` that are "out". Over Cloudflare's included amount = extra cost, never "stopped".
+  A failed save in our OWN database is never blamed on the service asked (28 Dec, SIDE 51): row "Main database: answers" (`err:db`), each save tried twice; "Since" on a row = when it changed colour, not when counting began.
   Claude: Anthropic lets no program read the credit left: the typed amount minus `ai_use` since; a refused call is noted by `apiClient` (`noteRefusal`; credit / spending limit / key) and clears itself at the next good answer. Speed limit = Anthropic's own answer headers.
   Read-only secrets in Cloudflare: `CF_READ_TOKEN` (Account Analytics + Billing: Read), `GITHUB_READ_TOKEN` (Plan: Read), `X_BEARER_TOKEN` (only if X refuses our login for the credit); missing = the row says so; from outside: /reads/status → `limitKeys` (missing / works / refused). The account's number comes with each deploy (`--var CF_ACCOUNT_ID`).
   **Spending (owner, 26 Dec; SIDE 34): its own page under it (Console → System → Spending; owner, same day) = worker/spend.js, drawn by the same docs/console-limits.js**, one row per paid service: so far, whole month, limits set there; ₹93 a dollar. NEW PAID SERVICE = a row there too. Claude from `ai_use` (its real bill would need an
@@ -563,7 +564,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
      new marks into proposed changes, tries them on the marks + 40 ordinary headlines, and they WAIT in Console → Content & AI → Feed algorithm: tick, edit, approve or use none. NOTHING goes in without the owner's yes. Every version stays, "Use again" goes back.
      Numbers are never used twice. The first look (Haiku) gets as examples only marks that went through a weekly file. No row in `algo` = the old way (`SYSTEM_OWNER`, `withExamples`). D1 down = the Rater's own copy. Which one runs: /reads/status → `feedAlgo`; Rater /status `algo`.
      Texts travel locked: tools/algo/send.mjs. `algo` is meant for every algorithm. After a change to `WRITER`: workflow "Important AI check", models = week-test (~$0.05). ~$1.50 a month. Notes below about the weekly guide, "Rewrite now" and 150 marks in the instructions are history.
-  Daily caps (Rater storage): ratings 2,500, repeat checks 1,500, screen + tags 3,000 (shared), red summaries 80, bronze summaries 400.
+  Daily caps (Rater storage): ratings 2,500, repeat checks 3,000 (1,500 until 28 Dec: a busy Monday used ~1,250), screen + tags 3,000 (shared), red summaries 80, bronze summaries 400.
   Estimated monthly cost at ~800 headlines/day (from tests, not a bill; BEFORE the code-100 screen, which halves Opus calls, ~$17 less): Opus rating ~$30-35 (less after repeats skip it),
   guide in every rating ~$6, tags ~$4, red summaries ~$2.6, bronze summaries ~$1, repeat checks ~$1, guide rewrites ~$1.
   Parts add up to ~$45-50; the figure given to the owner is **~$60-80/month all in** (headroom for busy news days and
@@ -624,7 +625,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ≤15 candidates = earlier headlines (24 h, other sites) sharing ≥2 uncommon words (`groupIndex`/`groupCandidates`; none =
   no AI call, ~half of all headlines); round-ups (`ROUNDUP`: Top10@10, Buzzing stocks, "11:11 |"…) never group; price-move
   headlines (`MOVE`: "X shares jump…", "Sensex ends higher…") only group with other price-move ones. Hub `groupSoon` → Rater
-  `/group` → Haiku 5.5 (`GROUP_SYSTEM`, answer = number or 0, cap `AI_GROUP_MAX` 1500/day) → hub `applyGroup` stores `g` = id
+  `/group` → Haiku 5.5 (`GROUP_SYSTEM`, answer = number or 0, cap `AI_GROUP_MAX` 3000/day) → hub `applyGroup` stores `g` = id
   of the story's first headline (never a loop), re-saves, pushes. Page `regroup()` folds a headline with `g` under that
   story (else the old word rule); button "+N sources · sites". **Owner's choice: no time window** — a copy arriving hours
   later folds under the headline already read ("once I'm done with a headline, same headlines don't show up"). **Repeat check runs BEFORE the Opus rating (owner, code 51,

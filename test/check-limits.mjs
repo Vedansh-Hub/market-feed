@@ -56,6 +56,15 @@ R = await rows(env, now + 26 * 36e5 + 18e5); ok(R("cf:key").s === "low" && /Inva
 cfDown = false; web = 200; plan = false; await readOutside(db, env, { now: now + 72e5 }); R = await rows(env, now + 72e5); ok(R("web:up").s === "ok" && R("cf:req").s === "low" && !R("cf:plan:Workers Paid"), "back again; without billing rights the month still starts on the 16th");
 ok(planMonth(Date.parse("2027-01-03T00:00:00Z")).from === Date.UTC(2026, 11, 16) && planMonth(Date.parse("2026-12-16T00:00:00Z")).to === Date.UTC(2027, 0, 16), "the plan's month");
 
+// Our own database failing is never the website's fault (28 Dec)
+{ const t = now + 96e5, flaky = n => { let left = n; return { prepare: q => { const s = db.prepare(q); return { ...s, bind: (...p) => Object.assign(s.bind(...p), { q, p }), all: (...a) => s.all(...a), run: (...a) => s.run(...a) }; },
+    batch: l => l[0]?.p?.[0] === "web" && left-- > 0 ? Promise.reject(new Error("D1_ERROR: Network connection lost.")) : db.batch(l) }; };
+  await readOutside(flaky(1), env, { now: t, force: true }); R = await rows(env, t); ok(R("web:up").s === "ok" && R("cf:dbup").s === "ok", "a save that fails once is tried again, nothing is shown");
+  for (let i = 1; i <= 3; i++) { await readOutside(flaky(9), env, { now: t + i * 6e5, force: true }); R = await rows(env, t + i * 6e5); if (i === 1) ok(R("cf:dbup").s === "low" && !R("cf:dbup").bell && /Network connection lost/.test(R("cf:dbup").text), "database trouble has its own row"); }
+  ok(R("web:up").s === "ok" && R("cf:dbup").s === "out" && R("cf:dbup").bell && !R("cf:dbup").stop, "three times in a row: the database is marked, the website never");
+  await readOutside(db, env, { now: t + 24e5, force: true, xCredit: async () => { throw new Error("D1_ERROR: Network connection lost."); } }); R = await rows(env, t + 24e5); ok(R("cf:dbup").s === "low" || R("cf:dbup").s === "out", "X's login not readable from our database = the database, not X");
+  await readOutside(db, env, { now: t + 30e5, force: true, xCredit: async () => ({ total: 9.5 }) }); R = await rows(env, t + 30e5); ok(R("cf:dbup").s === "ok" && R("web:up").s === "ok", "and it clears by itself"); }
+
 // Claude
 await saveOwn(db, { do: "credit", usd: "50" }, now); await use("2026-12-26T09:30:00Z", "Live feed", 3); await use("2026-12-27T09:30:00Z", "Radar", 7); R = await rows(env, now + DAY());
 ok(Math.abs(R("claude:credit").left - 40) < 1e-6 && R("claude:credit").s === "ok", "credit: only what was spent after it was typed in is taken off"); function DAY() { return 864e5; }
