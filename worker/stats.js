@@ -21,7 +21,11 @@
 //  Daily counters (IST day): opens, open:<page>, devices, new (first time ever), phone, computer, app,
 //  ref:<name>, pdev:<page> (devices that opened that page), peak, peak:<page>, peakAt.
 
+//  Visits from rented servers (28 Dec, owner; worker/servers.js) are kept apart: bot (page opens), botpage:<page>, botcty:<CC>,
+//  botnet:<network>. They never reach the readers' numbers, the live count or the most-read lists.
+
 import { backupRead } from "./backup.js";
+import { calledItself } from "./servers.js";
 export const STATS_PAGES = ["home", "archive", "notebook", "chat", "policy", "pib", "mustread", "signals", "paper", "radar"];
 const ALIVE_MS = 150e3;          // no ping for 2.5 minutes = not on the page any more
 const SAMPLE_DAYS = 30;          // minute samples kept
@@ -31,8 +35,9 @@ const MAX_PER_IP = 250;          // like the hub's live connections (mobile netw
 // Scraping guard (21 Dec, owner): requests for the bulk data (Archive, PIB, Insights, Paper, Signals) are
 // counted per address per IST day, so the Console can show "heavy users" and the Worker can cap the Archive.
 // The address itself is never stored: only a short SHA-256 tag, the country and the network's name.
-export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "sync", "capped", "refused", "human"]; // sync = new sync codes made (worker/sync.js)
+export const GUARD_KINDS = ["archive", "pib", "reads", "paper", "alt", "sync", "capped", "refused", "human", "asked", "server"]; // asked = got the "are you human" box and hasn't passed it; server = next box due (serverGate); // sync = new sync codes made (worker/sync.js)
 const GUARD_DAYS = 7;            // heavy-user counts kept
+const NAME_FROM = 500;           // the name a browser gives itself is kept only for rented servers and addresses with this many requests in a day
 
 const IST = 5.5 * 3600e3;
 export const istDay = t => new Date(t + IST).toISOString().slice(0, 10);
@@ -84,6 +89,7 @@ export class Stats {
     this.sql.exec("CREATE TABLE IF NOT EXISTS devs (d TEXT PRIMARY KEY, first TEXT, last TEXT)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS hl (day TEXT, id TEXT, title TEXT, site TEXT, n INTEGER, PRIMARY KEY (day, id))");
     this.sql.exec("CREATE TABLE IF NOT EXISTS guard (day TEXT, h TEXT, k TEXT, n INTEGER, cc TEXT, net TEXT, PRIMARY KEY (day, h, k))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS guard_who (day TEXT, h TEXT, ua TEXT, srv INTEGER, PRIMARY KEY (day, h))");
   }
   rows(q, ...p) { return this.sql.exec(q, ...p).toArray(); }
   add(day, k, n = 1) { this.sql.exec("INSERT INTO daily (day, k, n) VALUES (?, ?, ?) ON CONFLICT(day, k) DO UPDATE SET n = n + excluded.n", day, k, n); }
@@ -100,6 +106,7 @@ export class Stats {
       try { last = this.state.getWebSocketAutoResponseTimestamp(ws)?.getTime() || 0; } catch {}
       if (!last) last = a?.t || 0;
       if (now - last >= ALIVE_MS) continue;
+      if (a?.b) continue; // a rented server, not a reader
       let p = a?.p;
       if (!p) try { p = this.state.getTags(ws).find(t => STATS_PAGES.includes(t)); } catch {}
       if (p) out.push({ p, who: a?.f || a?.s || Math.random() });
@@ -133,6 +140,12 @@ export class Stats {
     const p = q.get("p");
     if (!STATS_PAGES.includes(p) || q.get("o") === "1") return false;
     const day = istDay(now);
+    if (q.get("b") === "1") {
+      this.add(day, "bot"); this.add(day, "botpage:" + p);
+      this.add(day, "botcty:" + ((/^[A-Z]{2}$/.exec(q.get("cc") || "") || ["??"])[0]));
+      this.add(day, "botnet:" + (String(q.get("net") || "").slice(0, 60) || "??"));
+      return true;
+    }
     this.add(day, "opens");
     this.add(day, "open:" + p);
     this.add(day, "hr:" + istHour(now));
@@ -159,7 +172,7 @@ export class Stats {
   // Something a reader did (EVENTS). "read" also counts the headline and its source.
   ev(q, now = Date.now()) {
     const e = q.get("e"), p = q.get("p");
-    if (!EVENTS.includes(e) || !STATS_PAGES.includes(p) || q.get("o") === "1") return false;
+    if (!EVENTS.includes(e) || !STATS_PAGES.includes(p) || q.get("o") === "1" || q.get("b") === "1") return false;
     const day = istDay(now);
     this.add(day, "ev:" + e);
     if (e === "out") this.add(day, "out:" + p);
@@ -192,16 +205,36 @@ export class Stats {
     this.sql.exec("DELETE FROM daily WHERE day < ?", dayBefore(day, 800));
     this.sql.exec("DELETE FROM hl WHERE day < ?", dayBefore(day, 35));
     this.sql.exec("DELETE FROM guard WHERE day < ?", dayBefore(day, GUARD_DAYS));
+    this.sql.exec("DELETE FROM guard_who WHERE day < ?", dayBefore(day, GUARD_DAYS));
   }
 
   // One bulk-data request from an address (kind = archive/pib/reads/paper/alt, or capped/refused).
   // Answers today's count for that address and kind (the Worker caps the Archive with it).
-  async guard(ip, kind, cc, net, now = Date.now()) {
+  async guard(ip, kind, cc, net, now = Date.now(), ua = "", srv = false) {
     if (!GUARD_KINDS.includes(kind)) return 0;
     const day = istDay(now), h = await ipTag(ip || "unknown");
     this.sql.exec(`INSERT INTO guard (day, h, k, n, cc, net) VALUES (?, ?, ?, 1, ?, ?)
       ON CONFLICT (day, h, k) DO UPDATE SET n = n + 1`, day, h, kind, String(cc || "").slice(0, 2), String(net || "").slice(0, 60));
-    return this.rows("SELECT n FROM guard WHERE day = ? AND h = ? AND k = ?", day, h, kind)[0]?.n || 0;
+    const n = this.rows("SELECT n FROM guard WHERE day = ? AND h = ? AND k = ?", day, h, kind)[0]?.n || 0;
+    if (kind !== "sync" && (srv || n >= NAME_FROM)) this.who(day, h, ua, srv);
+    return n;
+  }
+  who(day, h, ua, srv) {
+    this.sql.exec(`INSERT INTO guard_who (day, h, ua, srv) VALUES (?, ?, ?, ?) ON CONFLICT (day, h) DO UPDATE SET ua = excluded.ua, srv = MAX(srv, excluded.srv)
+      WHERE ua <> excluded.ua OR srv < excluded.srv`, day, h, calledItself(ua), srv ? 1 : 0);
+  }
+  // "Asked" counts boxes nobody has passed yet: one more when it's shown, one less when it's passed.
+  passedBox(day, h) { this.sql.exec("UPDATE guard SET n = MAX(0, n - 1) WHERE day = ? AND h = ? AND k = 'asked'", day, h); }
+  // A rented server (28 Dec, owner): the box before the first answer, then again after every `step` requests.
+  async serverGate(ip, step, passed, cc, net, ua, now = Date.now()) {
+    const day = istDay(now), h = await ipTag(ip || "unknown");
+    const used = this.rows("SELECT SUM(n) AS n FROM guard WHERE day = ? AND h = ? AND k IN ('archive', 'pib', 'reads', 'alt')", day, h)[0]?.n || 0;
+    const until = this.rows("SELECT n FROM guard WHERE day = ? AND h = ? AND k = 'server'", day, h)[0]?.n || 0; // the next box is due at this many
+    if (used < until) return "ok";
+    if (!passed) { await this.guard(ip, "asked", cc, net, now, ua, true); return "human"; }
+    this.sql.exec("INSERT OR REPLACE INTO guard (day, h, k, n, cc, net) VALUES (?, ?, 'server', ?, '', '')", day, h, used + step);
+    this.passedBox(day, h);
+    return "ok";
   }
   // The Archive's daily allowance for one home (26 Dec, owner): `step` requests, then "are you human"; each passed check
   // gives `step` more, up to `max`. step 0 = no check. Refused requests don't use up the allowance.
@@ -212,7 +245,8 @@ export class Stats {
     const used = n("archive");
     if (used >= max) { await this.guard(ip, "capped", cc, net, now); return "capped"; }
     if (step && used >= step * (1 + n("human"))) {
-      if (!passed) return "human";
+      if (!passed) { await this.guard(ip, "asked", cc, net, now); return "human"; }
+      this.passedBox(day, h);
       this.sql.exec("INSERT OR REPLACE INTO guard (day, h, k, n, cc, net) VALUES (?, ?, 'human', ?, '', '')", day, h, Math.floor(used / step)); // the next `step` from here
     }
     await this.guard(ip, "archive", cc, net, now);
@@ -222,13 +256,14 @@ export class Stats {
   heavy(day, limit = 15) {
     const by = new Map();
     for (const r of this.rows("SELECT h, k, n, cc, net FROM guard WHERE day = ?", day)) {
-      if (r.k === "sync" || r.k === "human") continue; // turning sync on / a passed check: not bulk use
+      if (r.k === "sync" || r.k === "human" || r.k === "server") continue; // turning sync on / a passed check: not bulk use
       if (!by.has(r.h)) by.set(r.h, { h: r.h, cc: r.cc, net: r.net, total: 0, k: {} });
       const x = by.get(r.h); x.k[r.k] = r.n;
-      if (r.k !== "capped" && r.k !== "refused") x.total += r.n;
+      if (r.k === "capped" || r.k === "refused" || r.k === "asked") x.away = (x.away || 0) + r.n; else x.total += r.n;
       if (!x.net && r.net) x.net = r.net;
     }
-    return [...by.values()].sort((a, b) => b.total - a.total).slice(0, limit);
+    for (const r of this.rows("SELECT h, ua, srv FROM guard_who WHERE day = ?", day)) { const x = by.get(r.h); if (x) { x.ua = r.ua; x.srv = r.srv; } }
+    return [...by.values()].sort((a, b) => b.total + (b.away || 0) - a.total - (a.away || 0)).slice(0, limit);
   }
 
   // Everything the Console's "Visitors" section shows, in one answer.
@@ -243,7 +278,7 @@ export class Stats {
       const b = Math.floor(r.t / 600e3) * 600e3, cur = buckets.get(b);
       if (!cur || r.total > cur[1]) buckets.set(b, [b, r.total, JSON.parse(r.j || "{}").home ?? null]);
     }
-    const daysRows = this.rows("SELECT day, k, n FROM daily WHERE day >= ? AND k IN ('devices','new','opens','peak','app','phone') ORDER BY day DESC", dayBefore(day, 89));
+    const daysRows = this.rows("SELECT day, k, n FROM daily WHERE day >= ? AND k IN ('devices','new','opens','peak','app','phone','bot') ORDER BY day DESC", dayBefore(day, 89));
     const days = new Map();
     for (const r of daysRows) { if (!days.has(r.day)) days.set(r.day, { day: r.day }); days.get(r.day)[r.k] = r.n; }
     // Return rate: of the devices first seen on a day, how many came back the next day / within 7 days.
@@ -256,7 +291,7 @@ export class Stats {
     }
     const top = this.rows("SELECT id, title, site, n FROM hl WHERE day = ? ORDER BY n DESC, rowid LIMIT 20", day);
     const first = this.rows("SELECT MIN(day) AS d FROM daily")[0]?.d || null;
-    return { at: now, day, live: this.live(now), liveTotal: this.total(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first, heavy: this.heavy(day) };
+    return { at: now, day, live: this.live(now), liveTotal: this.total(now), today, yesterday, week: uniq(7), month: uniq(30), chart: [...buckets.values()], days: [...days.values()], top, since: first, heavy: this.heavy(day), heavyBefore: this.heavy(dayBefore(day, 1), 5) };
   }
 
   async fetch(request) {
@@ -271,7 +306,7 @@ export class Stats {
       this.state.acceptWebSocket(pair[1], [p, ip]);
       const d = url.searchParams.get("d") || "";
       // f = short fingerprint of the browser's device id (never the id itself); s = this socket only (no id sent).
-      pair[1].serializeAttachment({ t: Date.now(), p, f: /^[0-9a-f]{16,64}$/.test(d) ? await fingerprint(d) : null, s: crypto.randomUUID().slice(0, 8) });
+      pair[1].serializeAttachment({ t: Date.now(), p, b: url.searchParams.get("b") === "1" ? 1 : 0, f: /^[0-9a-f]{16,64}$/.test(d) ? await fingerprint(d) : null, s: crypto.randomUUID().slice(0, 8) });
       if (url.searchParams.get("h") === "1") await this.hit(url.searchParams);
       // The new page gets the number at once: tell() only sends when the total CHANGES, so a refresh
       // (old socket gone, new one in, total the same) would otherwise leave it on "–" (owner, 20 Dec).
@@ -291,8 +326,12 @@ export class Stats {
       const p = url.searchParams;
       return Response.json({ say: await this.archiveGate(request.headers.get("CF-Connecting-IP"), +p.get("step") || 0, +p.get("max") || 300, p.get("passed") === "1", p.get("cc"), p.get("net")) });
     }
+    if (url.pathname === "/server-gate" && request.method === "POST") {
+      const p = url.searchParams;
+      return Response.json({ say: await this.serverGate(request.headers.get("CF-Connecting-IP"), +p.get("step") || 200, p.get("passed") === "1", p.get("cc"), p.get("net"), request.headers.get("User-Agent") || "") });
+    }
     if (url.pathname === "/guard" && request.method === "POST") {
-      const n = await this.guard(request.headers.get("CF-Connecting-IP"), url.searchParams.get("k"), url.searchParams.get("cc"), url.searchParams.get("net"));
+      const n = await this.guard(request.headers.get("CF-Connecting-IP"), url.searchParams.get("k"), url.searchParams.get("cc"), url.searchParams.get("net"), Date.now(), request.headers.get("User-Agent") || "", url.searchParams.get("srv") === "1");
       return Response.json({ n });
     }
     if (url.pathname === "/backup" && request.method === "POST") return Response.json(await backupRead((q, ...p) => this.sql.exec(q, ...p).toArray(), await request.json())); // only our own timer gets here

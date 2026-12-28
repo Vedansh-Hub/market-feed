@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="mkt-ver" data-page="signals" content="dev">
 <!-- Security: this page may only run its own code and talk to MKT Flash's Worker. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.mktflash.in wss://api.mktflash.in; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signals · MKT Flash</title>
 <meta name="description" content="India's economy in real numbers: power demand, fuel sales, vehicle registrations, e-way bills and GST, each against a year ago.">
@@ -181,6 +181,7 @@ tr.sig{scroll-margin-top:44px} /* a jumped-to row stops below the frozen months 
     <button type="button" id="themeBtn" class="tbtn" data-key="theme:signals" data-default="light" title="Switch light / dark mode" aria-label="Switch light / dark mode"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <a class="back" href="./">← Live<span class="lf"> feed</span></a>
   </header>
+  <script src="human.js"></script><!-- "are you human" for visitors from rented servers (28 Dec) -->
   <script src="menu.js"></script><!-- icon row (computers) / round Pages button (phones): owner, 22 Dec -->
   <main>
     <section class="mast">
@@ -566,7 +567,7 @@ tr.sig{scroll-margin-top:44px} /* a jumped-to row stops below the frozen months 
 
   async function load(quiet) {
     try {
-      const r = await fetch(API, { cache: "no-store" });
+      const r = await MKTHuman.fetch(API, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
       const text = await r.text();
       store("signalsCopy", text);

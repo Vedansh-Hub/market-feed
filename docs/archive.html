@@ -338,9 +338,9 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
   // "Are you human" (26 Dec, owner): after every 50 requests from one home in a day the Worker wants Cloudflare's box passed
   // (worker/stats.js archiveGate). Its script loads only then. `then(ticket)` = ask for the same headlines again.
   let boxScript = null, asking = false;
-  function askHuman(site, then) {
+  function askHuman(site, then, first) {
     asking = true; $("#status").textContent = "";
-    $("#foot").innerHTML = `<div class="human"><b>One quick check</b><p>You've opened a lot of the Archive today. Please confirm you're not a robot to see more.</p><div id="hbox">Loading…</div></div>`;
+    $("#foot").innerHTML = `<div class="human"><b>One quick check</b><p>${first ? "Please confirm you're not a robot to see the headlines." : "You've opened a lot of the Archive today. Please confirm you're not a robot to see more."}</p><div id="hbox">Loading…</div></div>`;
     boxScript ||= new Promise((ok, fail) => {
       const t = document.createElement("script"); t.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       t.onload = () => window.turnstile ? ok() : fail(); t.onerror = fail; document.head.append(t);
@@ -355,7 +355,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
     }).catch(() => {
       boxScript = null; if (!at.isConnected) return;
       at.innerHTML = `<span>The check couldn't load. An ad blocker or your connection may be stopping it.<br><button type="button" class="more" style="margin:12px auto 0">Try again</button></span>`;
-      at.querySelector("button").onclick = () => askHuman(site, then);
+      at.querySelector("button").onclick = () => askHuman(site, then, first);
     });
   }
   // fresh = new search (also fetch the per-day counts); reset = new list (search or period changed).
@@ -378,7 +378,7 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
       if (!res.ok) {
         const no = await res.json().catch(() => ({}));
         if (mine !== run) return;
-        if (no.why === "human") return askHuman(no.site, t => load(reset, fresh, t));
+        if (no.why === "human") return askHuman(no.site, t => load(reset, fresh, t), no.first);
         if (res.status === 429) {
           renderFoot(); $("#foot").insertAdjacentHTML("afterbegin", `<p class="end">${no.why === "today" ? "You've reached today's Archive limit. It opens again after midnight, India time." : "Too many requests at once. Please try again in a minute."}</p>`);
           if (no.why === "today") $("#more")?.remove();

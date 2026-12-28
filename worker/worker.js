@@ -28,6 +28,7 @@ import { limitsAnswer, limitRows, keepSpending, readOutside, noteChanges, limitN
 import { xConnect, xCallback, xStatus, xPost, xDisconnect, xQueueAdd, xQueueList, xQueuePic, xQueueSuggest, xQueueApprove, xQueueEdit, xQueueTick, xQueueCounts, xQueueBrief, xQueueSetPic, xCredit } from "./xpost.js";
 import { pibTick, pibAnswer, pibStatus, pibFeedXml, judgeDay, AI_DAY_MAX, SUM_DAY_MAX, REQ_DAY_MAX } from "./pib.js";
 import { readsTick, readsAnswer, readsStatus, markRead, tasteAnswer, RATE_DAY_MAX, WHOLE_DAY_MAX, SIFT_DAY_MAX, BULLET_DAY_MAX } from "./mustread.js";
+import { isServer } from "./servers.js";
 import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { radarTick, radarAnswer, radarClient, spent as radarSpent, dayMax as radarDayMax, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
@@ -379,7 +380,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "51 · 2026-12-28 (Limits: our database's trouble has its own row; 3,000 repeat checks a day)"; // shown by /reads/status
+const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
 const CODE = "2026-12-27 (Important / Notable: new base and lessons, single marks no longer go straight in)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1575,6 +1576,7 @@ const allowedOrigins = env => SITES_ALLOWED.concat((env.EXTRA_ORIGINS || "").spl
 // Bulk data addresses → their kind for the scraping guard (see the entry's fetch).
 const BULK_PATHS = { "/archive": "archive", "/pib": "pib", "/pib/judge": "pib", "/reads": "reads", "/alt": "alt" };
 const ARCHIVE_DAY_MAX = 300, ARCHIVE_ASK_EVERY = 50; // Archive requests (100 headlines each) from one home per IST day; "are you human" after every 50
+const SERVER_ASK_EVERY = 200; // a rented server: the box first, then again after this many requests
 const SYNC_NEW_MAX = 100; // new sync codes from one home per IST day (var SYNC_NEW_MAX; 40 until 25 Dec)
 // "Are you human" box before a NEW sync code and after every 50 Archive requests (Cloudflare Turnstile, 25 Dec, owner). The site key is public; the secret one is the
 // Cloudflare secret TURNSTILE_SECRET. Either missing = no check. (var HUMAN_SITE: tests)
@@ -1588,9 +1590,9 @@ function homeOf(ip) {
   const n = all.slice(0, 4).map(x => parseInt(x, 16) || 0);
   return [n[0], n[1], n[2], n[3] & 0xff00].map(x => (x || 0).toString(16)).join(":") + "::/56";
 }
-async function guardCount(env, ip, kind, cf) {
-  const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "" });
-  const r = await statsDO(env).fetch("https://stats/guard?" + q, { method: "POST", headers: { "CF-Connecting-IP": ip } });
+async function guardCount(env, ip, kind, cf, ua = "") {
+  const q = new URLSearchParams({ k: kind, cc: cf?.country || "", net: cf?.asOrganization || "", srv: isServer(cf) ? 1 : 0 });
+  const r = await statsDO(env).fetch("https://stats/guard?" + q, { method: "POST", headers: { "CF-Connecting-IP": ip, "User-Agent": ua } });
   return r.ok ? ((await r.json()).n || 0) : 0;
 }
 // The Archive's allowance (worker/stats.js archiveGate). Stats down = "ok", never a refusal.
@@ -1599,6 +1601,15 @@ async function archiveGate(env, home, cf, passed) {
   const q = new URLSearchParams({ step, max: +env.ARCHIVE_DAY_MAX || ARCHIVE_DAY_MAX, passed: passed ? 1 : 0, cc: cf?.country || "", net: cf?.asOrganization || "" });
   try {
     const r = await statsDO(env).fetch("https://stats/archive-gate?" + q, { method: "POST", headers: { "CF-Connecting-IP": home } });
+    return r.ok ? (await r.json()).say : "ok";
+  } catch { return "ok"; }
+}
+// Rented servers (28 Dec, owner; worker/servers.js): the box at once on Archive, PIB, Insights and Signals, and again after every
+// SERVER_ASK_EVERY requests. Off without both Turnstile keys; Stats down = let through.
+async function serverGate(env, home, cf, passed, ua) {
+  const q = new URLSearchParams({ step: +env.SERVER_ASK_EVERY || SERVER_ASK_EVERY, passed: passed ? 1 : 0, cc: cf?.country || "", net: cf?.asOrganization || "" });
+  try {
+    const r = await statsDO(env).fetch("https://stats/server-gate?" + q, { method: "POST", headers: { "CF-Connecting-IP": home, "User-Agent": ua } });
     return r.ok ? (await r.json()).say : "ok";
   } catch { return "ok"; }
 }
@@ -1668,22 +1679,32 @@ export default {
     // The Archive has a daily allowance per home (26 Dec, owner): "are you human" after every 50 requests, no more
     // than 300 (vars ARCHIVE_ASK_EVERY, ARCHIVE_DAY_MAX). Phone networks put many readers behind one address, so
     // passing the box gives the next 50. Stats down = no cap, never a refusal.
-    const bulk = BULK_PATHS[url.pathname], home = homeOf(ip);
-    // "?last=1" = the live page's tiny "anything new?" checks (Insights / Signals icons): Origin still needed, but not
+    const bulk = BULK_PATHS[url.pathname], home = homeOf(ip), ua = (request.headers.get("User-Agent") || "").slice(0, 300);
+    const tiny = bulk && bulk !== "archive" && (url.searchParams.has("last") || (url.pathname === "/pib" && url.searchParams.has("brief")));
+    // Visitors from rented servers (28 Dec, owner) must pass the box before the first answer on any of these pages.
+    // "?last=1" (and PIB's "?brief=1", the date of the newest brief) = the live page's tiny "anything new?" checks (Insights / Signals icons): Origin still needed, but not
     // counted as bulk use (they'd fill the heavy-users list with ordinary readers, every 15 min).
     if (bulk) {
       if (!origin) {
-        if (env.STATS) ctx.waitUntil(guardCount(env, home, "refused", request.cf).catch(() => {}));
+        if (env.STATS) ctx.waitUntil(guardCount(env, home, "refused", request.cf, ua).catch(() => {}));
         return refuse(403, "This data is for MKT Flash's own website: https://mktflash.in", origin);
       }
       if (env.STATS) {
+        const no = (status, o) => stamp(new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }), origin);
+        const box = first => no(403, { error: "One quick check first.", why: "human", first, site: env.HUMAN_SITE || HUMAN_SITE });
+        let checked = null; // Cloudflare accepts a ticket once, so both gates share its answer
+        const human = () => checked ??= humanOk(env.TURNSTILE_SECRET, url.searchParams.get("h"), fetch, TURNSTILE_NOTE(env));
+        if (!tiny && isServer(request.cf) && (env.HUMAN_SITE || HUMAN_SITE) && env.TURNSTILE_SECRET) {
+          let say = await serverGate(env, home, request.cf, false, ua);
+          if (say === "human" && await human()) say = await serverGate(env, home, request.cf, true, ua);
+          if (say === "human") return box(true);
+        }
         if (bulk === "archive") {
           let say = await archiveGate(env, home, request.cf, false);
-          if (say === "human" && await humanOk(env.TURNSTILE_SECRET, url.searchParams.get("h"), fetch, TURNSTILE_NOTE(env))) say = await archiveGate(env, home, request.cf, true);
-          const no = (status, o) => stamp(new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }), origin);
-          if (say === "human") return no(403, { error: "One quick check first.", why: "human", site: env.HUMAN_SITE || HUMAN_SITE });
+          if (say === "human" && await human()) say = await archiveGate(env, home, request.cf, true);
+          if (say === "human") return box(false);
           if (say === "capped") return no(429, { error: "Daily Archive limit reached. Please try again tomorrow.", why: "today" });
-        } else if (!url.searchParams.has("last")) ctx.waitUntil(guardCount(env, home, bulk, request.cf).catch(() => {}));
+        } else if (!tiny) ctx.waitUntil(guardCount(env, home, bulk, request.cf, ua).catch(() => {}));
       }
     }
     if (url.pathname === "/stats") {
@@ -1709,6 +1730,7 @@ export default {
       if (!env.STATS) return refuse(404, "not here", origin);
       // Country (two letters, from Cloudflare) is added here; the page can't set it.
       const sp = new URLSearchParams(url.search); sp.delete("cc"); sp.set("cc", request.cf?.country || "");
+      sp.delete("b"); sp.delete("net"); if (isServer(request.cf)) { sp.set("b", "1"); sp.set("net", request.cf.asOrganization || ""); } // a rented server: a bot visit, not a reader
       const r = new Request("https://stats" + url.pathname.slice(5) + "?" + sp, request);
       r.headers.set("CF-Connecting-IP", ip);
       try { return stamp(await statsDO(env).fetch(r), origin); } catch { return refuse(503, "Not available right now.", origin); }

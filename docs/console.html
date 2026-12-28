@@ -872,6 +872,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (ckNew) needs.push([ckNew.state === "look" ? "r" : "a", `New checkup report · <b>${ckNew.state === "look" ? "something to look at" : "all well"}</b>`, "checkups"]);
     if (bkInfo?.problem) needs.push(["r", "Backup problem", "backups"]);
     else if (bkDue(bkInfo)) needs.push(["a", "Download this month's backup", "backups"]);
+    for (const [list, d] of [[v?.heavy, ""], [v?.heavyBefore, " yesterday"]]) for (const x of (list || []).filter(scraper).slice(0, 2)) needs.push(["a", `Possible scraper${d} · <b>${esc(x.net || "unknown network")}</b>${x.cc ? ", " + esc(cname(x.cc)) : ""}, ${num(x.total + (x.away || 0))} requests`, "visitors"]);
     if (paused) needs.push(["r", "Chat is paused", "room"]);
     if (xqCount?.wait) needs.push(["a", `<b>${xqCount.wait}</b> X post${xqCount.wait === 1 ? "" : "s"} to review`, "xqueue"]);
     if (xqCount?.failed) needs.push(["r", `<b>${xqCount.failed}</b> X post${xqCount.failed === 1 ? "" : "s"} didn't go out`, "xqueue"]);
@@ -1005,7 +1006,12 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       card("Speed", spd.n ? fSec(spd.med) : "–", spd.n ? `half of opens got headlines within this · 9 in 10 within ${fSec(spd.p90)}` : "time to first headlines (live feed)"),
       card("Last 7 days", num(v.week), "different devices"),
       card("Last 30 days", num(v.month), "different devices"),
+      card("Bot visits today", num(T.bot || 0), "pages opened from rented servers, not counted as people"),
     ].join("");
+    // Rented servers (worker/servers.js): kept apart from the people since 28 Dec.
+    const tops = (pre, name = x => x) => Object.entries(T).filter(([k]) => k.startsWith(pre)).map(([k, n]) => [name(k.slice(pre.length)), n]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const bots = T.bot ? `<h2>Bot visits today</h2><div class="two"><div><div class="box">${vbars(tops("botnet:", x => x === "??" ? "Unknown network" : x), "")}</div></div><div><div class="box">${vbars(tops("botpage:", p => PNAME[p] || p), "")}</div></div></div>
+      <div class="box" style="margin-top:12px">${vbars(tops("botcty:", cname), "")}</div>` : "";
     const nowPairs = Object.keys(PNAME).map(p => [PNAME[p], live[p] || 0]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]);
     const pageRows = Object.keys(PNAME).map(p => [PNAME[p], T["open:" + p] || 0, T["pdev:" + p] || 0, T["peak:" + p] || 0]).filter(r => r[1] || r[3]).sort((a, b) => b[1] - a[1]);
     const refs = Object.entries(T).filter(([k]) => k.startsWith("ref:")).map(([k, n]) => [k.slice(4), n]).sort((a, b) => b[1] - a[1]);
@@ -1025,25 +1031,28 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
         <div><h2>Speed: time to first headlines</h2><div class="box">${spd.n ? vbars(spd.b.filter(x => x[1]).map(([k, n]) => [k === "more" ? "over 60 s" : fSec(k), n]), "") : `<div class="vb"><span class="tx" style="color:var(--grey)">Measured on the live feed from its next opens.</span></div>`}</div></div></div>
       <h2>Page opens by hour today (IST)</h2><div class="box">${hoursHtml(T)}</div>
       <h2>Devices today</h2><div class="box">${vbars([["Phones", T.phone || 0, pct(T.phone || 0)], ["Computers", T.computer || 0, pct(T.computer || 0)], ["Installed app", T.app || 0, pct(T.app || 0)], ["New devices", T.new || 0, pct(T.new || 0)]], "")}</div>
+      ${bots}
       <h2>Heavy users today · possible scrapers</h2>${heavyHtml(v.heavy)}
       <p class="vnote">How it's counted: a device = one browser on one phone or computer (a cleared browser or private window counts as new). Each browser makes its own random number; nothing personal is sent or kept, only totals. "On the site now" counts open pages, so one person with two tabs counts twice; phones that went to sleep drop out within about 2.5 minutes. Your own devices with the Console key are left out of the daily numbers (but show in "now"). Counting started ${v.since ? esc(dayName(v.since)) : "today"}.</p></div>`;
   }
   // Scraping guard (21 Dec, owner): today's busiest addresses on the bulk data. Only a short scrambled tag per address
   // (never the address), its country and network. Phone networks (Jio, Airtel…) put many readers behind one address,
   // so big numbers there are normal; a cloud network (Amazon, Google Cloud, DigitalOcean…) pulling hundreds is a script.
+  // Worth a warning on the Dashboard: a rented server from 500 requests in a day, any other address from 1,000 (a PIB page left open asks once a minute).
+  const scraper = x => x.total + (x.away || 0) >= (x.srv ? 500 : 1000);
   function heavyHtml(list) {
     if (!list) return `<div class="box"><div class="vb"><span class="tx" style="color:var(--grey)">Counted from the next Worker update.</span></div></div>`;
-    const rows = list.filter(x => x.total || x.k.refused || x.k.capped).map(x => `<tr><td><code>${esc(x.h.slice(0, 6))}</code></td><td style="text-align:left">${esc(x.net || "–")}</td><td>${esc(x.cc ? cname(x.cc) : "–")}</td>${["archive", "pib", "reads", "alt"].map(k => `<td>${num(x.k[k] || 0)}</td>`).join("")}<td>${(x.k.refused || 0) + (x.k.capped || 0) ? `<span class="bad">${num((x.k.refused || 0) + (x.k.capped || 0))}</span>` : "0"}</td><td><b>${num(x.total)}</b></td></tr>`).join("");
-    return `<div class="vscroll"><table class="vt"><tr><th>Tag</th><th style="text-align:left">Network</th><th>Country</th><th>Archive</th><th>PIB</th><th>Insights</th><th>Signals</th><th>Turned away</th><th>Total</th></tr>${rows || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">Nothing counted yet today.</td></tr>`}</table></div>
-      <p class="vnote">Requests for the bulk data per internet address today, busiest first. Phone networks (Jio, Airtel, Vi) put many readers behind one address, so large numbers there are normal. A cloud network (Amazon, Google Cloud, Microsoft, DigitalOcean, Hetzner…) with hundreds of requests is almost certainly a script. Turned away = asked without our website's label, or over the Archive's daily allowance (300 per home). Only a scrambled tag is kept, never the address; kept 7 days.</p>`;
+    const rows = list.filter(x => x.total || x.away).map(x => `<tr><td><code>${esc(x.h.slice(0, 6))}</code></td><td style="text-align:left">${esc(x.net || "–")}</td><td style="text-align:left;max-width:130px;overflow:hidden;text-overflow:ellipsis" title="${esc(x.ua || "")}">${esc(x.ua || "–")}</td><td>${esc(x.cc ? cname(x.cc) : "–")}</td>${["archive", "pib", "reads", "alt"].map(k => `<td>${num(x.k[k] || 0)}</td>`).join("")}<td>${x.away ? `<span class="bad">${num(x.away)}</span>` : "0"}</td><td><b>${num(x.total)}</b></td></tr>`).join("");
+    return `<div class="vscroll"><table class="vt"><tr><th>Tag</th><th style="text-align:left">Network</th><th style="text-align:left">Calls itself</th><th>Country</th><th>Archive</th><th>PIB</th><th>Insights</th><th>Signals</th><th>Turned away</th><th>Total</th></tr>${rows || `<tr><td colspan="10" style="text-align:left;color:var(--grey)">Nothing counted yet today.</td></tr>`}</table></div>
+      <p class="vnote">Requests for the bulk data per internet address today, busiest first. Phone networks (Jio, Airtel, Vi) put many readers behind one address, so large numbers there are normal. A cloud network (Amazon, Google Cloud, Microsoft, DigitalOcean, Hetzner…) with hundreds of requests is almost certainly a script. Turned away = asked without our website's label, over the Archive's daily allowance (300 per home), or stopped by the "are you human" box, which rented servers get at once. Calls itself = the name the visitor's browser or program gives; it can be made up, and is only kept for servers and very busy addresses. Only a scrambled tag is kept, never the address; kept 7 days.</p>`;
   }
   function vdaysHtml() {
     const v = data.c?.visitors;
     if (!v || v.error) return visitorsHtml();
-    const rows = (v.days || []).map(d => `<tr><td>${esc(dayName(d.day))}</td><td>${num(d.devices || 0)}</td><td>${num(d.new || 0)}</td><td>${num(d.opens || 0)}</td><td>${num(d.peak)}</td><td>${num(d.phone || 0)}</td><td>${num(d.app || 0)}</td><td>${d.cohort ? `${Math.round(d.back1 / d.cohort * 100)}%` : "–"}</td><td>${d.cohort && d.b7done ? `${Math.round(d.back7 / d.cohort * 100)}%` : "–"}</td></tr>`).join("");
+    const rows = (v.days || []).map(d => `<tr><td>${esc(dayName(d.day))}</td><td>${num(d.devices || 0)}</td><td>${num(d.new || 0)}</td><td>${num(d.opens || 0)}</td><td>${num(d.peak)}</td><td>${num(d.phone || 0)}</td><td>${num(d.app || 0)}</td><td>${d.bot == null ? "–" : num(d.bot)}</td><td>${d.cohort ? `${Math.round(d.back1 / d.cohort * 100)}%` : "–"}</td><td>${d.cohort && d.b7done ? `${Math.round(d.back7 / d.cohort * 100)}%` : "–"}</td></tr>`).join("");
     return `${subnav()}<div class="pad"><div class="sub">Last 90 days, newest first · ${num(v.week)} different devices in 7 days · ${num(v.month)} in 30 days</div>
-      <div class="vscroll"><table class="vt"><tr><th>Day</th><th>Devices</th><th>New</th><th>Opens</th><th>Busiest</th><th>Phones</th><th>App</th><th>Back next day</th><th>Back in 7 days</th></tr>${rows || `<tr><td colspan="9" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
-      <p class="vnote">Busiest = the most open pages at any one minute that day. Back next day / in 7 days = of the devices that visited for the first time that day, how many came back (7-day figure shown once 7 days have passed).</p></div>`;
+      <div class="vscroll"><table class="vt"><tr><th>Day</th><th>Devices</th><th>New</th><th>Opens</th><th>Busiest</th><th>Phones</th><th>App</th><th>Bot visits</th><th>Back next day</th><th>Back in 7 days</th></tr>${rows || `<tr><td colspan="10" style="text-align:left;color:var(--grey)">No days counted yet.</td></tr>`}</table></div>
+      <p class="vnote">Bot visits = pages opened from rented servers, kept apart from the people since 29 December 2026; on 28 December one such server is still inside the people's numbers (about 1,540 devices). Busiest = the most open pages at any one minute that day. Back next day / in 7 days = of the devices that visited for the first time that day, how many came back (7-day figure shown once 7 days have passed).</p></div>`;
   }
   const usd = v => !v ? "$0" : v < 0.01 ? "<$0.01" : "$" + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString("en-IN"));
   // ---------- Site stats (owner, 19 Dec): totals only, nothing about who reads ----------

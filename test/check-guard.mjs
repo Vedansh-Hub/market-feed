@@ -124,6 +124,33 @@ statsDown = false;
   env.ARCHIVE_DAY_MAX = "3"; delete env.ARCHIVE_ASK_EVERY;
   delete env.TURNSTILE_SECRET; delete env.HUMAN_SITE; globalThis.fetch = real;
 }
+// 7e. Rented servers (28 Dec): the box before the first answer on every bulk page, kept apart from people and home connections.
+{
+  const real = globalThis.fetch; let said = { success: true }, asked = 0;
+  globalThis.fetch = async (u, o) => { if (!String(u).includes("siteverify")) return real(u, o); asked++; return Response.json(said); };
+  Object.assign(env, { HUMAN_SITE: "SITE", TURNSTILE_SECRET: "SECRET", SERVER_ASK_EVERY: "3", ARCHIVE_DAY_MAX: "50" });
+  const OVH = { asn: 16276, asOrganization: "OVH Hosting, Inc.", country: "CA" }, UA = { "User-Agent": "Mozilla/5.0 (compatible; TestBot/2.1; +http://x)" };
+  const get = async (path, ip, cf) => { const q = new Request("https://api.mktflash.in" + path, { headers: { "CF-Connecting-IP": ip, ...ORIGIN, ...UA } }); q.cf = cf; Object.defineProperty(q, "cf", { value: cf }); const r = await w.fetch(q, env, ctx); await Promise.all(waits.splice(0)); return [r.status, r.status === 403 ? await r.json() : {}]; };
+  for (const p of ["/pib", "/pib?d=2026-12-01", "/pib?q=steel", "/reads", "/alt", "/archive"]) { const [s, j] = await get(p, "3.3.3.1", OVH); ok(s === 403 && j.why === "human" && j.first === true && j.site === "SITE", `server: ${p} → the box`); }
+  ok((await get("/pib?brief=1", "3.3.3.1", OVH))[0] !== 403 && (await get("/reads?last=1", "3.3.3.1", OVH))[0] !== 403, "server: the tiny 'anything new?' questions stay open");
+  ok((await get("/archive?last=1", "3.3.3.1", OVH))[0] === 403, "server: ?last=1 is no way around it on the Archive");
+  for (const cf of [{ asn: 55836, asOrganization: "Reliance Jio" }, { asn: 8075, asOrganization: "Microsoft" }, { asn: 13335, asOrganization: "Cloudflare" }, undefined]) ok((await get("/pib", "3.3.4.1", cf))[0] !== 403, `${cf?.asOrganization || "unknown network"}: no box`);
+  const h = r => r.heavy.find(x => x.net === OVH.asOrganization);
+  let x = h(S.report()); ok(x.away === 7 && x.total === 0 && x.srv === 1 && x.ua === "TestBot/2.1", `heavy users: stopped ones are listed and counted, with the bot's own name (${JSON.stringify(x)})`);
+  asked = 0; ok((await get("/archive?h=good", "3.3.3.1", OVH))[0] === 200 && asked === 1, "server: one passed box opens the Archive too, the ticket is used once");
+  const after = []; for (let i = 0; i < 3; i++) after.push((await get("/pib", "3.3.3.1", OVH))[0]);
+  ok(after[0] !== 403 && after[1] !== 403 && after[2] === 403, `server: asked again after 3 requests here (${after})`);
+  said = { success: false, "error-codes": ["invalid-input-response"] }; ok((await get("/pib?h=fake", "3.3.3.1", OVH))[0] === 403, "server: a made-up ticket is refused");
+  statsDown = true; ok((await get("/pib", "3.3.3.2", OVH))[0] !== 403, "Stats unreachable: let through"); statsDown = false;
+  delete env.TURNSTILE_SECRET; ok((await get("/pib", "3.3.3.3", OVH))[0] !== 403, "server: no secret key = no box");
+  delete env.HUMAN_SITE; delete env.SERVER_ASK_EVERY; globalThis.fetch = real;
+  // Page opens from there: bot visits, never readers; a page can't claim or deny it itself.
+  const day = () => S.report().today, before = day(), hit = async (cf, extra = "") => { const q = new Request(`https://api.mktflash.in/live/hit?p=pib&d=${"ab".repeat(16)}${extra}`, { headers: { "CF-Connecting-IP": "3.3.3.1", ...ORIGIN } }); Object.defineProperty(q, "cf", { value: cf }); await w.fetch(q, env, ctx); };
+  await hit(OVH, "&b=0"); let t = day();
+  ok(t.bot === 1 && t["botpage:pib"] === 1 && t["botcty:CA"] === 1 && t["botnet:OVH Hosting, Inc."] === 1 && (t.opens || 0) === (before.opens || 0) && !t["cty:CA"] && !t.devices, "a page opened from a server is a bot visit, not a reader");
+  await hit({ asn: 55836, country: "IN" }, "&b=1&net=x"); t = day();
+  ok(t.bot === 1 && t.opens === (before.opens || 0) + 1 && t["cty:IN"] === 1, "a phone network is a reader, whatever the page says");
+}
 // 8. Heavy users report: tags (never the address), counts per kind, capped and refused.
 const rep = S.report();
 const top = rep.heavy[0], all = JSON.stringify(rep.heavy);

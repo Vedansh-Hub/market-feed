@@ -216,6 +216,12 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
     (GPTBot, CCBot, ClaudeBot, Google-Extended…), Disallow /console. Test: test/check-guard.mjs (in deploy-worker.yml).
     Not done (owner to decide): Bot Fight Mode / Cloudflare "block AI bots" (after the Cloudflare Pages move: until then
     the website is "DNS only", Cloudflare doesn't see it), Turnstile on Archive search (only if abuse shows up).
+  - **Bots from rented servers (29 Dec, owner, after one OVH server opened /pib 1,340 times in a day as a "new visitor" each time; SIDE 52):** worker/servers.js = the list of
+    hosting networks (Google, Microsoft (GitHub's machines = our own checks), Cloudflare, Private Relay and VPN networks left out on purpose). They get Cloudflare's box BEFORE the first answer on /archive, /pib,
+    /reads, /alt and again every 200 requests (`SERVER_ASK_EVERY`, Stats `serverGate`); tiny `?last=1` / PIB `?brief=1` stay open; missing keys or Stats down = let through. Page side: docs/human.js (`MKTHuman.fetch` on PIB,
+    Insights, Signals: use it for any new bulk question there); the Archive keeps its own box. Their page opens = "Bot visits" (daily keys bot, botpage:, botcty:, botnet:), never in people, countries or the live count.
+    "Turned away" counts unpassed boxes (`asked`); "Calls itself" = the browser's name for itself (`guard_who`, only servers and 500+ requests a day, 7 days; in /privacy). Dashboard "Possible scraper": server 500+,
+    others 1,000+ requests, today or yesterday. A bot on a home connection still counts as a visitor. 28 Dec's visitor numbers keep ~1,540 of that bot. OUR OWN scripts run from a rented server get the box too. Tests: check-guard.mjs, check-servers.mjs.
   - Live connections: max `MAX_LIVE_PER_IP` 250 per IP (was 40; sockets tagged by IP);
     max 10 messages/min and 1000 bytes per message (pings are auto-answered and
     don't count) → closed with 1008/1009. Archive search capped at 100 chars.
@@ -1836,6 +1842,7 @@ node test/check-source-sections.mjs # Playwright: Sources panel's sections: coun
 node --no-warnings test/check-my-words.mjs # Playwright: My words: marks, only those, sizes, two synced devices
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
 node --no-warnings test/check-ask.mjs # Ask the Archive: searches, sources, day's limit; "page" = the page's whole top, Playwright, 6 sizes
+node test/check-servers.mjs         # Playwright: rented servers: the box on PIB, Insights, Signals, Archive; bots in the Console
 node test/check-archive-human.mjs   # Playwright: the same box in the Archive after many requests, the day's limit, too many in a minute
 node test/check-human.mjs           # Playwright: Cloudflare's box before a new sync code (stand-in): sizes, refused, passed, blocked script
 node test/check-spell.mjs          # "Did you mean…?": right word offered, nothing far off guessed
