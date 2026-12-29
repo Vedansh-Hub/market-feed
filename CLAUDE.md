@@ -681,6 +681,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   market hours.
 - **Why a feed fails (29 Dec, owner, after Business Standard went silent; Worker code 208):** /health and Console → Limits say it: "refused, HTTP 403", "too slow", "error, HTTP 500"
   (`failWhy`). A site that refuses us (401, 403, 429, 451) is asked less often: after the third refusal in a row every 1, 2, then 5 min (`refusedWait`); one good answer = normal pace. Never disguise the reader. Test: check-refused.mjs.
+  **Business Standard = once a minute, all 5 addresses (owner, same day; Worker code 209):** it refused us while we asked up to 24 times a minute. Reading it through GitHub's machines instead was turned down: that gets round their block.
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a

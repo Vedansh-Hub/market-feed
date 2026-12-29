@@ -21,7 +21,7 @@ export const LISTS = [
     [/^money\/[^/]+$/, "Economy"], [/^(ai|technology)\//, "Tech"], [/^news\/(india\/|[^/]+$)/, "India"], [/^news\/(world|us-news)\//, "Economy"]]),
   list("Business Standard", "https://www.business-standard.com/sitemap/news-sitemap.xml", [
     [/^(industry|companies|finance\/(news|insurance))\//, "Business"], [/^markets\/(?!crypto)/, "Markets"], [/^(budget|economy)\//, "Economy"],
-    [/^technology\//, "Tech"], [/^(india-news|external-affairs-defence-security)\//, "India"], [/^world-news\//, "Economy"]]),
+    [/^technology\//, "Tech"], [/^(india-news|external-affairs-defence-security)\//, "India"], [/^world-news\//, "Economy"]], 60e3), // once a minute, like its feeds (29 Dec, owner)
   list("Hindu BusinessLine", "https://www.thehindubusinessline.com/sitemap/googlenews/all/all.xml", [
     [/^companies\//, "Business"], [/^markets\//, "Markets"], [/^(economy|money-and-banking)\//, "Economy"], [/^info-tech\//, "Tech"],
     [/^news\/real-estate\//, "Business"], [/^news\/world\//, "Economy"], [/^news\/(?!variety|science|sports|education)/, "India"]]),

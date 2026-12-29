@@ -67,10 +67,11 @@ export const FEEDS = [
   { site: "Livemint", section: "Economy",  url: "https://www.livemint.com/rss/economy" },
   { site: "Livemint", section: "Business", url: "https://www.livemint.com/rss/companies" },
 
-  { site: "Business Standard", section: "Markets", url: "https://www.business-standard.com/rss/markets-106.rss", fast: true },
-  { site: "Business Standard", section: "Economy", url: "https://www.business-standard.com/rss/economy-102.rss" },
-  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/companies-101.rss" },
-  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/finance-103.rss" }, // banks, NBFCs, RBI rules (19 Dec, owner)
+  // Once a minute, never fast (29 Dec, owner): it began refusing us (HTTP 403) while it was asked up to 24 times a minute.
+  { site: "Business Standard", section: "Markets", url: "https://www.business-standard.com/rss/markets-106.rss", every: 60e3 },
+  { site: "Business Standard", section: "Economy", url: "https://www.business-standard.com/rss/economy-102.rss", every: 60e3 },
+  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/companies-101.rss", every: 60e3 },
+  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/finance-103.rss", every: 60e3 }, // banks, NBFCs, RBI rules (19 Dec, owner)
 
   { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", fast: true },
   { site: "Hindu BusinessLine", section: "Economy", url: "https://www.thehindubusinessline.com/economy/feeder/default.rss" },
@@ -381,7 +382,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2026-12-29 (a failing feed keeps its reason; a site that refuses us is asked less often)";
+const CODE = "2026-12-29 (Business Standard is read once a minute)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -391,7 +392,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 208; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 209; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).

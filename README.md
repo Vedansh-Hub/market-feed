@@ -20,7 +20,7 @@ across 38 sources, newest first, with exact times in IST.
   Indian Express and Financial Express (its news sitemap), plus the government's important PIB press
   releases (76 feeds, 38 sources; each source's logo in the Sources picker). 15 of the 76 are the complete story lists
   (sitemaps) that ET, Mint, Business Standard and others publish for search engines, so every business section is covered
-- Each site's breaking feed is read every 5 seconds and the page checks every
+- Each site's breaking feed is read every 5 seconds (Business Standard once a minute) and the page checks every
   3 seconds, so a headline reaches you a few seconds after it appears in a
   site's RSS feed (a green **Live** badge shows it's working)
 - Fresh start: the latest headlines come straight from the Worker (~0.6 s);

@@ -25,7 +25,7 @@ const BS = hub.feeds.filter(f => f.site === "Business Standard");
 const health = async () => (await hub.healthAnswer().json()).failingNow.filter(x => x.startsWith("Business Standard"));
 
 const usual = await run(4);
-ok(BS.length === 5 && usual > 50 && !(await health()).length, `answering: ${usual} reads in 4 minutes, nothing reported`);
+ok(BS.length === 5 && usual >= 15 && usual <= 25 && !(await health()).length, `answering: ${usual} reads in 4 minutes (each of the 5 feeds once a minute), nothing reported`);
 mode = 403;
 await run(20); const et = asked["economictimes.indiatimes.com"];
 const long = await run(60);
@@ -36,12 +36,12 @@ ok(et > 100 && asked["economictimes.indiatimes.com"] > 300, "other sites are rea
 mode = "ok";
 await run(5);
 ok(!(await health()).length, "answering again: noticed within 5 minutes");
-ok(await run(4) > 30, "and read at the normal pace again");
+ok(await run(4) >= 15, "and read at the normal pace again");
 mode = 403; clock += 60e3; await hub.refresh();
 const f = BS[0], st = () => hub.feedState.get(f.url);
-ok(st().next - clock === 5000, "one refusal alone changes nothing");
+ok(st().next - clock === 60e3, "one refusal alone changes nothing");
 mode = 500; await run(10);
-ok(st().next - clock <= 5000 && /error, HTTP 500/.test((await health())[0]), "a site with a fault of its own keeps the normal pace");
+ok(st().next - clock <= 60e3 && /error, HTTP 500/.test((await health())[0]), "a site with a fault of its own keeps the normal pace");
 mode = "slow"; await run(1);
 ok(/too slow/.test((await health())[0]), "too slow is called too slow");
 ok(refusedWait(1) === 0 && refusedWait(3) === 60e3 && refusedWait(4) === 120e3 && refusedWait(5) === 300e3 && refusedWait(99) === 300e3, "waits: 1, 2, then 5 minutes");
