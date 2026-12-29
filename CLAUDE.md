@@ -679,6 +679,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   1 s, max 0.43 s; slowest FT India/SEBI/RBI ~0.3–0.6 s avg. `GET /stats` shows
   per-feed timing (in memory, since the hub last started). Re-check during
   market hours.
+- **Why a feed fails (29 Dec, owner, after Business Standard went silent; Worker code 208):** /health and Console → Limits say it: "refused, HTTP 403", "too slow", "error, HTTP 500"
+  (`failWhy`). A site that refuses us (401, 403, 429, 451) is asked less often: after the third refusal in a row every 1, 2, then 5 min (`refusedWait`); one good answer = normal pace. Never disguise the reader. Test: check-refused.mjs.
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a
@@ -1815,6 +1817,7 @@ node --no-warnings test/check-uptime.mjs # UptimeRobot's answer read right, its 
 node test/check-author.mjs    # author names: people only, from feed or article page to headline and Insights pick
 node test/check-share-credit.mjs # Playwright: what share pictures say on the live feed, Archive, Notebook, Insights
 node --no-warnings test/check-limits.mjs # Console → Limits: rows, warnings, stand-ins for each service; "page" = Playwright, 7 sizes
+node test/check-refused.mjs   # a failing feed keeps its reason; a refusing site is asked less often, then normally again (real Hub)
 node test/check-lists.mjs     # whole-site lists: sections taken, no doubles, today filled in quietly (node:sqlite)
 node test/check-dateonly.mjs  # SEBI (date-only): first-seen time + past-day ones below the feed left out
 node test/check-dateonly-hub.mjs # same on the real Hub (node:sqlite, made-up feeds)

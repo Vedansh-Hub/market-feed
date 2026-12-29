@@ -58,6 +58,7 @@ jobs:
           node --no-warnings test/check-limits.mjs
           node test/check-group.mjs
           node test/check-held.mjs
+          node test/check-refused.mjs
           node --no-warnings test/check-ownline.mjs
           node test/check-author.mjs
           node --no-warnings test/check-backup.mjs

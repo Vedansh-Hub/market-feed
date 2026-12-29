@@ -381,7 +381,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2026-12-27 (Important / Notable: new base and lessons, single marks no longer go straight in)";
+const CODE = "2026-12-29 (a failing feed keeps its reason; a site that refuses us is asked less often)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -391,7 +391,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 207; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 208; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -436,11 +436,23 @@ async function download(f, prev, env) {
   try { res = await fetch(f.url, { headers, cache: "no-store", signal }); }
   catch (e) { if (!/cache/i.test(e.message)) throw e; res = await fetch(f.url, { headers, signal }); }
   if (res.status === 304 && prev) return { notModified: true };
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
   const bytes = await res.arrayBuffer(); // the body is covered by the same time limit
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).join(",");
   return { bytes, hash, etag: res.headers.get("etag"), modified: res.headers.get("last-modified") };
 }
+
+// Why a feed failed, in a few words for /health and Console → Limits (29 Dec, owner: Business Standard failed and nobody could say why).
+const isRefusal = e => [401, 403, 429, 451].includes(e?.status);
+export function failWhy(e) {
+  if (isRefusal(e)) return `refused, HTTP ${e.status}`;
+  if (e?.status) return `error, HTTP ${e.status}`;
+  if (e?.name === "TimeoutError" || /^timeout|timed out/i.test(e?.message || "")) return "too slow";
+  return "error: " + String(e?.message || e).slice(0, 80);
+}
+// A site that refuses us is asked less often (owner, 29 Dec): two more tries at the normal pace (some sites refuse a single
+// read now and then), then after 1, 2 and every 5 minutes. The first good answer brings the normal pace back.
+export const refusedWait = n => n <= 2 ? 0 : [60e3, 120e3][n - 3] || 300e3;
 
 const CORS = {
   "Access-Control-Allow-Origin": ALLOW_ORIGIN,
@@ -649,7 +661,7 @@ export class Hub {
         const base = f.fast ? FAST_EVERY : f.every || SLOW_EVERY;
         if (d.notModified || prev.hash === d.hash) {
           const isQuiet = now - (prev.quietSince || now) > QUIET_AFTER;
-          this.feedState.set(f.url, { ...prev, failed: false, failedSince: 0, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
+          this.feedState.set(f.url, { ...prev, failed: false, failedSince: 0, why: "", refused: 0, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
           return;
         }
         this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
@@ -717,7 +729,10 @@ export class Hub {
       this.noteTiming(due, took, results);
       for (const f of due) { // failed or timed-out downloads: try again at the normal pace
         const r = results[due.indexOf(f)];
-        if (r.status !== "fulfilled") { const prev = this.feedState.get(f.url) || {}; this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, next: now + (f.fast ? FAST_EVERY : f.every || SLOW_EVERY) }); }
+        if (r.status !== "fulfilled") {
+          const prev = this.feedState.get(f.url) || {}, refused = isRefusal(r.reason) ? (prev.refused || 0) + 1 : 0;
+          this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, why: failWhy(r.reason), refused, next: now + Math.max(f.fast ? FAST_EVERY : f.every || SLOW_EVERY, refusedWait(refused)) });
+        }
       }
       return fresh;
     })().finally(() => { this.running = null; });
@@ -767,7 +782,7 @@ export class Hub {
     const failingNow = [], failingLong = [];
     for (const f of this.feeds) { const st = this.feedState.get(f.url); if (!st?.failed) continue;
       const mins = st.failedSince ? Math.round((now - st.failedSince) / 60000) : 0;
-      const name = `${f.site} ${f.pick ? "whole site" : f.section} (${mins} min)`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
+      const name = `${f.site} ${f.pick ? "whole site" : f.section} (${mins} min${st.why ? ", " + st.why : ""})`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
     const stale = ageMin !== null && ageMin > limitMin;
     const ai = this.aiProblem(now);
     const problems = [...(ai ? [ai] : []), ...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];
