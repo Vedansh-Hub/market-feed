@@ -32,7 +32,7 @@ strike through done tasks, and start a new session by reading it.
 ```
 76 feeds ─────▶ Worker → "Hub" Durable Object (worker/worker.js, region apac)
                    own SQLite store: 90 days of headlines + `seen` (first seen)
-                   alarm: fast feeds 5 s / others 20 s while anyone is connected,
+                   alarm: fast feeds 30 s / others 1 min (night 3 / 5 min) while anyone is connected,
                    Cloudflare cron every minute otherwise
                         │ WebSocket push (instant)   │ HTTP ?v= / ?since= (fallback)
                         ▼                            ▼
@@ -81,8 +81,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   ping got no answer by the next beat the socket is dropped, reconnected and
   caught up over HTTP at once. Tested: healthy 130 s = 0 HTTP requests;
   silent death detected and recovered in ~53 s with the missed headlines.
-  ⚡ = `seen − published`. Feeds unchanged for 5 min are read less often
-  (`QUIET_FAST` 10 s / `QUIET_SLOW` 60 s) until they change. `/tick` is the
+  ⚡ = `seen − published`. `/tick` is the
   cron's entry (404 from outside). Local test: `wrangler dev --local --var
   MOCK_FEEDS:<url>` with a stand-in RSS server (`feedsFor(env)`).
 - **Fixes from the Opus 5.6 review (25 Dec, owner: "let's start the fixes"; Worker code 201, SIDE 17):** (1) `/stats` and /reads, /pib, /alt, /push
@@ -681,7 +680,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   market hours.
 - **Why a feed fails (29 Dec, owner, after Business Standard went silent; Worker code 208):** /health and Console → Limits say it: "refused, HTTP 403", "too slow", "error, HTTP 500"
   (`failWhy`). A site that refuses us (401, 403, 429, 451) is asked less often: after the third refusal in a row every 1, 2, then 5 min (`refusedWait`); one good answer = normal pace. Never disguise the reader. Test: check-refused.mjs.
-  **Business Standard = once a minute, all 5 addresses (owner, same day; Worker code 209):** it refused us while we asked up to 24 times a minute. Reading it through GitHub's machines instead was turned down: that gets round their block.
+  **How often feeds are read (owner, same day, so that no other site blocks us; Worker code 210; `feedPace` in worker.js):** `fast` feeds every 30 s, all others once a minute; 1 AM to 6 AM IST every 3 and 5 min (he first said 10 PM to 7 AM;
+  10 PM to 1 AM and 6 to 7 AM still bring news). Was 5 / 20 s, with a slower pace for unchanged feeds: that is gone. All feeds together: ~87 requests a minute instead of ~303 at most. NEVER read a site faster again without asking the owner. A new feed needs nothing: not `fast` = once a minute.
+  **Business Standard: never `fast`** (it refused us while we asked up to 24 times a minute). Reading it through GitHub's machines instead was turned down: that gets round their block.
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a

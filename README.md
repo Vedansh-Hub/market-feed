@@ -20,8 +20,8 @@ across 38 sources, newest first, with exact times in IST.
   Indian Express and Financial Express (its news sitemap), plus the government's important PIB press
   releases (76 feeds, 38 sources; each source's logo in the Sources picker). 15 of the 76 are the complete story lists
   (sitemaps) that ET, Mint, Business Standard and others publish for search engines, so every business section is covered
-- Each site's breaking feed is read every 5 seconds (Business Standard once a minute) and the page checks every
-  3 seconds, so a headline reaches you a few seconds after it appears in a
+- Each site's breaking feed is read every 30 seconds, the others once a minute (1 AM to 6 AM in India: every 3 and
+  5 minutes), and new headlines are pushed to the page at once, so one reaches you within about a minute of appearing in a
   site's RSS feed (a green **Live** badge shows it's working)
 - Fresh start: the latest headlines come straight from the Worker (~0.6 s);
   the saved history fills in older ones, and is shown first only if the
@@ -149,7 +149,7 @@ across 38 sources, newest first, with exact times in IST.
 ```
   76 feeds ──────▶  Cloudflare Worker + "hub" (worker/worker.js)
                     keeps 90 days of headlines in its own database,
-                    reads fast feeds every 5 s (others 20 s), records when
+                    reads fast feeds every 30 s (others 1 min), records when
                     each headline was first seen
                         │  pushes new headlines instantly (live connection)
                         ▼
@@ -176,7 +176,7 @@ are kept on our side, so switching models keeps what it learned.
 
 - **`worker/worker.js`**: the feed list and the RSS reader. Runs on
   Cloudflare as the live source. Feeds marked `fast: true` (each site's
-  breaking feed) are read every 5 seconds, the others every 20. It skips
+  breaking feed) are read every 30 seconds, the others once a minute (`feedPace`). It skips
   re-reading feeds that haven't changed, to stay within Cloudflare's free
   limits. Each answer carries a short version code: the page sends it back
   (`?v=`) and gets `{"same":true}` if nothing changed, or asks only for

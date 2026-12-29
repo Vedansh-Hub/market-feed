@@ -224,7 +224,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <tr><td><b>304</b></td><td>Not modified: you already have the latest copy</td><td>News sites answer this when their feed hasn't changed. The Worker uses it to save work (chapter 7).</td></tr>
 <tr><td><b>403</b></td><td>Forbidden: I won't give you this</td><td>Financial Express blocked our reader, so it was skipped</td></tr>
 <tr><td><b>404</b></td><td>Not found</td><td>Zee Business's feed address no longer exists</td></tr>
-<tr><td><b>418</b></td><td>"I'm a teapot": a joke code some servers use to say "go away"</td><td>RBI sent it once when we read their feed every 5 seconds, so RBI is now read every 20 seconds</td></tr>
+<tr><td><b>418</b></td><td>"I'm a teapot": a joke code some servers use to say "go away"</td><td>RBI sent it once when we read their feed every 5 seconds, so RBI was slowed down at once; since 29 December no site is asked more than every 30 seconds</td></tr>
 </table>
 <h2>2.4 The three languages of a web page</h2>
 <div class="cols">
@@ -288,7 +288,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
   <rect x="245" y="50" width="175" height="160" rx="10" fill="#fff4ec" stroke="#f0a868" stroke-width="1.5"/>
   <text x="332" y="76" text-anchor="middle" font-weight="700" font-size="13">Cloudflare Worker</text>
   <text x="332" y="94" text-anchor="middle" font-size="10.5" fill="#5b6470">worker/worker.js</text>
-  <g font-size="10.3"><text x="258" y="120">• reads fast feeds every 5 s,</text><text x="258" y="136">   others every 20 s</text><text x="258" y="154">• keeps the latest headlines</text><text x="258" y="172">• answers the page with</text><text x="258" y="188">   only what's new</text></g>
+  <g font-size="10.3"><text x="258" y="120">• reads fast feeds every 30 s,</text><text x="258" y="136">   others every minute</text><text x="258" y="154">• keeps the latest headlines</text><text x="258" y="172">• answers the page with</text><text x="258" y="188">   only what's new</text></g>
   <!-- browser -->
   <rect x="505" y="30" width="145" height="200" rx="10" fill="#eef3fa" stroke="#9fb7dc" stroke-width="1.5"/>
   <text x="577" y="55" text-anchor="middle" font-weight="700" font-size="13">Your browser</text>
@@ -339,7 +339,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <ol class="steps">
 <li><b>Livemint publishes the article</b> on its website at, say, 09:42:00 IST.</li>
 <li><b>Livemint updates its RSS feed.</b> Sites don't update feeds instantly: each keeps a cached copy for a while. Measured delays: Livemint ~30 s, CNBC-TV18 ~2 min, Economic Times up to 13 min, RBI ~20 s. <i>This step is usually the slowest part of the whole journey, and it's outside our control.</i></li>
-<li><b>The Worker reads the feed.</b> Livemint Markets is a "fast" feed, read every 5 seconds. The Worker asks "changed since last time?". This time the answer is yes, so it downloads the feed, reads the new item and turns it into JSON.</li>
+<li><b>The Worker reads the feed.</b> Livemint Markets is a "fast" feed, read every 30 seconds. The Worker asks "changed since last time?". This time the answer is yes, so it downloads the feed, reads the new item and turns it into JSON.</li>
 <li><b>The AI checks it while it is held back</b> (usually 1–10 s, never more than 30 s; section 7.9). First a free word check: does an earlier headline from another site share unusual words? If so, Claude Haiku decides whether it's the same event (then it's folded under that story and the AI stops). If it's new, Claude Haiku screens it first: it picks the tags and drops the clearly routine ones (about half). Only the rest go to Claude Opus, which rates them: <b style="color:var(--red)">Important</b>, Notable (bronze) or normal; the tags are Haiku's (<span class="tag" style="background:#2f5d9e">SENSEX</span> <span class="tag" style="background:#2f5d9e">NIFTY</span>); and for a red one Claude Sonnet reads the article and writes a 3–5 sentence summary.</li>
 <li><b>The hub releases the finished headline</b> to every open page at once over the live connection (WebSocket), already rated, tagged and summarised. The page converts the time to IST and puts it in its place.</li>
 <li><b>It appears.</b> If you're at the top of the page it slides in, red, with "⚡ 41s" (41 seconds from publication to your screen). If you're scrolled down, a "1 new headline" button appears instead, so the page doesn't jump while you read. If alerts are on and it's important, you hear a short sound (no pop-up).</li>
@@ -349,7 +349,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <table style="margin:0">
 <tr><th>Step</th><th>Time</th><th>Who controls it</th></tr>
 <tr><td>Site's own feed delay</td><td>30 s – 13 min</td><td>the news site</td></tr>
-<tr><td>Worker noticing the change</td><td>0 – 5 s (fast feeds), 0 – 20 s (others)</td><td>us</td></tr>
+<tr><td>Worker noticing the change</td><td>0 – 30 s (fast feeds), 0 – 60 s (others); 1 AM to 6 AM: up to 3 and 5 min</td><td>us</td></tr>
 <tr><td>AI checks (held until final)</td><td>~1–2 s plain, ~3–6 s bronze, ~4–10 s red; max 30 s</td><td>us (your choice: complete beats first)</td></tr>
 <tr><td>Push to your page</td><td>&lt; 1 s</td><td>us</td></tr>
 <tr><td>Network + processing</td><td>&lt; 0.5 s</td><td>us</td></tr>
@@ -392,7 +392,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <h2>7.1 The feed list: the single source of truth</h2>
 <p>At the top of the file is <code>FEEDS</code>, the list of all 76 feeds (75 news feeds plus PIB, which is built from MKT Flash's own PIB database, section 7.11). Each entry looks like:</p>
 <pre>{ site: <span class="s">"Livemint"</span>, section: <span class="s">"Markets"</span>, url: <span class="s">"https://www.livemint.com/rss/markets"</span>, fast: <span class="k">true</span> },</pre>
-<p><code>fast: true</code> marks the 11 feeds where breaking stories appear first (each site's "latest" or "markets" feed). They're read every <b>5 seconds</b>; the rest every <b>20 seconds</b>. The history script reads this same list, so adding a source means editing one place.</p>
+<p><code>fast: true</code> marks the 11 feeds where breaking stories appear first (each site's "latest" or "markets" feed). They're read every <b>30 seconds</b>; the rest once a <b>minute</b> (1 AM to 6 AM: every 3 and 5 minutes), so that no site blocks us for asking too often. The history script reads this same list, so adding a source means editing one place.</p>
 <h2>7.2 What happens on every request</h2>
 <pre><span class="k">async</span> fetch(request, env, ctx) {
   <span class="c">// If our saved answer is older than 2 seconds, refresh it first</span>
@@ -436,7 +436,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 5mm 0; }
 <ul>
 <li><b>Push instead of asking.</b> Your page keeps a <b>live connection</b> (a WebSocket) open to the hub. When the hub sees a new headline it sends it to every open page at once. Your page no longer asks every 3 seconds; it double-checks once a minute and falls back to 3-second checks only if the connection drops (then it reconnects by itself). The badge says "Connected" when headlines are being pushed.</li>
 <li><b>One shared clock.</b> The hub records when Market Flash <b>first saw</b> each headline. The ⚡ figure is now publish time → first seen, identical on every device, and since 24 December the feed runs in that order too (9.6).</li>
-<li><b>Its own timer.</b> While anyone is connected, the hub reads fast feeds every 5 seconds and the rest every 20; when nobody is, Cloudflare's timer still wakes it every minute, so the list is always fresh. The saved copy (chapter 8) is only a fallback for when the hub can't answer.</li>
+<li><b>Its own timer.</b> While anyone is connected, the hub reads fast feeds every 30 seconds and the rest once a minute (1 AM to 6 AM: every 3 and 5 minutes); when nobody is, Cloudflare's timer still wakes it every minute, so the list is always fresh. The saved copy (chapter 8) is only a fallback for when the hub can't answer.</li>
 <li><b>Smarter reading.</b> A feed that hasn't changed for 5 minutes is read less often (10 s or 60 s), and goes back to full speed the moment it changes.</li>
 </ul>
 <h2>7.5 The archive</h2>
@@ -862,7 +862,7 @@ node test/check-archive.mjs     <span class="c"># the archive's database answers
 <tr><td>Cloudflare Workers Paid plan requests</td><td>10 million / month</td><td>One open device asking every 3 s uses ~28,800/day (~870,000/month), so 100+ devices open all day fit.</td></tr>
 <tr><td>Cloudflare Workers Paid plan computing</td><td>up to 30 s per request</td><td>Why a waking Worker can read all 76 feeds in its first answer (the free plan allowed ~10 ms, i.e. 6 feeds).</td></tr>
 <tr><td>Page asks the Worker</td><td>every 3 s</td><td>Fast, and cheap when nothing changed (32 bytes).</td></tr>
-<tr><td>Fast / other feeds read</td><td>every 5 s / 20 s</td><td>11 fast feeds, 18 others.</td></tr>
+<tr><td>Fast / other feeds read</td><td>every 30 s / 1 min</td><td>11 fast feeds, 65 others. 1 AM to 6 AM: every 3 and 5 min.</td></tr>
 <tr><td>Worker waits for slow sites</td><td>max 0.7 s</td><td>Slow sites never delay everyone's answer.</td></tr>
 <tr><td>History size</td><td>1 full day + Important and Notable of 2 more days, ~1,300 headlines</td><td>In two steps when the page opens: ~140 KB, then ~150 KB (compressed).</td></tr>
 <tr><td>Phone data use</td><td>~5–15 MB/day if left open all day</td><td>Mostly the tiny "same" answers plus their HTTP labels; well within your 40–50 MB/day limit.</td></tr>

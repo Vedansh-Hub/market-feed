@@ -43,9 +43,7 @@ export { Pusher } from "./push.js"; // phone notifications (Web Push), a class, 
 export const SECTIONS = ["Latest", "Markets", "Economy", "Commodities", "Forex", "Business", "Tech", "India", "Regulators"];
 
 // "fast: true" marks the feeds where new stories appear first (each site's
-// latest/markets feed): they are read every 5 seconds. Government sites
-// (RBI, SEBI) publish a few items a day and may block frequent readers.
-// The others mostly add section labels to the same stories: every 20 seconds.
+// latest/markets feed): they are read more often than the others. How often: feedPace, below.
 // An honest automated name some sites accept where they refuse the generic reader name (same as Insights / PIB).
 const CHECK_UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)";
 export const FEEDS = [
@@ -67,11 +65,11 @@ export const FEEDS = [
   { site: "Livemint", section: "Economy",  url: "https://www.livemint.com/rss/economy" },
   { site: "Livemint", section: "Business", url: "https://www.livemint.com/rss/companies" },
 
-  // Once a minute, never fast (29 Dec, owner): it began refusing us (HTTP 403) while it was asked up to 24 times a minute.
-  { site: "Business Standard", section: "Markets", url: "https://www.business-standard.com/rss/markets-106.rss", every: 60e3 },
-  { site: "Business Standard", section: "Economy", url: "https://www.business-standard.com/rss/economy-102.rss", every: 60e3 },
-  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/companies-101.rss", every: 60e3 },
-  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/finance-103.rss", every: 60e3 }, // banks, NBFCs, RBI rules (19 Dec, owner)
+  // Never fast (29 Dec, owner): it began refusing us (HTTP 403) while it was asked up to 24 times a minute.
+  { site: "Business Standard", section: "Markets", url: "https://www.business-standard.com/rss/markets-106.rss" },
+  { site: "Business Standard", section: "Economy", url: "https://www.business-standard.com/rss/economy-102.rss" },
+  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/companies-101.rss" },
+  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/finance-103.rss" }, // banks, NBFCs, RBI rules (19 Dec, owner)
 
   { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", fast: true },
   { site: "Hindu BusinessLine", section: "Economy", url: "https://www.thehindubusinessline.com/economy/feeder/default.rss" },
@@ -149,8 +147,16 @@ export const FEEDS = [
 ];
 
 const FRESH_FOR = 2 * 1000;    // reuse the whole answer for 2 seconds
-const FAST_EVERY = 5 * 1000;   // read "fast" feeds every 5 seconds
-const SLOW_EVERY = 20 * 1000;  // read the other feeds every 20 seconds
+// How often each feed is read (29 Dec, owner, so that no other site starts refusing us; before: 5 and 20 seconds).
+// Night = 1 AM to 6 AM in India, when little is published; no feed waits past 6 AM for its first morning read.
+const FAST_EVERY = 30e3, SLOW_EVERY = 60e3, NIGHT_FAST = 180e3, NIGHT_SLOW = 300e3;
+const NIGHT_FROM = 60, NIGHT_TO = 360; // minutes after midnight IST
+const DUE_SLACK = 2000; // feeds due within 2 seconds are read together: fewer wake-ups, and a minute timer that comes a moment early still counts
+export function feedPace(f, now) {
+  const min = (now / 60e3 + 330) % 1440;
+  if (min < NIGHT_FROM || min >= NIGHT_TO) return f.fast ? FAST_EVERY : SLOW_EVERY;
+  return Math.max(DUE_SLACK, Math.min(f.fast ? NIGHT_FAST : NIGHT_SLOW, Math.round((NIGHT_TO - min) * 60e3)));
+}
 const PER_FEED = 60;             // the Worker reads only the newest items of each feed (a whole-site list: all of today's)
 const LIST_OLD = 24 * 3600e3;  // a whole-site list may bring back an older story its editors touched: never taken as new
 const BACK_CHUNK = 20, BACK_MAX = 120e3; // a newly added list's stories of today: rated 20 at a time, at most 2 min each round
@@ -382,7 +388,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2026-12-29 (Business Standard is read once a minute)";
+const CODE = "2026-12-29 (feeds are read every 30 s / 1 min, at night every 3 / 5 min)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -392,7 +398,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 209; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 210; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -407,11 +413,7 @@ const HOT_DAYS = 3;            // …every Important / Notable one of today and 
 const FULL_DAY = 864e5;        // …and, asked for right after (?rest=), everything of the last 24 hours
 const DATE_ONLY_DAYS = 2;      // date-only items (SEBI) are always sent if this recent
 const AI_QUIET_N = 5, AI_QUIET_MIN = 15; // /health: this many newest headlines without a rating, over this many minutes = the AI has stopped
-const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the 5 s timer
-// Smarter reading: a feed that hasn't changed for a while is read less often,
-// and goes back to full speed the moment it changes.
-const QUIET_AFTER = 5 * 60 * 1000;
-const QUIET_FAST = 10 * 1000, QUIET_SLOW = 60 * 1000;
+const IDLE_AFTER = 45 * 1000;  // no live connection and no request for this long: stop the reading timer
 
 // Local tests only: MOCK_FEEDS points every feed at a test server.
 const feedsFor = env => env?.MOCK_FEEDS ? FEEDS.map(f => ({ ...f, url: `${env.MOCK_FEEDS}?u=${encodeURIComponent(f.url)}` })) : FEEDS;
@@ -467,7 +469,7 @@ export class Hub {
     this.env = env;
     this.sql = state.storage.sql;
     this.feeds = feedsFor(env);
-    this.feedState = new Map(); // url -> { etag, modified, hash, next, quietSince, failed, known }
+    this.feedState = new Map(); // url -> { etag, modified, hash, next, failed, known }
     this.items = new Map();     // id -> headline (with `seen`)
     this.stories = new Map();   // story key -> id: one story in a site's feed and in its whole-site list (worker/lists.js)
     this.held = new Map();      // id -> new headline waiting for its AI work (shown once final; owner, 18 Dec)
@@ -535,7 +537,7 @@ export class Hub {
       this.summarySoon([...this.items.values()].filter(it => (it.ai?.l === "major" || it.ai?.l === "notable") && it.link && !it.ai.s && !it.g).sort(newest).slice(0, 20));
     }, +this.env.REFILL_MS || 60e3); // a minute later: by then the AI desk runs the new code too
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
-      this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, quietSince: Date.now(), known: true });
+      this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, known: true });
     this.bump();
   }
 
@@ -629,7 +631,7 @@ export class Hub {
     if (this.running) return this.running;
     this.running = (async () => {
       const now = Date.now();
-      const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0))
+      const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0) - DUE_SLACK)
         .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0)).slice(0, MAX_PARSES);
       // Timing statistics (/stats): how long each feed took. Since code 18 each feed's news is
       // stored and pushed as soon as that feed arrives, so nothing waits for the slowest feed.
@@ -657,15 +659,14 @@ export class Hub {
         this.push(list);
       };
       const handle = (f, d) => {
-        const prev = this.feedState.get(f.url) || { quietSince: now };
+        const prev = this.feedState.get(f.url) || {};
         const firstRead = !prev.known; // a feed read for the first time: its old headlines aren't "new"
-        const base = f.fast ? FAST_EVERY : f.every || SLOW_EVERY;
+        const next = now + feedPace(f, now);
         if (d.notModified || prev.hash === d.hash) {
-          const isQuiet = now - (prev.quietSince || now) > QUIET_AFTER;
-          this.feedState.set(f.url, { ...prev, failed: false, failedSince: 0, why: "", refused: 0, next: now + (isQuiet ? (f.fast ? QUIET_FAST : QUIET_SLOW) : base) });
+          this.feedState.set(f.url, { ...prev, failed: false, failedSince: 0, why: "", refused: 0, next });
           return;
         }
-        this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, quietSince: now, next: now + base });
+        this.feedState.set(f.url, { etag: d.etag, modified: d.modified, hash: d.hash, failed: false, known: true, next });
         this.bundling = true;
         // Noted in the database by saveFeeds(), once what it brought is stored (headlines still held from its last read count too).
         const waiting = this.unsaved.get(f.url)?.ids || new Set();
@@ -732,7 +733,7 @@ export class Hub {
         const r = results[due.indexOf(f)];
         if (r.status !== "fulfilled") {
           const prev = this.feedState.get(f.url) || {}, refused = isRefusal(r.reason) ? (prev.refused || 0) + 1 : 0;
-          this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, why: failWhy(r.reason), refused, next: now + Math.max(f.fast ? FAST_EVERY : f.every || SLOW_EVERY, refusedWait(refused)) });
+          this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, why: failWhy(r.reason), refused, next: now + Math.max(feedPace(f, now), refusedWait(refused)) });
         }
       }
       return fresh;
