@@ -34,6 +34,17 @@ ok(long >= 55 && long <= 65, `refused for long: each of the 5 feeds every 5 minu
 const say = await health();
 ok(say.length === 5 && say.every(x => /\(\d+ min, refused, HTTP 403\)$/.test(x)), `the reason is reported: ${say[0]}`);
 ok(et > 100 && asked["economictimes.indiatimes.com"] > 300, "other sites are read at their normal pace");
+// The hub starts again in the middle of it (new code, or it was asleep): it goes on where it was.
+{
+  const sock = { readyState: 1, send() {} }; let alarm = 0;
+  const start = () => new Hub({ storage: { sql: doSql(db), getAlarm: async () => null, setAlarm: async t => { alarm = t; } }, blockConcurrencyWhile: f => f(), getWebSockets: () => [sock] }, {});
+  for (const k in per) delete per[k];
+  const again = start(); await again.refresh();
+  const n = Object.values(per).reduce((a, b) => a + b, 0), said = (await again.healthAnswer().json()).failingNow;
+  ok(n === 0 && JSON.stringify(said) === JSON.stringify((await hub.healthAnswer().json()).failingNow), `after a restart no site is asked before its turn (${n} reads) and the failing time is kept`);
+  await again.keepAwake();
+  ok(alarm - clock <= 5000, "with someone connected the hub looks at the clock every 5 seconds, so it never falls asleep");
+}
 mode = "ok";
 await run(5);
 ok(!(await health()).length, "answering again: noticed within 5 minutes");

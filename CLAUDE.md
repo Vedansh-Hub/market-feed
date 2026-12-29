@@ -680,8 +680,9 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   market hours.
 - **Why a feed fails (29 Dec, owner, after Business Standard went silent; Worker code 208):** /health and Console → Limits say it: "refused, HTTP 403", "too slow", "error, HTTP 500"
   (`failWhy`). A site that refuses us (401, 403, 429, 451) is asked less often: after the third refusal in a row every 1, 2, then 5 min (`refusedWait`); one good answer = normal pace. Never disguise the reader. Test: check-refused.mjs.
-  **How often feeds are read (owner, same day, so that no other site blocks us; Worker code 210; `feedPace` in worker.js):** `fast` feeds every 30 s, all others once a minute; 1 AM to 6 AM IST every 3 and 5 min (he first said 10 PM to 7 AM;
+  **How often feeds are read (owner, same day, so that no other site blocks us; Worker code 211; `feedPace` in worker.js):** `fast` feeds every 30 s, all others once a minute; 1 AM to 6 AM IST every 3 and 5 min (he first said 10 PM to 7 AM;
   10 PM to 1 AM and 6 to 7 AM still bring news). Was 5 / 20 s, with a slower pace for unchanged feeds: that is gone. All feeds together: ~87 requests a minute instead of ~303 at most. NEVER read a site faster again without asking the owner. A new feed needs nothing: not `fast` = once a minute.
+  The hub must keep waking every 5 s while anyone is connected (`AWAKE_EVERY`), read or not: after ~10 idle seconds Cloudflare puts it to sleep, it forgets everything in memory and asked all 76 at every waking (code 210, live for ~10 min). Turns and failures are also in its database (`savePace`).
   **Business Standard: never `fast`** (it refused us while we asked up to 24 times a minute). Reading it through GitHub's machines instead was turned down: that gets round their block.
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;

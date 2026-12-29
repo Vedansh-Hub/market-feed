@@ -150,6 +150,10 @@ const FRESH_FOR = 2 * 1000;    // reuse the whole answer for 2 seconds
 // How often each feed is read (29 Dec, owner, so that no other site starts refusing us; before: 5 and 20 seconds).
 // Night = 1 AM to 6 AM in India, when little is published; no feed waits past 6 AM for its first morning read.
 const FAST_EVERY = 30e3, SLOW_EVERY = 60e3, NIGHT_FAST = 180e3, NIGHT_SLOW = 300e3;
+// While anyone is connected the hub looks at the clock this often, although nothing may be due: after ~10 idle seconds
+// Cloudflare puts it to sleep and it forgets what is only in memory (whose turn it is, summaries to ask again).
+// Seen live 29 Dec: with 30 s between reads it slept in between and asked every site again at each waking.
+const AWAKE_EVERY = 5000;
 const NIGHT_FROM = 60, NIGHT_TO = 360; // minutes after midnight IST
 const DUE_SLACK = 2000; // feeds due within 2 seconds are read together: fewer wake-ups, and a minute timer that comes a moment early still counts
 export function feedPace(f, now) {
@@ -388,7 +392,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2026-12-29 (feeds are read every 30 s / 1 min, at night every 3 / 5 min)";
+const CODE = "2026-12-29 (feeds are read every 30 s / 1 min, at night every 3 / 5 min; the hub stays awake)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -398,7 +402,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 210; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 211; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -538,7 +542,26 @@ export class Hub {
     }, +this.env.REFILL_MS || 60e3); // a minute later: by then the AI desk runs the new code too
     for (const r of this.sql.exec("SELECT url, etag, modified, hash FROM feeds"))
       this.feedState.set(r.url, { etag: r.etag, modified: r.modified, hash: r.hash, next: 0, known: true });
+    this.loadPace();
     this.bump();
+  }
+
+  // When each feed's next turn is, and since when and why it fails, kept in one row of the database: a hub that starts again
+  // (new code, or woken with nobody connected) goes on where it was instead of asking all sites at once.
+  // A feed whose new headlines are still held for the AI is noted as due now: a restart must read it again (saveFeeds).
+  savePace() {
+    const row = {};
+    for (const f of this.feeds) {
+      const st = this.feedState.get(f.url);
+      if (st) row[f.url] = { next: this.unsaved.has(f.url) ? 0 : st.next || 0, ...(st.failed && { failed: true, failedSince: st.failedSince, why: st.why, refused: st.refused }) };
+    }
+    this.sql.exec("INSERT OR REPLACE INTO pace (k, v) VALUES ('feeds', ?)", JSON.stringify(row));
+  }
+  loadPace() {
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pace (k TEXT PRIMARY KEY, v TEXT)");
+    let row = {};
+    try { row = JSON.parse(this.sql.exec("SELECT v FROM pace WHERE k = 'feeds'").toArray()[0]?.v || "{}"); } catch {}
+    for (const f of this.feeds) if (row[f.url]) this.feedState.set(f.url, { ...this.feedState.get(f.url), ...row[f.url], next: Math.min(row[f.url].next, Date.now() + NIGHT_SLOW) });
   }
 
   // Which headline a story of a whole-site list's site is, whatever feed brings it.
@@ -736,6 +759,7 @@ export class Hub {
           this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, why: failWhy(r.reason), refused, next: now + Math.max(feedPace(f, now), refusedWait(refused)) });
         }
       }
+      if (due.length) this.savePace();
       return fresh;
     })().finally(() => { this.running = null; });
     return this.running;
@@ -1096,7 +1120,7 @@ export class Hub {
     if (!busy) return;
     let next = Infinity;
     for (const f of this.feeds) next = Math.min(next, this.feedState.get(f.url)?.next || Date.now());
-    const at = Math.max(Date.now() + 1000, Math.min(next, Date.now() + FAST_EVERY));
+    const at = Math.max(Date.now() + 1000, Math.min(next, Date.now() + AWAKE_EVERY));
     const cur = await this.state.storage.getAlarm();
     if (!cur || cur > at) await this.state.storage.setAlarm(at);
   }
