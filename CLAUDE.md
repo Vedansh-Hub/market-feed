@@ -1205,7 +1205,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   YYYY-MM.json for older months); rows match by first column within section + sub-heading, the same rule as the
   owner's change report (`node test/check-policy.mjs` checks the counts; the publish workflow runs it). What's new
   starts at Nov 2026 (`FIRST_SHOWN`). **Monthly:** owner uploads the new md → commit as policy/<covered month>.md →
-  build → check → push. Page: tabs Index (first) / All policies (default; every heading folds, Collapse all, wide
+  build → check → push. **Changed entries need new share texts (~2 cents each, half in bulk):
+  count them first (`node policy/highlights.mjs --check`); over ~$3 = tell the owner before. To publish without them: `[skip ci]` in the commit + start "Publish site" by hand.** Page: tabs Index (first) / All policies (default; every heading folds, Collapse all, wide
   screens = list + detail pane) / What's new (month chips, word-level changes) / Coming up; "How to read" link under
   the title; views = segmented control "All policies / What's new this month / Announced / Upcoming" (phones: Policies /
   This month / Upcoming); owner removed the green "N entries changed" strip (19 Dec); phones keep the count + Collapse +

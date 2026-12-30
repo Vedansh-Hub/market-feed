@@ -28,6 +28,10 @@ ok(c.added.some(a => a.c[0].includes("Construction & Infrastructure Equipment"))
 ok(c.removed.some(r => r.c[0].includes("REPM award")), "old watchlist item 'REPM award' counted as removed");
 const med = c.revised.find(r => r.name.includes("Medical devices"));
 ok(med && med.fields.map(f => f.f).join(",") === "Period,Status,Demand created", "Medical devices: Period, Status, Demand created revised");
+// December 2026 (built 30 Dec, more detailed): the owner's change report says 51 / 158 / 6, the dashboard 38 tables / 456 rows.
+const d12 = read("2026-12"), c12 = diff(dec, d12);
+ok(d12.tables === 38 && d12.rows === 456 && d12.asOf === "30 December 2026", `Dec build: 38 tables / 456 rows, 30 December 2026 (got ${d12.tables} / ${d12.rows}, ${d12.asOf})`);
+ok([c12.added.length, c12.revised.length, c12.removed.length].join("/") === "51/158/6", `Nov → Dec 2026: 51/158/6 (got ${[c12.added.length, c12.revised.length, c12.removed.length].join("/")})`);
 // Older months. Sep → Nov = the owner's 3 Nov report (there was no October build): 30 / 73 / 11.
 // Aug → Sep differs from the owner's 2 Sep report ON PURPOSE: in August the watchlist heading carried a date,
 // which made the owner's report count the whole watchlist as new; here rows are matched inside section 10

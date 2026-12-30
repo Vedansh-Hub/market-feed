@@ -6,7 +6,7 @@ name: Policy highlights
 on:
   workflow_dispatch:
   push:
-    branches: [main, "claude/**"]
+    branches: [main] # not claude/*: a branch that merges main would pay for the same texts again
     paths: ["policy/*.md", "policy/highlights.mjs", "worker/policy-words.js"]
 permissions:
   contents: write
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   write:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 200 # many texts are asked in bulk (half price): usually minutes, sometimes an hour or more
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

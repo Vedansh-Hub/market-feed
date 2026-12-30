@@ -55,11 +55,30 @@ export function badWords(s, src) {
 }
 const load = () => { try { return JSON.parse(readFileSync(OUT, "utf8")); } catch { return {}; } };
 
-async function write(client, j) {
+// The instructions are remembered for an hour, so that the bulk requests find them too.
+const ask = (j, note = "") => ({ model: MODEL, max_tokens: 5000, output_config: { effort: "medium" },
+  system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral", ttl: "1h" } }], messages: [{ role: "user", content: j.src + note }] });
+
+// Many texts at once = one bulk request at half price (30 Dec: 367 changed at once). Returns each answer by its job's key.
+const BULK_FROM = 20;
+async function bulk(client, list) {
+  const got = new Map(), ids = list.map((j, i) => [`p${i}`, j.k]), key = new Map(ids);
+  let b = await client.batches.create(list.map((j, i) => ({ custom_id: `p${i}`, params: ask(j) })));
+  console.log(`bulk request ${b.id}: ${list.length} texts`);
+  for (const end = Date.now() + 170 * 60e3; b.processing_status !== "ended";) {
+    if (Date.now() > end) throw new Error(`bulk request ${b.id} not finished: run the workflow again later`);
+    await new Promise(r => setTimeout(r, 30e3));
+    b = await client.batches.get(b.id).catch(() => b);
+  }
+  for (const line of (await client.batches.results(b.results_url)).split("\n")) if (line.trim()) { const r = JSON.parse(line); if (r.result?.type === "succeeded") got.set(key.get(r.custom_id), r.result.message); }
+  return got;
+}
+
+// ready = this policy's answer from the bulk request; a refused or missing one is asked again directly.
+async function write(client, j, ready = null) {
   let note = "", why = "", last = "";
   for (let go = 0; go < 4; go++) {
-    const res = await client.messages.create({ model: MODEL, max_tokens: 5000, output_config: { effort: "medium" },
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }], messages: [{ role: "user", content: j.src + note }] }, { timeout: 90e3 });
+    const res = go === 0 && ready || await client.messages.create(ask(j, note), { timeout: 90e3 });
     for (const k of ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]) use[k] = (use[k] || 0) + (res.usage?.[k] || 0);
     const text = (res.content || []).filter(c => c.type === "text").map(c => c.text).join("");
     last = `${res.stop_reason} ${text.slice(0, 200)}`;
@@ -82,10 +101,11 @@ if (process.argv[1]?.endsWith("highlights.mjs")) {
     if (bad.length) { console.error("Refused texts (stray figures, company names, talk about the source): " + bad.map(b => b.name).join(", ")); process.exit(1); }
   } else {
     const client = apiClient(process.env.ANTHROPIC_API_KEY), out = {}, q = [...missing];
-    let failed = 0;
+    let failed = 0, got = new Map();
     console.log(`${all.length} cards, ${missing.length} to write (${MODEL})`);
-    const work = async () => { for (let j; (j = q.shift());) { try { const r = await write(client, j); if (r) have[j.k] = r; else failed++; } catch (e) { failed++; console.log(`ERROR ${j.name}: ${e.message}`); } } };
+    const work = async () => { for (let j; (j = q.shift());) { try { const r = await write(client, j, got.get(j.k)); if (r) have[j.k] = r; else failed++; } catch (e) { failed++; console.log(`ERROR ${j.name}: ${e.message}`); } } };
     if (q.length) { const first = q.shift(); try { const r = await write(client, first); if (r) have[first.k] = r; } catch (e) { console.log("ERROR " + e.message); process.exit(1); } } // fills the prompt cache
+    if (q.length >= BULK_FROM) got = await bulk(client, q);
     await Promise.all(Array.from({ length: 8 }, work));
     for (const j of all) if (have[j.k]) out[j.k] = have[j.k]; // rows no longer in the tracker are dropped
     writeFileSync(OUT, JSON.stringify(out).replace(/\},"/g, '},\n"') + "\n");
