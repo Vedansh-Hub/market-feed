@@ -499,14 +499,15 @@ article.hid{opacity:.45}
         `<div class="tp"><span class="st" role="img" aria-label="${starsLabel(it.stars)}">${stars(it.stars)}</span>${it.t ? `<span class="topic">${esc(it.t)}</span>` : ""}</div>` +
         `<h3 class="serif"><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>${it.w ? `<p class="why">${esc(it.w)}</p>` : ""}${kp(it)}${ownHtml(it)}${meta(it, false)}</div></article>`).join("")}</div>` : "");
   }
-  // Share (owner, 20 Dec): the same menu as the live feed; the picture keeps this page's magazine look (docs/share.js).
+  // Share (owner, 20 Dec): the same menu as the live feed; without its Picture and Picture + Link buttons (`pics: false`, owner, 31 Dec).
+  // The card below is only for the owner's own "Post for @mktFlashfeed" box under X.
   const SHARE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
   const shareBtn = it => `<button type="button" class="save shr" data-share="${esc(it.id)}" aria-label="Share" title="Share" aria-haspopup="menu" aria-expanded="false">${SHARE_SVG}</button>`;
   const fCardDay = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
   function sharePick(btn, it) {
     MKTShare.toast = toast;
     const st = "★".repeat(Math.max(0, it.stars || 0));
-    MKTShare.open(btn, { title: it.title, link: it.link, copied: "Title and link copied", card: () => ({ name: it.title, bg: "#fdfaf5",
+    MKTShare.open(btn, { title: it.title, link: it.link, copied: "Title and link copied", pics: false, card: () => ({ name: it.title, bg: "#fdfaf5",
       footL: "Worth reading today", footR: "mktflash.in/mustread", ...MKTShare.storyFoot(it.site), label: { t: st ? "INSIGHT " + st : "INSIGHT", c: "#8a5a1c", fill: "#fdfaf5" },
       blocks: [
         { k: "meta", t: [it.site, it.t, it.published ? fCardDay.format(new Date(it.published)) : data?.day ? fCardDay.format(noon(data.day)) : "", it.m ? it.m + " min read" : "", it.pay === "paid" ? "🔒 Paywalled" : ""].filter(Boolean).join(" · ") },

@@ -59,8 +59,23 @@ news(await words(arch, `[data-share]`, "archive"), "Business Standard", "Subrata
 const nb = await open("notebook", items => { localStorage.nbTab = "news"; localStorage.notebook = JSON.stringify([{ ...items[0], tags: ["RBI"], savedAt: new Date().toISOString() }]); });
 news(await words(nb, `[data-act="share"]`, "notebook"), "Business Standard", "Subrata Panda", "Notebook");
 const ins = await open("mustread");
-news(await words(ins, `[data-share="a1"]`, "insights"), "The Core", "Dev Chandrasekhar", "Insights");
+news(await words(ins, `[data-share="a1"]`, "insights"), "The Core", "Dev Chandrasekhar", "Insights (owner's X box)");
 same(await words(ins, `[data-share="a2"]`, "insights-rbi"), "Worth reading today", "mktflash.in/mustread", "Insights, RBI speech");
+// Insights has no Picture buttons (owner, 31 Dec); the rest of the menu stays. Readers' X opens its post box at once, the owner's X card stays.
+for (const [w, h, who] of [[320, 640, "reader"], [360, 800, "reader"], [412, 900, "admin"], [1280, 800, "admin"]]) {
+  await ins.setViewportSize({ width: w, height: h });
+  await ins.evaluate(a => { if (a) localStorage.adminKey = "x"; else localStorage.removeItem("adminKey"); localStorage.chatOk = "1"; window.opened = []; window.open = u => { opened.push(u); }; }, who === "admin");
+  await ins.click(`[data-share="a1"]`);
+  const m = await ins.evaluate(() => { const e = document.querySelector("#shareMenu"), r = e.getBoundingClientRect(); return { t: e.innerText, k: [...e.querySelectorAll("[data-sh]")].map(b => b.dataset.sh).filter(k => k !== "more").join(), in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, flow: document.documentElement.scrollWidth <= innerWidth }; });
+  ok(m.k === "copy,wa,x,chat" && !/picture/i.test(m.t), `Insights ${w} ${who}: Link, WhatsApp, X, Chat, no picture`); ok(m.in && m.flow, `Insights ${w}: menu inside the screen`);
+  if (out) await ins.screenshot({ path: `${out}/insights-${w}.png` });
+  await ins.click(`#shareMenu [data-sh="x"]`);
+  if (who === "admin") { const x = await ins.evaluate(() => [[...document.querySelectorAll("#shareMenu [data-sh]")].map(b => b.dataset.sh).join(), document.querySelectorAll("#shareMenu .twhead").length]);
+    ok(x[0] === "back,xlink" && x[1] === 1, `Insights ${w} admin: X card = Link + the owner's post box`); if (out) await ins.screenshot({ path: `${out}/insights-x-${w}.png` }); await ins.click(`#shareMenu [data-sh="xlink"]`); }
+  ok(await ins.evaluate(() => document.querySelector("#shareMenu").hidden && opened.length === 1 && opened[0].startsWith("https://x.com/intent/post?") && opened[0].includes(encodeURIComponent("https://core.example/1"))), `Insights ${w}: X opens its post box with title + link`);
+}
+await live.click(L("bs")); ok(await live.evaluate(() => [...document.querySelectorAll("#shareMenu [data-sh]")].map(b => b.dataset.sh).join().startsWith("pic,piclink,copy,wa,x")), "Live feed: the menu keeps its pictures"); await live.click(`#shareMenu [data-sh="x"]`);
+ok(await live.isVisible(`#shareMenu [data-sh="xpic"]`), "Live feed: X still offers the picture");
 const own = await ins.evaluate(() => { const t = [], f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { t.push(s); return f.call(this, s, ...a); }; MKTShare.canvas(MKTShare.briefSpec({ day: "2026-12-24", n: 3, b: ["Ships: a scheme."] })); CanvasRenderingContext2D.prototype.fillText = f; return t.join(""); });
 same(own, "Daily PIB brief", "mktflash.in/pib", "PIB's daily brief");
 // X shows a picture whole only down to 4:5: short, usual and very long cards, with the longest label and publisher.

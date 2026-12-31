@@ -7,6 +7,8 @@
 // limit drops to 1080 / 720 wide), and long cards are NEVER cut: the picture just gets longer.
 // A page calls MKTShare.open(button, item):
 //   item = { title, link, copy?, copied?, chat?, waText?, card: () => spec }
+//   pics: false = no Picture / Picture + Link buttons (Insights, owner 31 Dec); X then opens its post box with title + link at once,
+//   on the owner's device the X card with Link + the "Post for @mktFlashfeed" box
 //   spec = { label?: {t, c, edge?, fill?}, blocks: [...], footL?, footR?, story?, bg?, name? }
 // Blocks (drawn top to bottom inside the body): meta, title, tags, box, text, bullets, rows, list, verdict,
 // stats, big, chart, gap. Rich text = a string or an array of segments {t, w, c, i (italic), del, ins, serif}.
@@ -402,6 +404,8 @@
 .shmenu button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
 .shmenu svg{width:19px;height:19px;flex:none}
 .sh2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sh2.one{grid-template-columns:1fr}
+.sh2.one button{flex-direction:row;gap:8px;min-height:44px;font-size:13.5px}
 .sh2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:6px 2px;border-radius:10px;background:var(--chip,light-dark(#f1efeb,#262a30));font-size:12.5px;font-weight:600;line-height:1.2;white-space:nowrap}
 .sh2 button:hover{background:light-dark(#e8e5df,#2a2f36)}
 .sh2 svg{width:18px;height:18px;color:var(--grey)}
@@ -474,7 +478,7 @@ p.twdone{margin:0}
       }
       const b = e.target.closest("[data-sh]"); if (!b || !cur) return;
       const it = cur.item, k = b.dataset.sh;
-      if (k === "x") { holdPage(true); paintX(); return; }
+      if (k === "x" && (it.pics !== false || window.MKTAdmin?.is())) { holdPage(true); paintX(); return; }
       if (k === "back") { holdPage(false); cur.y = scrollY; paintMain(); return; }
       close();
       const text = it.copy || [it.title, it.link].filter(Boolean).join("\n");
@@ -486,7 +490,7 @@ p.twdone{margin:0}
       }
       else if (k === "wa") window.open("https://wa.me/?text=" + encodeURIComponent((it.waText || text) + "\n\nvia MKT Flash"), "_blank", "noopener");
       else if (k === "xpic" || k === "xpiclink") sharePicture(it, k === "xpiclink", true);
-      else if (k === "xlink") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
+      else if (k === "xlink" || k === "x") window.open("https://x.com/intent/post?text=" + encodeURIComponent(it.title) + (it.link ? "&url=" + encodeURIComponent(it.link) : ""), "_blank", "noopener");
       else if (k === "more") { try { await navigator.share({ title: it.title, text: it.link ? undefined : text, url: it.link || undefined }); } catch {} }
     });
     menu.addEventListener("input", e => { // the owner edits the suggestion
@@ -532,12 +536,12 @@ p.twdone{margin:0}
   const LINK = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>';
   const XLOGO = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>';
   function paintX() { // X's own sizes: picture fitted to 4:5, nothing dropped (owner, 20 Dec)
-    const m = menu, b = (k, svg, t) => `<button type="button" role="menuitem" data-sh="${k}">${ic(svg)}${t}</button>`;
+    const m = menu, pics = cur.item.pics !== false, b = (k, svg, t) => `<button type="button" role="menuitem" data-sh="${k}">${ic(svg)}${t}</button>`;
     m.innerHTML = `<div class="shx"><button type="button" class="shback" data-sh="back" aria-label="Back">${ic('<path d="M15 18l-6-6 6-6"/>')}</button><span class="ci">${XLOGO}</span>Share on X</div>` +
-      `<div class="sh2">${b("xpic", PIC, "Picture")}${b("xpiclink", PICLINK, "Picture + Link")}${b("xlink", LINK, "Link")}</div>` +
-      `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>` +
+      `<div class="sh2${pics ? "" : " one"}">${pics ? b("xpic", PIC, "Picture") + b("xpiclink", PICLINK, "Picture + Link") : ""}${b("xlink", LINK, "Link")}</div>` +
+      (!pics ? "" : `<p class="shnote">Sized for X: the whole card shows in the post, smaller text, nothing left out. For the full-size picture, go back and tap Picture.</p>`) +
       (window.MKTAdmin?.is() ? `<div class="shtw"></div>` : ""); // admin-only: one box = picture + AI post text + send to the X review queue (readers: nothing, no request)
-    place(); m.querySelector("[data-sh=xpic]")?.focus({ preventScroll: true });
+    place(); m.querySelector("[data-sh=xpic],[data-sh=xlink]")?.focus({ preventScroll: true });
     if (window.MKTAdmin?.is()) { paintTweet(); askTweet(cur.item); } // the picture is drawn after the menu shows
   }
   // Approved chat members see Chat in every Share menu (owner, 25 Dec); item.chat = false leaves it out.
@@ -545,9 +549,10 @@ p.twdone{margin:0}
   function paintMain() {
     const m = menu, item = cur.item;
     const app = (k, cls, svg, name) => `<button type="button" role="menuitem" data-sh="${k}"><span class="ci${cls ? " " + cls : ""}">${svg}</span>${name}</button>`;
-    m.innerHTML = `<div class="sh2">` +
+    const pics = item.pics !== false;
+    m.innerHTML = `<div class="sh2${pics ? "" : " one"}">` + (pics ?
       `<button type="button" role="menuitem" data-sh="pic">${ic(PIC)}Picture</button>` +
-      `<button type="button" role="menuitem" data-sh="piclink">${ic(PICLINK)}Picture + Link</button>` +
+      `<button type="button" role="menuitem" data-sh="piclink">${ic(PICLINK)}Picture + Link</button>` : "") +
       `<button type="button" role="menuitem" data-sh="copy">${ic(LINK)}Link</button></div>` +
       `<div class="shcap">SEND TO</div><div class="shapps">` + [
       app("wa", "wa", ic('<path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 2.5 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.3-.5-2.4-1.6-2.9-2.9l1-1-1-2z"/>'), "WhatsApp"),
@@ -555,7 +560,7 @@ p.twdone{margin:0}
       item.link && (item.chat ?? chatMember()) ? app("chat", "", ic('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path class="cbolt" d="M13 5.8 9.5 11h3l-1.2 4.2L15 10h-3z"/>'), "Chat") : "",
       navigator.share ? app("more", "", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>', "More") : ""
     ].join("") + `</div>` +
-      `<p class="shnote">Posting a picture on X? Tap X above: it fits the picture to X's size, so nothing gets cut off.</p>`;
+      (!pics ? "" : `<p class="shnote">Posting a picture on X? Tap X above: it fits the picture to X's size, so nothing gets cut off.</p>`);
     if (!m.hidden) place();
   }
   // The same share icon on every page (a page can use its own button instead).

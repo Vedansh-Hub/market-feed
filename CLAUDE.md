@@ -1637,8 +1637,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   or segments {t,w,c,i,del,ins,serif}. `headlineSpec` (live feed: index.html `headlineCard`), `storedHeadline` (Archive,
   Notebook raw items). Owner's rules: **HD, no compromise** = 1440 px wide PNG (scale 4; only a card over ~16 M pixels, the
   iPhone canvas limit, drops to 1080/720 wide) and **nothing is ever cut** (long summaries / briefs = a longer picture).
+  **Insights: no Picture / Picture + Link buttons (owner, 31 Dec: "everything remains same, these 2 buttons go away"; page only):** `pics: false` in `sharePick`. The rest of the menu is unchanged; X opens its
+  post box with title + link at once, on the owner's device the X card (Link + "Post for @mktFlashfeed" box) stays. An Insights piece saved in the Notebook still has the buttons.
   Where: live feed headlines; Archive results; PIB releases (`shareRelease`, "PIB · IMPORTANT" pill) + the day's brief
-  (`shareBrief`, link pib?d=<day>#brief); Insights picks (`sharePick`, serif, warm paper, "INSIGHT ★★★"); Signals pulse
+  (`shareBrief`, link pib?d=<day>#brief); Insights picks (`sharePick`, only in the owner's X box); Signals pulse
   (`sharePulse`) + one signal with its 12-month chart (`shareSignal`, link signals#<id> opens that row); Policy entries
   (`sharePolicy`, "Share" next to Save to Notebook, section colour, every field; link policy#p=<entry> opens it); Share is also on
   every card in What's new, Announced / Upcoming and the page's search (owner, 22 Dec; `sharePolicy(btn, key, from)`: "add:n" /
