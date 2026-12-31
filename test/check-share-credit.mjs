@@ -58,6 +58,10 @@ const arch = await open("archive");
 news(await words(arch, `[data-share]`, "archive"), "Business Standard", "Subrata Panda", "Archive");
 const nb = await open("notebook", items => { localStorage.nbTab = "news"; localStorage.notebook = JSON.stringify([{ ...items[0], tags: ["RBI"], savedAt: new Date().toISOString() }]); });
 news(await words(nb, `[data-act="share"]`, "notebook"), "Business Standard", "Subrata Panda", "Notebook");
+const nr = await open("notebook#insights", items => { localStorage.nbTab = "insights"; localStorage.notebook = JSON.stringify([{ id: "read:a1", title: "Exports Have A Long Way To Go", link: "https://core.example/1", site: "The Core", published: items[0].published, savedAt: new Date().toISOString(), labels: ["Insights"] }]); });
+const keys = p => p.evaluate(() => [...document.querySelectorAll("#shareMenu [data-sh]")].map(b => b.dataset.sh).filter(k => k !== "more").join());
+await nr.click(`[data-act="share"]`); ok(await keys(nr) === "copy,wa,x", "Notebook, a saved Insights piece: no Picture buttons"); if (out) await nr.screenshot({ path: `${out}/notebook-insights.png` });
+await nb.click(`[data-act="share"]`); ok(await keys(nb) === "pic,piclink,copy,wa,x", "Notebook, a saved headline: keeps them");
 const ins = await open("mustread");
 news(await words(ins, `[data-share="a1"]`, "insights"), "The Core", "Dev Chandrasekhar", "Insights (owner's X box)");
 same(await words(ins, `[data-share="a2"]`, "insights-rbi"), "Worth reading today", "mktflash.in/mustread", "Insights, RBI speech");
@@ -85,6 +89,6 @@ const xs = await ins.evaluate(() => { const say = n => "Lenders have been inform
   for (const n of [1, 2, 3, 4]) add(`Insights, 5 points of ${n} sentences`, { name: "x", bg: "#fdfaf5", ...MKTShare.storyFoot("Interesting Engineering"), label: { t: "INSIGHT ★★★", c: "#8a5a1c" }, blocks: [{ k: "meta", t: "THE CORE · TRADE" }, { k: "by", t: "Dev Chandrasekhar" }, { k: "title", t: "Government claims India's trade deals are a win", serif: true }, { k: "text", t: say(2), serif: true, s: 15, lh: 24 }, { k: "bullets", items: Array(5).fill(say(n)) }] });
   return r; });
 for (const [what, w, h] of xs) ok(h <= w * 1.25 + 1, `X: ${what}: ${w} x ${h} (${(h / w).toFixed(3)}, limit 1.25)`);
-for (const [k, p] of Object.entries({ live, arch, nb, ins })) ok(!p.errs.length, `${k}: no script errors ${p.errs.join(" | ")}`);
+for (const [k, p] of Object.entries({ live, arch, nb, nr, ins })) ok(!p.errs.length, `${k}: no script errors ${p.errs.join(" | ")}`);
 await b.close(); srv.close();
 console.log(bad ? `\n${bad} FAILED` : "\nAll share-credit checks passed"); process.exit(bad ? 1 : 0);
