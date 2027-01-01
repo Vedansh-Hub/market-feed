@@ -65,11 +65,9 @@ export const FEEDS = [
   { site: "Livemint", section: "Economy",  url: "https://www.livemint.com/rss/economy" },
   { site: "Livemint", section: "Business", url: "https://www.livemint.com/rss/companies" },
 
-  // Never fast (29 Dec, owner): it began refusing us (HTTP 403) while it was asked up to 24 times a minute.
-  { site: "Business Standard", section: "Markets", url: "https://www.business-standard.com/rss/markets-106.rss" },
-  { site: "Business Standard", section: "Economy", url: "https://www.business-standard.com/rss/economy-102.rss" },
-  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/companies-101.rss" },
-  { site: "Business Standard", section: "Business", url: "https://www.business-standard.com/rss/finance-103.rss" }, // banks, NBFCs, RBI rules (19 Dec, owner)
+  // Business Standard: only its whole-site list, every 30 minutes (lists.js). Its four section feeds are off since 1 Jan (owner):
+  // it refuses our server (HTTP 403) since 29 Dec. Never read it faster without asking the owner. To bring them back, if it allows us:
+  // Markets /rss/markets-106.rss, Economy /rss/economy-102.rss, Business /rss/companies-101.rss and /rss/finance-103.rss.
 
   { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", fast: true },
   { site: "Hindu BusinessLine", section: "Economy", url: "https://www.thehindubusinessline.com/economy/feeder/default.rss" },
@@ -157,6 +155,7 @@ const AWAKE_EVERY = 5000;
 const NIGHT_FROM = 60, NIGHT_TO = 360; // minutes after midnight IST
 const DUE_SLACK = 2000; // feeds due within 2 seconds are read together: fewer wake-ups, and a minute timer that comes a moment early still counts
 export function feedPace(f, now) {
+  if (f.every) return f.every; // a site with its own, slower pace (lists.js), day and night
   const min = (now / 60e3 + 330) % 1440;
   if (min < NIGHT_FROM || min >= NIGHT_TO) return f.fast ? FAST_EVERY : SLOW_EVERY;
   return Math.max(DUE_SLACK, Math.min(f.fast ? NIGHT_FAST : NIGHT_SLOW, Math.round((NIGHT_TO - min) * 60e3)));
@@ -392,7 +391,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2026-12-29 (feeds are read every 30 s / 1 min, at night every 3 / 5 min; the hub stays awake)";
+const CODE = "2027-01-01 (Business Standard: one address, every 30 minutes)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -402,7 +401,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 211; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 212; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -561,7 +560,7 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS pace (k TEXT PRIMARY KEY, v TEXT)");
     let row = {};
     try { row = JSON.parse(this.sql.exec("SELECT v FROM pace WHERE k = 'feeds'").toArray()[0]?.v || "{}"); } catch {}
-    for (const f of this.feeds) if (row[f.url]) this.feedState.set(f.url, { ...this.feedState.get(f.url), ...row[f.url], next: Math.min(row[f.url].next, Date.now() + NIGHT_SLOW) });
+    for (const f of this.feeds) if (row[f.url]) this.feedState.set(f.url, { ...this.feedState.get(f.url), ...row[f.url], next: Math.min(row[f.url].next, Date.now() + (f.every || NIGHT_SLOW)) });
   }
 
   // Which headline a story of a whole-site list's site is, whatever feed brings it.

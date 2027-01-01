@@ -683,7 +683,8 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   **How often feeds are read (owner, same day, so that no other site blocks us; Worker code 211; `feedPace` in worker.js):** `fast` feeds every 30 s, all others once a minute; 1 AM to 6 AM IST every 3 and 5 min (he first said 10 PM to 7 AM;
   10 PM to 1 AM and 6 to 7 AM still bring news). Was 5 / 20 s, with a slower pace for unchanged feeds: that is gone. All feeds together: ~87 requests a minute instead of ~303 at most. NEVER read a site faster again without asking the owner. A new feed needs nothing: not `fast` = once a minute.
   The hub must keep waking every 5 s while anyone is connected (`AWAKE_EVERY`), read or not: after ~10 idle seconds Cloudflare puts it to sleep, it forgets everything in memory and asked all 76 at every waking (code 210, live for ~10 min). Turns and failures are also in its database (`savePace`).
-  **Business Standard: never `fast`** (it refused us while we asked up to 24 times a minute). Reading it through GitHub's machines instead was turned down: that gets round their block.
+  **Business Standard (owner, 1 Jan; Worker code 212): one address, its whole-site list, every 30 minutes (`every` in lists.js), nothing else on the live feed.** It refuses our server (403) since 29 Dec. Their man said on a call with the owner that we may read the website;
+  their technical team has to let `MKTFlashCheck/1.0` in. NEVER faster without asking the owner. The four section feeds are switched off (addresses in the note in worker.js), so 72 feeds are read while texts for readers still say 76. GitHub's machines as a detour: no (GitHub's terms: not as part of a serverless application).
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a

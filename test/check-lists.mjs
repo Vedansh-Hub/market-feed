@@ -34,7 +34,7 @@ const cases = [
 for (const [site, link, want] of cases) { const got = sectionOf(of(site), link); check(got === want, `${site}: ${link.slice(link.indexOf("/", 9), 90)} → ${got || "left out"}`); }
 check(LISTS.every(f => f.pick.every(([, s]) => SECTIONS.includes(s))), "every section name is one of ours");
 check(new Set(FEEDS.map(f => f.url)).size === FEEDS.length, "no feed address twice");
-check(LISTS.every(f => FEEDS.some(o => !o.pick && o.site === f.site)), "every list's site also has its section feed (same name in the Sources panel)");
+check(LISTS.every(f => f.every || FEEDS.some(o => !o.pick && o.site === f.site)) && SITES.includes("Business Standard"), "every list's site also has its section feed (Business Standard apart: owner, 1 Jan, its list only), and Business Standard keeps its name in the Sources panel");
 
 // ---- one story, one key ----
 const key = (site, link) => storyKey({ site, link });

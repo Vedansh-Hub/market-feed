@@ -5,9 +5,9 @@
 //
 // `pick` = what we take, tested in order against the address after the site's name: [pattern, our section]. Anything that
 // matches no line is left out (sport, entertainment, astrology, personal finance, city news, press releases…).
-// How often they are read: feedPace in worker.js. Adding a section = one more line here.
+// How often they are read: feedPace in worker.js (`every` = a pace of its own). Adding a section = one more line here.
 const CHECK_UA = "Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"; // same honest name as in worker.js
-const list = (site, url, pick) => ({ site, section: pick[0][1], url, ua: CHECK_UA, pick });
+const list = (site, url, pick, more) => ({ site, section: pick[0][1], url, ua: CHECK_UA, pick, ...more });
 const etSector = (site, name, section) => list(site, `https://${name}.economictimes.indiatimes.com/jcms-sitemaps/${name}/48hours/sitemap-48hours.xml`,
   [[/^(news\/(?!education|blog|portal)|articles\/)/, section]]);
 
@@ -21,7 +21,7 @@ export const LISTS = [
     [/^money\/[^/]+$/, "Economy"], [/^(ai|technology)\//, "Tech"], [/^news\/(india\/|[^/]+$)/, "India"], [/^news\/(world|us-news)\//, "Economy"]]),
   list("Business Standard", "https://www.business-standard.com/sitemap/news-sitemap.xml", [
     [/^(industry|companies|finance\/(news|insurance))\//, "Business"], [/^markets\/(?!crypto)/, "Markets"], [/^(budget|economy)\//, "Economy"],
-    [/^technology\//, "Tech"], [/^(india-news|external-affairs-defence-security)\//, "India"], [/^world-news\//, "Economy"]]),
+    [/^technology\//, "Tech"], [/^(india-news|external-affairs-defence-security)\//, "India"], [/^world-news\//, "Economy"]], { every: 30 * 60e3 }), // owner, 1 Jan: it refuses us; its only address we ask
   list("Hindu BusinessLine", "https://www.thehindubusinessline.com/sitemap/googlenews/all/all.xml", [
     [/^companies\//, "Business"], [/^markets\//, "Markets"], [/^(economy|money-and-banking)\//, "Economy"], [/^info-tech\//, "Tech"],
     [/^news\/real-estate\//, "Business"], [/^news\/world\//, "Economy"], [/^news\/(?!variety|science|sports|education)/, "India"]]),
