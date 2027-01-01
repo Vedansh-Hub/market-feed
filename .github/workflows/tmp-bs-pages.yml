@@ -1,0 +1,30 @@
+name: Temp BS pages
+on:
+  push:
+    branches: [claude/project-thread-c4w41a]
+    paths: [".github/workflows/tmp-bs-pages.yml"]
+permissions:
+  contents: read
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cat > p.mjs <<'J'
+          const UA="Mozilla/5.0 (compatible; MKTFlashCheck/1.0)";
+          for (const p of ["","markets","economy","companies","finance","industry"]) {
+            const r=await fetch("https://www.business-standard.com/"+p,{headers:{"User-Agent":UA},signal:AbortSignal.timeout(15000)}).catch(e=>({status:String(e),text:async()=>""}));
+            const h=await r.text(); console.log("=== /"+p,r.status,h.length);
+            const a=[...h.matchAll(/<a[^>]+href="([^"]*_1\.html[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]; console.log("links",a.length,new Set(a.map(m=>m[1])).size);
+            const nd=h.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); console.log("next",nd?nd[1].length:0,"ld",(h.match(/ld\+json/g)||[]).length);
+            if(p==="markets"){ for(const m of a.slice(0,8)) console.log("A",m[1],"|",m[2].replace(/<[^>]+>/g," ").trim().slice(0,100));
+              const i=h.indexOf("_1.html"); console.log("CTX",h.slice(Math.max(0,i-500),i+1500).replace(/\s+/g," "));
+              if(nd){ const s=nd[1], k=s.indexOf("_1.html"); console.log("ND",s.slice(Math.max(0,k-1200),k+1500)); } }
+            else if(nd){ const s=nd[1]; console.log("keys",[...new Set([...s.matchAll(/"([a-z_]*(?:date|time|publish)[a-z_]*)":("?[^",}]{0,40})/gi)].map(m=>m[1]+"="+m[2].slice(0,30)))].slice(0,15).join(" ; ")); }
+            await new Promise(r=>setTimeout(r,2500));
+          }
+          J
+          node p.mjs
