@@ -1,0 +1,19 @@
+name: Temp BS page status
+on:
+  push:
+    branches: [claude/project-thread-c4w41a]
+    paths: [".github/workflows/tmp-bs-status.yml"]
+permissions:
+  contents: read
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          D=$(npx -y wrangler@4.175.0 d1 list --json | python3 -c "import json,sys;print([x['name'] for x in json.load(sys.stdin) if x['name']=='mktflash-archive'][0])")
+          npx -y wrangler@4.175.0 d1 execute $D --remote --json --command "SELECT k, substr(v,1,200) AS v FROM meta WHERE k LIKE 'reads\_%Business Standard%' ESCAPE '\' OR k LIKE 'reads\_fail%business-standard%' ESCAPE '\'"
+          npx -y wrangler@4.175.0 d1 execute $D --remote --json --command "SELECT day, state, COUNT(*) n, MAX(seen) newest FROM reads WHERE site='Business Standard' AND day>='2026-12-26' GROUP BY day, state ORDER BY day"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
