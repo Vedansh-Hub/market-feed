@@ -33,7 +33,7 @@ import { altTick, altAnswer, altStatus, altLast } from "./altdata.js";
 import { radarTick, radarAnswer, radarClient, spent as radarSpent, dayMax as radarDayMax, PAGE as RADAR_PAGE } from "./radar.js";
 import { groupIndex, groupCandidates } from "./group.js";
 import { worthLine } from "./ownline.js";
-import { LISTS, sectionOf, storyKey } from "./lists.js";
+import { LISTS, sectionOf, storyKey, pageStories } from "./lists.js";
 export { Rater } from "./rate.js"; // Important ratings by Claude Opus (a class, so exporting it is fine)
 export { SyncRoom } from "./sync.js";
 export { Stats } from "./stats.js"; // site analytics for the Console (20 Dec), a class, so exporting it is fine
@@ -65,8 +65,8 @@ export const FEEDS = [
   { site: "Livemint", section: "Economy",  url: "https://www.livemint.com/rss/economy" },
   { site: "Livemint", section: "Business", url: "https://www.livemint.com/rss/companies" },
 
-  // Business Standard: only its whole-site list, every 30 minutes (lists.js). Its four section feeds are off since 1 Jan (owner):
-  // it refuses our server (HTTP 403) since 29 Dec. Never read it faster without asking the owner. To bring them back, if it allows us:
+  // Business Standard: only its web pages, once an hour (lists.js). Its four section feeds and its story list are off since 1 Jan
+  // (owner): it refuses our server (HTTP 403) since 29 Dec. To bring them back, if it allows us: /sitemap/news-sitemap.xml,
   // Markets /rss/markets-106.rss, Economy /rss/economy-102.rss, Business /rss/companies-101.rss and /rss/finance-103.rss.
 
   { site: "Hindu BusinessLine", section: "Markets", url: "https://www.thehindubusinessline.com/markets/feeder/default.rss", fast: true },
@@ -301,6 +301,7 @@ export function arrivedAt(it) { return it.seen && it.seen > it.published ? it.se
 
 // Reads one RSS feed. `feed` is an entry of FEEDS (site and section).
 export function parseFeed(xml, feed, limit = Infinity) {
+  if (feed.page) return pageItems(xml, feed);
   if (feed.sitemap || feed.pick) return parseSitemapFeed(xml, feed, limit);
   const items = [];
   for (let r, pos = 0; items.length < limit && (r = find(xml, "item", pos)); pos = r[2]) {
@@ -343,6 +344,15 @@ function parseSitemapFeed(xml, feed, limit = Infinity) {
     items.push(item);
   }
   return items;
+}
+
+// A web page read as a list (feed.page): download() has already turned it into its stories (pageStories in lists.js).
+function pageItems(text, feed) {
+  return JSON.parse(text).flatMap(r => {
+    const section = sectionOf(feed, r.u), title = plain(r.t), au = cleanAuthor(r.a, feed.site);
+    if (!section || !title) return [];
+    return [{ id: r.u, title, link: r.u, summary: short(plain(r.d)), published: new Date(r.at).toISOString(), site: feed.site, sources: [section], ...(au && { au }) }];
+  });
 }
 
 // Adds items to a Map by id. A story found in several feeds of the same
@@ -391,7 +401,7 @@ export async function fetchFeed(f) {
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
 const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2027-01-01 (Business Standard: one address, every 30 minutes)";
+const CODE = "2027-01-01 (Business Standard: its web pages, once an hour)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -401,7 +411,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 212; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 213; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -443,7 +453,8 @@ async function download(f, prev, env) {
   catch (e) { if (!/cache/i.test(e.message)) throw e; res = await fetch(f.url, { headers, signal }); }
   if (res.status === 304 && prev) return { notModified: true };
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
-  const bytes = await res.arrayBuffer(); // the body is covered by the same time limit
+  let bytes = await res.arrayBuffer(); // the body is covered by the same time limit
+  if (f.page) bytes = new TextEncoder().encode(JSON.stringify(pageStories(new TextDecoder().decode(bytes), f.url))).buffer; // only its stories: the rest of the page changes all the time
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).join(",");
   return { bytes, hash, etag: res.headers.get("etag"), modified: res.headers.get("last-modified") };
 }
@@ -653,7 +664,8 @@ export class Hub {
     if (this.running) return this.running;
     this.running = (async () => {
       const now = Date.now();
-      const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0) - DUE_SLACK)
+      let paged = false; // pages of one site are opened one after the other, a round apart, never all at once
+      const due = this.feeds.filter(f => now >= (this.feedState.get(f.url)?.next || 0) - DUE_SLACK && !(f.page && (paged || !(paged = true))))
         .sort((a, b) => (b.fast ? 1 : 0) - (a.fast ? 1 : 0)).slice(0, MAX_PARSES);
       // Timing statistics (/stats): how long each feed took. Since code 18 each feed's news is
       // stored and pushed as soon as that feed arrives, so nothing waits for the slowest feed.
@@ -775,7 +787,7 @@ export class Hub {
       slowest: due[all.indexOf(round)].site + " " + due[all.indexOf(round)].section });
     if (st.rounds.length > 2000) st.rounds.splice(0, st.rounds.length - 2000);
     due.forEach((f, i) => {
-      const k = `${f.site} ${f.pick ? "whole site" : f.section}${f.fast ? " (fast)" : ""}`, ms = all[i], failed = results[i].status === "rejected";
+      const k = `${f.site} ${f.page || (f.pick ? "whole site" : f.section)}${f.fast ? " (fast)" : ""}`, ms = all[i], failed = results[i].status === "rejected";
       const e = st.feeds.get(k) || { reads: 0, failed: 0, totalMs: 0, maxMs: 0, over3s: 0 };
       e.reads++; e.totalMs += ms; e.maxMs = Math.max(e.maxMs, ms); if (ms > 3000) e.over3s++; if (failed) e.failed++;
       st.feeds.set(k, e);
@@ -807,7 +819,7 @@ export class Hub {
     const failingNow = [], failingLong = [];
     for (const f of this.feeds) { const st = this.feedState.get(f.url); if (!st?.failed) continue;
       const mins = st.failedSince ? Math.round((now - st.failedSince) / 60000) : 0;
-      const name = `${f.site} ${f.pick ? "whole site" : f.section} (${mins} min${st.why ? ", " + st.why : ""})`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
+      const name = `${f.site} ${f.page || (f.pick ? "whole site" : f.section)} (${mins} min${st.why ? ", " + st.why : ""})`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
     const stale = ageMin !== null && ageMin > limitMin;
     const ai = this.aiProblem(now);
     const problems = [...(ai ? [ai] : []), ...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];

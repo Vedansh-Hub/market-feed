@@ -8,12 +8,13 @@ process.removeAllListeners("warning");
 let bad = 0;
 const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); if (!c) bad++; };
 const doSql = db => ({ exec(sql, ...p) { const st = db.prepare(sql); const rows = st.columns().length ? st.all(...p) : (st.run(...p), []); return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() }; } });
-const EMPTY = "<rss><channel></channel></rss>";
+const EMPTY = "<rss><channel></channel></rss>", PAGE = `<script id="__NEXT_DATA__">{"a":[{"article_url":"/economy/news/x-127010100745_1.html","heading1":"A story","published_date":1}]}</script>`;
 const HOST = "www.mercomindia.com", SITE = "Mercom India"; // the made-up refusing site: an ordinary feed, once a minute
+const HOSTS = new Set([HOST]);
 let mode = "ok"; const asked = {}, per = {};
 globalThis.fetch = async u => {
   const h = new URL(String(u)).hostname; asked[h] = (asked[h] || 0) + 1; per[u] = (per[u] || 0) + 1;
-  if (h !== HOST || mode === "ok") return new Response(EMPTY);
+  if (!HOSTS.has(h) || mode === "ok") return new Response(h === "www.business-standard.com" ? PAGE : EMPTY);
   if (mode === "slow") throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
   return new Response("no", { status: mode });
 };
@@ -67,13 +68,19 @@ clock = Date.UTC(2026, 11, 30, 6); await run(10);
 ok(F.length === 11 && all(F, 19, 21) && all(S, 9, 11), `day, 10 minutes: ${F.length} fast feeds read ${seen(F)} times, ${S.length} others ${seen(S)}`);
 clock = Date.UTC(2026, 11, 30, 20); await run(60); // 1:30 AM in India
 ok(all(F, 19, 22) && all(S, 11, 14), `night, 1 hour: fast ${seen(F)} times, others ${seen(S)}`);
-// Business Standard (owner, 1 Jan): one address, every 30 minutes, day and night, refused or not, also after a restart
-const BS = FEEDS.filter(f => f.site === "Business Standard"), bs = () => per[BS[0].url] || 0;
-ok(BS.length === 1 && FEEDS.filter(f => f.every).length === 1 && bs() >= 1 && bs() <= 3, `Business Standard only: one address, ${bs()} reads in that night hour`);
-clock = Date.UTC(2026, 11, 31, 6); await run(120);
-ok(bs() >= 4 && bs() <= 5 && all(S, 110, 122), `by day: ${bs()} reads in 2 hours, the others still once a minute`);
-{ const again = new Hub({ storage: { sql: doSql(db), getAlarm: async () => null, setAlarm: async () => {} }, blockConcurrencyWhile: f => f(), getWebSockets: () => [] }, {});
-  ok(again.feedState.get(BS[0].url).next === hub.feedState.get(BS[0].url).next, "a restart doesn't ask it sooner"); }
+// Business Standard (owner, 1 Jan): its six web pages, each once an hour, one after the other, refused or not, also after a restart
+const BS = FEEDS.filter(f => f.site === "Business Standard"), bs = () => BS.map(f => per[f.url] || 0).join("/");
+ok(BS.length === 6 && BS.every(f => f.page && f.every === 3600e3) && FEEDS.filter(f => f.every).length === 6, "Business Standard only: six web pages");
+ok(bs() === "1/1/1/1/1/1", `each page once in that night hour (${bs()})`);
+clock = Date.UTC(2026, 11, 31, 6); await run(180);
+ok(BS.every(f => per[f.url] >= 2 && per[f.url] <= 4) && all(S, 170, 182), `by day: ${bs()} times in 3 hours, the others still once a minute`);
+mode = 403; const was = HOSTS.size; HOSTS.add("www.business-standard.com"); await run(180);
+ok(was === 1 && BS.every(f => per[f.url] === 3) && (await hub.healthAnswer().json()).failingNow.some(x => /^Business Standard home page \(\d+ min, refused, HTTP 403\)$/.test(x)), `refused: still once an hour (${bs()}), and named in the report`);
+mode = "ok"; for (const f of BS) hub.feedState.get(f.url).next = 0; for (const k in per) delete per[k]; await hub.refresh();
+ok(bs() === "1/0/0/0/0/0", "never two pages at the same moment");
+{ for (let i = 0; i < 6; i++) { clock += 5000; await hub.refresh(); }
+  const again = new Hub({ storage: { sql: doSql(db), getAlarm: async () => null, setAlarm: async () => {} }, blockConcurrencyWhile: f => f(), getWebSockets: () => [] }, {});
+  ok(BS.every(f => again.feedState.get(f.url).next === hub.feedState.get(f.url).next), "a restart doesn't ask it sooner"); }
 const ist = (h, m) => Date.UTC(2026, 11, 31, h, m) - 330 * 60e3, fast = { fast: true };
 ok([[0, 59, 30, 60], [1, 0, 180, 300], [5, 50, 180, 300], [5, 56, 180, 240], [5, 58, 120, 120], [6, 0, 30, 60], [22, 0, 30, 60]].every(([h, m, a, b]) => feedPace(fast, ist(h, m)) === a * 1000 && feedPace({}, ist(h, m)) === b * 1000), "slow from exactly 1 AM, back to normal at exactly 6 AM");
 console.log(bad ? `\n${bad} FAILED` : "\nAll good"); process.exit(bad ? 1 : 0);

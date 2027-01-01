@@ -5,6 +5,7 @@
 // real feed fails, so GitHub shows a red mark.
 import { readFile } from "node:fs/promises";
 import { FEEDS, parseFeed } from "../worker/worker.js";
+import { pageStories } from "../worker/lists.js";
 
 const file = process.argv.slice(2).find(a => !a.startsWith("--"));
 const detail = process.argv.includes("--detail");
@@ -24,7 +25,7 @@ async function probe(f) {
     r.cache = ["cache-control", "age", "expires"].map(h => res.headers.get(h) ? `${h}: ${res.headers.get(h)}` : "").filter(Boolean).join("; ").slice(0, 120);
     const xml = await res.text();
     r.kb = Math.round(xml.length / 1024);
-    const items = parseFeed(xml, f);
+    const items = parseFeed(f.page ? JSON.stringify(pageStories(xml, f.url)) : xml, f);
     r.items = items.length;
     const dated = items.filter(x => x.published).map(x => Date.parse(x.published)).sort((a, b) => b - a);
     r.newestMin = dated.length ? Math.round((now - dated[0]) / 60000) : null;

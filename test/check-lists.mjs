@@ -3,7 +3,7 @@
 //   node test/check-lists.mjs
 import { DatabaseSync } from "node:sqlite";
 import { Hub, FEEDS, SECTIONS, SITES, parseFeed } from "../worker/worker.js";
-import { LISTS, sectionOf, storyKey } from "../worker/lists.js";
+import { LISTS, sectionOf, storyKey, pageStories } from "../worker/lists.js";
 process.removeAllListeners("warning");
 let bad = 0;
 const check = (ok, what) => { if (!ok) bad++; console.log((ok ? "ok    | " : "WRONG | ") + what); };
@@ -34,7 +34,19 @@ const cases = [
 for (const [site, link, want] of cases) { const got = sectionOf(of(site), link); check(got === want, `${site}: ${link.slice(link.indexOf("/", 9), 90)} → ${got || "left out"}`); }
 check(LISTS.every(f => f.pick.every(([, s]) => SECTIONS.includes(s))), "every section name is one of ours");
 check(new Set(FEEDS.map(f => f.url)).size === FEEDS.length, "no feed address twice");
-check(LISTS.every(f => f.every || FEEDS.some(o => !o.pick && o.site === f.site)) && SITES.includes("Business Standard"), "every list's site also has its section feed (Business Standard apart: owner, 1 Jan, its list only), and Business Standard keeps its name in the Sources panel");
+check(LISTS.every(f => f.every || FEEDS.some(o => !o.pick && o.site === f.site)) && SITES.includes("Business Standard"), "every list's site also has its section feed (Business Standard apart: owner, 1 Jan, its web pages only), and Business Standard keeps its name in the Sources panel");
+
+// ---- Business Standard's web pages (owner, 1 Jan) ----
+const P = of("Business Standard"), nx = o => `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(o)}</script></html>`;
+const art = (p, t, at, more = {}) => ({ article_url: p, heading1: t, sub_heading: "What it says &amp; more", published_date: at, author: "", ...more });
+const page = nx({ props: { pageProps: { data: { articleListing: { rows: [art("/economy/news/govt-cuts-tax-127010100745_1.html", "Govt cuts windfall tax", 1798806093, { author: "Subrata Panda" })] } },
+  blockData: { 3: { itemList: [art("/companies/news/zepto-127010100398_1.html?x=1", "Zepto raises &#8377;444 cr", "1798791047"), art("/economy/news/govt-cuts-tax-127010100745_1.html", "Govt cuts windfall tax", 1798806093),
+    art("/lifestyle/wishes-126123100749_1.html", "Wishes", 1798740909), { nav: "No time", url: "/markets/news/x-127010100063_1.html" }, art("https://evil.example/markets/news/x-127010100064_1.html", "Elsewhere", 1798740909)] } } } } });
+const got = parseFeed(JSON.stringify(pageStories(page, P.url)), P);
+check(got.length === 2 && got[0].published === "2027-01-01T12:21:33.000Z" && got[0].sources[0] === "Economy" && got[0].au === "Subrata Panda" && got[0].summary === "What it says & more", "a page's stories: exact time, section, author, description; each once; other sections, sites and timeless links left out");
+check(got[1].link === "https://www.business-standard.com/companies/news/zepto-127010100398_1.html" && /₹444/.test(got[1].title), "its address without the tail, its headline readable");
+let why = ""; try { pageStories("<html>Just a moment</html>", P.url); } catch (e) { why = e.message; }
+check(/no stories/.test(why), "a page without stories is a fault the Console shows, not silence");
 
 // ---- one story, one key ----
 const key = (site, link) => storyKey({ site, link });
