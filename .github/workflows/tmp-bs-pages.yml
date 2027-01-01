@@ -14,17 +14,21 @@ jobs:
         with: { node-version: 22 }
       - run: |
           cat > p.mjs <<'J'
-          const UA="Mozilla/5.0 (compatible; MKTFlashCheck/1.0)";
+          const UA="Mozilla/5.0 (compatible; MKTFlashCheck/1.0)"; let shown=0;
           for (const p of ["","markets","economy","companies","finance","industry"]) {
-            const r=await fetch("https://www.business-standard.com/"+p,{headers:{"User-Agent":UA},signal:AbortSignal.timeout(15000)}).catch(e=>({status:String(e),text:async()=>""}));
-            const h=await r.text(); console.log("=== /"+p,r.status,h.length);
-            const a=[...h.matchAll(/<a[^>]+href="([^"]*_1\.html[^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]; console.log("links",a.length,new Set(a.map(m=>m[1])).size);
-            const nd=h.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); console.log("next",nd?nd[1].length:0,"ld",(h.match(/ld\+json/g)||[]).length);
-            if(p==="markets"){ for(const m of a.slice(0,8)) console.log("A",m[1],"|",m[2].replace(/<[^>]+>/g," ").trim().slice(0,100));
-              const i=h.indexOf("_1.html"); console.log("CTX",h.slice(Math.max(0,i-500),i+1500).replace(/\s+/g," "));
-              if(nd){ const s=nd[1], k=s.indexOf("_1.html"); console.log("ND",s.slice(Math.max(0,k-1200),k+1500)); } }
-            else if(nd){ const s=nd[1]; console.log("keys",[...new Set([...s.matchAll(/"([a-z_]*(?:date|time|publish)[a-z_]*)":("?[^",}]{0,40})/gi)].map(m=>m[1]+"="+m[2].slice(0,30)))].slice(0,15).join(" ; ")); }
-            await new Promise(r=>setTimeout(r,2500));
+            const h=await (await fetch("https://www.business-standard.com/"+p,{headers:{"User-Agent":UA}})).text();
+            const d=JSON.parse(h.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/)[1]); const got=new Map(), part=new Map();
+            const w=(o,path)=>{ if(Array.isArray(o)) return o.forEach(x=>w(x,path+"[]")); if(!o||typeof o!=="object") return;
+              const urls=Object.entries(o).filter(([k,v])=>typeof v==="string"&&/_1\.html/.test(v)&&v.length<400);
+              if(urls.length){ const u=urls[0][1].split("?")[0]; (o.published_date?got:part).set(u,{o,path}); }
+              for(const k in o) w(o[k],path+"."+k); };
+            w(d,""); const only=[...part.keys()].filter(u=>!got.has(u));
+            console.log("=== /"+p,"with time",got.size,"without",only.length);
+            const paths={}; for(const {path} of got.values()) paths[path.replace(/\d+/g,"N")]=(paths[path.replace(/\d+/g,"N")]||0)+1; console.log(JSON.stringify(paths).slice(0,900));
+            const g=[...got.values()]; if(p==="economy"||p==="") for(const x of g.slice(0,p?2:1)) console.log("OBJ",JSON.stringify(x.o).slice(0,1600));
+            console.log("T",g.slice(0,40).map(x=>new Date(x.o.published_date*1000).toISOString().slice(5,16)).join(" "));
+            console.log("ONLY",only.slice(0,4).join(" "));
+            await new Promise(r=>setTimeout(r,2000));
           }
           J
           node p.mjs
