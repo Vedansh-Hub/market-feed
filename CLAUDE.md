@@ -685,7 +685,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   The hub must keep waking every 5 s while anyone is connected (`AWAKE_EVERY`), read or not: after ~10 idle seconds Cloudflare puts it to sleep, it forgets everything in memory and asked all 76 at every waking (code 210, live for ~10 min). Turns and failures are also in its database (`savePace`).
   **Business Standard (owner, 1 Jan; Worker code 213): only its web pages (home, markets, economy, companies, finance, industry), each once an hour, one after the other (`bsPage`, `pageStories` in lists.js; exact times and descriptions are in the pages' own data).** It refuses our server (403)
   since 29 Dec, first the feeds, since 1 Jan 10:57 AM IST the website too (Insights' reads as well). Their man said on a call with the owner that we may read the website; their technical team has to let `MKTFlashCheck/1.0` in. NEVER faster without asking the owner. Its RSS feeds and story list are switched off
-  (addresses in the note in worker.js): 74 addresses are read while texts for readers still say 76. GitHub's machines as a detour: no (GitHub's terms: not as part of a serverless application).
+  (addresses in the note in worker.js): 77 addresses are read while texts for readers still say 76. GitHub's machines as a detour: no (GitHub's terms: not as part of a serverless application).
 - **A headline keeps the EARLIEST time seen (17 Dec, Worker code 14):** sites
   (CNBC US especially) re-stamp a story with a later time when they update it;
   the hub used to follow that and old stories jumped back to the top. Now a
