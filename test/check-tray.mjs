@@ -155,6 +155,11 @@ for (const width of process.argv[2] ? [+process.argv[2]] : [360, 412, 1280]) {
     feed = { ...feed, items: [{ id: "hot0", title: "RBI cuts repo rate by 25 bps to 5.25%", link: "https://example.com/hot0", summary: "",
       published: new Date(t).toISOString(), site: "Livemint", sources: ["Livemint"], ai: { l: "major" } }, ...feed.items] }; // rated Important by Opus (keyword rules are gone)
     await page.waitForSelector("#more:not([hidden])", { timeout: 10000 });
+    // The blue tab hangs from the date bar (owner, 2 Jan): joined to it, over neither the day button nor the page's edges.
+    await page.waitForTimeout(350);
+    const tab = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), m = r("#more"), d = r("#feed .day"), c = r("#feed .dchip");
+      return { gap: m.top - d.bottom, chip: m.top >= c.bottom, mid: m.left + m.width / 2, inside: m.left >= 0 && m.right <= innerWidth, w: document.documentElement.clientWidth, dot: !!document.querySelector("#toTop .dot") }; });
+    check(Math.abs(tab.gap) < 1 && tab.chip && tab.inside && Math.abs(tab.mid - tab.w / 2) < 2 && !tab.dot, `New headlines: the tab hangs from the date bar (${JSON.stringify(tab)})`);
     await page.click("#more");
     await page.waitForTimeout(500);
     const dividers = await page.evaluate(() => [...document.querySelectorAll("#feed .since")].map(e => e.textContent));

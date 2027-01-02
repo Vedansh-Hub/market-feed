@@ -1778,8 +1778,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   (`awayTidy`, from the seen-timer), keeping the headline being read in place, but only after you've scrolled ≥40 px since it appeared (`awayScrolled`; owner, 19 Dec: back at the top, a card with a few headlines vanished after a second). Unread dots (`unread` set) fade after 1.2 s on screen.
   Long jumps scroll instantly (smooth scrolling 60 screens takes too long).
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
-  new headlines go to `pending` behind the blue floating pill (`#more`,
-  position:fixed under the top bar via `--toph`); they show on tap or when
+  new headlines go to `pending` behind the blue tab (`#more`, hangs from the date bar, flat top, round bottom, every screen;
+  `placeMore` → `--more-y`; owner, 2 Jan, picked from drafts in project files new-headlines-button/: the floating pill lay on the
+  Today button; notes that say "pill" mean it; the red dot on ↑ went with it); they show on tap or when
   scrolled back near the top (<200 px, same "top" as live arrivals; was <50 until 19 Dec, owner saw the pill stay while at the top; and no pill while the away card is being prepared, `awaySorting`), marked unread (blue dot + soft blue tint, fading
   once on screen for 1.2 s; blue because red means important). `renderFeed()` keeps the headline at the top of
   the screen in place (`readingPos()`), e.g. when a copy adds "+1 more" above.

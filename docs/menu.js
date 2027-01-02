@@ -114,7 +114,6 @@ html.mfab:not(.mhome) :is(#toast,.toast){bottom:calc(max(24px,env(safe-area-inse
 /* ↑ stands straight above the menu button and joins it into one shape (owner, 24 Dec, draft B); both work as before: the menu button slides
    away while reading down and ↑ stays, so ↑ alone is a full circle in the same place. */
 html.mfab body #toTop{right:calc(50% - 26px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px);width:52px;height:52px;border:0;background:light-dark(#24262a,#e4e6e9);color:light-dark(#fff,#1b1d20);transition:opacity .2s,transform .2s,border-radius .2s}
-html.mfab body #toTop .dot{border-color:light-dark(#24262a,#e4e6e9)}
 html.mfab:has(.pg-mbtn:not(.away):not([aria-expanded=true])) body #toTop{border-radius:26px 26px 0 0;box-shadow:inset 0 -1px light-dark(#4d5057,#b6bac0)}
 html.mfab:has(.pg-mbtn[aria-expanded=true]) body #toTop{opacity:0;pointer-events:none}
 html.mfab:has(#toTop:not([hidden])) .pg-mbtn:not(.away):not([aria-expanded=true]){border-radius:0 0 26px 26px}

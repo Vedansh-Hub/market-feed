@@ -667,18 +667,17 @@ html.chatsheet #toast{z-index:45;bottom:calc(55% + 14px)}html.chatsheet.chatfull
 @keyframes sheetIn{from{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){html.chatsheet #chatPane{transition:none;animation:none}}
 @media print{#chatPane{display:none}html.chatopen .wrap{padding-right:0}}
-#toTop .dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--panel)}
-#toTop .dot[hidden]{display:none}
 @media(max-width:720px){#toTop{right:14px;bottom:max(16px,env(safe-area-inset-bottom));width:46px;height:46px}}
 mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
-/* New headlines while you read: a floating pill (takes no space, so the page never moves) */
-#more{position:fixed;left:50%;top:calc(var(--toph,64px) + 10px);transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);min-height:40px;padding:8px 18px 8px 14px;border:0;border-radius:22px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:pillIn .25s ease-out}
+/* New headlines while you read (takes no space, so the page never moves). Owner, 2 Jan: the floating pill lay on the day button;
+   now the same blue button hangs from the date bar like a tab ("C2"). Its place: placeMore(). */
+#more{position:fixed;left:50%;top:var(--more-y,calc(var(--toph,64px) + 41px));transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);height:36px;padding:0 18px 2px 14px;border:0;border-radius:0 0 18px 18px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);clip-path:inset(0 -24px -30px);animation:pillIn .25s ease-out;-webkit-tap-highlight-color:transparent}
+#more::after{content:"";position:absolute;inset:0 -8px -8px} /* easier to hit with a finger */
 @media(hover:hover){#more:hover{filter:brightness(1.08)}}
-#more:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:2px}
+#more:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:-3px}
 #more svg{width:16px;height:16px;flex:none}
-#more .imp{padding:1px 8px;border-radius:10px;background:#fff;color:var(--red);font-size:12px;font-weight:700}
+#more .imp{padding:1px 8px;border-radius:10px;background:#fff;color:#c0392f;font-size:12px;font-weight:700}
 #more[hidden]{display:none}
-#more.beside{left:var(--more-x);top:var(--more-y)}
 @keyframes pillIn{from{opacity:0;transform:translate(-50%,-8px)}}
 @media(prefers-reduced-motion:reduce){#more{animation:none}}
 /* Day header (owner, 19 Dec: "very bland"; "date should remain frozen on top, an older date then freezes over it"):
@@ -1155,7 +1154,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   <div id="install" hidden></div>
   <div id="away" hidden></div>
   <button id="more" hidden></button>
-  <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><span class="dot" hidden></span></button>
+  <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
   <p id="stale" class="stale" hidden></p>
   <p id="siteDown" class="stale" hidden>Can't reach the MKT Flash website right now: showing the copy saved on this device. Headlines still arrive live.</p>
   <p id="impHint" class="imphint">Switch to <b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b> for focused feeds.<i class="hintarr up" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 20 12h-5v9H9v-9H4z"/></svg></i></p>
@@ -1227,10 +1226,10 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       <div class="gcard">
         <h3>While you read</h3>
         <dl>
-          <dt><span class="gb gblue"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> 3 new headlines</span></dt><dd>When you have scrolled down, new headlines wait behind this button so the page never jumps. Tap it, or scroll to the top.</dd>
+          <dt><span class="gb gblue"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> 3 new headlines</span></dt><dd>When you have scrolled down, new headlines wait behind this blue tab under the date bar, so the page never jumps. Tap it, or scroll to the top.</dd>
           <dt>Blue tint</dt><dd>Headlines you haven't seen yet. The tint fades once they have been on screen.</dd>
           <dt>While you were away</dt><dd>Come back to the tab and a card counts what came in since you left, with a jump to the important ones.</dd>
-          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> Arrow</dt><dd>Back to the newest headlines. A red dot = new ones are waiting.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> Arrow</dt><dd>Back to the newest headlines.</dd>
         </dl>
       </div>
       <div class="gcard">
@@ -2603,10 +2602,9 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!$("#sitePanel").hidden) renderSitePanel();
   }
 
-  // Back to top: shows once you've scrolled down; a red dot means new headlines are waiting.
+  // Back to top: shows once you've scrolled down. (No red dot for waiting headlines since 2 Jan: the blue tab says it.)
   function renderToTop() {
     $("#toTop").hidden = window.scrollY < 600;
-    $("#toTop .dot").hidden = !pending.length;
   }
   addEventListener("scroll", renderToTop, { passive: true });
 
@@ -2621,9 +2619,6 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     $("#more").setAttribute("aria-label", `${n} new headline${n === 1 ? "" : "s"}${hot ? `, ${hot} important` : ""}: show them`);
     placeMore();
   }
-  // Wide screens: the pill sits in the empty space left of the search box, on
-  // the same row (owner, 16 Dec), so it covers nothing. Phones (no room there):
-  // just under the top bar, centred (the CSS default).
   // The search box lives behind the Search icon (owner, 19 Dec). Open = the box (+ ✕) takes the icons' row;
   // closing clears the search, so a closed box never hides a filter.
   // Computers (≥1001 px): Categories / Topics / Sources sit left of the icons in the top bar; narrower: own row under it.
@@ -2709,18 +2704,14 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     showTrend(on && focus);
     placeMore();
   }
+  // The blue tab hangs from the date bar at the top of the screen; no date bar there (a card above the feed) = from the top bar.
   function placeMore() {
     const el = $("#more");
-    el.classList.remove("beside");
     if (el.hidden) return;
-    const row = [...$(".search").children].find(e => !e.hidden);
-    const q = (row?.firstElementChild || row || $(".search")).getBoundingClientRect(), bar = $(".top").getBoundingClientRect();
-    const from = bar.left + 20, to = q.left - 12;
-    if (innerWidth <= 720 || to - from < el.offsetWidth) return;
-    el.classList.add("beside");
-    el.style.setProperty("--more-x", (from + to) / 2 + "px");
-    el.style.setProperty("--more-y", q.top + q.height / 2 - el.offsetHeight / 2 + "px");
+    const top = $(".top").getBoundingClientRect().bottom, day = $("#feed .day")?.getBoundingClientRect();
+    el.style.setProperty("--more-y", (day && day.top <= top + 1 ? top + day.height : top) + "px");
   }
+  addEventListener("scroll", placeMore, { passive: true });
   addEventListener("resize", () => { MKTFit(); placeMore(); });
 
   // Live reading: scrollT = when you scrolled down from the top. New headlines go to the top with a
