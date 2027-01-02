@@ -750,7 +750,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   re-adding as "new"); the feed ends with what the page holds (24 h of everything + 3 days of Important / Notable) and the Archive link (`olderHtml`; owner, 24 Dec). Tests: check-trim.mjs (rule),
   check-trim-page.mjs (Playwright, local, made-up headlines; not in CI).
 - **Guide button = ? in a circle, LAST icon at the top, after the bell, on every device (owner, 24 Dec, picked draft A, project files help-icon/sheet.png):** same `#guideBtn`, now an `.icon` in `.tools` with its own `.upd` dot; the cloud sits next to Refresh. Older notes that say ⓘ or "right of Refresh" mean this button.
-- **What's new isn't the first thing a new reader sees (owner, 26 Dec; GUIDE_NEW 2026-12-26a):** the box (`#gNews`) stands AFTER the cards, with a small link "What's new ↓" (`#gNewsLink`) in the guide's intro; `placeNews` puts it on
+- **What's new isn't the first thing a new reader sees (owner, 26 Dec; GUIDE_NEW 2027-01-02a = the pin, was 2026-12-26a):** the box (`#gNews`) stands AFTER the cards, with a small link "What's new ↓" (`#gNewsLink`) in the guide's intro; `placeNews` puts it on
   top only for a reader who opened the guide before and hasn't seen the newest lines (the blue dot brought them). On a new reader's first 3 visits the ? has no dot. Test: check-guide.mjs.
 - **"How MKT Flash works" guide + ⓘ button (18 Dec, owner; was a book icon, owner: books mean notes):** `#guide` section after the
   feed (before the footer) explains every button/label for new readers and has a **"What's new"**
