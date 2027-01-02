@@ -460,6 +460,30 @@ html.inapp .abadge{display:none}
   .dups a:active{background:var(--chip);border-radius:4px}
 }
 @media(hover:none) and (prefers-reduced-motion:reduce){.item.tap,.item.tap.press{transition:none;transform:none}}
+/* The pin (owner, 2 Jan, picked draft A): a small pin by each headline's time; the feed opens on the pinned one until it's
+   unpinned. Beside the time on phones, under it on computers: the headline loses no width and no row gets taller. */
+.pinb{all:unset;box-sizing:border-box;display:grid;place-items:center;width:30px;height:23px;margin:1px 0 -4px -7px;border-radius:7px;color:var(--grey);opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pinb svg{width:15px;height:15px}
+@media(hover:hover){.pinb:hover{opacity:1;background:var(--chip)}}
+.pinb:focus-visible,#pinBar button:focus-visible{outline:2px solid #2f6fd6;outline-offset:1px}
+.pinl{display:none}
+#feed .item.pinned{background:light-dark(#eceae5,#282d34);box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:8px}
+.item.pinned .pinb{opacity:1}
+.item.pinned .pinb .rd,#pinBar>svg .rd{fill:#c0392f;stroke:#c0392f}
+#pinBar{order:99;flex:1 0 100%;display:flex;align-items:center;gap:8px;min-height:42px;margin:0 -20px -12px;padding:4px 20px;border-top:1px solid var(--line);background:light-dark(#f4f2ee,#1f2329);color:var(--ink);font-size:13px}
+#pinBar[hidden]{display:none}
+#pinBar>svg{width:16px;height:16px;flex:none}
+#pinBar .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pinBar button{all:unset;box-sizing:border-box;flex:none;height:34px;padding:0 12px;border-radius:17px;background:var(--ink);color:var(--panel);font-size:12.5px;font-weight:650;line-height:34px;white-space:nowrap;cursor:pointer}
+#pinBar button.x{background:none;color:var(--grey);padding:0 6px}
+@media(min-width:721px) and (max-width:1000px){#pinBar{margin-bottom:-4px}}
+@media(max-width:720px){
+  #pinBar{margin:0 -12px -8px;padding:3px 12px}
+  .pinb{display:inline-grid;vertical-align:middle;width:36px;height:32px;margin:-9px 0 -9px 2px}
+  .pinl{display:inline;font-size:11.5px;font-weight:700;color:var(--ink)}
+  :root[data-view=headlines] .pinb{display:grid;width:34px;height:24px;margin:0 0 -4px -9px}
+  :root[data-view=headlines] .pinl{display:none}
+}
 .item::after{content:"";position:absolute;left:5px;top:23px;width:8px;height:8px;border-radius:50%;background:light-dark(#2f6fd6,#6ea0f0);opacity:0;transition:opacity .8s;pointer-events:none}
 .item.unread::after{opacity:1}
 .item.unread:not(.hot){background:light-dark(#f0f5fe,#162131)}
@@ -993,6 +1017,7 @@ button.dchip:focus-visible,#dayMenu button:focus-visible{outline:2px solid var(-
 :root[data-view=headlines] .tag{font-size:10.5px;padding:0 5px}
 :root[data-view=headlines] .t{font-size:12.5px;padding-top:2px}
 :root[data-view=headlines] .lag{display:inline;margin-left:4px;font-size:11px}
+:root[data-view=headlines] .pinb{height:20px;margin:0 0 -4px -7px}
 :root[data-view=headlines] .acts{flex-direction:row;--ar:auto} /* one-line rows: a column would make every row 2-4× taller */
 :root[data-view=headlines] .acts .icon{width:28px;height:28px}
 :root[data-view=headlines] .acts .icon svg{width:16px;height:16px}
@@ -1134,6 +1159,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       </div>
       <button id="guideBtn" class="icon guidebtn" type="button" title="How MKT Flash works: every button explained, and what's new" aria-label="How MKT Flash works" aria-controls="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.3-2.8 4"/><path d="M12 17.2h.01"/></svg><i class="upd" hidden></i></button>
     </div>
+    <div id="pinBar" role="region" aria-label="Your pin" hidden></div>
   </header>
 
   <nav class="filters" aria-label="Filters">
@@ -1229,6 +1255,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
         <dl>
           <dt><span class="gb gblue"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> 3 new headlines</span></dt><dd>When you have scrolled down, new headlines wait behind this button so the page never jumps. Tap it, or scroll to the top.</dd>
           <dt>Blue tint</dt><dd>Headlines you haven't seen yet. The tint fades once they have been on screen.</dd>
+          <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3h7l-1 6.5 3.5 3.5v2H6v-2l3.5-3.5z"/><path d="M12 15v6"/></svg></span> Pin</dt><dd>Keeps your place. Tap the small pin by a headline's time and the feed opens there, on your other devices too with sync on, until you tap Unpin.</dd>
           <dt>While you were away</dt><dd>Come back to the tab and a card counts what came in since you left, with a jump to the important ones.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> Arrow</dt><dd>Back to the newest headlines. A red dot = new ones are waiting.</dd>
         </dl>
@@ -1733,6 +1760,100 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   const expanded = new Set();
 
 
+  // ---------- The pin: keep my place (owner, 2 Jan) ----------
+  // One headline at a time. While it is there the feed OPENS on it: a fresh opening, a reload, and coming back after
+  // PIN_BACK or longer (a shorter look at an article or another page keeps the spot you were at). The bar in the top bar
+  // leads back to it from anywhere. "feedPin" holds the headline itself, so it stays on the feed after its 24 hours and
+  // on a device that never had it; synced (docs/sync.js). Filters don't hide it, a search does.
+  const PIN_KEY = "feedPin", PIN_BACK = 30 * 60e3, PIN_LAND = 12e3;
+  const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="rd" d="M8.5 3h7l-1 6.5 3.5 3.5v2H6v-2l3.5-3.5z"/><path d="M12 15v6"/></svg>';
+  let pin = null, pinRow = "", pinAbove = 0; // pinRow = the row that shows it ("" = not in this view), pinAbove = headlines over it
+  let pinLand = true, pinUntil = 0;          // still opening: land on it, until you touch the page or PIN_LAND has passed
+  function loadPin() {
+    let p = null;
+    try { p = JSON.parse(store(PIN_KEY)); } catch {}
+    pin = p && typeof p.id === "string" && typeof p.title === "string" && !isNaN(Date.parse(p.published)) ? p : null;
+  }
+  loadPin();
+  // On the page whatever its age: from the saved copy if the feed no longer brings it.
+  function keepPin() {
+    if (!pin || !items.length) return;
+    let it = byId.get(pin.id);
+    if (it && items.includes(it)) return;
+    if (!it) { trimmedIds.delete(pin.id); byId.set(pin.id, it = enrich({ sources: [], ...pin })); }
+    else pending = pending.filter(x => x !== it); // it was waiting behind the pill
+    items.push(it);
+    regroup();
+  }
+  // Its days may no longer be on the page: then it doesn't count as how far back the page goes.
+  const pinLone = it => !!pin && it.id === pin.id && Date.now() - it.date.getTime() > HOT_DAYS * 864e5;
+  const pinEl = () => $("#feed .item.pinned");
+  function setPin(it) {
+    const row = itemEl(it.id), top = row?.getBoundingClientRect().top;
+    if (pinRow === it.id) { pin = null; try { localStorage.removeItem(PIN_KEY); } catch {} }
+    else { pin = Object.fromEntries(RAW_KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]])); store(PIN_KEY, JSON.stringify(pin)); }
+    pinLand = false;
+    drawPin(row && { id: it.id, top });
+    window.MKTSync?.now();
+  }
+  // Redraw with the headline you're at where it was: the bar makes the top bar taller or lower.
+  function drawPin(at = readingPos()) {
+    renderFeed();
+    const el = at && window.scrollY >= 200 && itemEl(at.id), d = el ? el.getBoundingClientRect().top - at.top : 0;
+    if (Math.abs(d) >= 1) window.scrollBy(0, d);
+    paintPin();
+  }
+  function paintPin() {
+    const bar = $("#pinBar");
+    let html = "";
+    if (pin && items.length) {
+      const el = pinEl(), r = el?.getBoundingClientRect(), line = $(".top").getBoundingClientRect().bottom;
+      const here = r && r.bottom > line + 50 && r.top < innerHeight - 40, n = pinAbove + pending.length;
+      html = ICON_PIN + (here
+        ? `<span class="tx"><b>${n}</b> above your pin</span>${window.scrollY > 200 ? `<button type="button" data-pin="top">↑ Latest</button>` : ""}`
+        : `<span class="tx"><b>${esc(whenLabel(byId.get(pin.id)?.date || pin.published))}</b> ${esc(pin.title)}</span><button type="button" data-pin="go">${r && r.top < line ? "↑" : "↓"} My pin</button>`) +
+        `<button type="button" class="x" data-pin="off">Unpin</button>`;
+    }
+    if (bar.dataset.h === html) return;
+    bar.dataset.h = html; bar.innerHTML = html; bar.hidden = !html;
+  }
+  function goPin(flash) {
+    if (awayImp) { awayImp = false; renderAway(); renderFeed(); }
+    if (!pinRow && q) openSearch(false); // the search hid it
+    if (!pinRow) return;
+    drawTo(pinRow);
+    // Twice: leaving the top hides the phone switch in the first date bar, which moves everything a few pixels.
+    for (let i = 0; i < 2; i++) {
+      const el = pinEl(); if (!el) return;
+      paintPin();
+      const line = $(".top").getBoundingClientRect().bottom + 44, want = line + Math.max(16, (innerHeight - line) * .16);
+      window.scrollBy({ top: el.getBoundingClientRect().top - want, behavior: "instant" });
+    }
+    if (flash) { const el = pinEl(); el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh"); }
+    paintPin();
+  }
+  // While the feed is opening its parts arrive one by one (rest of the day, away card, your other device's pin): each time again.
+  function landOnPin() {
+    if (!pinLand || !items.length) return;
+    if (!pinUntil) pinUntil = Date.now() + PIN_LAND;
+    if (Date.now() > pinUntil) { pinLand = false; return; }
+    if (!pin) return;
+    goPin();
+  }
+  for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { pinLand = false; }, { passive: true, capture: true });
+  let pinTick = 0;
+  addEventListener("scroll", () => { if (pin && !pinTick) pinTick = requestAnimationFrame(() => { pinTick = 0; paintPin(); }); }, { passive: true });
+  addEventListener("resize", () => { if (pin) paintPin(); });
+  $("#pinBar").addEventListener("click", e => {
+    const what = e.target.closest("[data-pin]")?.dataset.pin;
+    if (what === "top") $("#toTop").click();
+    if (what === "go") goPin(true);
+    if (what === "off") { const at = readingPos(); pin = null; try { localStorage.removeItem(PIN_KEY); } catch {} drawPin(at); window.MKTSync?.now(); }
+  });
+  // Pinned or unpinned on another device, or in another tab here.
+  function pinChanged() { const at = readingPos(); loadPin(); drawPin(at); landOnPin(); }
+  addEventListener("storage", e => { if (e.key === PIN_KEY || e.key === null) pinChanged(); });
+
   // ---------- While you were away ----------
   // Leaving the tab (or closing the page) for over a minute: on return, a
   // catch-up card (what was important, what was covered most, market
@@ -2042,7 +2163,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     : impOnly ? (impOnly === 2 ? "in Important" : "in Notable") : sel !== "All" ? `in ${sel}` : "in your view";
   function shown() {
     const ws = wordsOf(q);
-    const pass = it => inView(it) &&
+    const pass = it => (inView(it) || (!!pin && it.id === pin.id && !ws.length && !awayImp && !sites.has(NO_SITES))) &&
       (!awayImp || (it.hot && !it.dateOnly && it.date.getTime() > awayMark && it.date.getTime() <= awayBack)) &&
       (!ws.length || hasWords(searchIn(it), ws));
     const onPage = new Set(items);
@@ -2209,10 +2330,13 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   addEventListener("beforeprint", () => drawMore(Infinity));
   function renderFeed() {
     const wasSkel = !!$("#feed > .skel");
+    keepPin();
     paintCounts();
     nbFreshen(); // saved headlines pick up a rating/summary that arrived after the bookmark (1.5 s later, at most once)
     const keep = readingPos();
     const list = shown();
+    { const p = pin && byId.get(pin.id), i = !p ? -1 : Math.max(list.indexOf(p), p.group !== p ? list.indexOf(p.group) : -1); // or the story it was folded under
+      pinRow = i < 0 ? "" : list[i].id; pinAbove = Math.max(0, i); }
     let last = "", marked = awayImp || !awayMark || !list.length || list[0].date.getTime() <= awayMark;
     let liveMarked = awayImp || !liveMark || !list.length || list[0].date.getTime() < liveMark;
     const liveAbove = liveMark ? list.filter(it => it.date.getTime() >= liveMark).length : 0;
@@ -2278,15 +2402,18 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       if (Math.abs(d) >= 1) window.scrollBy(0, d);
     }
     paneNews(); // phones, chat in full screen: the newest headline above it
+    paintPin();
     if (!list.length && items.length && q.trim()) didYouMean();
     if (trendOn()) paintTrend();
   }
   const aiSumOf = it => it.aiSum !== undefined ? it.aiSum : it.ai?.s && it.ai.sv >= 2 ? it.ai : null;
+  const pinHtml = it => { const on = pinRow === it.id, t = on ? "Remove the pin" : "Pin my place here: the feed opens on this headline";
+    return `<button type="button" class="pinb" data-act="pin" aria-pressed="${on}" title="${t}" aria-label="${t}">${ICON_PIN}</button>${on ? `<span class="pinl">Pinned</span>` : ""}`; };
   function itemHtml(it, inB) {
-      return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : it.soft ? " soft" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}${openedIds.has(it.id) ? " opened" : ""}" data-id="${esc(it.id)}">
+      return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : it.soft ? " soft" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}${openedIds.has(it.id) ? " opened" : ""}${pinRow === it.id ? " pinned" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
-          ? `<time class="t" datetime="${it.date.toISOString()}" title="This source gives the date but not the time">—</time>`
-          : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.late ? `<button class="late" data-act="late" title="${esc(lateTip(it))}">${lateText(it.late)}</button>` : it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}</time>`}
+          ? `<time class="t" datetime="${it.date.toISOString()}" title="This source gives the date but not the time">—${pinHtml(it)}</time>`
+          : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.late ? `<button class="late" data-act="late" title="${esc(lateTip(it))}">${lateText(it.late)}</button>` : it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}${pinHtml(it)}</time>`}
         <div>
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${(it.hot || it.soft) && aiSumOf(it) ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">Highlights</span> ${hl(aiSumOf(it).s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
@@ -2311,10 +2438,11 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const out = [];
     let run = [];
     const flush = () => { if (run.length >= BUNDLE_MIN) out.push(run); else out.push(...run); run = []; };
+    const isAppealRow = it => isAppeal(it) && it.id !== pinRow; // a pinned one keeps its own row
     for (const it of list) {
-      if (isAppeal(it) && (!run.length || side(run[0]) === side(it))) { run.push(it); continue; }
+      if (isAppealRow(it) && (!run.length || side(run[0]) === side(it))) { run.push(it); continue; }
       flush();
-      if (isAppeal(it)) run.push(it); else out.push(it);
+      if (isAppealRow(it)) run.push(it); else out.push(it);
     }
     flush();
     return out;
@@ -2791,7 +2919,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     const waiting = new Set(pending);
     const IST = 5.5 * 3600e3, hotFrom = (Math.floor((Date.now() + IST) / 864e5) - (HOT_DAYS - 1)) * 864e5 - IST;
     const dayFrom = Date.now() - FULL_DAY;
-    const protect = it => it.date.getTime() >= dayFrom || ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || waiting.has(it)
+    const protect = it => it.date.getTime() >= dayFrom || ((it.ownHot || it.ownSoft) && it.date.getTime() >= hotFrom) || unread.has(it.id) || waiting.has(it) || it.id === pin?.id
       || (awayOpen && it.date.getTime() > awayMark && it.date.getTime() <= awayBack);
     const drop = pickTrim([...byId.values()], KEEP_MAX, protect);
     if (drop.length < TRIM_STEP) return 0;
@@ -2813,7 +2941,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // End of the feed, when older ones were left out: where they are.
   function olderHtml(list) {
     if (!allFrom || awayImp) return "";
-    const end = list.length ? Math.min(allFrom, list[list.length - 1].date.getTime()) : allFrom;
+    const end = Math.min(allFrom, list.findLast(it => !pinLone(it))?.date.getTime() ?? allFrom);
     const link = `<a href="archive" data-archive="${end}">Archive</a>`;
     // Says what the page holds (owner, 24 Dec), once the whole day is here (the 2nd step of opening brings the rest of it).
     if (Date.now() - allFrom < 23 * 3600e3) return `<p class="older">Older headlines are in the ${link}</p>`;
@@ -3203,6 +3331,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return leaving();
     if (hiddenHot) { hiddenHot = 0; document.title = BASE_TITLE; }
+    if (hiddenAt && Date.now() - hiddenAt > PIN_BACK) { pinLand = true; pinUntil = 0; landOnPin(); } // away for long = opening it again
     poll(); // back on the tab: check right away
     connectLive(); // and reconnect if the phone closed the live connection
     if (hiddenAt && Date.now() - hiddenAt > AWAY_MIN) { awaySorting = true; renderMore(); setTimeout(async () => { // after that check lands
@@ -3216,6 +3345,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
         if (seenElsewhere.length) { pending = pending.filter(it => !seenElsewhere.includes(it)); items.push(...seenElsewhere); renderMore(); renderFeed(); }
       }
       showAway(T);
+      landOnPin();
     }, 1500); }
     else if (window.scrollY < 200) reveal(); // a short break at the top: just show what came in
   });
@@ -3328,9 +3458,11 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       arriveOk = false; // the feed as you left it: no fade-in
       window.history.scrollRestoration = "manual"; // we put the reader back ourselves ("history" is taken here)
       liveVersion = "";                      // ask for what's new since the newest headline we have
+      pinLand = false;                       // a short look at another page: back where you were, not to the pin
       restoreReturnCopy(back);
       if (LIVE_URL) { setLive(true); resumeQuietly(); }
     } else if (LIVE_URL) setLive(null); // Connecting…
+    if (pin) window.history.scrollRestoration = "manual"; // the pin says where to open, not the browser
     // The saved copy is only a fallback: the hub keeps the list itself.
     let historyP = null;
     const history = () => (historyP ||= getJSON(FEED_URL).catch(() => deviceCopy())); // offline: this device's copy
@@ -3354,6 +3486,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     clearTimeout(fallback);
     if (LIVE_URL && !ok) setLive(false);
     if (!ok || !LIVE_URL) await addHistory(true); // hub unreachable: the saved history, labelled with its age
+    landOnPin();
     renderStale();
     renderSpeed();
     if (!items.length) $("#feed").innerHTML = `<p class="none">Can't load headlines right now. Retrying…</p>`;
@@ -3363,13 +3496,14 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     connectLive();
     setInterval(() => { if (liveOk !== true) checkHistory(); }, HISTORY_EVERY); // only while the hub is unreachable
     let restLate = false;
-    const rest = restOfDay().then(more => { if (restLate) settleOpening(more); }); // the away card waits for it (≤4 s), so its counts are right
+    const rest = restOfDay().then(more => { landOnPin(); if (restLate) settleOpening(more); }); // the away card waits for it (≤4 s), so its counts are right
     await syncReadFirst(); // sync on: your other devices' reading place first (≤1.5 s; only the away card waits)
     await Promise.race([rest, new Promise(r => setTimeout(r, 4000))]).catch(() => {});
     restLate = true;
     const lastSeen = +store("lastSeen") || 0;
     openT = lastSeen;
     if (lastSeen && Date.now() - lastSeen > AWAY_MIN) showAway(lastSeen);
+    landOnPin();
     saveSeen();
     setInterval(() => {
       trimOld(); saveSeen(); saveDeviceCopy();
@@ -3583,6 +3717,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   setTimeout(pushRefresh, 9000); // after the headlines, never in their way
   // A tapped notification: open the app at that headline (sw.js posts {type:"open"} to an open app; a fresh one gets ?h=).
   function openHeadline(id) {
+    pinLand = false; // the tapped headline, not the pin
     let tries = 0;
     const look = () => {
       if (itemEl(id) || ++tries > 40) goTo(id); else setTimeout(look, 400);
@@ -3707,8 +3842,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   }
   function openDays(chip, byKey) {
     const today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5)), n = new Map([[today, 0]]);
-    for (const it of items) n.set(fDayKey.format(it.date), 0);
-    for (const it of shown()) { const k = fDayKey.format(it.date); n.set(k, (n.get(k) || 0) + 1); }
+    for (const it of items) if (!pinLone(it)) n.set(fDayKey.format(it.date), 0);
+    for (const it of shown()) { if (pinLone(it)) continue; const k = fDayKey.format(it.date); n.set(k, (n.get(k) || 0) + 1); }
     const keys = [...n.keys()].sort().reverse();
     dayOpen = chip.closest(".day").dataset.day;
     dayMenu.innerHTML = keys.map(k => {
@@ -4148,6 +4283,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!it) return;
     if (b.dataset.act === "dups") { expanded.has(it.id) ? expanded.delete(it.id) : expanded.add(it.id); renderFeed(); return; }
     if (b.dataset.act === "late") { toast(lateTip(it)); return; }
+    if (b.dataset.act === "pin") { setPin(it); return; }
     if (b.dataset.act === "save") { nbToggle(it); return; }
     if (b.dataset.act === "flag") { teach(byId.get(it.id) || it, b.dataset.lv); return; }
     if (b.dataset.act !== "share") return;
@@ -4286,6 +4422,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       paintTheme();
     }
     if (e.changed.settings.some(s => s === "myWords" || s === "myWordsOnly")) { loadWords(); renderFilters(); renderFeed(); }
+    if (e.changed.settings.includes(PIN_KEY)) pinChanged();
     if (e.changed.settings.includes("topicPick")) { loadTopics(); renderFilters(); renderFeed(); }
     if (e.changed.settings.includes("srcPick")) { loadPick(); renderFilters(); renderFeed(); } // sources / sections ticked on another device
     else if (e.changed.settings.includes("srcShut") && !$("#sitePanel").hidden) renderSitePanel();
