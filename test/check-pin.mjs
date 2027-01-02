@@ -56,8 +56,9 @@ await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [768, "light"],
     css.remove(); document.documentElement.dataset.view = was; return bad.join(", "); });
   check(!taller, w + "no row is taller with a pin" + (taller && `: ${taller}`));
   // Computers: the pin stands in the middle under the time (owner, 2 Jan).
-  const off = await p.evaluate(() => { const t = document.querySelector("#feed .item time"), b = t.querySelector(".pinb").getBoundingClientRect(), r = document.createRange();
-    r.setStart(t.firstChild, 0); r.setEndAfter(t.querySelector(".tsec")); const a = r.getBoundingClientRect(); return innerWidth > 720 ? Math.abs(b.left + b.width / 2 - a.left - a.width / 2) : 0; });
+  const off = await p.evaluate(() => { if (innerWidth <= 720) return 0; const mid = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2; };
+    return Math.max(...["Inter", "monospace", "Arial"].map((f) => { const t = document.querySelector("#feed .item time"); t.style.fontFamily = f;
+      const d = Math.abs(mid(t.querySelector(".clk")) - mid(t.querySelector(".pinb"))); t.style.fontFamily = ""; return d; })); });
   check(off < 1, w + "the pin is centred under the time" + (off < 1 ? "" : `: ${off} px off`));
   let a = await at(p, "s0"); check(a.y === 0 && !a.bar, w + "no pin: opens at the top, no bar");
   await toRow(p, "s70"); const b0 = await at(p, "s70");

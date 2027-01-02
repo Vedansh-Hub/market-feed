@@ -462,8 +462,9 @@ html.inapp .abadge{display:none}
 @media(hover:none) and (prefers-reduced-motion:reduce){.item.tap,.item.tap.press{transition:none;transform:none}}
 /* The pin (owner, 2 Jan, picked draft A): a small pin by each headline's time; the feed opens on the pinned one until it's
    unpinned. Beside the time on phones, under it on computers: the headline loses no width and no row gets taller. */
-/* computers: in the middle under the time (owner, 2 Jan); 2.215em = half the width of "19:38:14" */
-.pinb{all:unset;box-sizing:border-box;display:grid;place-items:center;width:30px;height:23px;margin:1px 0 -4px calc(2.215em - 15px);border-radius:7px;color:var(--grey);opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* computers: in the middle under the time, whatever width the digits have (owner, 2 Jan) */
+@media(min-width:721px){#feed .t{display:grid;grid-template-columns:max-content minmax(0,1fr);align-content:start;justify-items:start} #feed .t>*{grid-column:1/-1} #feed .t>.clk{grid-column:1} #feed .t>.pinb{grid-column:1;justify-self:center}}
+.pinb{all:unset;box-sizing:border-box;display:grid;place-items:center;width:30px;height:23px;margin:1px 0 -4px 0;border-radius:7px;color:var(--grey);opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pinb svg{width:15px;height:15px}
 @media(hover:hover){.pinb:hover{opacity:1;background:var(--chip)}}
 .pinb:focus-visible,#pinBar button:focus-visible{outline:2px solid #2f6fd6;outline-offset:1px}
@@ -1017,7 +1018,7 @@ button.dchip:focus-visible,#dayMenu button:focus-visible{outline:2px solid var(-
 :root[data-view=headlines] .tag{font-size:10.5px;padding:0 5px}
 :root[data-view=headlines] .t{font-size:12.5px;padding-top:2px}
 :root[data-view=headlines] .lag{display:inline;margin-left:4px;font-size:11px}
-:root[data-view=headlines] .pinb{height:20px;margin:0 0 -4px calc(2.215em - 15px)}
+:root[data-view=headlines] .pinb{height:20px;margin:0 0 -4px 0}
 :root[data-view=headlines] .acts{flex-direction:row;--ar:auto} /* one-line rows: a column would make every row 2-4× taller */
 :root[data-view=headlines] .acts .icon{width:28px;height:28px}
 :root[data-view=headlines] .acts .icon svg{width:16px;height:16px}
@@ -2413,7 +2414,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       return `<article class="item${inB ? " inbundle" : ""}${it.hot ? " hot" : it.soft ? " soft" : ""}${it.fresh ? " fresh" : ""}${unread.has(it.id) ? " unread" : ""}${openedIds.has(it.id) ? " opened" : ""}${pinRow === it.id ? " pinned" : ""}" data-id="${esc(it.id)}">
         ${it.dateOnly
           ? `<time class="t" datetime="${it.date.toISOString()}" title="This source gives the date but not the time">—${pinHtml(it)}</time>`
-          : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}>${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span>${it.late ? `<button class="late" data-act="late" title="${esc(lateTip(it))}">${lateText(it.late)}</button>` : it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}${pinHtml(it)}</time>`}
+          : `<time class="t" datetime="${it.date.toISOString()}"${it.seenTime ? ` title="${esc(it.site)} gives the date but not the time: this is when MKT Flash first saw it"` : ""}><span class="clk">${fTime.format(it.date).slice(0, 5)}<span class="tsec">${fTime.format(it.date).slice(5)}</span></span>${it.late ? `<button class="late" data-act="late" title="${esc(lateTip(it))}">${lateText(it.late)}</button>` : it.lag != null ? `<span class="lag" title="Reached you ${fmtLag(it.lag)} after its publish time">⚡ ${fmtLag(it.lag)}</span>` : ""}${pinHtml(it)}</time>`}
         <div>
           <h3><a href="${esc(safeUrl(it.link))}" target="_blank" rel="noopener">${hl(it.title)}</a></h3>
           ${(it.hot || it.soft) && aiSumOf(it) ? `<p class="aisum" title="Short summary of the article, written by AI (Claude). Tap the headline for the full story."><span class="aitag">Highlights</span> ${hl(aiSumOf(it).s)}</p>` : it.summary ? `<p>${hl(it.summary)}</p>` : ""}
