@@ -25,7 +25,7 @@ jobs:
           - name: Live feed over a full day
             tests: ["check-fullday 360", "check-fullday 1280", "check-wake"]
           - name: Live feed while you read and when you come back
-            tests: ["check-tray 360", "check-trim-page", "check-bundle"]
+            tests: ["check-tray 360", "check-trim-page", "check-bundle", "check-pin"]
           - name: Notebook, sync and privacy
             tests: ["check-notebook-tabs", "check-sync-safe", "check-privacy", "check-endline", "check-servers"]
           - name: Menu, sizes, sources and Console

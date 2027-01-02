@@ -470,6 +470,10 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **The date chip picks a day (owner, 2 Jan; page only):** every date bar's chip is a button with a small arrow → `#dayMenu` (`openDays`, `goToDay`, index.html): the days on the page with their
   counts in the current view, a tap lands on that day's first headline (drawn down to it first), Today = top of the page, "Older" = the Archive from the day before the oldest one. A day
   held only in part says "Only Important and Notable". Closes on Esc, a tap outside or scrolling. Phones ≤350 px: no arrow while the switch is in the bar. Test: check-fullday.mjs part I.
+- **The pin = keep my place (owner, 2 Jan; picked draft A, one pin by each headline's time, over one button in the date bar and a place remembered by itself; page only, no AI, $0):**
+  `setPin`, `goPin`, `landOnPin`, `#pinBar` in index.html. One pin at a time; the feed OPENS on it until Unpin: fresh opening, reload, back after 30+ min (`PIN_BACK`); a shorter absence or a page of the
+  menu keeps your spot; a tapped notification wins. The bar at the bottom of the top bar: "82 above your pin · Latest · Unpin", or the headline + "My pin". Setting "feedPin" (synced) holds the headline itself, so it
+  stays after its 24 hours and on other devices. Filters don't hide it, a search does. The pin sits in the time's place (never beside a headline) and makes no row taller. Test: check-pin.mjs.
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
   while All is chosen (`paintLevel` hides it when impOnly ≠ 0, back on All).
   **Moving blue arrows (owner, 19 Dec: phone readers didn't find Important/Notable):** `.hintarr` = the same small blue
@@ -1860,6 +1864,7 @@ node test/check-chat-side.mjs      # Playwright: chat beside the side pages: ope
 node test/check-menu-place.mjs     # Playwright: icon row in the same place on every page (computers)
 node test/check-flip.mjs           # Playwright: light/dark circle on every page, quick taps, reduced motion
 node test/check-source-sections.mjs # Playwright: Sources panel's sections: counts, ticks, the switch, no overflow
+node --no-warnings test/check-pin.mjs # Playwright: the pin: opens on it, bar, filters, unpin, two synced devices, 6 sizes
 node --no-warnings test/check-my-words.mjs # Playwright: My words: marks, only those, sizes, two synced devices
 node test/check-sync-safe.mjs      # Playwright: over the daily limit of new sync codes; scripts typed as a code or hidden in synced notes never run
 node --no-warnings test/check-ask.mjs # Ask the Archive: searches, sources, day's limit; "page" = the page's whole top, Playwright, 6 sizes
