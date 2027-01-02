@@ -689,6 +689,27 @@ mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padd
 .day .dchip .dd{font-weight:500;color:var(--grey)}
 .day .dchip .dw ~ .ds::before,.day .dchip .dw + .dd::before{content:"·";margin:0 6px 0 0;color:var(--grey)}
 /* Calm chip (owner, 19 Dec: the solid one glared in dark mode): thin outline; today = faint tint + bold "Today" */
+/* The date chip is a button (owner, 2 Jan): a tap lists the days on this page and the way to older ones (#dayMenu). */
+button.dchip{position:relative;margin:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.dchip::before{content:"";position:absolute;inset:-8px -6px} /* easier to hit with a finger */
+button.dchip::after{content:"";width:5px;height:5px;flex:none;margin:-3px 1px 0 0;border-right:1.5px solid var(--grey);border-bottom:1.5px solid var(--grey);transform:rotate(45deg)}
+button.dchip[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:3px}
+@media(hover:hover){button.dchip:hover{background:var(--chip)}}
+button.dchip:focus-visible,#dayMenu button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+/* Narrow phones, first bar with the switch in it: no room for the arrow (it is back once you scroll) */
+@media(max-width:400px){html:not(.dscroll) .day:has(.dlvl) button.dchip{gap:4px;padding:3px 8px}html:not(.dscroll) .day:not(.today):has(.dlvl) button.dchip::after{display:none}}
+@media(max-width:350px){html:not(.dscroll) .day:has(.dlvl) button.dchip{padding:3px 7px}html:not(.dscroll) .day:has(.dlvl) button.dchip::after{display:none}}
+#dayMenu{position:fixed;z-index:15;width:min(290px,calc(100vw - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 12px 34px light-dark(#0003,#000a);font-size:14.5px}
+#dayMenu[hidden]{display:none}
+#dayMenu button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:5px 12px;border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#dayMenu button.on{background:var(--chip)}#dayMenu button.on b{font-weight:700}
+@media(hover:hover){#dayMenu button:not(:disabled):hover{background:var(--chip)}}
+#dayMenu button:disabled{opacity:.45;cursor:default}
+#dayMenu b{font-weight:600}
+#dayMenu i,#dayMenu small{font-style:normal;color:var(--grey)}
+#dayMenu small{display:block;font-size:12px}
+#dayMenu .c{margin-left:auto;color:var(--grey);font-size:13px;font-variant-numeric:tabular-nums}
+#dayMenu hr{border:0;border-top:1px solid var(--line);margin:5px 8px}
 .day.today .dchip{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:color-mix(in srgb,var(--ink) 18%,transparent)}
 .day.today .dchip .dw{font-weight:700}
 .day .dn{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1191,7 +1212,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       <div class="gcard">
         <h3>Reading a headline</h3>
         <dl>
-          <dt>Date bar</dt><dd>Each day starts with a date and its number of headlines. It stays pinned at the top while you scroll; the next day's bar slides over it.</dd>
+          <dt>Date bar</dt><dd>Each day starts with a date and its number of headlines. It stays pinned at the top while you scroll; the next day's bar slides over it. Tap the date to jump to another day, or to older ones in the Archive.</dd>
           <dt>Time</dt><dd>When the headline reached MKT Flash, in IST. The feed runs in that order, so anything new is always at the top. (The Archive uses the publisher's own time.)</dd>
           <dt>32 min late</dt><dd>The site sent this headline 15 minutes or more after its own publish time. It still comes in at the top, so you never miss it; you decide if it still matters. Tap the label to see both times.</dd>
           <dt>⚡ 40s</dt><dd>How long after publishing it reached you. Mostly the news site's own delay, plus a few seconds while the AI checks it (below).</dd>
@@ -1511,10 +1532,11 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // are hidden there), with the counts of the whole feed: Important = red, Notable = bronze.
   const phoneDay = matchMedia("(max-width: 600px)");
   const dayLvl = c => `<span class="dlvl" role="radiogroup" aria-label="Which headlines to show">${[[0, "All", "", ""], [2, "Important", c.h, "r"], [1, "Notable", c.s, "y"]].map(([lv, w, n, dot]) => `<button type="button" role="radio" data-dlv="${lv}" aria-checked="${lv === impOnly}">${dot ? `<i class="dot ${dot}"></i>` : ""}<span class="lw">${w}</span><span class="lvn">${n}</span></button>`).join("")}</span>`;
+  let dayOpen = ""; // the day whose chip has the list of days open (see openDays)
   const dayHead = (d, n, hint, c) => {
     const k = fDayKey.format(d), today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5));
     const w = k === today ? "Today" : k === yest ? "Yesterday" : "";
-    return `<h2 class="day${k === today ? " today" : ""}"><span class="dchip">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></span>${c ? dayLvl(c) : ""}${hint && !impOnly && !c ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n || c ? `<span class="dn"><b class="dnn">${n}</b> <span class="dnw">headline${n === 1 ? "" : "s"}</span></span>` : ""}</h2>`;
+    return `<h2 class="day${k === today ? " today" : ""}" data-day="${k}"><button type="button" class="dchip" aria-haspopup="true" aria-expanded="${k === dayOpen}" title="Go to another day">${CAL}${w ? `<span class="dw">${w}</span>` : ""}<span class="dd">${esc(fDay.format(d))}</span><span class="dd ds">${esc((w ? fDayS : fDayW).format(d))}</span></button>${c ? dayLvl(c) : ""}${hint && !impOnly && !c ? `<span class="dhint"><span class="dlong">${$("#impHint").innerHTML}</span><span class="dshort"><span class="dtry">Try </span><b class="ih-hot">Important</b>/<b class="ih-soft">Notable</b><i class="hintarr up" aria-hidden="true">${ARR}</i></span></span>` : ""}${n || c ? `<span class="dn"><b class="dnn">${n}</b> <span class="dnw">headline${n === 1 ? "" : "s"}</span></span>` : ""}</h2>`;
   };
 
   let searchCounted = false; // Console analytics: one count per search typed (fresh.js MKTStat)
@@ -3669,6 +3691,69 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     }
   }
   $("#away").addEventListener("click", awayClick);
+  // ---------- The date chip's list of days (owner, 2 Jan) ----------
+  // Every day on this page with its count in the current view (a tap = its first headline), then the Archive.
+  const dayMenu = document.body.appendChild(Object.assign(document.createElement("div"), { id: "dayMenu", hidden: true }));
+  dayMenu.setAttribute("role", "group"); dayMenu.setAttribute("aria-label", "Go to a day");
+  const dayStart = k => Date.parse(k + "T00:00:00+05:30");
+  let dayY = 0;
+  function closeDays(focus) {
+    if (dayMenu.hidden) return;
+    dayMenu.hidden = true;
+    const chip = $(`#feed .day[data-day="${dayOpen}"] .dchip`);
+    dayOpen = "";
+    document.querySelectorAll("#feed .dchip[aria-expanded=true]").forEach(b => b.setAttribute("aria-expanded", "false"));
+    if (focus) chip?.focus({ preventScroll: true });
+  }
+  function openDays(chip, byKey) {
+    const today = fDayKey.format(new Date()), yest = fDayKey.format(new Date(Date.now() - 864e5)), n = new Map([[today, 0]]);
+    for (const it of items) n.set(fDayKey.format(it.date), 0);
+    for (const it of shown()) { const k = fDayKey.format(it.date); n.set(k, (n.get(k) || 0) + 1); }
+    const keys = [...n.keys()].sort().reverse();
+    dayOpen = chip.closest(".day").dataset.day;
+    dayMenu.innerHTML = keys.map(k => {
+      const d = new Date(dayStart(k)), w = k === today ? "Today" : k === yest ? "Yesterday" : "";
+      // a day the page holds only Important and Notable of, while All is chosen
+      const part = !impOnly && !awayImp && allFrom && dayStart(k) + 864e5 <= allFrom;
+      return `<button type="button" data-goday="${k}"${k === dayOpen ? ` class="on" aria-current="true"` : ""}${n.get(k) || k === today ? "" : " disabled"}><span>${w ? `<b>${w}</b> <i>· ${esc(fDayW.format(d))}</i>` : `<b>${esc(fDayW.format(d))}</b>`}${part ? "<small>Only Important and Notable</small>" : ""}</span><span class="c">${n.get(k)}</span></button>`;
+    }).join("") + `<hr><button type="button" data-goday=""><span><b>Older</b> <i>· in the Archive</i></span><span class="c" aria-hidden="true">›</span></button>`;
+    dayMenu.dataset.oldest = keys[keys.length - 1];
+    chip.setAttribute("aria-expanded", "true");
+    dayMenu.hidden = false; dayMenu.style.maxHeight = ""; dayY = scrollY;
+    const c = chip.getBoundingClientRect(), h = dayMenu.offsetHeight, below = innerHeight - c.bottom - 14, above = c.top - $(".top").getBoundingClientRect().bottom - 14;
+    const up = h > below && above > below; // a date bar low on the screen: the list opens above it
+    dayMenu.style.maxHeight = Math.max(120, up ? above : below) + "px";
+    dayMenu.style.top = (up ? c.top - 6 - dayMenu.offsetHeight : c.bottom + 6) + "px";
+    dayMenu.style.left = Math.max(12, Math.min(c.left, innerWidth - dayMenu.offsetWidth - 12)) + "px";
+    if (byKey) dayMenu.querySelector("button.on, button")?.focus({ preventScroll: true });
+  }
+  function goToDay(k) {
+    const i = feedRows.findIndex(row => fDayKey.format((Array.isArray(row) ? row[0] : row).date) === k);
+    if (i <= 0) { reveal(); return window.scrollTo(0, 0); } // the newest day = the top of the page
+    if (i >= drawn) drawMore(i + DRAW_ROWS / 2);
+    const bar = $(`#feed .day[data-day="${k}"]`), first = bar?.nextElementSibling;
+    // The bar itself may be stuck to the top already: its first headline says where the day starts.
+    // Twice: leaving the top hides the phone switch in the first bar, which moves everything a few pixels.
+    if (first) for (let n = 0; n < 2; n++) { window.scrollBy(0, Math.ceil(first.getBoundingClientRect().top - $(".top").getBoundingClientRect().bottom - bar.offsetHeight)); dScroll(); }
+  }
+  $("#feed").addEventListener("click", e => {
+    const chip = e.target.closest("button.dchip"); if (!chip) return;
+    e.stopPropagation();
+    const was = chip.getAttribute("aria-expanded") === "true";
+    closeDays(); openPicker(null, false);
+    if (!was) openDays(chip, e.detail === 0);
+  });
+  dayMenu.addEventListener("click", e => {
+    const b = e.target.closest("[data-goday]"); if (!b) return;
+    const k = b.dataset.goday, oldest = dayMenu.dataset.oldest;
+    closeDays();
+    if (k) goToDay(k); else openArchive(dayStart(oldest) - 1, q.trim().slice(0, 100));
+  });
+  document.addEventListener("pointerdown", e => { if (!e.target.closest("#dayMenu,button.dchip")) closeDays(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeDays(true); });
+  addEventListener("scroll", () => { if (Math.abs(scrollY - dayY) > 24) closeDays(); }, { passive: true });
+  addEventListener("resize", () => closeDays());
+  addEventListener("pagehide", () => closeDays());
   $("#feed").addEventListener("click", e => { // the switch inside a phone date bar = the top-bar switch
     const b = e.target.closest("[data-dlv]"); if (!b) return;
     e.stopPropagation(); $(`#imp [data-lv="${b.dataset.dlv}"]`).click();

@@ -144,6 +144,34 @@ for (const w of only.length ? only : [360, 412, 1280]) {
     check(y > 0 && y < 800, `G: a notification's headline far down is found and shown (${Math.round(y)} px)`);
     await ctx.close();
   }
+  { // I. The date chip: a list of the days, each jumps to its first headline, "Older" = the Archive (owner, 2 Jan)
+    const { ctx, page } = await open(w, {}); await settle(page);
+    const key = t => new Date(t + 5.5 * H).toISOString().slice(0, 10), at = it => key(Date.parse(it.seen));
+    const chip = async () => { // the date bar stuck to the top: its chip, tapped
+      const [x, y] = await page.evaluate(() => { const l = document.querySelector(".top").getBoundingClientRect().bottom, b = [...document.querySelectorAll("#feed .day")].filter(b => b.getBoundingClientRect().top < l + 2).pop() || document.querySelector("#feed .day"), r = b.querySelector(".dchip").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await page.mouse.click(x, y); await page.waitForSelector("#dayMenu:not([hidden])");
+    };
+    await chip();
+    const rows = await page.$$eval("#dayMenu [data-goday]", els => els.map(e => [e.dataset.goday, e.innerText.replace(/\s+/g, " ")]));
+    const days = [...new Set([...all.slice(0, dayN()), ...hot].map(at))];
+    check(rows.length === days.length + 1 && days.every((d, i) => rows[i][0] === d) && /^Today/.test(rows[0][1]) && /^Yesterday/.test(rows[1][1]) && /^Older/.test(rows.at(-1)[1]), `I: the list: ${rows.map(r => r[1]).join(" | ")}`);
+    const fits = await page.evaluate(() => { const r = document.querySelector("#dayMenu").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; });
+    check(fits, "I: the list fits on the screen");
+    await page.keyboard.press("Escape");
+    check(await page.evaluate(() => document.querySelector("#dayMenu").hidden && !document.querySelector(".dchip[aria-expanded=true]")), "I: Esc closes it");
+    for (const d of [...days.slice(1).reverse(), days[1]]) { // down to the oldest, back up, each lands on its first headline
+      await chip(); await page.click(`#dayMenu [data-goday="${d}"]`); await page.waitForTimeout(250);
+      const got = await page.evaluate(d => { const b = document.querySelector(`#feed .day[data-day="${d}"]`).getBoundingClientRect(), l = document.querySelector(".top").getBoundingClientRect().bottom, e = [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > b.bottom + 1); return [e.dataset.id, Math.round(b.top - l), Math.round(e.getBoundingClientRect().top - b.bottom)]; }, d);
+      const want = [...all.slice(0, dayN()), ...hot].find(it => at(it) === d).id;
+      check(got[0] === want && near(got[1], 0, 1) && near(got[2], 0, 1), `I: ${d} lands on its first headline (${got} / ${want})`);
+    }
+    await chip(); await page.click(`#dayMenu [data-goday="${days[0]}"]`); await page.waitForTimeout(250);
+    check(await page.evaluate(() => scrollY) === 0, "I: Today = the top of the page");
+    await chip(); const [ask] = await Promise.all([page.waitForRequest(/archive\?/), page.click('#dayMenu [data-goday=""]')]);
+    const until = new URL(ask.url()).searchParams.get("until");
+    check(until && key(Date.parse(until)) < days.at(-1), `I: Older opens the Archive before the oldest day (${until})`);
+    await ctx.close();
+  }
   if (w === 360 || only.length) { // H. Step 2 slow (5 s): the page is usable, the card's count is put right when it comes
     restDelay = 5000;
     const T = now - 12 * H, n = all.filter(it => Date.parse(it.published) > T).length;
