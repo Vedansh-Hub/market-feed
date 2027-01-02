@@ -1617,6 +1617,10 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
   (his spelling). Refunds only says the site is free: rewrite it BEFORE the first payment. Chat complaints: confirmed in 24 h, settled in 7 days (IT Rules since Feb 2026); other answers 7 working days, data 30 days. Chat is 18+. His lawyer still reads them.
   **Last line of every page (owner, 27 Dec, look B):** "Made by VaR" + Terms Privacy Contact Refunds (`.endline`: index.html and sitefoot.js, change both; phones: links above). Archive + Notebook load sitefoot.js without data-note = only that line.
   Chat has no end: links in the rules card, a Terms + 18 line on the join form. The Archive loads 5 pages by itself, then "Load more" waits for a tap (else its end is never reached). Test: check-endline.mjs.
+- **Complaints page + monthly report (2 Jan 2027, owner, after their lawyer's advice that we count as a news aggregator under the IT Rules, 2021; SIDE 54):** docs/complaints.html at /complaints (fifth link at the end of every page): the owner's NAME as Grievance
+  Officer (their go; the Contact page says the same), confirm in 24 h, decide in 15 days, reports in the Ministry's format. Numbers are typed by the owner in Console → Community → Complaints report (docs/console-griev.js, worker/griev.js, D1 table `griev`, GET /complaints for
+  readers), two taps. NEVER publish one by itself, not even zeros, and never for the owner. Dashboard "Needs you" reminds from the 1st, red after the 10th. What we publish must stay on record for 60 days at least. Joined a self-regulating body, or a new officer, address or X
+  account = change the page AND the owner writes to the Ministry within 30 days. Test: check-griev.mjs.
 - **Browser checks before every publish + "Website update" on the Dashboard (26 Dec, owner; SIDE 37):** .github/workflows/browser-tests.yml, four groups side by side, each failing check tried twice; Publish site waits for it (2-3 min longer). New
   important browser test = add it to a group. tools/publish-log.mjs notes how Publish site and Deploy worker went (D1 meta `pub:site`, `pub:worker`) → Console: a line each, red in "Needs you" with the failed check when one stops. Test: check-publog.mjs.
 - **Under-development gate (20 Dec, owner: "publish new features and still review them"):** docs/devgate.js in a page's
@@ -1867,6 +1871,7 @@ node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened ma
 node test/check-guide.mjs          # Playwright: new readers get the cards first, What's new on top only when it is new to them
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 node test/check-regroup.mjs        # which headlines the page folds under one story (its own regroup())
+node --no-warnings test/check-griev.mjs # complaints page + monthly report; "page" = Playwright, 6 sizes
 node --no-warnings test/check-privacy.mjs # Playwright: delete synced data on two devices, Privacy page
 node --no-warnings test/check-early.mjs   # new pages in steps; "page" = Playwright
 node --no-warnings test/check-xpin.mjs    # PIN for posting on X; "page" = Playwright

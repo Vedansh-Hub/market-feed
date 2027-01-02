@@ -156,7 +156,7 @@ button:disabled{opacity:.55;cursor:default}
 /* The "Read-only · Request to join" line stays on screen too (owner, 20 Dec: new readers land at the newest
    messages, the bottom, and never saw it at the top). Frozen under the "Chat" title; --t3 = title + this line. */
 .hero:has(.rules[open]){z-index:7} /* the rules card opens over the "Request to join" line */
-.legal{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:10px;padding-top:6px;border-top:1px solid var(--line);font-size:13.5px}.legal a{color:var(--grey);text-decoration:none;padding:7px 0}.legal a:hover{color:var(--ink);text-decoration:underline}
+.legal{display:flex;flex-wrap:wrap;gap:0 clamp(8px,3vw,18px);margin-top:10px;padding-top:6px;border-top:1px solid var(--line);font-size:13.5px}.legal a{color:var(--grey);text-decoration:none;padding:7px 0}.legal a:hover{color:var(--ink);text-decoration:underline}
 .barwrap{position:sticky;top:var(--t2,0px);z-index:5;background:var(--panel)}
 .barwrap:has(> .bar:not([hidden])){padding:8px 0 8px}
 .barwrap .bar{margin-top:0}
@@ -485,7 +485,7 @@ html.inpanel{overscroll-behavior:contain}
     <li>No buy, sell or target calls. Nothing here is investment advice.</li>
     <li>Links: only MKT Flash headlines and pages.</li>
     <li>Problems or complaints: DM <span id="xAcct">MKT Flash on X</span>.</li>
-    <li id="hiddenNote" hidden></li></ul><nav class="legal" aria-label="About MKT Flash"><a target="_blank" rel="noopener" href="terms">Terms</a><a target="_blank" rel="noopener" href="privacy">Privacy</a><a target="_blank" rel="noopener" href="contact">Contact</a><a target="_blank" rel="noopener" href="refunds">Refunds</a></nav></div></details><span class="szb" role="group" aria-label="Size of the messages"><button type="button" id="szLess" title="Smaller messages: more of them fit" aria-label="Smaller messages">−</button><button type="button" id="szMore" title="Bigger messages" aria-label="Bigger messages">+</button></span><span id="aright"></span></div>
+    <li id="hiddenNote" hidden></li></ul><nav class="legal" aria-label="About MKT Flash"><a target="_blank" rel="noopener" href="terms">Terms</a><a target="_blank" rel="noopener" href="privacy">Privacy</a><a target="_blank" rel="noopener" href="contact">Contact</a><a target="_blank" rel="noopener" href="complaints">Complaints</a><a target="_blank" rel="noopener" href="refunds">Refunds</a></nav></div></details><span class="szb" role="group" aria-label="Size of the messages"><button type="button" id="szLess" title="Smaller messages: more of them fit" aria-label="Smaller messages">−</button><button type="button" id="szMore" title="Bigger messages" aria-label="Bigger messages">+</button></span><span id="aright"></span></div>
     <span class="pbtns"><button type="button" id="paneFull" title="Open the full chat page" aria-label="Open the full chat page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button><button type="button" id="paneClose" title="Close the chat" aria-label="Close the chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>
     <button type="button" class="newsline" id="newsline" hidden></button>
   </section>

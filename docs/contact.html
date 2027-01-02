@@ -69,7 +69,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .doc a.var svg{width:11px;height:11px;margin-left:4px;flex:none}
 .doc ol{margin:0 0 10px;padding-left:20px}.doc .addr{padding:14px 16px;border:1px solid var(--line);border-radius:10px}
 .doc table.refund td:first-child{width:46%}.doc table.refund td:last-child,.doc table.refund th:last-child{width:auto}
-.foot{max-width:720px;margin:0 auto;padding:16px 20px 34px;font-size:13.5px;color:var(--grey);border-top:1px solid var(--line)}.foot a{color:inherit;margin-right:16px;text-underline-offset:3px}
+.foot{max-width:720px;margin:0 auto;padding:16px 20px 34px;font-size:13.5px;color:var(--grey);border-top:1px solid var(--line)}.foot{display:flex;gap:0 clamp(8px,3.2vw,18px)}.foot a{color:inherit;text-underline-offset:3px}@media(max-width:345px){.foot{font-size:12.2px}}
 @media(max-width:600px){.foot{padding:16px 14px 30px}.doc table.reply td:last-child::before{content:"Our answer: "}.doc table.refund td:last-child::before{content:"You get: "}}
 </style>
 </head>
@@ -91,6 +91,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
       <tbody>
       <tr><td>A mistake in a headline, rating, summary or figure</td><td>A link or screenshot, and what is wrong</td><td>Within 7 working days</td></tr>
       <tr><td>Your work as a publisher or author</td><td>The link on MKT Flash or its headline, your own link, and whether you want it corrected or removed</td><td>Within 7 working days</td></tr>
+      <tr><td>A complaint about something we published</td><td>The link or a screenshot, what is wrong, and what you would like us to do</td><td>We confirm within 24 hours and decide within 15 days</td></tr>
       <tr><td>A chat message, or a decision about the chat</td><td>The message (a screenshot helps), when it was posted, and what is wrong with it</td><td>We confirm within 24 hours and settle it within 7 days</td></tr>
       <tr><td>Your data</td><td>What you want to see, correct or delete. For the chat, your X handle. Never send your sync code</td><td>Within 30 days</td></tr>
       <tr><td>A security problem</td><td>What you found and how to repeat it. Please give us time to fix it before you tell others</td><td>Within 7 working days</td></tr>
@@ -99,14 +100,14 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     </table>
     <p>You can delete synced data yourself, at once: <a href="privacy#delete">how to delete it</a>.</p>
 
-    <h2>Complaints (grievance officer)</h2>
-    <p>For complaints about the chat, your data or anything else on the site:</p>
-    <p class="addr"><a class="var" href="https://x.com/Vedansh_Ag" target="_blank" rel="noopener" title="VaR on X" aria-label="VaR on X">VaR<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a> Grievance Officer<br>MKT Flash, India<br>Email: <a href="mailto:mkttflashed@gmail.com">mkttflashed@gmail.com</a></p>
+    <h2>Complaints (Grievance Officer)</h2>
+    <p class="addr"><b>Vedansh Agarwal</b><br>Grievance Officer, MKT Flash, India<br>Email: <a href="mailto:mkttflashed@gmail.com?subject=Complaint">mkttflashed@gmail.com</a></p>
+    <p><a href="complaints">Complaints</a> says how to complain, how fast you hear back, and shows our monthly reports.</p>
 
     <h2>What we can't help with</h2>
     <p>We don't give investment advice or say what to buy or sell. For the full text of an article or a subscription to a news site, please ask its publisher.</p>
   </main>
-  <nav class="foot" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="refunds">Refunds</a></nav>
+  <nav class="foot" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="complaints">Complaints</a><a href="refunds">Refunds</a></nav>
 </div>
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>

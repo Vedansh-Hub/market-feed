@@ -411,6 +411,8 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
 <script src="console-costs.js"></script>
 <script src="console-uptime.js"></script>
 <script src="console-checkups.js"></script>
+<script src="griev-table.js"></script>
+<script src="console-griev.js"></script>
 <script src="console-algos.js"></script>
 <script src="console-algo.js"></script>
 <script src="console-limits.js"></script>
@@ -431,14 +433,14 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   // each with its pages (menu look A "quiet list": nothing folds). Phones: the groups in a bar at the bottom + the group's pages as chips.
   // New page = one more [view, name] in its group (and its view in load()/render()).
   const IC = {today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>', audience: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', content: '<rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>', community: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', x: '<path d="M5 4l14 16M19 4 5 20"/>', system: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
-  const PIC = {algos: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/>', early: '<path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/>', checkups: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 13l2.5 2.5 4.5-5"/>', spending: '<path d="M4 7.5V18a2 2 0 0 0 2 2h14V8H6a2 2 0 0 1 0-4h12v4"/><path d="M16 14h.01"/>', limits: '<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.4"/>', backups: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', radar: '<path d="M12 12V5a7 7 0 0 1 6.6 4.7z"/><circle cx="12" cy="12" r="9"/>', summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', off: '<path d="M3 5h18M3 12h11M3 19h7M16 16l5 5M21 16l-5 5"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', taste: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', xacct: '<path d="M5 4l14 16M19 4 5 20"/>', xqueue: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M10 8.5l5 2.5-5 2.5z"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
+  const PIC = {griev: '<path d="M6 3h8l4 4v14H6z"/><path d="M12 10v4M12 17.5h.01"/>', algos: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/>', early: '<path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/>', checkups: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 13l2.5 2.5 4.5-5"/>', spending: '<path d="M4 7.5V18a2 2 0 0 0 2 2h14V8H6a2 2 0 0 1 0-4h12v4"/><path d="M16 14h.01"/>', limits: '<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.4"/>', backups: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', radar: '<path d="M12 12V5a7 7 0 0 1 6.6 4.7z"/><circle cx="12" cy="12" r="9"/>', summary: '<rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/>', visitors: '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>', vdays: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', off: '<path d="M3 5h18M3 12h11M3 19h7M16 16l5 5M21 16l-5 5"/>', stats: '<path d="M5 19.5h.01M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>', taste: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>', guide: '<path d="M12 3l2.3 5.2L20 9l-4.2 3.8L17 18.5 12 15.6 7 18.5l1.2-5.7L4 9l5.7-.8z"/>', requests: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/>', members: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.7c1.8.7 3 2.6 3.5 5.3"/>', reports: '<path d="M5 21V4h11l-2 4 2 4H5"/>', room: '<path d="M4 5h16v11H9.5L5 20v-4H4z"/>', closed: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>', banned: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', log: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', force: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', xacct: '<path d="M5 4l14 16M19 4 5 20"/>', xqueue: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M10 8.5l5 2.5-5 2.5z"/>', cost: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 8.6c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.6 0 1.3-1.3 2.3-3 2.3-1.3 0-2.4-.5-3-1.4M12 5.6v1.8M12 16.6v1.8"/>'};
   const pico = v => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PIC[v] || ""}</svg>`;
   const SECTIONS = [
     ["today", "Today", [["summary", "Dashboard"]]],
     ["audience", "Audience", [["visitors", "Visitors"], ["vdays", "Day by day"]]],
     ["content", "Content & AI", [["stats", "Feeds & AI desk"], ["off", "Kept off the feed"], ["cost", "AI costs"], ["guide", "Feed algorithm"], ["taste", "Taste guide"], ["algos", "Version history"], ["radar", "Radar companies"]]],
     ["x", "X", [["xqueue", "X queue"], ["xacct", "X account"]]],
-    ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"]]],
+    ["community", "Community", [["requests", "Join requests"], ["members", "Members"], ["reports", "Reports"], ["room", "Chat room"], ["closed", "Closed"], ["banned", "Banned"], ["log", "Log"], ["griev", "Complaints report"]]],
     ["system", "System", [["limits", "Limits"], ["spending", "Spending"], ["backups", "Backups"], ["checkups", "Checkups"], ["early", "New pages"], ["force", "Force update"]]],
   ];
   const secOf = v => SECTIONS.find(s => s[2].some(x => x[0] === v)) || SECTIONS[0];
@@ -637,6 +639,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     try { data.early = await callAi("early", body); } catch (err) { if (err.message === "locked") return; earlyMsg = err.message; }
     earlyBusy = ""; if (view === "early") { render(); scrollTo(0, y); }
   }
+  document.addEventListener("input", e => MKTGrievCon.input(e, data?.gv));
   document.addEventListener("input", e => { if (e.target.id !== "earlyQ") return; earlyQ = e.target.value; const y = scrollY; render(); scrollTo(0, y); const i = $("#earlyQ"); i?.focus(); i?.setSelectionRange(earlyQ.length, earlyQ.length); });
   // X account (owner, 21 Dec; worker/xpost.js): connect @mktFlashfeed once, then admins can post share pictures
   // to it from Share → X on any card. X charges per post (~$0.015; with a link ~$0.20, so links are refused).
@@ -664,6 +667,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   });
   let xArmed = false, xMsg = (() => { const m = /^#x=(\w+)/.exec(location.hash); return m ? ({ ok: "Connected. Share → X → Send to review on any card, then approve it in X queue.", denied: "Not connected: the app wasn't approved on X.", expired: "That approval took too long or was already used. Tap Connect X again.", failed: "X didn't accept the approval. Check the Client ID / Secret and the callback address, then try again." })[m[1]] || "" : ""; })();
   if (/^#guide\b/.test(location.hash)) { view = "guide"; history.replaceState(null, "", location.pathname); }
+  if (/^#griev\b/.test(location.hash)) { view = "griev"; history.replaceState(null, "", location.pathname); }
   if (/^#checkups\b/.test(location.hash)) { view = "checkups"; history.replaceState(null, "", location.pathname); }
   if (/^#spending\b/.test(location.hash)) { view = "spending"; history.replaceState(null, "", location.pathname); }
   if (/^#algos\b/.test(location.hash)) { view = "algos"; history.replaceState(null, "", location.pathname); }
@@ -870,6 +874,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (ai?.lastError) needs.push(["a", "AI desk had an error", "stats"]);
     for (const x of (limInfo?.rows || []).filter(x => (x.s === "out" || x.s === "low") && !/^own:(feeds|backup)$/.test(x.id)).sort((a, b) => (b.s === "out") - (a.s === "out")).slice(0, 4)) needs.push([x.s === "out" ? "r" : "a", `${x.s === "out" ? "Stopped" : "Running low"} · <b>${esc(MKTLimits.name(x))}</b>`, "limits"]);
     if (ckNew) needs.push([ckNew.state === "look" ? "r" : "a", `New checkup report · <b>${ckNew.state === "look" ? "something to look at" : "all well"}</b>`, "checkups"]);
+    { const g = MKTGrievCon.need(gvInfo); if (g) needs.push(g); }
     if (bkInfo?.problem) needs.push(["r", "Backup problem", "backups"]);
     else if (bkDue(bkInfo)) needs.push(["a", "Download this month's backup", "backups"]);
     for (const [list, d] of [[v?.heavy, ""], [v?.heavyBefore, " yesterday"]]) for (const x of (list || []).filter(scraper).slice(0, 2)) needs.push(["a", `Possible scraper${d} · <b>${esc(x.net || "unknown network")}</b>${x.cc ? ", " + esc(cname(x.cc)) : ""}, ${num(x.total + (x.away || 0))} requests`, "visitors"]);
@@ -1092,7 +1097,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
   async function load(auto) {
     try {
       if (view === "summary" || view === "stats" || view === "off" || view === "visitors" || view === "vdays") {
-        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null), callAi("backup").then(b => { bkInfo = b; }).catch(() => {}), callAi("limits").then(l => { limInfo = l; }).catch(() => {}), callAi("checkups").then(c => { ckNew = MKTCheckups.fresh(c.list); }).catch(() => {})]);
+        const [c, l, r, xq] = await Promise.all([callAi("console"), call("list?view=requests"), call("room").catch(() => null), callAi("x/qcount").catch(() => null), callAi("backup").then(b => { bkInfo = b; }).catch(() => {}), callAi("limits").then(l => { limInfo = l; }).catch(() => {}), callAi("checkups").then(c => { ckNew = MKTCheckups.fresh(c.list); }).catch(() => {}), callAi("griev").then(g => { gvInfo = g; }).catch(() => {})]);
         counts = l.counts || counts; roomInfo = r || roomInfo; xqCount = xq || xqCount; data = { rows: [], c, req: l.rows || [] };
       }
       else if (view === "cost") { data = { rows: [], cost: await callAi("costs") }; } // docs/console-costs.js draws it
@@ -1102,6 +1107,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       else if (view === "early") { if (auto && document.activeElement?.id === "earlyQ") return; const [early, m] = await Promise.all([callAi("early"), call("list?view=members")]); counts = m.counts || counts; data = { rows: [], early, mem: m.rows }; }
       else if (view === "force") { data = { rows: [], ...(await callAi("force")) }; }
       else if (view === "limits" || view === "spending") { const [li, up] = await Promise.all([callAi("limits"), view === "limits" ? callAi("uptime").catch(() => null) : null]); limInfo = li; data = { rows: [], up }; if (auto && MKTLimits.busy()) return; }
+      else if (view === "griev") { if (auto && MKTGrievCon.editing()) return; gvInfo = await callAi("griev"); data = { rows: [], gv: gvInfo }; } // docs/console-griev.js
       else if (view === "checkups") { const list = (await callAi("checkups")).list; if (auto && JSON.stringify(list) === JSON.stringify(data?.ck)) return; data = { rows: [], ck: list }; } // docs/console-checkups.js; unchanged = what you opened stays open
       else if (view === "algos") { if (auto && MKTAlgos.busy()) return; data = { rows: [], al: await callAi("algos") }; } // docs/console-algos.js
       else if (view === "backups") { [bkInfo] = await Promise.all([callAi("backup"), pinLoad()]); if (auto && $("#xPinIn")) return; data = { rows: [], b: bkInfo }; }
@@ -1168,6 +1174,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
       return;
     }
     if (view === "radar") return rdPaint();
+    if (view === "griev") { $("#app").innerHTML = data.gv ? MKTGrievCon.html(data.gv) : `<div class="empty">Loading the reports…</div>`; return; }
     if (view === "checkups") { if (data.ck) { MKTCheckups.seen(data.ck); ckNew = null; } $("#app").innerHTML = data.ck ? MKTCheckups.html(data.ck) : `<div class="empty">Loading the reports…</div>`; return; }
     if (view === "algos") { if (data.al) MKTAlgos.show($("#app"), data.al, callAi); else $("#app").innerHTML = `<div class="empty">Loading the versions…</div>`; return; }
     if (view === "backups") { const y = scrollY; $("#app").innerHTML = backupsHtml(); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); return; }
@@ -1245,6 +1252,7 @@ button.sm{min-height:34px;padding:4px 12px;font-size:13.5px;flex:none}
     if (/^al[A-Z]/.test(a)) return MKTAlgo.act(b, a, { call: x => callAi("guide", x), get: x => callAi("guide?" + x), load, render });
     if (a === "guideV") { guideV = +b.dataset.v; return load(); }
     if (a === "forceCancel") { forceArmed = null; return render(); }
+    if (/^gv/.test(a)) { const r = await MKTGrievCon.act(a, b, data.gv, callAi, render); if (r) { gvInfo = data.gv = r; render(); scrollTo(0, 0); } return; }
     if (a === "earlyStep") return earlyAct({ page: b.dataset.page, step: b.dataset.step });
     if (a === "earlyWho") return earlyAct({ handle: b.dataset.handle, on: b.getAttribute("aria-checked") !== "true" });
     if (a === "pinlock") { ls.set("xPass", null); if (xPin) xPin.open = false; return render(); }

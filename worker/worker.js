@@ -13,6 +13,7 @@ import { syncAnswer, humanOk, syncTidy, goneAgain, syncProblem, NEW_PER_DAY, FUL
 import { cleanAuthor } from "./author.js";
 import { uptimeStatus, uptimeNote } from "./uptime.js";
 import { checkupKey, checkupList, checkupNote } from "./checkup.js";
+import { grievances, saveGriev } from "./griev.js";
 import { algoAnswer as algoHistory, algoNote as historyNote, algoTick } from "./algos.js";
 import { earlyOpen, earlyAdmin } from "./early.js";
 import { pinState, pinOpen, pinRefusal, pinUnlock } from "./xpin.js";
@@ -400,7 +401,7 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "53 · 2027-01-02 (Insights: Business Standard asked once a week while it refuses us)"; // shown by /reads/status
+const SIDE = "54 · 2027-01-02 (monthly complaints reports)"; // shown by /reads/status
 const CODE = "2027-01-02 (Business Standard switched off while it refuses us, asked once a week)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
@@ -1487,6 +1488,12 @@ async function aiAnswer(request, env, url) {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
     return out({ list: await checkupList(d1(env.ARCHIVE)) });
   }
+  // Monthly complaints report (owner, 2 Jan; Console → Community → Complaints report): worker/griev.js.
+  if (url.pathname === "/ai/griev") {
+    if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
+    const db = d1(env.ARCHIVE);
+    return out(...request.method === "POST" ? await saveGriev(db, await request.json().catch(() => null)) : [await grievances(db)]);
+  }
   // Version history of the AIs' instructions (owner, 27 Dec; Console → Content & AI → Version history): worker/algos.js.
   if (url.pathname === "/ai/algos") {
     if (!env.ARCHIVE) return out({ error: "not set up" }, 503);
@@ -1800,6 +1807,12 @@ export default {
       if (!env.ARCHIVE) return refuse(503, "Not available right now.", origin);
       try { return stamp(new Response(JSON.stringify({ open: await earlyOpen(d1(env.ARCHIVE), url.searchParams.get("p") || "", url.searchParams.get("k") || "") }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }), origin); }
       catch (e) { console.log("early failed:", e.message); return refuse(503, "Not available right now.", origin); }
+    }
+    // The published complaints reports (docs/complaints.html; worker/griev.js).
+    if (url.pathname === "/complaints") {
+      if (request.method !== "GET" || !env.ARCHIVE) return refuse(404, "not here", origin);
+      try { return stamp(new Response(JSON.stringify(await grievances(d1(env.ARCHIVE))), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }), origin); }
+      catch (e) { console.log("complaints failed:", e.message); return refuse(503, "Not available right now.", origin); }
     }
     // Force update orders for the pages (tiny; edge-cached 20 s; "now" lets a page compare clocks).
     if (url.pathname === "/force") {

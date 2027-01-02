@@ -69,7 +69,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
 .doc a.var svg{width:11px;height:11px;margin-left:4px;flex:none}
 .doc ol{margin:0 0 10px;padding-left:20px}.doc .addr{padding:14px 16px;border:1px solid var(--line);border-radius:10px}
 .doc table.refund td:first-child{width:46%}.doc table.refund td:last-child,.doc table.refund th:last-child{width:auto}
-.foot{max-width:720px;margin:0 auto;padding:16px 20px 34px;font-size:13.5px;color:var(--grey);border-top:1px solid var(--line)}.foot a{color:inherit;margin-right:16px;text-underline-offset:3px}
+.foot{max-width:720px;margin:0 auto;padding:16px 20px 34px;font-size:13.5px;color:var(--grey);border-top:1px solid var(--line)}.foot{display:flex;gap:0 clamp(8px,3.2vw,18px)}.foot a{color:inherit;text-underline-offset:3px}@media(max-width:345px){.foot{font-size:12.2px}}
 @media(max-width:600px){.foot{padding:16px 14px 30px}.doc table.reply td:last-child::before{content:"Our answer: "}.doc table.refund td:last-child::before{content:"You get: "}}
 </style>
 </head>
@@ -94,7 +94,7 @@ header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:
     <h2>Questions</h2>
     <p>Write to <a href="mailto:mkttflashed@gmail.com">mkttflashed@gmail.com</a>, or see <a href="contact">Contact</a>.</p>
   </main>
-  <nav class="foot" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="refunds">Refunds</a></nav>
+  <nav class="foot" aria-label="About MKT Flash"><a href="terms">Terms</a><a href="privacy">Privacy</a><a href="contact">Contact</a><a href="complaints">Complaints</a><a href="refunds">Refunds</a></nav>
 </div>
 <script src="flip.js" defer></script>
 <script src="theme.js" defer></script>
