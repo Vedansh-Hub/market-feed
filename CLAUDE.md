@@ -740,7 +740,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
   it, counts for a longer absence get a "+" (`missed`). The away card waits for step 2 (≤4 s; later = `settleOpening`). (2) **Only rows
   near the screen are drawn** (`DRAW_ROWS` 60, `takeRows`/`drawMore`, `.feedmore` marker watched 2,000 px ahead): NEVER look for a
   headline's element with querySelector alone: use `itemEl(id)` / `drawTo(id)`, which draw down to it first (jumps, notifications, return
-  copy). ⓘ guide open = no drawing above it (`guideAt`). Tests that count rows: dispatch "beforeprint" = draw all. (3) `regroup` compares
+  copy). ? guide open = no drawing above it until it has left the screen (`guideHeld`), and while it's read it is what stays in place (`readingPos` = "#guide", `holdGuide`; 2 Jan, owner: a little up and down in it threw him into the headlines; test check-guide-stay.mjs). Tests that count rows: dispatch "beforeprint" = draw all. (3) `regroup` compares
   only headlines sharing words (`byWord`; same result as before on 3,680 real headlines, ~8x faster). Slower phone (simulated): headlines
   on screen ~1.0 s, redraw ~0.15 s, "Where I left off" 9 h down ~0.7 s. Tests: check-opening.mjs (CI), check-fullday.mjs (Playwright, local, real Hub).
 - **Long-open tabs are trimmed (18 Dec, TODO 2.9; rule changed 24 Dec):** `trimOld()` (every minute + on leaving) cuts back to what a
@@ -1877,6 +1877,7 @@ node test/check-spell.mjs          # "Did you mean…?": right word offered, not
 node test/check-search-help.mjs    # Playwright: typo help on 4 pages, Trending now, 5 screen sizes
 node test/check-tap.mjs            # Playwright: pressed look, ↗ and opened mark on phones; computers unchanged
 node test/check-guide.mjs          # Playwright: new readers get the cards first, What's new on top only when it is new to them
+node test/check-guide-stay.mjs     # Playwright: reading the guide: scrolling up and down or news coming in never moves you out of it
 node test/check-totop.mjs          # Playwright: phones: ↑ straight above the menu button, joined; alone while scrolling down
 node test/check-regroup.mjs        # which headlines the page folds under one story (its own regroup())
 node --no-warnings test/check-griev.mjs # complaints page + monthly report; "page" = Playwright, 6 sizes

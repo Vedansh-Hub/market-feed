@@ -2270,12 +2270,22 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     return String(text).split(re).map((part, i) => i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)).join("");
   }
 
-  // The headline at the top of the screen, to keep it in place when the list is redrawn.
+  // The headline at the top of the screen, to keep it in place when the list is redrawn. Below the headlines, in
+  // "How MKT Flash works", it is the guide that stays in place ("#guide"; owner, 2 Jan).
   function readingPos() {
     if (window.scrollY < 200) return null; // at the top, new headlines may slide in
     const line = $(".top").getBoundingClientRect().bottom;
+    const guide = $("#guide").getBoundingClientRect().top;
+    if (guideHeld || guide <= line) return { id: "#guide", top: guide };
     const el = [...document.querySelectorAll("#feed .item")].find(e => e.getBoundingClientRect().bottom > line);
     return el ? { id: el.dataset.id, top: el.getBoundingClientRect().top } : null;
+  }
+  // A change above the guide doesn't push it away while it's being read.
+  function holdGuide(change) {
+    const pos = readingPos();
+    change();
+    const d = pos?.id === "#guide" ? $("#guide").getBoundingClientRect().top - pos.top : 0;
+    if (Math.abs(d) >= 1) window.scrollBy(0, d);
   }
   // SEBI appeal bundles (see bundleRuns below).
   const isAppeal = it => it.site === "SEBI" && !it.imp && /^appeals?\s+no\b/i.test(it.title) && /\bfiled by\b/i.test(it.title);
@@ -2310,8 +2320,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   function drawMore(upTo) {
     const mark = $("#feed > .feedmore");
     if (!mark || upTo <= drawn) return;
-    mark.insertAdjacentHTML("beforebegin", takeRows(upTo));
-    mark.remove();
+    holdGuide(() => { mark.insertAdjacentHTML("beforebegin", takeRows(upTo)); mark.remove(); });
     watchUnread();
     watchMore();
   }
@@ -2320,7 +2329,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (i >= drawn) drawMore(i + DRAW_ROWS / 2); // some rows after it too, so it can sit mid-screen
   }
   const moreWatch = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-    if (entries[entries.length - 1].isIntersecting && guideAt < 0) drawMore(drawn + DRAW_ROWS);
+    if (entries[entries.length - 1].isIntersecting && !guideHeld) drawMore(drawn + DRAW_ROWS);
   }, { rootMargin: "0px 0px 2000px 0px" }) : null;
   function watchMore() {
     const mark = $("#feed > .feedmore");
@@ -2328,14 +2337,11 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     moreWatch.disconnect();
     if (mark) moreWatch.observe(mark);
   }
-  // The guide sits below the feed: opened with ?, no rows are added above it (it would slide away) until you go back
-  // up into the headlines, or up a little and down again.
-  let guideAt = -1, guideY = 0;
+  // The guide sits below the feed: opened with ?, no rows are added above it until it has left the screen, back up in
+  // the headlines. (Until 2 Jan a little up and down in it was enough, and 60 rows pushed it away under the reader.)
+  let guideHeld = false;
   addEventListener("scroll", () => {
-    if (guideAt < 0) return;
-    const y = window.scrollY, up = guideAt - y;
-    if (up > innerHeight || (up > 60 && y > guideY)) { guideAt = -1; watchMore(); }
-    guideY = y;
+    if (guideHeld && $("#guide").getBoundingClientRect().top >= innerHeight) { guideHeld = false; watchMore(); }
   }, { passive: true });
   addEventListener("beforeprint", () => drawMore(Infinity));
   function renderFeed() {
@@ -2480,6 +2486,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   }
   // The element showing this headline: its own row, or the closed bundle it sits in.
   function itemEl(id) {
+    if (id === "#guide") return $("#guide"); // see readingPos
     drawTo(id);
     const rows = [...document.querySelectorAll("#feed .item")];
     return rows.find(e => e.dataset.id === id) || (bundleOf.has(id) ? rows.find(e => e.dataset.id === bundleOf.get(id)) : null);
@@ -3146,8 +3153,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     for (const [site, lag] of speed) (bySite[site] ||= []).push(lag);
     const parts = Object.entries(bySite).sort((a, b) => median(a[1]) - median(b[1]))
       .map(([site, l]) => `${site} ${fmtLag(median(l))} (${l.length})`);
-    el.hidden = false;
-    el.textContent = `⚡ Speed: live headlines reached you a median ${fmtLag(median(speed.map(x => x[1])))} after their publish time. By source: ${parts.join(" · ")}`;
+    const text = `⚡ Speed: live headlines reached you a median ${fmtLag(median(speed.map(x => x[1])))} after their publish time. By source: ${parts.join(" · ")}`;
+    holdGuide(() => { el.hidden = false; el.textContent = text; });
   }
 
   // Newest headline we have (ignoring date-only ones and any dated in the future).
@@ -4629,7 +4636,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     guideDot();
     const g = $("#guide");
     g.scrollIntoView({ block: "start" }); // instant: smooth scrolling past ~1,000 headlines takes too long
-    guideAt = guideY = window.scrollY;
+    guideHeld = true;
     g.focus({ preventScroll: true });
   };
   $("#guideBtn").addEventListener("click", openGuide);
