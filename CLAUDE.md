@@ -473,7 +473,7 @@ Cloudflare timer every minute ──▶ hub /changes ──▶ D1 "mktflash-arch
 - **The pin = keep my place (owner, 2 Jan; picked draft A, one pin by each headline's time, over one button in the date bar and a place remembered by itself; page only, no AI, $0):**
   `setPin`, `goPin`, `landOnPin`, `#pinBar` in index.html. One pin at a time; the feed OPENS on it until Unpin: fresh opening, reload, back after 30+ min (`PIN_BACK`); a shorter absence or a page of the
   menu keeps your spot; a tapped notification wins. The bar at the bottom of the top bar: "82 above your pin · Latest · Unpin", or the headline + "My pin". Setting "feedPin" (synced) holds the headline itself, so it
-  stays after its 24 hours and on other devices. Filters don't hide it, a search does. The pin sits in the time's place (never beside a headline) and makes no row taller. Test: check-pin.mjs.
+  stays after its 24 hours and on other devices. Filters don't hide it, a search does. The pin sits in the time's place (computers: centred under it, owner; never beside a headline) and makes no row taller. Test: check-pin.mjs.
 - **Focus hint (owner, 19 Dec):** `#impHint` above the feed: "Switch to Important/Notable for focused feeds." shown only
   while All is chosen (`paintLevel` hides it when impOnly ≠ 0, back on All).
   **Moving blue arrows (owner, 19 Dec: phone readers didn't find Important/Notable):** `.hintarr` = the same small blue
