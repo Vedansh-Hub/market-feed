@@ -697,12 +697,17 @@ html.chatsheet #toast{z-index:45;bottom:calc(55% + 14px)}html.chatsheet.chatfull
 mark{background:light-dark(#fde68a,#6b5414);color:inherit;border-radius:3px;padding:0 1px}
 /* New headlines while you read (takes no space, so the page never moves). Owner, 2 Jan: the floating pill lay on the day button;
    now the same blue button hangs from the date bar like a tab ("C2"). Its place: placeMore(). */
-#more{position:fixed;left:50%;top:var(--more-y,calc(var(--toph,64px) + 41px));transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 24px);height:36px;padding:0 18px 2px 14px;border:0;border-radius:0 0 18px 18px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25);clip-path:inset(0 -24px -30px);animation:pillIn .25s ease-out;-webkit-tap-highlight-color:transparent}
-#more::after{content:"";position:absolute;inset:0 -8px -8px} /* easier to hit with a finger */
-@media(hover:hover){#more:hover{filter:brightness(1.08)}}
-#more:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:-3px}
-#more svg{width:16px;height:16px;flex:none}
+#more{position:fixed;left:50%;top:var(--more-y,calc(var(--toph,64px) + 41px));transform:translateX(-50%);z-index:14;display:flex;gap:8px;max-width:calc(100vw - 16px);clip-path:inset(0 -24px -30px);animation:pillIn .25s ease-out}
+#more button{border:0;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+#more .go{display:flex;align-items:center;gap:6px;height:36px;padding:0 18px 2px 14px;border-radius:0 0 18px 18px;background:light-dark(#1f6feb,#3b82f6);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#more .x{flex:none;align-self:center;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:50%;background:light-dark(#fff,#2a2f37);color:light-dark(#5b6068,#c5cad2);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#more .go::after{content:"";position:absolute;inset:0 0 -8px -8px} /* easier to hit with a finger */
+#more .x::after{content:"";position:absolute;inset:-4px -10px -10px -4px}
+@media(hover:hover){#more button:hover{filter:brightness(1.08)} #more .x:hover{color:var(--ink)}}
+#more button:focus-visible{outline:3px solid light-dark(#0b3d91,#bcd4ff);outline-offset:-3px}
+#more svg{width:16px;height:16px;flex:none} #more .x svg{width:13px;height:13px}
 #more .imp{padding:1px 8px;border-radius:10px;background:#fff;color:#c0392f;font-size:12px;font-weight:700}
+@media(max-width:350px){#more .imp i{display:none}}
 #more[hidden]{display:none}
 @keyframes pillIn{from{opacity:0;transform:translate(-50%,-8px)}}
 @media(prefers-reduced-motion:reduce){#more{animation:none}}
@@ -1181,7 +1186,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
 
   <div id="install" hidden></div>
   <div id="away" hidden></div>
-  <button id="more" hidden></button>
+  <div id="more" hidden><button class="go"></button><button class="x" aria-label="Hide this while I read" title="Hide this while I read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <button id="toTop" title="Back to the newest headlines" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
   <p id="stale" class="stale" hidden></p>
   <p id="siteDown" class="stale" hidden>Can't reach the MKT Flash website right now: showing the copy saved on this device. Headlines still arrive live.</p>
@@ -1254,7 +1259,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
       <div class="gcard">
         <h3>While you read</h3>
         <dl>
-          <dt><span class="gb gblue"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> 3 new headlines</span></dt><dd>When you have scrolled down, new headlines wait behind this blue tab under the date bar, so the page never jumps. Tap it, or scroll to the top.</dd>
+          <dt><span class="gb gblue"><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span> 3 new headlines</span></dt><dd>When you have scrolled down, new headlines wait behind this blue tab under the date bar, so the page never jumps. It also counts what you missed when the page opens further down, for example on your pin. Tap it, or scroll to the top. The ✕ beside it puts it away while you read on.</dd>
           <dt>Blue tint</dt><dd>Headlines you haven't seen yet. The tint fades once they have been on screen.</dd>
           <dt><span class="gi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3h7l-1 6.5 3.5 3.5v2H6v-2l3.5-3.5z"/><path d="M12 15v6"/></svg></span> Pin</dt><dd>Keeps your place. Tap the small pin by a headline's time and the feed opens there, on your other devices too with sync on, until you tap Unpin.</dd>
           <dt>While you were away</dt><dd>Come back to the tab and a card counts what came in since you left, with a jump to the important ones.</dd>
@@ -1831,6 +1836,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     }
     if (flash) { const el = pinEl(); el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh"); }
     paintPin();
+    if (behind.size) renderMore(); // what you missed is above you now
   }
   // While the feed is opening its parts arrive one by one (rest of the day, away card, your other device's pin): each time again.
   function landOnPin() {
@@ -1840,7 +1846,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!pin) return;
     goPin();
   }
-  for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { pinLand = false; }, { passive: true, capture: true });
+  for (const ev of ["pointerdown", "touchstart", "wheel", "keydown"]) addEventListener(ev, () => { pinLand = false; if (atTop()) beenAtTop(); }, { passive: true, capture: true });
   let pinTick = 0;
   addEventListener("scroll", () => { if (pin && !pinTick) pinTick = requestAnimationFrame(() => { pinTick = 0; paintPin(); }); }, { passive: true });
   addEventListener("resize", () => { if (pin) paintPin(); });
@@ -1860,6 +1866,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // open/close), unread dots on what's new, and a marker where you left off.
   const AWAY_MIN = 60 * 1000;
   let awayMark = 0, hiddenAt = 0, awayBack = 0, awayImp = false, awaySorting = false;
+  let moreOff = false; const behind = new Set(); // the blue tab: closed with its ✕ · what you missed while away (see renderMore)
   const unread = new Set();
   function leaving() { hiddenAt = Date.now(); store("lastSeen", String(hiddenAt)); trimOld(); saveSeen(); saveDeviceCopy(); }
   // Which headlines were on the feed (IDs), so that after closing and reopening
@@ -1893,7 +1900,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (!openT || Date.now() - openT <= AWAY_MIN) return;
     const awayNewOnes = list.filter(it => it.group === it && !it.dateOnly && it.date.getTime() > openT && !(prevSeen && wasSeen(it.id)));
     if (!awayNewOnes.length) return;
-    if (awayMark === openT) { for (const it of awayNewOnes) unread.add(it.id); awayBack = Math.max(awayBack, Date.now()); renderAway(); renderFeed(); }
+    if (awayMark === openT) { for (const it of awayNewOnes) { unread.add(it.id); if (!atTop()) behind.add(it.id); } awayBack = Math.max(awayBack, Date.now()); renderAway(); renderFeed(); renderMore(); }
     else showAway(openT);
   }
   const fWday = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" });
@@ -1929,17 +1936,20 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   // Back after a break. T = when you left: everything that reached us after it is in the card and on top of
   // the feed, whenever it was published.
   function showAway(since) {
-    const p = pending; pending = []; renderMore();
+    const p = pending; pending = [];
+    if (!moreOff) for (const it of p) behind.add(it.id); // closed with the ✕ before the break: not brought up again
+    moreOff = false;
     if (p.length) showNew(p);
     const prev = [awayMark, awayBack];
     awayMark = since;
     awayBack = Date.now();
     const fresh = awayNew();
-    if (!fresh.length) { [awayMark, awayBack] = prev; return; } // nothing new after you left: keep the earlier marker
-    for (const it of fresh) unread.add(it.id);
+    if (!fresh.length) { [awayMark, awayBack] = prev; if (atTop()) behind.clear(); renderMore(); return; } // nothing new after you left: keep the earlier marker
+    for (const it of fresh) { unread.add(it.id); behind.add(it.id); }
+    if (atTop()) behind.clear(); // the card is right there
     awayImp = false; awayY = window.scrollY; awayScrolled = false;
     renderAway();
-    renderFeed();
+    renderFeed(); renderMore();
   }
   // Away for longer than the complete list reaches: the plain ones before it aren't on the page, so counts get a "+".
   const missed = () => allFrom > awayMark && !impOnly ? "+" : "";
@@ -2010,7 +2020,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     awayMark = T;
     if (!awayNew().length) awayMark = 0;
     renderAway();
-    renderFeed();
+    renderFeed(); renderMore();
   }
   // Unread dots fade once a headline has been on screen for a moment.
   // A headline counts as seen only if it stays on screen for 1.2 s (not when the page just scrolls past it).
@@ -2025,7 +2035,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
           el.querySelector(".bnew")?.remove();
           // A closed bundle on screen counts all its appeals as seen.
           for (const id of (el.classList.contains("bundle") ? bundleHead.get(el.dataset.id) || [] : [{ id: el.dataset.id }]).map(x => x.id)) unread.delete(id);
-          liveTidy(); awayTidy();
+          liveTidy(); awayTidy(); if (behind.size) renderMore();
         };
         if (!seenTimers.has(el)) seenTimers.set(el, setTimeout(seen, 1200));
       } else if (seenTimers.has(el)) { clearTimeout(seenTimers.get(el)); seenTimers.delete(el); }
@@ -2737,15 +2747,23 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
   }
   addEventListener("scroll", renderToTop, { passive: true });
 
+  // The blue tab also counts what you missed while away when you come back further down, e.g. on your pin (owner,
+  // 2 Jan): `behind` = those ids, until you've seen them or been at the top. Its ✕ (`moreOff`) keeps it away while
+  // you read on, whatever arrives, until you've been at the top or come back after a break.
+  const atTop = () => window.scrollY < 200 && !(pin && pinLand && !(pinUntil && Date.now() > pinUntil)); // still landing on the pin = not there
+  function beenAtTop() { if (!moreOff && !behind.size) return; moreOff = false; behind.clear(); renderMore(); }
   function renderMore() {
-    const n = pending.filter(it => it.group === it).length || pending.length;
+    const back = window.scrollY < 200 ? [] : [...behind].map(id => byId.get(id)).filter(it => it && it.group === it && unread.has(it.id));
+    const held = pending.filter(it => it.group === it), n = held.length + back.length || pending.length;
+    const plus = back.length ? missed() : ""; // away for longer than the full list reaches
     // Back on the tab, the held headlines are sorted into the away card in a moment: no pill meanwhile.
-    $("#more").hidden = !pending.length || awaySorting;
+    $("#more").hidden = !n || awaySorting || moreOff;
     renderToTop(); paneNews();
-    const hot = pending.filter(it => it.group === it && it.hot).length;
-    $("#more").innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>` +
-      `<span>${n} new headline${n === 1 ? "" : "s"}</span>${hot ? `<span class="imp">${hot} important</span>` : ""}`;
-    $("#more").setAttribute("aria-label", `${n} new headline${n === 1 ? "" : "s"}${hot ? `, ${hot} important` : ""}: show them`);
+    const hot = [...held, ...back].filter(it => it.hot).length, word = `new headline${n === 1 && !plus ? "" : "s"}`, go = $("#more .go");
+    const html = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>` +
+      `<span>${n}${plus} ${word}</span>${hot ? `<span class="imp">${hot}<i style="font-style:normal"> important</i></span>` : ""}`;
+    if (go.dataset.h !== html) { go.dataset.h = html; go.innerHTML = html; } // unchanged = left alone (a tap may be under way)
+    go.setAttribute("aria-label", `${n}${plus} ${word}${hot ? `, ${hot} important` : ""}: show them`);
     placeMore();
   }
   // The search box lives behind the Search icon (owner, 19 Dec). Open = the box (+ ✕) takes the icons' row;
@@ -2834,11 +2852,12 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     placeMore();
   }
   // The blue tab hangs from the date bar at the top of the screen; no date bar there (a card above the feed) = from the top bar.
+  // 12 px of slack: on opening, the headlines and their date bar slide in from 10 px lower.
   function placeMore() {
     const el = $("#more");
     if (el.hidden) return;
     const top = $(".top").getBoundingClientRect().bottom, day = $("#feed .day")?.getBoundingClientRect();
-    el.style.setProperty("--more-y", (day && day.top <= top + 1 ? top + day.height : top) + "px");
+    el.style.setProperty("--more-y", (day && day.top <= top + 12 ? top + day.height : top) + "px");
   }
   addEventListener("scroll", placeMore, { passive: true });
   addEventListener("resize", () => { MKTFit(); placeMore(); });
@@ -4210,7 +4229,8 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     if (words) u.set("q", words);
     openPage("archive?" + u); // GitHub Pages serves archive.html at /archive (owner: no ".html" in addresses)
   }
-  $("#more").addEventListener("click", () => {
+  $("#more .x").addEventListener("click", () => { moreOff = true; renderMore(); });
+  $("#more .go").addEventListener("click", () => {
     reveal();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -4218,6 +4238,7 @@ html.laymid .search .tile{min-width:0;padding:4px 6px 3px}html.laymid .search .t
     // Back near the top (owner, 19 Dec: "at the top, headlines should just keep coming", but the pill stayed):
     // the same "top" as for live arrivals (under 200 px) shows the held ones; reading starts afresh at the very top.
     if (window.scrollY < 200 && pending.length && !awaySorting) reveal();
+    if (!awaySorting && atTop()) beenAtTop();
     if (window.scrollY < 50) scrollT = 0;
   }, { passive: true });
 

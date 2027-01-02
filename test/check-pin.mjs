@@ -39,7 +39,7 @@ async function device(width, { theme = "light", code, feed = { items: BASE }, mo
   await open(p); return p;
 }
 // A fresh opening, not "back from another page of the site" (that one keeps your spot: the returnCopy is dropped here).
-async function open(p, q = "") { await p.goto(url + "404"); await p.evaluate(() => sessionStorage.clear()); await p.goto(url + q); await p.waitForSelector("#feed .item"); await p.waitForTimeout(1900); } // the last landing: after the sync question
+async function open(p, q = "", left) { await p.goto(url + "404"); await p.evaluate(t => { sessionStorage.clear(); if (t) localStorage.setItem("lastSeen", String(t)); }, left); await p.goto(url + q); await p.waitForSelector("#feed .item"); await p.waitForTimeout(1900); } // the last landing: after the sync question
 const at = (p, id) => p.evaluate(id => { const e = [...document.querySelectorAll("#feed .item")].find(x => x.dataset.id === id), r = e?.getBoundingClientRect(), day = document.querySelector("#feed .day").offsetHeight;
   return { y: scrollY, top: r ? Math.round(r.top) : null, line: Math.round(document.querySelector(".top").getBoundingClientRect().bottom + day), h: innerHeight, pinned: [...document.querySelectorAll("#feed .pinned")].map(x => x.dataset.id).join(),
     bar: document.querySelector("#pinBar").hidden ? "" : document.querySelector("#pinBar").innerText.replace(/\s+/g, " ").trim(), wide: document.documentElement.scrollWidth > innerWidth }; }, id);
@@ -66,10 +66,17 @@ await Promise.all([[320, "dark"], [360, "light"], [412, "dark"], [768, "light"],
   a = await at(p, "s70"); check(a.pinned === "s70" && Math.abs(a.top - b0.top) <= 2, w + `pinned, the headline doesn't move (${b0.top} → ${a.top})`);
   check(/^70 above your pin ↑ Latest Unpin$/.test(a.bar) && !a.wide, w + `the bar: "${a.bar}"`);
   if (shots) await p.screenshot({ path: `${shots}/pinned-${width}-${theme}.png` });
-  feed.items = [...Array.from({ length: 12 }, (_, k) => mk("n" + k, Date.now() - k * 1000 - 500, 900 + k)), ...BASE];
-  await p.evaluate(() => localStorage.setItem("lastSeen", String(Date.now() - 3 * 36e5)));
-  await open(p); a = await at(p, "s70"); check(landed(a) && /^82 above/.test(a.bar), w + `opened again with 12 new ones: on the pin (${a.top} px, "${a.bar}")`);
+  feed.items = [...Array.from({ length: 12 }, (_, k) => mk("n" + k, Date.now() - k * 1000 - 4000, 900 + k)), ...BASE];
+  await open(p, "", Date.now() - 12e4); a = await at(p, "s70"); check(landed(a) && /^82 above/.test(a.bar), w + `opened again with 12 new ones: on the pin (${a.top} px, "${a.bar}")`);
+  // The blue tab says what you missed (owner, 2 Jan), fits with its widest text, and the pinned headline isn't under it.
+  const tab = () => p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), m = r("#more"), pin = r("#feed .pinned h3"); return { gap: Math.round(m.top - r("#feed .day").bottom), day: r("#feed .day").top, top: r(".top").bottom, t: document.querySelector("#more").hidden ? "" : document.querySelector("#more .go").textContent, l: m.left, r: innerWidth - m.right, clear: pin.top >= m.bottom - 2, cut: [...document.querySelectorAll("#more .go")].some(b => b.scrollWidth > b.clientWidth + 1) }; });
+  await p.waitForSelector("#more:not([hidden])", { timeout: 8000 }).catch(() => {});
+  let b = await tab(); check(b.t === "12 new headlines" && b.clear && b.gap === 0, w + `the blue tab says what you missed (${JSON.stringify(b)})`);
   if (shots) await p.screenshot({ path: `${shots}/opened-${width}-${theme}.png` });
+  await p.evaluate(() => { const g = document.querySelector("#more .go"); g.dataset.was = g.innerHTML; g.querySelector("span").textContent = "288+ new headlines"; g.insertAdjacentHTML("beforeend", '<span class="imp">24<i> important</i></span>'); });
+  b = await tab(); check(b.l >= 4 && b.r >= 4 && !b.cut, w + `its widest text fits (${JSON.stringify(b)})`);
+  if (shots) await p.screenshot({ path: `${shots}/wide-${width}-${theme}.png` });
+  await p.evaluate(() => { const g = document.querySelector("#more .go"); g.innerHTML = g.dataset.was; });
   await p.click('[data-pin="top"]'); await p.waitForFunction(() => scrollY < 2); await p.waitForTimeout(200);
   a = await at(p, "s70"); check(/maker number 70 .*↓ My pin Unpin$/.test(a.bar) && !a.wide, w + `at the top the bar says where the pin is: "${a.bar}"`);
   if (shots) await p.screenshot({ path: `${shots}/top-${width}-${theme}.png` });

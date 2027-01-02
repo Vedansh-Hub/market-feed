@@ -1784,7 +1784,9 @@ dropped) and the owner declined: "I am training these models" (flags instead). N
 - **Never move the page while the owner reads.** Scrolled down (>200 px),
   new headlines go to `pending` behind the blue tab (`#more`, hangs from the date bar, flat top, round bottom, every screen;
   `placeMore` → `--more-y`; owner, 2 Jan, picked from drafts in project files new-headlines-button/: the floating pill lay on the
-  Today button; notes that say "pill" mean it; the red dot on ↑ went with it); they show on tap or when
+  Today button; notes that say "pill" mean it; the red dot on ↑ went with it;
+  **also counts what was missed while away when you come back, or open the page, further down, e.g. on the pin, and has a round ✕ beside it** (his idea, same day; he picked "beside" over
+  inside the tab and over shrinking by itself; `behind`, `moreOff`, `beenAtTop`, `atTop`): ✕ = gone while you read on, whatever arrives; starts afresh after the top, a break or reopening); they show on tap or when
   scrolled back near the top (<200 px, same "top" as live arrivals; was <50 until 19 Dec, owner saw the pill stay while at the top; and no pill while the away card is being prepared, `awaySorting`), marked unread (blue dot + soft blue tint, fading
   once on screen for 1.2 s; blue because red means important). `renderFeed()` keeps the headline at the top of
   the screen in place (`readingPos()`), e.g. when a copy adds "+1 more" above.

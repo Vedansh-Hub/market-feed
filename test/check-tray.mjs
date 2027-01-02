@@ -157,13 +157,37 @@ for (const width of process.argv[2] ? [+process.argv[2]] : [360, 412, 1280]) {
     await page.waitForSelector("#more:not([hidden])", { timeout: 10000 });
     // The blue tab hangs from the date bar (owner, 2 Jan): joined to it, over neither the day button nor the page's edges.
     await page.waitForTimeout(350);
-    const tab = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), m = r("#more"), d = r("#feed .day"), c = r("#feed .dchip");
-      return { gap: m.top - d.bottom, chip: m.top >= c.bottom, mid: m.left + m.width / 2, inside: m.left >= 0 && m.right <= innerWidth, w: document.documentElement.clientWidth, dot: !!document.querySelector("#toTop .dot") }; });
-    check(Math.abs(tab.gap) < 1 && tab.chip && tab.inside && Math.abs(tab.mid - tab.w / 2) < 2 && !tab.dot, `New headlines: the tab hangs from the date bar (${JSON.stringify(tab)})`);
+    const tab = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), m = r("#more"), g = r("#more .go"), x = r("#more .x"), d = r("#feed .day"), c = r("#feed .dchip");
+      return { cross: x.left >= g.right + 4 && x.width >= 28, gap: m.top - d.bottom, chip: m.top >= c.bottom, mid: m.left + m.width / 2, inside: m.left >= 0 && m.right <= innerWidth, w: document.documentElement.clientWidth, dot: !!document.querySelector("#toTop .dot") }; });
+    check(Math.abs(tab.gap) < 1 && tab.chip && tab.cross && tab.inside && Math.abs(tab.mid - tab.w / 2) < 2 && !tab.dot, `New headlines: the tab hangs from the date bar (${JSON.stringify(tab)})`);
     await page.click("#more");
     await page.waitForTimeout(500);
     const dividers = await page.evaluate(() => [...document.querySelectorAll("#feed .since")].map(e => e.textContent));
     check(dividers.length === 1 && /while you were reading/.test(dividers[0]), `One divider on the same spot (${dividers.join(" | ")})`);
+    await page.close();
+  }
+  // 5b. The blue tab's cross, and what you missed while away when you come back further down (owner, 2 Jan).
+  {
+    const page = await open(width), tab = () => page.evaluate(() => document.querySelector("#more").hidden ? "" : document.querySelector("#more .go").textContent);
+    const y = n => page.evaluate(n => scrollTo(0, n), n).then(() => page.waitForTimeout(300));
+    const more = async items => { const t = await page.evaluate(() => Date.now()); feed = { ...feed, items: [...items(t), ...feed.items] }; await page.waitForTimeout(3600); };
+    await awayAndBack(page, now => mk("top", 3, now + 90e3, 5e3));
+    await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(300);
+    check(await tab() === "", "Blue tab: back at the top, the card is enough: no tab, also after a jump down");
+    await y(0); await y(900);
+    await awayAndBack(page, now => mk("deep", 4, now + 290e3, 5e3).map((it, i) => i ? it : { ...it, ai: { l: "major" } }));
+    check(await tab() === "4 new headlines1 important", `Blue tab: back further down, it says what you missed (${await tab()})`);
+    await more(t => mk("late", 1, t, 0));
+    check(await tab() === "5 new headlines1 important", `Blue tab: one more arrives (${await tab()})`);
+    const where = await page.evaluate(() => scrollY);
+    await page.click("#more .x"); check(await tab() === "" && await page.evaluate(() => scrollY) === where, "Blue tab: the cross puts it away, the page doesn't move");
+    await more(t => mk("after", 1, t, 0));
+    check(await tab() === "", "Blue tab: stays away while you read on");
+    await y(0); check(await page.locator('.item[data-id="after0"]').count() === 1 && await page.locator("#away").isVisible(), "Blue tab: nothing lost, all at the top");
+    await y(900); check(await tab() === "", "Blue tab: what was at the top isn't brought up again");
+    await more(t => mk("anew", 1, t, 0)); check(await tab() === "1 new headline", `Blue tab: starts afresh after the top (${await tab()})`);
+    await page.click("#more .go"); await page.waitForTimeout(1200);
+    check(await tab() === "" && await page.evaluate(() => scrollY < 50), "Blue tab: a tap goes to the top");
     await page.close();
   }
   // 6. "Where I left off" with a filter that hides everything new (owner, 20 Dec: Notable on, "0 new in your view",
