@@ -65,7 +65,7 @@ export const FEEDS = [
   { site: "Livemint", section: "Economy",  url: "https://www.livemint.com/rss/economy" },
   { site: "Livemint", section: "Business", url: "https://www.livemint.com/rss/companies" },
 
-  // Business Standard: only its web pages, once an hour (lists.js). Its four section feeds and its story list are off since 1 Jan
+  // Business Standard: only its web pages, once an hour (lists.js). While it refuses us: once a week (2 Jan). Its four section feeds and its story list are off since 1 Jan
   // (owner): it refuses our server (HTTP 403) since 29 Dec. To bring them back, if it allows us: /sitemap/news-sitemap.xml,
   // Markets /rss/markets-106.rss, Economy /rss/economy-102.rss, Business /rss/companies-101.rss and /rss/finance-103.rss.
 
@@ -400,8 +400,8 @@ export async function fetchFeed(f) {
 // Which code is answering (the checks print it). CODE + CODE_SEQ: raise them only when the headline part changes (the Hub and what it
 // uses: feeds, reader, AI desk, grouping, tags) or every reader should get the blue dot: the hub restarts and all open pages show it.
 // Everything else behind the pages (Radar, PIB, Insights, Signals, chat, Console…) runs new code at once: change only SIDE.
-const SIDE = "52 · 2026-12-29 (rented servers: are-you-human box at once, counted as bot visits)"; // shown by /reads/status
-const CODE = "2027-01-01 (Business Standard: its web pages, once an hour)";
+const SIDE = "53 · 2027-01-02 (Insights: Business Standard asked once a week while it refuses us)"; // shown by /reads/status
+const CODE = "2027-01-02 (Business Standard switched off while it refuses us, asked once a week)";
 // A red headline needs a (full) summary unless it has a current one; a bronze one needs any current one.
 const needsSummary = it => !(it.ai.s && it.ai.sv >= SUMMARY_V && (it.ai.l !== "major" || !it.ai.sk));
 const SUM_FRESH = 30 * 60e3; // only headlines seen arriving in the last 30 min get an article summary
@@ -411,7 +411,7 @@ const HOLD_MAX = 30e3; // a new headline waits at most this long for its AI work
 // A red/bronze headline released without its summary (19 Dec, owner: "can't see AI summary of notable"): a
 // brand-new article page is often not readable yet, so the summary writer skipped it. Asked again later.
 const SUM_RETRY = [3 * 60e3, 12 * 60e3];
-const CODE_SEQ = 213; // raise by 1 with every change to the headline part: a hub on a lower number restarts
+const CODE_SEQ = 214; // raise by 1 with every change to the headline part: a hub on a lower number restarts
 // The hub's name. A busy hub never gets swapped for new code by itself, so:
 // bump HUB_GEN only if a hub ever gets stuck on old code that predates the
 // self-restart below (that starts a fresh, empty hub; it refills in a minute).
@@ -470,6 +470,10 @@ export function failWhy(e) {
 // A site that refuses us is asked less often (owner, 29 Dec): two more tries at the normal pace (some sites refuse a single
 // read now and then), then after 1, 2 and every 5 minutes. The first good answer brings the normal pace back.
 export const refusedWait = n => n <= 2 ? 0 : [60e3, 120e3][n - 3] || 300e3;
+// Switched off (owner, 2 Jan, Business Standard): a `weekly` page that refused three times in a row is asked once a week and is no
+// problem for /health any more. It stays off until it really answers; then it is read at its own pace again.
+const WEEK = 7 * 864e5;
+export const switchedOff = (f, st) => !!f.weekly && (st?.refused || 0) >= 3;
 
 const CORS = {
   "Access-Control-Allow-Origin": ALLOW_ORIGIN,
@@ -571,7 +575,7 @@ export class Hub {
     this.sql.exec("CREATE TABLE IF NOT EXISTS pace (k TEXT PRIMARY KEY, v TEXT)");
     let row = {};
     try { row = JSON.parse(this.sql.exec("SELECT v FROM pace WHERE k = 'feeds'").toArray()[0]?.v || "{}"); } catch {}
-    for (const f of this.feeds) if (row[f.url]) this.feedState.set(f.url, { ...this.feedState.get(f.url), ...row[f.url], next: Math.min(row[f.url].next, Date.now() + (f.every || NIGHT_SLOW)) });
+    for (const f of this.feeds) if (row[f.url]) this.feedState.set(f.url, { ...this.feedState.get(f.url), ...row[f.url], next: Math.min(row[f.url].next, Date.now() + (switchedOff(f, row[f.url]) ? WEEK : f.every || NIGHT_SLOW)) });
   }
 
   // Which headline a story of a whole-site list's site is, whatever feed brings it.
@@ -657,7 +661,9 @@ export class Hub {
   // Newest arrival first (arrivedAt); arrived together = newest published first.
   sorted() { return [...this.items.values()].sort((a, b) => arrivedAt(b).localeCompare(arrivedAt(a)) || b.published.localeCompare(a.published)); }
 
-  errors() { return this.feeds.filter(f => this.feedState.get(f.url)?.failed).map(f => `${f.site} ${f.section}`); }
+  // Feeds that fail now, without the ones switched off on purpose.
+  failing() { return this.feeds.filter(f => this.feedState.get(f.url)?.failed && !switchedOff(f, this.feedState.get(f.url))); }
+  errors() { return this.failing().map(f => `${f.site} ${f.section}`); }
 
   // Reads every feed that is due; merges, stores and pushes what's new.
   refresh() {
@@ -766,8 +772,8 @@ export class Hub {
       for (const f of due) { // failed or timed-out downloads: try again at the normal pace
         const r = results[due.indexOf(f)];
         if (r.status !== "fulfilled") {
-          const prev = this.feedState.get(f.url) || {}, refused = isRefusal(r.reason) ? (prev.refused || 0) + 1 : 0;
-          this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, why: failWhy(r.reason), refused, next: now + Math.max(feedPace(f, now), refusedWait(refused)) });
+          const prev = this.feedState.get(f.url) || {}, off = switchedOff(f, prev), refused = isRefusal(r.reason) ? (prev.refused || 0) + 1 : off ? prev.refused : 0;
+          this.feedState.set(f.url, { ...prev, failed: true, failedSince: prev.failedSince || now, why: failWhy(r.reason), refused, next: now + (switchedOff(f, { refused }) ? WEEK : Math.max(feedPace(f, now), refusedWait(refused))) });
         }
       }
       if (due.length) this.savePace();
@@ -817,13 +823,15 @@ export class Hub {
     for (const it of this.items.values()) if (it.seen) { const t = Date.parse(it.seen); if (t > newest) newest = t; }
     const ageMin = newest ? Math.round((now - newest) / 60000) : null;
     const failingNow = [], failingLong = [];
-    for (const f of this.feeds) { const st = this.feedState.get(f.url); if (!st?.failed) continue;
+    const off = this.feeds.filter(f => switchedOff(f, this.feedState.get(f.url))).map(f => { const st = this.feedState.get(f.url);
+      return `${f.site} ${f.page || f.section} (${st.why}, next try ${new Date(st.next).toISOString().slice(0, 16)}Z)`; });
+    for (const f of this.failing()) { const st = this.feedState.get(f.url);
       const mins = st.failedSince ? Math.round((now - st.failedSince) / 60000) : 0;
       const name = `${f.site} ${f.page || (f.pick ? "whole site" : f.section)} (${mins} min${st.why ? ", " + st.why : ""})`; failingNow.push(name); if (mins >= failMin) failingLong.push(name); }
     const stale = ageMin !== null && ageMin > limitMin;
     const ai = this.aiProblem(now);
     const problems = [...(ai ? [ai] : []), ...(stale ? [`no new headline for ${ageMin} min (limit ${limitMin})`] : []), ...failingLong.map(n => `failing for over ${failMin} min: ${n}`)];
-    return new Response(JSON.stringify({ ok: !problems.length, problems, newestHeadlineSeenMinAgo: ageMin, limitMin, failingNow, feeds: this.feeds.length, code: `${CODE_SEQ} · ${CODE}`, checkedAt: new Date(now).toISOString() }, null, 1),
+    return new Response(JSON.stringify({ ok: !problems.length, problems, newestHeadlineSeenMinAgo: ageMin, limitMin, failingNow, switchedOff: off, feeds: this.feeds.length, code: `${CODE_SEQ} · ${CODE}`, checkedAt: new Date(now).toISOString() }, null, 1),
       { status: problems.length ? 503 : 200, headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
   }
   statsAnswer() {
@@ -1237,8 +1245,8 @@ export class Hub {
         const p = Date.parse(it.published); if (!p || dayOf(p) !== today) continue;
         n++; if (it.ai?.l === "major") major++; else if (it.ai?.l === "notable") notable++;
       }
-      const failing = this.feeds.filter(f => this.feedState.get(f.url)?.failed).map(f => `${f.site} ${f.section}`);
-      return json(JSON.stringify({ day: today, headlines: n, major, notable, viewers: this.viewers(), feeds: this.feeds.length, failing,
+      const failing = this.failing().map(f => `${f.site} ${f.section}`);
+      return json(JSON.stringify({ day: today, headlines: n, major, notable, viewers: this.viewers(), feeds: this.feeds.filter(f => !switchedOff(f, this.feedState.get(f.url))).length, failing,
         newestSeenMinAgo: newest ? Math.round((now - newest) / 60000) : null, held: this.held?.size || 0, code: `${CODE_SEQ} · ${CODE}` }));
     }
     if (url.pathname === "/health") return this.healthAnswer();

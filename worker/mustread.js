@@ -1082,6 +1082,15 @@ async function saveGnews(db, site, items, t) {
   if (keep.length) { const k = await feedKnown(db, t); keep = keep.map(it => inFeed(k, it) ? { ...it, why: "feed" } : it); }
   return saveReads(db, site, keep, t, false, true);
 }
+// Switched off (owner, 2 Jan): Business Standard, once it has refused us for a day, is asked once a week only, and the AI search
+// doesn't look for it either. The first good answer clears reads_fail_ and brings the normal reads back.
+const WEEKLY = /^https:\/\/www\.business-standard\.com\//;
+async function resting(db, f, t) { const since = WEEKLY.test(f.url) && await getMeta(db, `reads_fail_${f.url}`); return !!since && t.getTime() - Date.parse(since) > 864e5; }
+async function skipRead(db, f, t, key) {
+  if (!await resting(db, f, t)) return false;
+  const last = Date.parse((await getMeta(db, key) || "").slice(0, 24));
+  return t.getTime() - last < 7 * 864e5 - 60e3;
+}
 async function sourceOk(db, f) { const k = `reads_fail_${f.url}`; if (await getMeta(db, k)) await setMeta(db, k, ""); }
 async function fallback(db, f, t, fetchIt, log, how = FALLBACK) {
   if (f.gnews || f.bing) return;
@@ -1104,7 +1113,7 @@ export async function searchFallbacks(db, sources, t = new Date()) {
   for (const f of sources) {
     if (f.gnews || out.length >= FALL_SEARCH_MAX) continue;
     const since = await getMeta(db, `reads_fail_${f.url}`);
-    if (!since || t.getTime() - Date.parse(since) < FALL_AFTER) continue;
+    if (!since || t.getTime() - Date.parse(since) < FALL_AFTER || await resting(db, f, t)) continue;
     const gn = await getMeta(db, `reads_gn_${gnQuery(f)}`) || "";
     if (gn && !/ FAIL | ok 0 /.test(gn + " ")) continue;
     let host = ""; try { host = new URL(f.url).host.replace(/^www\./, ""); } catch { continue; }
@@ -1142,6 +1151,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   }
   const slot = (t.getUTCHours() * 60 + t.getUTCMinutes()) % SLOTS;
   for (const f of feeds.filter((_, i) => i % SLOTS === slot)) {
+    if (await skipRead(db, f, t, `reads_feed_${f.site}`)) continue;
     log.feed = (log.feed ? log.feed + ", " : "") + f.site;
     try {
       const items = await fetchIt(f.url, f);
@@ -1167,6 +1177,7 @@ export async function readsTick(db, env, t = new Date(), opts = {}) {
   // (never rated); the rest wait for Haiku. A page's first read is a baseline (everything on it then is old news).
   for (const f of (opts.sweep || SWEEP_PAGES).filter((_, i) => i % SLOTS === slot)) {
     const pk = `reads_page_${f.site}|${f.url.replace(/^https?:\/\/(www\.)?/, "")}`;
+    if (await skipRead(db, f, t, pk)) continue;
     try {
       const items = (await fetchIt(f.url, f)).map(it => ({ ...it, id: readId(it.link) }));
       // A whole-site page's first read is NOT a baseline any more (owner, 20 Dec: good fresh pieces were lost):

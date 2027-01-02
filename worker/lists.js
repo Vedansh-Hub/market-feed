@@ -15,10 +15,11 @@ const etSector = (site, name, section) => list(site, `https://${name}.economicti
 // Business Standard (owner, 1 Jan): its web pages, each once an hour, and nothing else. It refuses our server (403) since 29 Dec,
 // feeds first and then the site; their man said on a call with the owner that we may read the website. The pages carry every
 // story's headline, description, author and exact time in their own data (pageStories). Never faster without asking the owner.
+// weekly (owner, 2 Jan): while it refuses us it is switched off and asked once a week; the first good answer brings the hourly reads back.
 const BS = [
   [/^(industry|companies|finance\/(news|insurance))\//, "Business"], [/^markets\/(?!crypto)/, "Markets"], [/^(budget|economy)\//, "Economy"],
   [/^technology\//, "Tech"], [/^(india-news|external-affairs-defence-security)\//, "India"], [/^world-news\//, "Economy"]];
-const bsPage = p => ({ site: "Business Standard", section: "Business", url: "https://www.business-standard.com/" + p, ua: CHECK_UA, pick: BS, page: (p || "home") + " page", every: 3600e3 });
+const bsPage = p => ({ site: "Business Standard", section: "Business", url: "https://www.business-standard.com/" + p, ua: CHECK_UA, pick: BS, page: (p || "home") + " page", every: 3600e3, weekly: true });
 
 // The stories in such a page's own data (Next.js): [{ u: address, t: headline, d: description, a: author, at: published, ms }].
 // A page without any = its make-up changed: an error, so the Console says so instead of the source going quiet.

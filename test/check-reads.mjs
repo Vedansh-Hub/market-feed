@@ -567,6 +567,19 @@ ok(String((await readsStatus(db3)).reads_ai_error).includes("overloaded"), "AI e
   const okNow = async (url, f) => f && f.gnews ? [] : [{ title: "x", link: "https://www.ndtvprofit.com/a", published: null, descr: "", words: 0 }];
   await readsTick(db2, {}, new Date(Date.UTC(2026, 11, 20, 10, 0)), { fetch: okNow, sweep: [page], feeds: [] });
   ok(!(await readsStatus(db2))["reads_fail_https://www.ndtvprofit.com/business"], "source answering again: fallback stops");
+  // Business Standard (owner, 2 Jan): refused for a day = asked once a week, no AI search for it; other sites unchanged; answers again = normal.
+  {
+    const dbW = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset(); feedCacheReset();
+    const bs = { site: "Business Standard", url: "https://www.business-standard.com/", sweep: true }, op = { site: "Business Standard Opinion", url: "https://www.business-standard.com/rss/opinion-105.rss" };
+    let no = true; const n = {}, f1 = async url => { n[url] = (n[url] || 0) + 1; if (no) throw new Error("answered 403"); return [{ title: "x", link: "https://www.business-standard.com/a", published: null, descr: "", words: 0 }]; };
+    const at = d => new Date(Date.UTC(2027, 0, 2, 8, 0) + d * 864e5);
+    const two = async d => { for (let i = 0; i < 30; i++) await readsTick(dbW, {}, new Date(at(d).getTime() + i * 60e3), { fetch: f1, sweep: [bs, page], feeds: [op] }); };
+    await two(0); await two(0.5); ok((await M.searchFallbacks(dbW, [bs, page], at(0.6))).length === 2, "first day: AI search looks for both");
+    await two(1.1); const a1 = [n[bs.url], n[op.url], n[page.url]].join(); for (const d of [2, 4, 7.4]) await two(d);
+    ok(a1 === "2,2,3" && n[bs.url] === 2 && n[op.url] === 2 && n[page.url] === 6, "after a day of refusals: not asked for a week, other sites are " + JSON.stringify(n));
+    ok((await M.searchFallbacks(dbW, [bs, page], at(7.4))).map(x => x.domain).join() === "ndtvprofit.com", "and no AI search for it");
+    no = false; await two(8.2); await two(8.3); ok(n[bs.url] === 4 && n[op.url] === 4, "asked after the week, answers: normal pace again " + JSON.stringify(n));
+  }
   // Google News also empty → the daily AI web search picks it up (≤5 a day, one per site).
   const db3 = nodeDb(new DatabaseSync(":memory:")); readsSchemaReset();
   const empty = async (url, f) => { if (f && f.gnews) return []; throw new Error("answered 403"); };

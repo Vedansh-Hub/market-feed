@@ -75,7 +75,16 @@ ok(bs() === "1/1/1/1/1/1", `each page once in that night hour (${bs()})`);
 clock = Date.UTC(2026, 11, 31, 6); await run(180);
 ok(BS.every(f => per[f.url] >= 2 && per[f.url] <= 4) && all(S, 170, 182), `by day: ${bs()} times in 3 hours, the others still once a minute`);
 mode = 403; const was = HOSTS.size; HOSTS.add("www.business-standard.com"); await run(180);
-ok(was === 1 && BS.every(f => per[f.url] === 3) && (await hub.healthAnswer().json()).failingNow.some(x => /^Business Standard home page \(\d+ min, refused, HTTP 403\)$/.test(x)), `refused: still once an hour (${bs()}), and named in the report`);
+const H = async () => (await hub.healthAnswer()).json();
+ok(was === 1 && BS.every(f => per[f.url] === 3), `refused: three tries an hour apart (${bs()})`);
+{ const h = await H(); ok(!h.failingNow.some(x => /Business Standard/.test(x)) && !h.problems.some(x => /Business Standard/.test(x)) && h.switchedOff.length === 6 && /^Business Standard home page \(refused, HTTP 403, next try 20/.test(h.switchedOff[0]) && !hub.errors().some(x => /Business/.test(x) && /Standard/.test(x)), "then switched off: no problem in the report, named with its next try"); }
+const tries = async () => { for (const k in per) delete per[k]; for (let i = 0; i < 12; i++) { clock += 5000; await hub.refresh(); } return bs(); };
+clock += 6.9 * 864e5; ok(await tries() === "0/0/0/0/0/0", "not asked for almost a week");
+{ const again = new Hub({ storage: { sql: doSql(db), getAlarm: async () => null, setAlarm: async () => {} }, blockConcurrencyWhile: f => f(), getWebSockets: () => [] }, {});
+  ok(BS.every(f => again.feedState.get(f.url).next === hub.feedState.get(f.url).next), "a restart doesn't ask it sooner while it is off"); }
+clock += 0.11 * 864e5; ok(await tries() === "1/1/1/1/1/1" && (await H()).switchedOff.length === 6, "asked once after a week, still refused: off again");
+mode = "ok"; clock += 7.01 * 864e5; await tries(); ok(bs() === "1/1/1/1/1/1" && !(await H()).switchedOff.length, "a week later it answers: on again");
+clock += 3601e3; ok(await tries() === "1/1/1/1/1/1", "and read once an hour again");
 mode = "ok"; for (const f of BS) hub.feedState.get(f.url).next = 0; for (const k in per) delete per[k]; await hub.refresh();
 ok(bs() === "1/0/0/0/0/0", "never two pages at the same moment");
 { for (let i = 0; i < 6; i++) { clock += 5000; await hub.refresh(); }
